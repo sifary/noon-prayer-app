@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noon (ن) — Subphase 4A Delta Preview (Launch Motion &amp; Quick Alert Sheet)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0D1010;
+      --watch: #000000;
+      --surface: #151A1A;
+      --raised: #1D2423;
+      --border: #384340;
+      --outline: #74847F;
+      --text: #F4F1E9;
+      --muted: #B3BDB7;
+      --subtle: #8D9B95;
+      --gold: #E8C680;
+      --on-gold: #241C0D;
+      --emerald: #10B981;
+      --on-emerald: #06271C;
+      --warning: #F3CE8B;
+      --error: #FFB4AB;
+      --focus: #F7E3B3;
+      --track: #293531;
+      --night-sky: #0A0F1F;
+      --night-silver: #DCE6F5;
+      --font: Roboto, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-ar: "Noto Sans Arabic", "Segoe UI", Tahoma, serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #090C0C;
+      color: var(--text);
+      font: 400 14px/1.5 var(--font);
+      padding: 24px 20px 44px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--raised);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .badge.good { color: var(--emerald); border-color: rgba(16, 185, 129, 0.35); }
+    .badge.gold { color: var(--gold); border-color: rgba(232, 198, 128, 0.35); }
+    .badge.warn { color: var(--warning); border-color: rgba(243, 206, 139, 0.45); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 376px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .phone-column {
+        display: flex;
+        justify-content: center;
+      }
+    }
+
+    /* ================= PHONE MOCKUP ================= */
+    .phone {
+      width: 360px;
+      height: 700px;
+      border-radius: 36px;
+      border: 6px solid #2A3330;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      flex: none;
+    }
+
+    .phone-status {
+      height: 28px;
+      padding: 6px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+      flex: none;
+    }
+
+    .phone-header {
+      padding: 8px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 2;
+      flex: none;
+    }
+
+    .header-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+    }
+
+    .header-brand svg {
+      width: 26px;
+      height: 26px;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+
+    .header-brand.dock-pulse svg {
+      transform: scale(1.12);
+    }
+
+    .header-brand span {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+    }
+
+    .zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--emerald);
+    }
+
+    .phone-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .dual-date {
+      flex: none;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+      font-size: 12px;
+    }
+    .dual-date strong { color: var(--text); font-weight: 600; }
+    .dual-date span { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* Hero Countdown Card — Constant Obsidian + Gold controls; Day/Night sky wash only */
+    .hero-card {
+      flex: none;
+      position: relative;
+      border-radius: 22px;
+      padding: 15px 16px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: border-color 320ms ease;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.9;
+      transition: background 400ms ease;
+    }
+
+    .hero-card[data-sky="day"]::before {
+      background: radial-gradient(circle at 88% 12%, rgba(232, 198, 128, 0.16), transparent 56%);
+    }
+
+    .hero-card[data-sky="night"]::before {
+      background: radial-gradient(circle at 88% 12%, rgba(220, 230, 245, 0.16), rgba(10, 15, 31, 0.42) 55%, transparent 82%);
+    }
+
+    .hero-card > * { position: relative; z-index: 1; }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-sky-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hero-main {
+      margin-top: 4px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-countdown {
+      font-size: 38px;
+      line-height: 42px;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
+    }
+
+    .hero-prayer {
+      text-align: right;
+    }
+
+    .hero-prayer strong {
+      display: block;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .hero-prayer small {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-wrap {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .progress-bar > span {
+      display: block;
+      height: 100%;
+      width: 88.6%;
+      background: var(--emerald);
+      border-radius: 999px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Schedule Prayer Rows (Direct Row-Tap -> Quick Alert Bottom Sheet) */
+    .schedule-list {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .list-hint {
+      font-size: 11px;
+      color: var(--subtle);
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px 2px;
+    }
+
+    .prayer-row {
+      width: 100%;
+      min-height: 48px;
+      padding: 7px 11px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .prayer-row:hover {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .prayer-row.passed {
+      color: var(--muted);
+    }
+
+    .prayer-row.next {
+      background: var(--raised);
+      border-color: rgba(232, 198, 128, 0.25);
+      box-shadow: inset 3px 0 0 var(--gold);
+    }
+
+    .prayer-row .ico {
+      width: 20px;
+      height: 20px;
+      color: var(--muted);
+    }
+    .prayer-row.next .ico { color: var(--gold); }
+
+    .prayer-name-col {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .prayer-title-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .prayer-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .prayer-row.passed .prayer-name { color: var(--muted); font-weight: 500; }
+    .prayer-row.next .prayer-name { color: var(--gold); }
+
+    .next-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(232, 198, 128, 0.16);
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .alert-summary {
+      font-size: 11px;
+      color: var(--subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .alert-summary.warn { color: var(--warning); }
+
+    .prayer-time {
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      unicode-bidi: isolate;
+      color: var(--text);
+    }
+    .prayer-row.passed .prayer-time { color: var(--muted); font-weight: 500; }
+    .prayer-row.next .prayer-time { color: var(--gold); }
+
+    /* Persistent 3-Tab Bottom Bar */
+    .phone-nav {
+      height: 60px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 4px 8px;
+      flex: none;
+    }
+
+    .nav-btn {
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .nav-btn[aria-current="page"] {
+      color: var(--gold);
+      background: rgba(232, 198, 128, 0.08);
+    }
+
+    /* ================= QUICK PER-PRAYER ALERT BOTTOM SHEET ================= */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      z-index: 20;
+      display: flex;
+      align-items: flex-end;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-height: 86%;
+      background: var(--surface);
+      border-top: 1px solid var(--outline);
+      border-radius: 24px 24px 0 0;
+      padding: 10px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sheet-backdrop.open .bottom-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--outline);
+      margin: 0 auto 2px;
+      opacity: 0.65;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sheet-header h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .sheet-header small {
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-close {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--raised);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+    }
+
+    .stage-card {
+      background: var(--raised);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stage-card.suppressed {
+      border-color: rgba(243, 206, 139, 0.55);
+    }
+
+    .stage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stage-label {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-label strong { font-size: 13px; }
+    .stage-label span { font-size: 11px; color: var(--muted); }
+
+    /* Switch */
+    .switch {
+      appearance: none;
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      position: relative;
+      flex: none;
+      cursor: pointer;
+    }
+    .switch::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 180ms ease, background 180ms ease;
+    }
+    .switch:checked {
+      background: var(--emerald);
+      border-color: var(--emerald);
+    }
+    .switch:checked::before {
+      transform: translateX(18px);
+      background: var(--on-emerald);
+    }
+
+    /* Timing-Proportional 970 ms Waveform Bar */
+    .wave-bar {
+      display: flex;
+      align-items: center;
+      height: 22px;
+      width: 100%;
+      background: rgba(13, 16, 16, 0.65);
+      border-radius: 8px;
+      padding: 3px 6px;
+      overflow: hidden;
+    }
+
+    .wave-seg {
+      height: 12px;
+      border-radius: 3px;
+      background: var(--gold);
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+
+    .wave-seg.gap {
+      background: transparent;
+    }
+
+    .wave-bar.playing .wave-seg:not(.gap) {
+      animation: wavePulse 970ms ease both;
+    }
+
+    @keyframes wavePulse {
+      0% { opacity: 0.35; transform: scaleY(0.75); }
+      45% { opacity: 1; transform: scaleY(1.18); }
+      100% { opacity: 0.7; transform: scaleY(1); }
+    }
+
+    .chip-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .min-chip {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .min-chip.active {
+      background: var(--gold);
+      color: var(--on-gold);
+      border-color: var(--gold);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--gold);
+      min-height: 28px;
+    }
+
+    .slider-val {
+      min-width: 48px;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .collision-hint {
+      border-radius: 10px;
+      border: 1px solid rgba(243, 206, 139, 0.5);
+      background: rgba(243, 206, 139, 0.09);
+      padding: 7px 10px;
+      font-size: 11px;
+      color: var(--warning);
+      line-height: 1.4;
+    }
+
+    .btn-gold {
+      min-height: 44px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--gold);
+      color: var(--on-gold);
+      font-weight: 600;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      min-height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ================= 4-TIER LAUNCH OVERLAY (INSIDE PHONE) ================= */
+    .launch-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 22px;
+      text-align: center;
+      background: var(--bg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease, background 360ms ease;
+    }
+
+    .launch-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .launch-overlay[data-polarity="night"] {
+      background: radial-gradient(circle at 50% 34%, #152042 0%, #0A0F1F 58%, #070B16 100%);
+    }
+
+    .launch-overlay[data-polarity="day"] {
+      background: radial-gradient(circle at 50% 38%, #16221E 0%, #0D1010 62%, #090C0C 100%);
+    }
+
+    .launch-overlay.docking {
+      background: rgba(13, 16, 16, 0.08);
+      opacity: 0;
+      transition: opacity 260ms ease;
+    }
+
+    .verse-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      transition: opacity 380ms ease, transform 380ms ease;
+    }
+
+    .verse-block.hidden-phase {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    .verse-arabic {
+      font-family: var(--font-ar);
+      font-size: 25px;
+      line-height: 1.7;
+      color: var(--gold);
+      direction: rtl;
+    }
+
+    .launch-overlay[data-polarity="night"] .verse-arabic {
+      color: var(--night-silver);
+    }
+
+    .verse-translation {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 260px;
+    }
+
+    .cleft-stage {
+      width: 268px;
+      height: 168px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+    }
+
+    .launch-overlay.docking .cleft-stage {
+      transform: translate(-118px, -278px) scale(0.22);
+      opacity: 0.15;
+    }
+
+    .cleft-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .cleft-path {
+      fill: none;
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 760;
+      stroke-dashoffset: 760;
+    }
+
+    .celestial-group {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+
+    .launch-status {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .skip-cue {
+      position: absolute;
+      bottom: 24px;
+      font-size: 11px;
+      color: var(--subtle);
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .skip-cue.visible { opacity: 1; }
+
+    /* ================= RIGHT CONTROL & INSPECTION PANEL ================= */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-header h2 {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .segment {
+      display: inline-flex;
+      background: var(--raised);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segment button {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .segment button[aria-pressed="true"] {
+      background: var(--gold);
+      color: var(--on-gold);
+    }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .tier-grid { grid-template-columns: 1fr; }
+    }
+
+    .tier-btn {
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--raised);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .tier-btn:hover {
+      border-color: var(--outline);
+    }
+
+    .tier-btn.active {
+      border-color: var(--gold);
+      background: rgba(232, 198, 128, 0.08);
+    }
+
+    .tier-btn strong {
+      font-size: 13px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tier-btn small {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .row-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Mini Wear OS 280 ms OLED Fade Checker */
+    .watch-check {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--raised);
+      border: 1px solid var(--border);
+    }
+
+    .watch-dial {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: #000000;
+      border: 3px solid #2A3330;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      overflow: hidden;
+    }
+
+    .watch-dial-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: opacity 280ms ease;
+    }
+
+    .watch-dial.fading .watch-dial-content { opacity: 0; }
+
+    .watch-dial strong {
+      font-size: 17px;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .watch-dial span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .telemetry {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      background: #0B0E0E;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 600;
+      font-size: 13px;
+      z-index: 90;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .toast[hidden] { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 104 104">
+            <path fill="#E8C680" d="M12 45 C19 61 32 75 51 75 C72 75 88 57 92 31 C87 47 73 60 52 62 C35 64 22 57 12 45 Z" />
+            <circle fill="#E8C680" cx="53" cy="24" r="7" />
+          </svg>
+        </div>
+        <div>
+          <div class="eyebrow">Subphase 4A · Delta Visual Check</div>
+          <div class="title-row">
+            <h1 style="font-size:20px;font-weight:600;">Noon (ن) Launch Motion &amp; Quick Row-Tap Alert Sheet</h1>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="badge good">Design System 1.0 Tokens</span>
+        <span class="badge gold">970 ms Haptics + 60 s Dedup</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- LEFT: LIVE INTERACTIVE PHONE PREVIEW -->
+      <div class="phone-column">
+        <div class="phone" aria-label="Noon Android Companion Preview">
+          <div class="phone-status">
+            <span id="status-clock">12:30</span>
+            <span>PNG01 · 30d Cached</span>
+          </div>
+
+          <div class="phone-header">
+            <div class="header-brand" id="header-brand">
+              <svg viewBox="0 0 104 104" aria-hidden="true">
+                <path fill="#E8C680" d="M12 45 C19 61 32 75 51 75 C72 75 88 57 92 31 C87 47 73 60 52 62 C35 64 22 57 12 45 Z" />
+                <circle fill="#E8C680" cx="53" cy="24" r="7" />
+              </svg>
+              <span>Noon</span>
+            </div>
+            <span class="zone-pill">Official · JAKIM</span>
+          </div>
+
+          <div class="phone-body">
+            <div class="dual-date">
+              <strong>12 Jumadilakhir 1448 H</strong>
+              <span>Wed, 2 Dec 2026</span>
+            </div>
+
+            <!-- Hero Countdown Card -->
+            <section class="hero-card" id="hero-card" data-sky="day" aria-label="Next prayer countdown">
+              <div class="hero-top">
+                <span class="eyebrow">Next Prayer</span>
+                <span class="hero-sky-tag" id="hero-sky-tag">Day · Zenith Gold Sky</span>
+              </div>
+              <div class="hero-main">
+                <div class="hero-countdown">41 min</div>
+                <div class="hero-prayer">
+                  <strong id="hero-prayer-name">Zohor</strong>
+                  <small>13:11 · Bayan Lepas</small>
+                </div>
+              </div>
+              <div class="progress-wrap">
+                <div class="progress-bar" role="progressbar" aria-valuenow="89" aria-valuemin="0" aria-valuemax="100">
+                  <span></span>
+                </div>
+                <div class="progress-meta">
+                  <span>Syuruk 07:12</span>
+                  <span>88.6% elapsed</span>
+                  <span>Zohor 13:11</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- 7-Row Interactive Schedule -->
+            <div class="schedule-list" id="schedule-list" aria-label="Daily prayer times">
+              <div class="list-hint">
+                <span>Today's Schedule</span>
+                <span style="color:var(--gold);">Tap any row to tune haptics</span>
+              </div>
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 3-Tab Bottom Bar -->
+          <nav class="phone-nav" aria-label="Primary navigation">
+            <button class="nav-btn" aria-current="page" type="button">
+              <span>Schedule</span>
+            </button>
+            <button class="nav-btn" type="button" onclick="openSheet('dhuhr')">
+              <span>Alerts</span>
+            </button>
+            <button class="nav-btn" type="button" onclick="playLaunch('origin_reveal')">
+              <span>Settings</span>
+            </button>
+          </nav>
+
+          <!-- QUICK PER-PRAYER ALERT BOTTOM SHEET -->
+          <div class="sheet-backdrop" id="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+            <div class="bottom-sheet" id="bottom-sheet">
+              <div class="sheet-handle"></div>
+              <div class="sheet-header">
+                <div>
+                  <h3 id="sheet-title">Zohor</h3>
+                  <small id="sheet-subtitle">13:11 · Per-prayer wrist rhythm</small>
+                </div>
+                <button class="icon-close" type="button" id="sheet-close-btn" aria-label="Close alert sheet">✕</button>
+              </div>
+              <div id="sheet-body" style="display:flex;flex-direction:column;gap:10px;"></div>
+              <button class="btn-gold" type="button" id="sheet-done-btn">Done</button>
+            </div>
+          </div>
+
+          <!-- 4-TIER LAUNCH OVERLAY -->
+          <div class="launch-overlay" id="launch-overlay" data-polarity="day" aria-live="polite">
+            <div class="verse-block" id="verse-block">
+              <div class="verse-arabic" dir="rtl" lang="ar">ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ</div>
+              <div class="verse-translation" id="verse-translation">Nun. Demi pena dan apa yang mereka tulis.</div>
+            </div>
+
+            <div class="cleft-stage" id="cleft-stage">
+              <svg class="cleft-svg" viewBox="0 0 320 200" aria-hidden="true">
+                <defs>
+                  <mask id="overlayHilalMask">
+                    <rect width="320" height="200" fill="#000" />
+                    <circle cx="160" cy="64" r="14" fill="#FFF" />
+                    <circle cx="166.5" cy="58.5" r="12.2" fill="#000" />
+                  </mask>
+                </defs>
+                <!-- R->L calligraphic valley cleft -->
+                <path
+                  id="overlay-cleft-path"
+                  class="cleft-path"
+                  stroke="#E8C680"
+                  d="M300 132 C264 120 236 98 208 76 C192 106 178 138 158 148 C128 148 112 110 98 84 C74 102 48 122 20 132"
+                />
+                <!-- Day Sun -->
+                <g id="overlay-day-sun" class="celestial-group">
+                  <circle cx="160" cy="64" r="30" fill="#E8C680" opacity="0.14" />
+                  <circle cx="160" cy="64" r="12" fill="#E8C680" />
+                </g>
+                <!-- Night Hilal + 4-pt Star -->
+                <g id="overlay-night-hilal" class="celestial-group" style="display:none;">
+                  <circle cx="160" cy="64" r="30" fill="#DCE6F5" opacity="0.14" />
+                  <rect x="142" y="46" width="36" height="36" fill="#F8FBFF" mask="url(#overlayHilalMask)" />
+                  <path fill="#F8FBFF" d="M174 52 L175 55.3 L178.3 56.3 L175 57.3 L174 60.6 L173 57.3 L169.7 56.3 L173 55.3 Z" />
+                </g>
+              </svg>
+            </div>
+
+            <div class="launch-status" id="launch-status"></div>
+            <div class="skip-cue" id="skip-cue">Tap anywhere to dock into Schedule</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: FOCUSED DELTA CONTROLS -->
+      <div class="controls-col">
+        <!-- 1. 4-Tier Launch Switcher -->
+        <section class="panel" aria-label="4-Tier Launch Choreography">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Delta 1 · Never-Wait Launch State Machine</div>
+              <h2>4-Tier Launch Choreography (Day &amp; Night)</h2>
+            </div>
+            <div class="segment" role="group" aria-label="Sky polarity">
+              <button type="button" id="pol-day" aria-pressed="true" onclick="setPolarity('day')">Day · Zenith Sun</button>
+              <button type="button" id="pol-night" aria-pressed="false" onclick="setPolarity('night')">Night · Hilal</button>
+            </div>
+          </div>
+
+          <div class="tier-grid">
+            <button type="button" class="tier-btn active" id="tier-origin_reveal" onclick="playLaunch('origin_reveal')">
+              <strong><span>1. Origin Reveal</span><span class="badge gold">2.8 s</span></strong>
+              <small>First install &amp; About Noon replay. Surah Al-Qalam (68:1) + locale translation → cleft bloom → FLIP dock. Tap after 1.0 s fast-docks (220 ms).</small>
+            </button>
+            <button type="button" class="tier-btn" id="tier-zenith_breath" onclick="playLaunch('zenith_breath')">
+              <strong><span>2. Zenith Breath</span><span class="badge">0.75 s</span></strong>
+              <small>Everyday cold start when 30-day cache hydrates in &lt; 250 ms. Wordless R→L reed-pen stroke + Sun/Hilal rise → dock.</small>
+            </button>
+            <button type="button" class="tier-btn" id="tier-zenith_loading_cycle" onclick="playLaunch('zenith_loading_cycle')">
+              <strong><span>3. Zenith Loading Cycle</span><span class="badge">3.0 s loop</span></strong>
+              <small>Real wait &gt; 400 ms (zone travel / cache refresh). Loops smoothly until data resolves, then finishes current stroke &amp; docks.</small>
+            </button>
+            <button type="button" class="tier-btn" id="tier-express" onclick="playLaunch('express')">
+              <strong><span>4. Express / Reduced Motion</span><span class="badge good">&lt; 300 ms</span></strong>
+              <small>Express launch setting, OS reduced-motion, or warm resume. Clean 180 ms opacity cross-fade straight to Schedule.</small>
+            </button>
+          </div>
+
+          <div class="row-controls">
+            <div class="segment" role="group" aria-label="Origin verse translation locale">
+              <button type="button" class="loc-btn" data-loc="ms" aria-pressed="true" onclick="setLocale('ms')">Verse: BM</button>
+              <button type="button" class="loc-btn" data-loc="en" aria-pressed="false" onclick="setLocale('en')">Verse: EN</button>
+              <button type="button" class="loc-btn" data-loc="ar" aria-pressed="false" onclick="setLocale('ar')">Verse: AR only</button>
+            </div>
+            <button type="button" class="btn-gold" id="resolve-data-btn" style="display:none;" onclick="resolveLoadingCycle()">
+              Resolve Data &amp; Dock
+            </button>
+          </div>
+
+          <!-- Wear OS 280 ms OLED Fade Comparison -->
+          <div class="watch-check">
+            <div class="watch-dial" id="watch-dial">
+              <div class="watch-dial-content">
+                <svg width="16" height="16" viewBox="0 0 104 104" aria-hidden="true">
+                  <path fill="#E8C680" d="M12 45 C19 61 32 75 51 75 C72 75 88 57 92 31 C87 47 73 60 52 62 C35 64 22 57 12 45 Z" />
+                  <circle fill="#E8C680" cx="53" cy="24" r="7" />
+                </svg>
+                <strong>41m</strong>
+                <span>Zohor · 13:11</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <strong style="font-size:13px;">Wear OS Launch Discipline (OLED #000000)</strong>
+              <p style="font-size:12px;color:var(--muted);">
+                Tiles &amp; Complications open with <strong>0 ms splash</strong>. Opening the full Watch App plays only a <strong>280 ms pure-black fade</strong> — never the 2.8 s verse or full mountain sweep.
+              </p>
+              <div>
+                <button type="button" class="btn-ghost" onclick="playWatchFade()">Preview 280 ms Watch Fade</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Direct Row-Tap & 60s Collision Inspector -->
+        <section class="panel" aria-label="Direct Row-Tap and Deduplication Telemetry">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Delta 2 · Direct Row-Tap &amp; 60 s Waktu Deduplication</div>
+              <h2>Schedule Row Alert Sheet &amp; Live Firing Preview</h2>
+            </div>
+            <div class="segment" role="group" aria-label="Naming preset">
+              <button type="button" class="pre-btn" data-preset="malaysia" aria-pressed="true" onclick="setPreset('malaysia')">Malaysia</button>
+              <button type="button" class="pre-btn" data-preset="indonesia" aria-pressed="false" onclick="setPreset('indonesia')">Indonesia</button>
+              <button type="button" class="pre-btn" data-preset="arabic" aria-pressed="false" onclick="setPreset('arabic')">Arabic</button>
+              <button type="button" class="pre-btn" data-preset="english" aria-pressed="false" onclick="setPreset('english')">English</button>
+            </div>
+          </div>
+
+          <p style="font-size:12px;color:var(--muted);">
+            Tap any prayer row inside the phone frame on the left (e.g., <strong>Zohor</strong> or display-only <strong>Imsak / Syuruk</strong>) to open its quick bottom sheet. Set Pre or Post to <strong>0 min</strong> (or <strong>1 min</strong>) while <strong>Waktu</strong> is enabled to verify the inline 60-second deduplication rule.
+          </p>
+
+          <div class="row-controls">
+            <button type="button" class="btn-ghost" onclick="openSheet('dhuhr')">Open Zohor Alert Sheet</button>
+            <button type="button" class="btn-ghost" onclick="openSheet('imsak')">Open Imsak (Display-Only Opt-In)</button>
+            <button type="button" class="btn-ghost" onclick="triggerCollisionDemo()">Test 0 min Waktu Collision</button>
+          </div>
+
+          <div class="telemetry" id="telemetry-box"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <script>
+    const PRESETS = {
+      malaysia:  { imsak: "Imsak", fajr: "Subuh", sunrise: "Syuruk", dhuhr: "Zohor", asr: "Asar", maghrib: "Maghrib", isha: "Isyak" },
+      indonesia: { imsak: "Imsak", fajr: "Subuh", sunrise: "Terbit", dhuhr: "Dzuhur", asr: "Ashar", maghrib: "Maghrib", isha: "Isya" },
+      arabic:    { imsak: "إمساك", fajr: "الفجر", sunrise: "الشروق", dhuhr: "الظهر", asr: "العصر", maghrib: "المغرب", isha: "العشاء" },
+      english:   { imsak: "Imsak", fajr: "Fajr", sunrise: "Sunrise", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha" }
+    };
+
+    const VERSE_TRANSLATIONS = {
+      ms: "Nun. Demi pena dan apa yang mereka tulis.",
+      en: "Nūn. By the pen and what they inscribe.",
+      ar: ""
+    };
+
+    const ICON_PATHS = {
+      imsak:   '<path d="M3 18h18M4 15h16M7 12a5 5 0 0 1 10 0M12 3v3M5 7l2 2M19 7l-2 2"/>',
+      fajr:    '<path d="M3 18h18M6 15h12M8 12a4 4 0 0 1 8 0M12 3v4m-3-2 3-2 3 2"/>',
+      sunrise: '<path d="M3 19h18M6 16h12M7 13a5 5 0 0 1 10 0M12 2v4M4 8l2 2m14-2-2 2"/>',
+      dhuhr:   '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
+      asr:     '<circle cx="15" cy="9" r="4"/><path d="M15 1v2m0 12v2M7 9h2m12 0h2M9 3l2 2m8 8 2 2M3 21h18M5 18l6-3"/>',
+      maghrib: '<path d="M3 18h18M5 15h14M7 12a5 5 0 0 1 10 0M12 2v5m-3-3 3 3 3-3"/>',
+      isha:    '<path d="M18 16.8A8 8 0 0 1 7.2 6 8.5 8.5 0 1 0 18 16.8Z M17 3v6m-3-3h6"/>'
+    };
+
+    const WAVEFORMS = {
+      pre:   { notation: "~~~ ~ ~", timings: [450, 140, 120, 140, 120], amps: [220, 0, 180, 0, 180] },
+      waktu: { notation: "~ ~~~ ~", timings: [120, 140, 450, 140, 120], amps: [190, 0, 255, 0, 190] },
+      post:  { notation: "~ ~ ~~~", timings: [120, 140, 120, 140, 450], amps: [180, 0, 180, 0, 230] }
+    };
+
+    const PRAYERS = [
+      { key: "imsak",   time: "05:50", status: "passed", displayOnlyDefault: true },
+      { key: "fajr",    time: "06:00", status: "passed", displayOnlyDefault: false },
+      { key: "sunrise", time: "07:12", status: "passed", displayOnlyDefault: true },
+      { key: "dhuhr",   time: "13:11", status: "next",   displayOnlyDefault: false },
+      { key: "asr",     time: "16:33", status: "future", displayOnlyDefault: false },
+      { key: "maghrib", time: "19:07", status: "future", displayOnlyDefault: false },
+      { key: "isha",    time: "20:21", status: "future", displayOnlyDefault: false }
+    ];
+
+    const state = {
+      polarity: "day",
+      locale: "ms",
+      preset: "malaysia",
+      activeTier: "origin_reveal",
+      activeSheetKey: null,
+      launchCancel: null,
+      loadingResolved: false,
+      rules: {
+        imsak:   { enabled: false, preEnabled: false, preMinutes: 10, waktuEnabled: false, postEnabled: false, postMinutes: 0 },
+        fajr:    { enabled: true,  preEnabled: true,  preMinutes: 15, waktuEnabled: true,  postEnabled: true,  postMinutes: 20 },
+        sunrise: { enabled: false, preEnabled: false, preMinutes: 10, waktuEnabled: false, postEnabled: false, postMinutes: 0 },
+        dhuhr:   { enabled: true,  preEnabled: true,  preMinutes: 15, waktuEnabled: true,  postEnabled: true,  postMinutes: 30 },
+        asr:     { enabled: true,  preEnabled: true,  preMinutes: 10, waktuEnabled: true,  postEnabled: true,  postMinutes: 20 },
+        maghrib: { enabled: true,  preEnabled: true,  preMinutes: 10, waktuEnabled: true,  postEnabled: true,  postMinutes: 15 },
+        isha:    { enabled: true,  preEnabled: true,  preMinutes: 15, waktuEnabled: true,  postEnabled: false, postMinutes: 20 }
+      }
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
+    }
+
+    function isCollidingWithWaktu(rule, minutes) {
+      return rule.waktuEnabled && minutes <= 1;
+    }
+
+    function computeEffectiveSchedule(key) {
+      const p = PRAYERS.find((x) => x.key === key);
+      const r = state.rules[key];
+      if (!r.enabled) return [];
+      const [hh, mm] = p.time.split(":").map(Number);
+      const baseMin = hh * 60 + mm;
+      const fmt = (m) => {
+        const wrapped = ((m % 1440) + 1440) % 1440;
+        return String(Math.floor(wrapped / 60)).padStart(2, "0") + ":" + String(wrapped % 60).padStart(2, "0");
+      };
+      const out = [];
+      if (r.preEnabled && !isCollidingWithWaktu(r, r.preMinutes)) {
+        out.push({ phase: "Pre", notation: "~~~ ~ ~", at: fmt(baseMin - r.preMinutes), offset: `-${r.preMinutes}m` });
+      }
+      if (r.waktuEnabled) {
+        out.push({ phase: "Waktu", notation: "~ ~~~ ~", at: fmt(baseMin), offset: "0m" });
+      }
+      if (r.postEnabled && !isCollidingWithWaktu(r, r.postMinutes)) {
+        out.push({ phase: "Post", notation: "~ ~ ~~~", at: fmt(baseMin + r.postMinutes), offset: `+${r.postMinutes}m` });
+      }
+      return out;
+    }
+
+    function summarizeRule(key) {
+      const r = state.rules[key];
+      if (!r.enabled) return { text: "Display only · Haptics off", warn: false };
+      const parts = [];
+      let hasCollision = false;
+      if (r.preEnabled) {
+        if (isCollidingWithWaktu(r, r.preMinutes)) hasCollision = true;
+        else parts.push(`Pre ${r.preMinutes}m`);
+      }
+      if (r.waktuEnabled) parts.push("Waktu");
+      if (r.postEnabled) {
+        if (isCollidingWithWaktu(r, r.postMinutes)) hasCollision = true;
+        else parts.push(`Post ${r.postMinutes}m`);
+      }
+      if (parts.length === 0) return { text: "Enabled · All stages off", warn: false };
+      return {
+        text: parts.join(" · ") + (hasCollision ? " (60s dedup active)" : ""),
+        warn: hasCollision
+      };
+    }
+
+    function renderSchedule() {
+      const list = document.getElementById("schedule-list");
+      const names = PRESETS[state.preset];
+      document.getElementById("hero-prayer-name").textContent = names.dhuhr;
+      document.getElementById("hero-prayer-name").dir = state.preset === "arabic" ? "rtl" : "ltr";
+
+      const rowsHtml = PRAYERS.map((p) => {
+        const summary = summarizeRule(p.key);
+        const dirAttr = state.preset === "arabic" ? ' dir="rtl"' : "";
+        return `
+          <button type="button" class="prayer-row ${p.status}" data-prayer="${p.key}" onclick="openSheet('${p.key}')">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              ${ICON_PATHS[p.key]}
+            </svg>
+            <div class="prayer-name-col">
+              <div class="prayer-title-line">
+                <span class="prayer-name"${dirAttr}>${names[p.key]}</span>
+                ${p.status === "next" ? '<span class="next-tag">Next prayer</span>' : ""}
+              </div>
+              <span class="alert-summary${summary.warn ? " warn" : ""}">${summary.text}</span>
+            </div>
+            <span class="prayer-time">${p.time}</span>
+          </button>
+        `;
+      }).join("");
+
+      list.innerHTML = `
+        <div class="list-hint">
+          <span>Today's Schedule</span>
+          <span style="color:var(--gold);">Tap any row to tune haptics</span>
+        </div>
+        ${rowsHtml}
+      `;
+      updateTelemetry();
+    }
+
+    function renderWaveformHtml(phaseKey) {
+      const wf = WAVEFORMS[phaseKey];
+      const total = 970;
+      return wf.timings.map((ms, idx) => {
+        const isGap = idx % 2 === 1;
+        const pct = ((ms / total) * 100).toFixed(2);
+        const opacity = isGap ? 0 : (0.55 + (wf.amps[idx] / 255) * 0.45).toFixed(2);
+        return `<span class="wave-seg${isGap ? " gap" : ""}" style="width:${pct}%;opacity:${opacity};"></span>`;
+      }).join("");
+    }
+
+    function renderSheet() {
+      const key = state.activeSheetKey;
+      if (!key) return;
+      const p = PRAYERS.find((x) => x.key === key);
+      const r = state.rules[key];
+      const label = PRESETS[state.preset][key];
+
+      document.getElementById("sheet-title").textContent = label;
+      document.getElementById("sheet-subtitle").textContent = `${p.time} · ${p.displayOnlyDefault ? "Optional display event" : "Obligatory prayer"} · 970 ms haptics`;
+
+      const preCollision = r.enabled && r.preEnabled && isCollidingWithWaktu(r, r.preMinutes);
+      const postCollision = r.enabled && r.postEnabled && isCollidingWithWaktu(r, r.postMinutes);
+      const effective = computeEffectiveSchedule(key);
+
+      document.getElementById("sheet-body").innerHTML = `
+        <div class="stage-card">
+          <div class="stage-row">
+            <div class="stage-label">
+              <strong>Wrist Haptics for ${label}</strong>
+              <span>${p.displayOnlyDefault ? "Display-only by default — opt in to enable alerts" : "Enabled by default for obligatory prayers"}</span>
+            </div>
+            <input class="switch" type="checkbox" ${r.enabled ? "checked" : ""} aria-label="Enable wrist haptics for ${label}" onchange="updateRule('${key}','enabled',this.checked)" />
+          </div>
+        </div>
+
+        <div class="stage-card${preCollision ? " suppressed" : ""}" style="${r.enabled ? "" : "opacity:0.48;pointer-events:none;"}">
+          <div class="stage-row">
+            <div class="stage-label">
+              <strong>Pre-prayer · ${WAVEFORMS.pre.notation}</strong>
+              <span>Off is distinct from 0 min · 970 ms</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="btn-ghost" onclick="previewWave('wave-pre','Pre-prayer')">Feel</button>
+              <input class="switch" type="checkbox" ${r.preEnabled ? "checked" : ""} aria-label="Toggle pre-prayer reminder" onchange="updateRule('${key}','preEnabled',this.checked)" />
+            </div>
+          </div>
+          <div class="wave-bar" id="wave-pre" aria-hidden="true">${renderWaveformHtml("pre")}</div>
+          ${r.preEnabled ? `
+            <div class="chip-row">
+              ${[0, 5, 10, 15, 30].map((m) => `<button type="button" class="min-chip${r.preMinutes === m ? " active" : ""}" onclick="updateRule('${key}','preMinutes',${m})">${m}m</button>`).join("")}
+            </div>
+            <div class="slider-row">
+              <input type="range" min="0" max="60" value="${r.preMinutes}" aria-label="Pre-prayer lead minutes" oninput="updateRule('${key}','preMinutes',Number(this.value))" />
+              <span class="slider-val">${r.preMinutes} min</span>
+            </div>
+            ${preCollision ? '<div class="collision-hint">Within 1 min of Waktu — only the Waktu rhythm (<code>~ ~~~ ~</code>) will play.</div>' : ""}
+          ` : ""}
+        </div>
+
+        <div class="stage-card" style="${r.enabled ? "" : "opacity:0.48;pointer-events:none;"}">
+          <div class="stage-row">
+            <div class="stage-label">
+              <strong>Prayer Time (Waktu) · ${WAVEFORMS.waktu.notation}</strong>
+              <span>Primary entry pulse at ${p.time} · 970 ms</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="btn-ghost" onclick="previewWave('wave-waktu','Waktu')">Feel</button>
+              <input class="switch" type="checkbox" ${r.waktuEnabled ? "checked" : ""} aria-label="Toggle Waktu alert" onchange="updateRule('${key}','waktuEnabled',this.checked)" />
+            </div>
+          </div>
+          <div class="wave-bar" id="wave-waktu" aria-hidden="true">${renderWaveformHtml("waktu")}</div>
+        </div>
+
+        <div class="stage-card${postCollision ? " suppressed" : ""}" style="${r.enabled ? "" : "opacity:0.48;pointer-events:none;"}">
+          <div class="stage-row">
+            <div class="stage-label">
+              <strong>Post-prayer reminder · ${WAVEFORMS.post.notation}</strong>
+              <span>User-configured follow-up · 970 ms</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="btn-ghost" onclick="previewWave('wave-post','Post-prayer')">Feel</button>
+              <input class="switch" type="checkbox" ${r.postEnabled ? "checked" : ""} aria-label="Toggle post-prayer reminder" onchange="updateRule('${key}','postEnabled',this.checked)" />
+            </div>
+          </div>
+          <div class="wave-bar" id="wave-post" aria-hidden="true">${renderWaveformHtml("post")}</div>
+          ${r.postEnabled ? `
+            <div class="chip-row">
+              ${[0, 5, 10, 15, 30].map((m) => `<button type="button" class="min-chip${r.postMinutes === m ? " active" : ""}" onclick="updateRule('${key}','postMinutes',${m})">${m}m</button>`).join("")}
+            </div>
+            <div class="slider-row">
+              <input type="range" min="0" max="60" value="${r.postMinutes}" aria-label="Post-prayer follow-up minutes" oninput="updateRule('${key}','postMinutes',Number(this.value))" />
+              <span class="slider-val">${r.postMinutes} min</span>
+            </div>
+            ${postCollision ? '<div class="collision-hint">Within 1 min of Waktu — only the Waktu rhythm (<code>~ ~~~ ~</code>) will play.</div>' : ""}
+          ` : ""}
+        </div>
+
+        <div style="font-size:11px;color:var(--muted);padding:2px 2px 0;">
+          <strong>Effective wrist pulses:</strong> ${
+            effective.length
+              ? effective.map((e) => `${e.phase} @ ${e.at} (${e.notation})`).join("  ·  ")
+              : "None (display-only)"
+          }
+        </div>
+      `;
+    }
+
+    function openSheet(key) {
+      state.activeSheetKey = key;
+      renderSheet();
+      document.getElementById("sheet-backdrop").classList.add("open");
+      updateTelemetry();
+    }
+
+    function closeSheet() {
+      document.getElementById("sheet-backdrop").classList.remove("open");
+      state.activeSheetKey = null;
+      updateTelemetry();
+    }
+
+    function updateRule(key, field, value) {
+      state.rules[key][field] = value;
+      renderSchedule();
+      renderSheet();
+    }
+
+    function previewWave(id, label) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("playing");
+      void el.offsetWidth;
+      el.classList.add("playing");
+      setTimeout(() => el.classList.remove("playing"), 990);
+      showToast(`Visual preview · ${label} · 970 ms`);
+    }
+
+    function triggerCollisionDemo() {
+      state.rules.dhuhr.enabled = true;
+      state.rules.dhuhr.waktuEnabled = true;
+      state.rules.dhuhr.preEnabled = true;
+      state.rules.dhuhr.preMinutes = 0;
+      renderSchedule();
+      openSheet("dhuhr");
+      showToast("Set Zohor Pre-prayer to 0 min — 60 s Waktu deduplication active");
+    }
+
+    function setPolarity(pol) {
+      state.polarity = pol;
+      document.getElementById("pol-day").setAttribute("aria-pressed", String(pol === "day"));
+      document.getElementById("pol-night").setAttribute("aria-pressed", String(pol === "night"));
+      document.getElementById("hero-card").dataset.sky = pol;
+      document.getElementById("hero-sky-tag").textContent = pol === "day"
+        ? "Day · Zenith Gold Sky"
+        : "Night · Hilal Sky (UI stays Gold)";
+      document.getElementById("status-clock").textContent = pol === "day" ? "12:30" : "20:18";
+      playLaunch(state.activeTier);
+    }
+
+    function setLocale(loc) {
+      state.locale = loc;
+      document.querySelectorAll(".loc-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.loc === loc));
+      });
+      if (state.activeTier === "origin_reveal") {
+        playLaunch("origin_reveal");
+      } else {
+        updateTelemetry();
+      }
+    }
+
+    function setPreset(preset) {
+      state.preset = preset;
+      document.querySelectorAll(".pre-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.preset === preset));
+      });
+      renderSchedule();
+      if (state.activeSheetKey) renderSheet();
+    }
+
+    function playWatchFade() {
+      const dial = document.getElementById("watch-dial");
+      dial.classList.add("fading");
+      setTimeout(() => dial.classList.remove("fading"), 90);
+      showToast("Wear OS full Watch App launch · 280 ms OLED #000000 fade");
+    }
+
+    function finishDock() {
+      const overlay = document.getElementById("launch-overlay");
+      const headerBrand = document.getElementById("header-brand");
+      const resolveBtn = document.getElementById("resolve-data-btn");
+      resolveBtn.style.display = "none";
+      overlay.classList.add("docking");
+      setTimeout(() => {
+        overlay.classList.remove("active", "docking");
+        headerBrand.classList.add("dock-pulse");
+        setTimeout(() => headerBrand.classList.remove("dock-pulse"), 260);
+        updateTelemetry("Docked to header · Schedule live");
+      }, 240);
+    }
+
+    function resolveLoadingCycle() {
+      state.loadingResolved = true;
+      document.getElementById("launch-status").textContent = "PNG01 · JAKIM synced — finishing stroke & docking...";
+      setTimeout(() => {
+        if (state.launchCancel) {
+          state.launchCancel();
+          state.launchCancel = null;
+        }
+        finishDock();
+      }, 420);
+    }
+
+    function playLaunch(tier) {
+      if (state.launchCancel) {
+        state.launchCancel();
+        state.launchCancel = null;
+      }
+      closeSheet();
+      state.activeTier = tier;
+      state.loadingResolved = false;
+
+      document.querySelectorAll(".tier-btn").forEach((b) => b.classList.remove("active"));
+      document.getElementById(`tier-${tier}`).classList.add("active");
+
+      const overlay = document.getElementById("launch-overlay");
+      const verseBlock = document.getElementById("verse-block");
+      const verseTrans = document.getElementById("verse-translation");
+      const path = document.getElementById("overlay-cleft-path");
+      const daySun = document.getElementById("overlay-day-sun");
+      const nightHilal = document.getElementById("overlay-night-hilal");
+      const statusEl = document.getElementById("launch-status");
+      const skipCue = document.getElementById("skip-cue");
+      const resolveBtn = document.getElementById("resolve-data-btn");
+
+      const isNight = state.polarity === "night";
+      overlay.dataset.polarity = state.polarity;
+      path.setAttribute("stroke", isNight ? "#DCE6F5" : "#E8C680");
+      daySun.style.display = isNight ? "none" : "block";
+      nightHilal.style.display = isNight ? "block" : "none";
+      const celestial = isNight ? nightHilal : daySun;
+
+      verseTrans.textContent = VERSE_TRANSLATIONS[state.locale];
+      verseTrans.style.display = state.locale === "ar" ? "none" : "block";
+
+      // Reset styles
+      overlay.classList.remove("docking");
+      overlay.classList.add("active");
+      skipCue.classList.remove("visible");
+      resolveBtn.style.display = tier === "zenith_loading_cycle" ? "inline-flex" : "none";
+
+      path.style.transition = "none";
+      path.style.strokeDashoffset = "760";
+      celestial.style.transition = "none";
+      celestial.style.opacity = "0";
+      celestial.style.transform = "translateY(22px)";
+      void path.getBoundingClientRect();
+
+      let timers = [];
+      let rafId = null;
+      let canSkip = false;
+
+      const onOverlayClick = () => {
+        if (!canSkip) return;
+        cancelAll();
+        finishDock();
+      };
+      overlay.addEventListener("click", onOverlayClick);
+
+      function cancelAll() {
+        timers.forEach(clearTimeout);
+        if (rafId) cancelAnimationFrame(rafId);
+        overlay.removeEventListener("click", onOverlayClick);
+      }
+      state.launchCancel = cancelAll;
+
+      if (tier === "express") {
+        verseBlock.style.display = "none";
+        path.style.strokeDashoffset = "0";
+        celestial.style.opacity = "1";
+        celestial.style.transform = "translateY(0)";
+        statusEl.textContent = "Express / Reduced Motion (< 300 ms)";
+        updateTelemetry("Tier 4: Express cross-fade (180 ms)");
+        timers.push(setTimeout(() => {
+          cancelAll();
+          finishDock();
+        }, 200));
+        return;
+      }
+
+      if (tier === "origin_reveal") {
+        verseBlock.style.display = "flex";
+        verseBlock.classList.remove("hidden-phase");
+        statusEl.textContent = "Surah Al-Qalam (68:1) · First install / About Noon";
+        updateTelemetry("Tier 1: Origin Reveal (2.8 s) · Skip unlocks at 1.0 s");
+
+        timers.push(setTimeout(() => {
+          canSkip = true;
+          skipCue.classList.add("visible");
+          verseBlock.classList.add("hidden-phase");
+          path.style.transition = "stroke-dashoffset 820ms cubic-bezier(0.22, 1, 0.36, 1)";
+          path.style.strokeDashoffset = "0";
+        }, 1000));
+
+        timers.push(setTimeout(() => {
+          celestial.style.transition = "opacity 560ms ease, transform 620ms cubic-bezier(0.22, 1, 0.36, 1)";
+          celestial.style.opacity = "1";
+          celestial.style.transform = "translateY(0)";
+          statusEl.textContent = isNight ? "Night Hilal rising over ن cleft..." : "Zenith Sun rising over ن cleft...";
+        }, 1450));
+
+        timers.push(setTimeout(() => {
+          cancelAll();
+          finishDock();
+        }, 2800));
+        return;
+      }
+
+      if (tier === "zenith_breath") {
+        verseBlock.style.display = "none";
+        canSkip = true;
+        skipCue.classList.add("visible");
+        statusEl.textContent = "Local 30-day cache ready (< 250 ms)";
+        updateTelemetry("Tier 2: Zenith Breath (0.75 s) · Wordless R->L stroke");
+
+        path.style.transition = "stroke-dashoffset 440ms cubic-bezier(0.22, 1, 0.36, 1)";
+        path.style.strokeDashoffset = "0";
+        timers.push(setTimeout(() => {
+          celestial.style.transition = "opacity 280ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1)";
+          celestial.style.opacity = "1";
+          celestial.style.transform = "translateY(0)";
+        }, 180));
+
+        timers.push(setTimeout(() => {
+          cancelAll();
+          finishDock();
+        }, 760));
+        return;
+      }
+
+      if (tier === "zenith_loading_cycle") {
+        verseBlock.style.display = "none";
+        statusEl.textContent = "Updating PNG01 · JAKIM (wait > 400 ms)...";
+        updateTelemetry("Tier 3: Zenith Loading Cycle (3.0 s loop) · Click 'Resolve Data & Dock'");
+
+        const start = performance.now();
+        function tick(now) {
+          const cycle = ((now - start) % 3000) / 3000;
+          if (cycle < 0.42) {
+            const t = cycle / 0.42;
+            path.style.strokeDashoffset = String(760 * (1 - t));
+            celestial.style.opacity = String(Math.max(0, (t - 0.5) * 2));
+            celestial.style.transform = `translateY(${20 * (1 - t)}px)`;
+          } else if (cycle < 0.68) {
+            path.style.strokeDashoffset = "0";
+            celestial.style.opacity = "1";
+            celestial.style.transform = "translateY(0)";
+          } else {
+            const t = (cycle - 0.68) / 0.32;
+            path.style.strokeDashoffset = String(-760 * t);
+            celestial.style.opacity = String(1 - t);
+            const dx = isNight ? -18 * t : 0;
+            celestial.style.transform = `translate(${dx}px, ${-24 * t}px)`;
+          }
+          rafId = requestAnimationFrame(tick);
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function updateTelemetry(launchNote) {
+      const box = document.getElementById("telemetry-box");
+      const key = state.activeSheetKey || "dhuhr";
+      const r = state.rules[key];
+      const effective = computeEffectiveSchedule(key);
+      box.textContent = JSON.stringify(
+        {
+          launchTier: state.activeTier,
+          polarity: state.polarity,
+          uiControlsAccent: "#E8C680 (locked Gold on dark/OLED)",
+          launchStatus: launchNote || "Idle / Schedule active",
+          inspectedPrayer: key,
+          prayerRule: r,
+          deduplicatedPulses970ms: effective
+        },
+        null,
+        2
+      );
+    }
+
+    document.getElementById("sheet-close-btn").addEventListener("click", closeSheet);
+    document.getElementById("sheet-done-btn").addEventListener("click", closeSheet);
+    document.getElementById("sheet-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "sheet-backdrop") closeSheet();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.activeSheetKey) closeSheet();
+    });
+
+    renderSchedule();
+    playLaunch("zenith_breath");
+  </script>
+</body>
+</html>

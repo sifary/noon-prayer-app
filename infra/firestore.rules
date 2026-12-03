@@ -1,0 +1,340 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Noon (ن) Prayer Times Companion
+// ===============================================================
+//
+// This security rules file assumes the following data structure:
+//
+// Collection: users
+// Document ID: {userId} (must match Firebase Auth request.auth.uid)
+// Subcollections: None permitted (all denied by default-deny rule)
+// Purpose: Optional per-user preference backup synced across devices,
+//          tightly bounded to stay safely within GCP Always Free quotas.
+//
+// Fields:
+//   Required:
+//   - namingPreset: string (required, enum: 'malaysia' | 'indonesia' | 'arabic' | 'english' | 'custom')
+//       Prayer naming convention preset (default in app: 'malaysia').
+//   - hijriOffsetDays: int (required, range: -2..2)
+//       Manual moon-sighting Hijri calendar offset in days.
+//   - hijriTransition: string (required, enum: 'maghrib' | 'midnight')
+//       Time of day when the Hijri date advances.
+//   - useGlobalOffsets: bool (required)
+//       Whether global pre/post reminder minute offsets apply to all prayers.
+//   - globalPreMinutes: int (required, range: 0..60)
+//       Global pre-prayer haptic lead time in minutes.
+//   - globalPostMinutes: int (required, range: 0..60)
+//       Global post-prayer reminder follow-up time in minutes.
+//   - updatedAt: timestamp (required, recent <= request.time, monotonic on update)
+//       Last preference backup timestamp (clients should write serverTimestamp()).
+//
+//   Optional:
+//   - uid: string (optional, 1..128 chars, must equal request.auth.uid, immutable on update)
+//       Mirrored Firebase Auth UID if written by client.
+//   - createdAt: timestamp (optional, recent <= request.time on create, <= updatedAt, immutable on update)
+//       Initial backup creation timestamp (clients should write serverTimestamp()).
+//   - schemaVersion: int (optional, range: 1..10)
+//       Client preference schema version for forward migrations.
+//   - customNames: map (optional, keys subset of canonical 7 prayer keys:
+//       'imsak' | 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+//       each value: string, 1..40 chars)
+//       User-defined prayer display labels mapped over canonical prayer keys.
+//   - perPrayer: map (optional, keys subset of canonical 7 prayer keys;
+//       each value: map with >= 1 key from:
+//         - enabled: bool (optional) — master alert switch for this event
+//         - preEnabled: bool (optional) — pre-prayer haptic switch
+//         - preMinutes: int (optional, range: 0..60) — pre-prayer lead minutes
+//         - waktuEnabled: bool (optional) — prayer time (Waktu) haptic switch
+//         - postEnabled: bool (optional) — post-prayer reminder switch
+//         - postMinutes: int (optional, range: 0..60) — post-prayer follow-up minutes)
+//       Per-prayer haptic and reminder offset configuration.
+//   - globalPreEnabled: bool (optional)
+//       Global toggle for pre-prayer haptic alerts.
+//   - globalWaktuEnabled: bool (optional)
+//       Global toggle for prayer time (Waktu) haptic alerts.
+//   - globalPostEnabled: bool (optional)
+//       Global toggle for post-prayer reminder haptic alerts.
+//   - watchTileDefault: string (optional, enum: 'next_prayer_arc' | 'full_schedule')
+//       Preferred Wear OS default tile view.
+//   - zone: string (optional, 1..64 chars)
+//       Coarse regional prayer zone code (e.g., 'PNG01', 'WLY01', '1301', 'SG').
+//   - authority: string (optional, enum: 'AUTO' | 'JAKIM' | 'KEMENAG' | 'MUIS' | 'ALADHAN' | 'CALCULATED')
+//       Preferred or last-resolved prayer timetable authority.
+//   - expressLaunch: bool (optional)
+//       Whether Tier 4 Express Instant Launch is enabled.
+//   - theme: string (optional, enum: 'dark' | 'light' | 'system')
+//       Phone companion UI theme preference (Wear OS remains pure OLED black).
+//
+// Access Patterns:
+//   - Owner-only single-document CRUD on /users/{userId} (get/set/update/delete).
+//   - No cross-user reads, no blanket collection listing, no unauthenticated access.
+//   - All other collections and all subcollections under /users/{userId} are denied.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated via Firebase Auth.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated caller owns the target user document.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify optional mirrored uid matches the authenticated user on create.
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        (request.resource.data.uid is string &&
+         request.resource.data.uid == request.auth.uid);
+    }
+
+    // Ensure optional mirrored uid cannot be forged or modified on update.
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        ('uid' in resource.data &&
+         request.resource.data.uid == resource.data.uid);
+    }
+
+    // Validate that all required top-level fields exist in the resulting document.
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only explicitly permitted top-level fields.
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields are neither added, removed, nor modified on update.
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate that a timestamp is recent (within the last 5 minutes, not in the future).
+    // Works seamlessly with FieldValue.serverTimestamp() (which resolves to request.time).
+    function isRecent(ts) {
+      return ts is timestamp &&
+        ts > request.time - duration.value(5, 'm') &&
+        ts <= request.time;
+    }
+
+    // Ensure updatedAt never moves backwards relative to the existing stored document.
+    function isMonotonicUpdatedAt() {
+      return !('updatedAt' in resource.data) ||
+        !(resource.data.updatedAt is timestamp) ||
+        request.resource.data.updatedAt >= resource.data.updatedAt;
+    }
+
+    // Validate an integer is strictly within [minVal, maxVal].
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    // Validate an optional map field is a boolean when present.
+    function isValidOptionalBool(mapData, key) {
+      return !(key in mapData) || mapData[key] is bool;
+    }
+
+    // Validate an optional map field is an integer in [minVal, maxVal] when present.
+    function isValidOptionalIntInRange(mapData, key, minVal, maxVal) {
+      return !(key in mapData) || isIntInRange(mapData[key], minVal, maxVal);
+    }
+
+    // Validate an optional map field is a string within [minLen, maxLen] chars when present.
+    function isValidOptionalString(mapData, key, minLen, maxLen) {
+      return !(key in mapData) ||
+        (mapData[key] is string &&
+         mapData[key].size() >= minLen &&
+         mapData[key].size() <= maxLen);
+    }
+
+    // Validate an optional map field is a string belonging to an allowed enum when present.
+    function isValidOptionalEnum(mapData, key, allowedValues) {
+      return !(key in mapData) ||
+        (mapData[key] is string && mapData[key] in allowedValues);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    // Validate customNames map: only canonical 7 prayer keys, bounded short labels.
+    function isValidCustomNames(names) {
+      return names is map &&
+        names.keys().hasOnly([
+          'imsak',
+          'fajr',
+          'sunrise',
+          'dhuhr',
+          'asr',
+          'maghrib',
+          'isha'
+        ]) &&
+        isValidOptionalString(names, 'imsak', 1, 40) &&
+        isValidOptionalString(names, 'fajr', 1, 40) &&
+        isValidOptionalString(names, 'sunrise', 1, 40) &&
+        isValidOptionalString(names, 'dhuhr', 1, 40) &&
+        isValidOptionalString(names, 'asr', 1, 40) &&
+        isValidOptionalString(names, 'maghrib', 1, 40) &&
+        isValidOptionalString(names, 'isha', 1, 40);
+    }
+
+    // Validate a single prayer's alert/haptic timing configuration map.
+    function isValidPrayerAlertConfig(cfg) {
+      return cfg is map &&
+        cfg.keys().hasOnly([
+          'enabled',
+          'preEnabled',
+          'preMinutes',
+          'waktuEnabled',
+          'postEnabled',
+          'postMinutes'
+        ]) &&
+        cfg.keys().size() >= 1 &&
+        isValidOptionalBool(cfg, 'enabled') &&
+        isValidOptionalBool(cfg, 'preEnabled') &&
+        isValidOptionalIntInRange(cfg, 'preMinutes', 0, 60) &&
+        isValidOptionalBool(cfg, 'waktuEnabled') &&
+        isValidOptionalBool(cfg, 'postEnabled') &&
+        isValidOptionalIntInRange(cfg, 'postMinutes', 0, 60);
+    }
+
+    // Validate an optional perPrayer entry for a specific canonical prayer key.
+    function isValidOptionalPrayerAlertEntry(perPrayerMap, key) {
+      return !(key in perPrayerMap) || isValidPrayerAlertConfig(perPrayerMap[key]);
+    }
+
+    // Validate perPrayer map: only canonical 7 prayer keys, strictly typed nested configs.
+    function isValidPerPrayer(perPrayerMap) {
+      return perPrayerMap is map &&
+        perPrayerMap.keys().hasOnly([
+          'imsak',
+          'fajr',
+          'sunrise',
+          'dhuhr',
+          'asr',
+          'maghrib',
+          'isha'
+        ]) &&
+        isValidOptionalPrayerAlertEntry(perPrayerMap, 'imsak') &&
+        isValidOptionalPrayerAlertEntry(perPrayerMap, 'fajr') &&
+        isValidOptionalPrayerAlertEntry(perPrayerMap, 'sunrise') &&
+        isValidOptionalPrayerAlertEntry(perPrayerMap, 'dhuhr') &&
+        isValidOptionalPrayerAlertEntry(perPrayerMap, 'asr') &&
+        isValidOptionalPrayerAlertEntry(perPrayerMap, 'maghrib') &&
+        isValidOptionalPrayerAlertEntry(perPrayerMap, 'isha');
+    }
+
+    // Validate full /users/{userId} preference backup schema, types, ranges, and size bounds.
+    function isValidUserPreferences(data) {
+      return hasRequiredFields([
+          'namingPreset',
+          'hijriOffsetDays',
+          'hijriTransition',
+          'useGlobalOffsets',
+          'globalPreMinutes',
+          'globalPostMinutes',
+          'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'uid',
+          'createdAt',
+          'updatedAt',
+          'schemaVersion',
+          'namingPreset',
+          'customNames',
+          'hijriOffsetDays',
+          'hijriTransition',
+          'useGlobalOffsets',
+          'globalPreMinutes',
+          'globalPostMinutes',
+          'globalPreEnabled',
+          'globalWaktuEnabled',
+          'globalPostEnabled',
+          'perPrayer',
+          'watchTileDefault',
+          'zone',
+          'authority',
+          'expressLaunch',
+          'theme'
+        ]) &&
+        // Required core preference fields
+        data.namingPreset is string &&
+        data.namingPreset in ['malaysia', 'indonesia', 'arabic', 'english', 'custom'] &&
+        isIntInRange(data.hijriOffsetDays, -2, 2) &&
+        data.hijriTransition is string &&
+        data.hijriTransition in ['maghrib', 'midnight'] &&
+        data.useGlobalOffsets is bool &&
+        isIntInRange(data.globalPreMinutes, 0, 60) &&
+        isIntInRange(data.globalPostMinutes, 0, 60) &&
+        isRecent(data.updatedAt) &&
+        // Optional metadata & identity fields
+        (!('uid' in data) || (
+          data.uid is string &&
+          data.uid.size() >= 1 &&
+          data.uid.size() <= 128 &&
+          data.uid == request.auth.uid
+        )) &&
+        (!('createdAt' in data) || (
+          data.createdAt is timestamp &&
+          data.createdAt <= data.updatedAt
+        )) &&
+        isValidOptionalIntInRange(data, 'schemaVersion', 1, 10) &&
+        // Optional nested preference maps
+        (!('customNames' in data) || isValidCustomNames(data.customNames)) &&
+        (!('perPrayer' in data) || isValidPerPrayer(data.perPrayer)) &&
+        // Optional global haptic switches
+        isValidOptionalBool(data, 'globalPreEnabled') &&
+        isValidOptionalBool(data, 'globalWaktuEnabled') &&
+        isValidOptionalBool(data, 'globalPostEnabled') &&
+        // Optional Wear OS, zone, authority, launch, and theme preferences
+        isValidOptionalEnum(data, 'watchTileDefault', ['next_prayer_arc', 'full_schedule']) &&
+        isValidOptionalString(data, 'zone', 1, 64) &&
+        isValidOptionalEnum(data, 'authority', ['AUTO', 'JAKIM', 'KEMENAG', 'MUIS', 'ALADHAN', 'CALCULATED']) &&
+        isValidOptionalBool(data, 'expressLaunch') &&
+        isValidOptionalEnum(data, 'theme', ['dark', 'light', 'system']);
+    }
+
+    // Validate creation-only timestamp constraints (prevent backdated/future createdAt).
+    function isValidCreateTimestamps(data) {
+      return !('createdAt' in data) || isRecent(data.createdAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Per-user preference backup document ONLY (/users/{userId}).
+    // Subcollections under /users/{userId}/... are NOT matched here and fall through to deny.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidUserPreferences(request.resource.data) &&
+        isValidCreateTimestamps(request.resource.data);
+
+      allow update: if isOwner(userId) &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        isValidUserPreferences(request.resource.data) &&
+        isMonotonicUpdatedAt();
+
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all other collections, documents, and subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

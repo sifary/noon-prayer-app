@@ -1,0 +1,80 @@
+{
+  "version": "1.0.0",
+  "androidSplashHandoff": {
+    "windowBackground": "#0D1010",
+    "frameZeroMarkColor": "#E8C680",
+    "note": "Match static Android 12+ splash icon coordinates to frame 0 of LaunchOverlay so zero flash occurs."
+  },
+  "polarity": {
+    "day": {
+      "window": "sunrise_to_maghrib",
+      "canvasBg": "#0D1010",
+      "strokeColor": "#E8C680",
+      "celestialMotif": "zenith_sun",
+      "svgAsset": "shared/assets/splash/noon-splash-day-zenith.svg",
+      "lottieAsset": "shared/assets/splash/noon-splash-day-zenith.lottie.json"
+    },
+    "night": {
+      "window": "maghrib_to_sunrise",
+      "canvasBg": "#0A0F1F",
+      "dockTargetBg": "#0D1010",
+      "strokeColor": "#DCE6F5",
+      "celestialMotif": "hilal_crescent_with_star",
+      "uiControlsColorAfterDock": "#E8C680",
+      "svgAsset": "shared/assets/splash/noon-splash-night-hilal.svg",
+      "lottieAsset": "shared/assets/splash/noon-splash-night-hilal.lottie.json"
+    }
+  },
+  "sacredVerse": {
+    "surah": "Al-Qalam (68:1)",
+    "arabic": "ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ",
+    "dir": "rtl",
+    "allowedTiers": ["origin_reveal"],
+    "translations": {
+      "ms": "Nun. Demi pena dan apa yang mereka tulis.",
+      "id": "Nun. Demi pena dan apa yang mereka tuliskan.",
+      "en": "Nūn. By the pen and what they inscribe.",
+      "ar": null
+    }
+  },
+  "tiers": {
+    "origin_reveal": {
+      "tierNumber": 1,
+      "trigger": "First install launch or manual replay from Settings -> About Noon",
+      "durationMs": 2800,
+      "skipUnlockedAfterMs": 1000,
+      "fastDockDurationMs": 220,
+      "showsVerse": true
+    },
+    "zenith_breath": {
+      "tierNumber": 2,
+      "trigger": "Subsequent cold starts when local 30-day cache hydrates in < 250 ms",
+      "durationMs": 750,
+      "skipUnlockedAfterMs": 0,
+      "fastDockDurationMs": 180,
+      "showsVerse": false
+    },
+    "zenith_loading_cycle": {
+      "tierNumber": 3,
+      "trigger": "Real wait > 400 ms (zone boundary change, GPS lock, expired cache fetch)",
+      "loopDurationMs": 3000,
+      "waitThresholdMs": 400,
+      "showsStatusLine": true,
+      "finishesCurrentStrokeBeforeDock": true,
+      "showsVerse": false
+    },
+    "express": {
+      "tierNumber": 4,
+      "trigger": "Express instant launch enabled, OS reduced motion enabled, or warm resume",
+      "durationMs": 180,
+      "maxTargetMs": 300,
+      "showsVerse": false
+    }
+  },
+  "wearOs": {
+    "tilesSplashMs": 0,
+    "complicationsSplashMs": 0,
+    "watchAppLaunchFadeMs": 280,
+    "watchBackground": "#000000"
+  }
+}

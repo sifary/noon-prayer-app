@@ -1,0 +1,706 @@
+[
+  {
+    "zone": "JHR01",
+    "state": "Johor",
+    "zoneName": "Pulau Aur dan Pulau Pemanggil",
+    "region": "peninsular",
+    "lat": 2.448,
+    "lng": 104.521,
+    "radiusKm": 25,
+    "bounds": [{ "minLat": 2.38, "maxLat": 2.65, "minLng": 104.28, "maxLng": 104.60 }]
+  },
+  {
+    "zone": "JHR02",
+    "state": "Johor",
+    "zoneName": "Johor Bahru, Kota Tinggi, Mersing, Kulai",
+    "region": "peninsular",
+    "lat": 1.4927,
+    "lng": 103.7414,
+    "radiusKm": 70,
+    "anchors": [
+      { "lat": 1.7381, "lng": 103.8999 },
+      { "lat": 2.4312, "lng": 103.8405 },
+      { "lat": 1.6561, "lng": 103.6032 }
+    ]
+  },
+  {
+    "zone": "JHR03",
+    "state": "Johor",
+    "zoneName": "Kluang, Pontian",
+    "region": "peninsular",
+    "lat": 2.0301,
+    "lng": 103.3185,
+    "radiusKm": 55,
+    "anchors": [{ "lat": 1.4867, "lng": 103.3896 }]
+  },
+  {
+    "zone": "JHR04",
+    "state": "Johor",
+    "zoneName": "Batu Pahat, Muar, Segamat, Gemas Johor, Tangkak",
+    "region": "peninsular",
+    "lat": 2.0442,
+    "lng": 102.5689,
+    "radiusKm": 75,
+    "anchors": [
+      { "lat": 1.8548, "lng": 102.9325 },
+      { "lat": 2.5148, "lng": 102.8158 },
+      { "lat": 2.2673, "lng": 102.5453 }
+    ]
+  },
+  {
+    "zone": "KDH01",
+    "state": "Kedah",
+    "zoneName": "Kota Setar, Kubang Pasu, Pokok Sena (Daerah Kecil)",
+    "region": "peninsular",
+    "lat": 6.1248,
+    "lng": 100.3678,
+    "radiusKm": 35,
+    "anchors": [
+      { "lat": 6.2681, "lng": 100.4217 },
+      { "lat": 6.1707, "lng": 100.5177 }
+    ]
+  },
+  {
+    "zone": "KDH02",
+    "state": "Kedah",
+    "zoneName": "Kuala Muda, Yan, Pendang",
+    "region": "peninsular",
+    "lat": 5.647,
+    "lng": 100.4877,
+    "radiusKm": 35,
+    "anchors": [
+      { "lat": 5.8002, "lng": 100.3712 },
+      { "lat": 5.9866, "lng": 100.4783 }
+    ]
+  },
+  {
+    "zone": "KDH03",
+    "state": "Kedah",
+    "zoneName": "Padang Terap, Sik",
+    "region": "peninsular",
+    "lat": 6.1578,
+    "lng": 100.6592,
+    "radiusKm": 40,
+    "anchors": [{ "lat": 5.8165, "lng": 100.7429 }]
+  },
+  {
+    "zone": "KDH04",
+    "state": "Kedah",
+    "zoneName": "Baling",
+    "region": "peninsular",
+    "lat": 5.6761,
+    "lng": 100.9178,
+    "radiusKm": 35
+  },
+  {
+    "zone": "KDH05",
+    "state": "Kedah",
+    "zoneName": "Bandar Baharu, Kulim",
+    "region": "peninsular",
+    "lat": 5.365,
+    "lng": 100.5618,
+    "radiusKm": 25,
+    "anchors": [{ "lat": 5.1341, "lng": 100.4961 }]
+  },
+  {
+    "zone": "KDH06",
+    "state": "Kedah",
+    "zoneName": "Langkawi",
+    "region": "peninsular",
+    "lat": 6.35,
+    "lng": 99.8,
+    "radiusKm": 25,
+    "bounds": [{ "minLat": 6.18, "maxLat": 6.48, "minLng": 99.60, "maxLng": 99.98 }]
+  },
+  {
+    "zone": "KDH07",
+    "state": "Kedah",
+    "zoneName": "Puncak Gunung Jerai",
+    "region": "peninsular",
+    "lat": 5.7875,
+    "lng": 100.4342,
+    "radiusKm": 6
+  },
+  {
+    "zone": "KTN01",
+    "state": "Kelantan",
+    "zoneName": "Bachok, Kota Bharu, Machang, Pasir Mas, Pasir Puteh, Tanah Merah, Tumpat, Kuala Krai, Mukim Chiku",
+    "region": "peninsular",
+    "lat": 6.1254,
+    "lng": 102.2381,
+    "radiusKm": 65,
+    "anchors": [
+      { "lat": 5.5311, "lng": 102.1995 },
+      { "lat": 5.8364, "lng": 102.4083 },
+      { "lat": 5.8087, "lng": 102.1471 },
+      { "lat": 5.7679, "lng": 102.2154 }
+    ]
+  },
+  {
+    "zone": "KTN02",
+    "state": "Kelantan",
+    "zoneName": "Gua Musang (Daerah Galas dan Bertam), Jeli, Jajahan Kecil Lojing",
+    "region": "peninsular",
+    "lat": 4.8844,
+    "lng": 101.9686,
+    "radiusKm": 70,
+    "anchors": [
+      { "lat": 5.7007, "lng": 101.8432 },
+      { "lat": 4.6852, "lng": 101.4714 }
+    ]
+  },
+  {
+    "zone": "MLK01",
+    "state": "Melaka",
+    "zoneName": "Seluruh Negeri Melaka",
+    "region": "peninsular",
+    "lat": 2.1896,
+    "lng": 102.2501,
+    "radiusKm": 35,
+    "bounds": [{ "minLat": 2.08, "maxLat": 2.48, "minLng": 101.98, "maxLng": 102.52 }],
+    "anchors": [
+      { "lat": 2.3804, "lng": 102.2089 },
+      { "lat": 2.3097, "lng": 102.4302 }
+    ]
+  },
+  {
+    "zone": "NGS01",
+    "state": "Negeri Sembilan",
+    "zoneName": "Tampin, Jempol",
+    "region": "peninsular",
+    "lat": 2.4701,
+    "lng": 102.2302,
+    "radiusKm": 40,
+    "anchors": [{ "lat": 2.8079, "lng": 102.4049 }]
+  },
+  {
+    "zone": "NGS02",
+    "state": "Negeri Sembilan",
+    "zoneName": "Jelebu, Kuala Pilah, Rembau",
+    "region": "peninsular",
+    "lat": 2.7389,
+    "lng": 102.2487,
+    "radiusKm": 35,
+    "anchors": [
+      { "lat": 2.9447, "lng": 102.0717 },
+      { "lat": 2.5886, "lng": 102.0942 }
+    ]
+  },
+  {
+    "zone": "NGS03",
+    "state": "Negeri Sembilan",
+    "zoneName": "Port Dickson, Seremban",
+    "region": "peninsular",
+    "lat": 2.7258,
+    "lng": 101.9424,
+    "radiusKm": 35,
+    "anchors": [{ "lat": 2.5225, "lng": 101.7963 }]
+  },
+  {
+    "zone": "PHG01",
+    "state": "Pahang",
+    "zoneName": "Pulau Tioman",
+    "region": "peninsular",
+    "lat": 2.7902,
+    "lng": 104.1698,
+    "radiusKm": 18,
+    "bounds": [{ "minLat": 2.70, "maxLat": 2.92, "minLng": 104.08, "maxLng": 104.26 }]
+  },
+  {
+    "zone": "PHG02",
+    "state": "Pahang",
+    "zoneName": "Kuantan, Pekan, Muadzam Shah",
+    "region": "peninsular",
+    "lat": 3.8077,
+    "lng": 103.326,
+    "radiusKm": 65,
+    "anchors": [
+      { "lat": 3.4836, "lng": 103.3996 },
+      { "lat": 3.0638, "lng": 103.0842 }
+    ]
+  },
+  {
+    "zone": "PHG03",
+    "state": "Pahang",
+    "zoneName": "Jerantut, Temerloh, Maran, Bera, Chenor, Jengka",
+    "region": "peninsular",
+    "lat": 3.4506,
+    "lng": 102.4176,
+    "radiusKm": 70,
+    "anchors": [
+      { "lat": 3.9369, "lng": 102.3626 },
+      { "lat": 3.5836, "lng": 102.7772 },
+      { "lat": 3.2683, "lng": 102.4569 }
+    ]
+  },
+  {
+    "zone": "PHG04",
+    "state": "Pahang",
+    "zoneName": "Bentong, Lipis, Raub",
+    "region": "peninsular",
+    "lat": 3.79,
+    "lng": 101.857,
+    "radiusKm": 55,
+    "anchors": [
+      { "lat": 3.5223, "lng": 101.9086 },
+      { "lat": 4.1842, "lng": 102.0468 }
+    ]
+  },
+  {
+    "zone": "PHG05",
+    "state": "Pahang",
+    "zoneName": "Genting Sempah, Janda Baik, Bukit Tinggi",
+    "region": "peninsular",
+    "lat": 3.35,
+    "lng": 101.825,
+    "radiusKm": 12
+  },
+  {
+    "zone": "PHG06",
+    "state": "Pahang",
+    "zoneName": "Cameron Highlands, Genting Highlands, Bukit Fraser",
+    "region": "peninsular",
+    "lat": 4.4721,
+    "lng": 101.3801,
+    "radiusKm": 20,
+    "anchors": [
+      { "lat": 3.4236, "lng": 101.7932 },
+      { "lat": 3.7119, "lng": 101.7366 }
+    ]
+  },
+  {
+    "zone": "PHG07",
+    "state": "Pahang",
+    "zoneName": "Zon Khas Daerah Rompin (Mukim Rompin, Mukim Pontian, Mukim Endau)",
+    "region": "peninsular",
+    "lat": 2.8058,
+    "lng": 103.4856,
+    "radiusKm": 35
+  },
+  {
+    "zone": "PLS01",
+    "state": "Perlis",
+    "zoneName": "Kangar, Padang Besar, Arau",
+    "region": "peninsular",
+    "lat": 6.4414,
+    "lng": 100.1986,
+    "radiusKm": 28,
+    "bounds": [{ "minLat": 6.26, "maxLat": 6.73, "minLng": 100.10, "maxLng": 100.38 }],
+    "anchors": [
+      { "lat": 6.6634, "lng": 100.3216 },
+      { "lat": 6.4297, "lng": 100.2698 }
+    ]
+  },
+  {
+    "zone": "PNG01",
+    "state": "Pulau Pinang",
+    "zoneName": "Seluruh Negeri Pulau Pinang",
+    "region": "peninsular",
+    "lat": 5.4141,
+    "lng": 100.3288,
+    "radiusKm": 32,
+    "bounds": [{ "minLat": 5.12, "maxLat": 5.58, "minLng": 100.17, "maxLng": 100.51 }],
+    "anchors": [
+      { "lat": 5.2946, "lng": 100.2593 },
+      { "lat": 5.3991, "lng": 100.3638 },
+      { "lat": 5.1659, "lng": 100.4779 }
+    ]
+  },
+  {
+    "zone": "PRK01",
+    "state": "Perak",
+    "zoneName": "Tapah, Slim River, Tanjung Malim",
+    "region": "peninsular",
+    "lat": 4.1976,
+    "lng": 101.263,
+    "radiusKm": 40,
+    "anchors": [
+      { "lat": 3.8286, "lng": 101.4041 },
+      { "lat": 3.6844, "lng": 101.5205 }
+    ]
+  },
+  {
+    "zone": "PRK02",
+    "state": "Perak",
+    "zoneName": "Kuala Kangsar, Sg. Siput, Ipoh, Batu Gajah, Kampar",
+    "region": "peninsular",
+    "lat": 4.5975,
+    "lng": 101.0901,
+    "radiusKm": 45,
+    "anchors": [
+      { "lat": 4.7767, "lng": 100.9424 },
+      { "lat": 4.3085, "lng": 101.1537 },
+      { "lat": 4.8192, "lng": 101.0737 }
+    ]
+  },
+  {
+    "zone": "PRK03",
+    "state": "Perak",
+    "zoneName": "Lenggong, Pengkalan Hulu, Grik",
+    "region": "peninsular",
+    "lat": 5.4267,
+    "lng": 101.1322,
+    "radiusKm": 50,
+    "anchors": [
+      { "lat": 5.1066, "lng": 100.9675 },
+      { "lat": 5.7058, "lng": 101.0014 }
+    ]
+  },
+  {
+    "zone": "PRK04",
+    "state": "Perak",
+    "zoneName": "Temengor, Belum",
+    "region": "peninsular",
+    "lat": 5.55,
+    "lng": 101.3667,
+    "radiusKm": 35
+  },
+  {
+    "zone": "PRK05",
+    "state": "Perak",
+    "zoneName": "Kg Gajah, Teluk Intan, Bagan Datuk, Seri Iskandar, Beruas, Parit, Lumut, Sitiawan, Pulau Pangkor",
+    "region": "peninsular",
+    "lat": 4.0224,
+    "lng": 101.0208,
+    "radiusKm": 55,
+    "anchors": [
+      { "lat": 4.2323, "lng": 100.6298 },
+      { "lat": 4.3646, "lng": 100.9765 },
+      { "lat": 3.9912, "lng": 100.7852 }
+    ]
+  },
+  {
+    "zone": "PRK06",
+    "state": "Perak",
+    "zoneName": "Selama, Taiping, Bagan Serai, Parit Buntar",
+    "region": "peninsular",
+    "lat": 4.8519,
+    "lng": 100.7416,
+    "radiusKm": 40,
+    "anchors": [
+      { "lat": 5.1277, "lng": 100.491 },
+      { "lat": 5.0108, "lng": 100.541 },
+      { "lat": 5.2179, "lng": 100.6904 }
+    ]
+  },
+  {
+    "zone": "PRK07",
+    "state": "Perak",
+    "zoneName": "Bukit Larut",
+    "region": "peninsular",
+    "lat": 4.8631,
+    "lng": 100.7931,
+    "radiusKm": 5
+  },
+  {
+    "zone": "SBH01",
+    "state": "Sabah",
+    "zoneName": "Bahagian Sandakan (Timur), Bukit Garam, Semawang, Temanggong, Tambisan, Bandar Sandakan, Sukau",
+    "region": "sabah",
+    "lat": 5.8402,
+    "lng": 118.1179,
+    "radiusKm": 70,
+    "anchors": [{ "lat": 5.5333, "lng": 118.2833 }]
+  },
+  {
+    "zone": "SBH02",
+    "state": "Sabah",
+    "zoneName": "Beluran, Telupid, Pinangah, Terusan, Kuamut, Bahagian Sandakan (Barat)",
+    "region": "sabah",
+    "lat": 5.8919,
+    "lng": 117.5582,
+    "radiusKm": 75,
+    "anchors": [{ "lat": 5.6305, "lng": 117.1318 }]
+  },
+  {
+    "zone": "SBH03",
+    "state": "Sabah",
+    "zoneName": "Lahad Datu, Silabukan, Kunak, Sahabat, Semporna, Tungku, Bahagian Tawau (Timur)",
+    "region": "sabah",
+    "lat": 5.0268,
+    "lng": 118.327,
+    "radiusKm": 75,
+    "anchors": [
+      { "lat": 4.4818, "lng": 118.6112 },
+      { "lat": 4.6826, "lng": 118.2454 }
+    ]
+  },
+  {
+    "zone": "SBH04",
+    "state": "Sabah",
+    "zoneName": "Bandar Tawau, Balong, Merotai, Kalabakan, Bahagian Tawau (Barat)",
+    "region": "sabah",
+    "lat": 4.2447,
+    "lng": 117.8912,
+    "radiusKm": 65,
+    "anchors": [{ "lat": 4.4167, "lng": 117.4833 }]
+  },
+  {
+    "zone": "SBH05",
+    "state": "Sabah",
+    "zoneName": "Kudat, Kota Marudu, Pitas, Pulau Banggi, Bahagian Kudat",
+    "region": "sabah",
+    "lat": 6.8831,
+    "lng": 116.8466,
+    "radiusKm": 60,
+    "anchors": [
+      { "lat": 6.4945, "lng": 116.7689 },
+      { "lat": 6.7099, "lng": 117.0431 }
+    ]
+  },
+  {
+    "zone": "SBH06",
+    "state": "Sabah",
+    "zoneName": "Gunung Kinabalu",
+    "region": "sabah",
+    "lat": 6.0753,
+    "lng": 116.5588,
+    "radiusKm": 10
+  },
+  {
+    "zone": "SBH07",
+    "state": "Sabah",
+    "zoneName": "Kota Kinabalu, Ranau, Kota Belud, Tuaran, Penampang, Papar, Putatan, Bahagian Pantai Barat",
+    "region": "sabah",
+    "lat": 5.9804,
+    "lng": 116.0735,
+    "radiusKm": 60,
+    "anchors": [
+      { "lat": 5.9538, "lng": 116.6641 },
+      { "lat": 6.351, "lng": 116.4305 },
+      { "lat": 5.7333, "lng": 115.9333 }
+    ]
+  },
+  {
+    "zone": "SBH08",
+    "state": "Sabah",
+    "zoneName": "Pensiangan, Keningau, Tambunan, Nabawan, Bahagian Pendalaman (Atas)",
+    "region": "sabah",
+    "lat": 5.3378,
+    "lng": 116.1602,
+    "radiusKm": 65,
+    "anchors": [
+      { "lat": 5.6675, "lng": 116.3694 },
+      { "lat": 5.0414, "lng": 116.4369 }
+    ]
+  },
+  {
+    "zone": "SBH09",
+    "state": "Sabah",
+    "zoneName": "Beaufort, Kuala Penyu, Sipitang, Tenom, Long Pasia, Membakut, Weston, Bahagian Pendalaman (Bawah)",
+    "region": "sabah",
+    "lat": 5.3473,
+    "lng": 115.7455,
+    "radiusKm": 55,
+    "anchors": [
+      { "lat": 5.0769, "lng": 115.5522 },
+      { "lat": 5.1257, "lng": 115.9437 }
+    ]
+  },
+  {
+    "zone": "SGR01",
+    "state": "Selangor",
+    "zoneName": "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, Shah Alam",
+    "region": "peninsular",
+    "lat": 3.0738,
+    "lng": 101.5183,
+    "radiusKm": 45,
+    "anchors": [
+      { "lat": 3.1073, "lng": 101.6067 },
+      { "lat": 2.9935, "lng": 101.7874 },
+      { "lat": 2.6929, "lng": 101.7498 },
+      { "lat": 3.3213, "lng": 101.5767 },
+      { "lat": 3.2535, "lng": 101.6533 }
+    ]
+  },
+  {
+    "zone": "SGR02",
+    "state": "Selangor",
+    "zoneName": "Kuala Selangor, Sabak Bernam",
+    "region": "peninsular",
+    "lat": 3.35,
+    "lng": 101.2422,
+    "radiusKm": 45,
+    "anchors": [{ "lat": 3.7697, "lng": 100.9881 }]
+  },
+  {
+    "zone": "SGR03",
+    "state": "Selangor",
+    "zoneName": "Klang, Kuala Langat",
+    "region": "peninsular",
+    "lat": 3.0449,
+    "lng": 101.4456,
+    "radiusKm": 35,
+    "anchors": [{ "lat": 2.8136, "lng": 101.5019 }]
+  },
+  {
+    "zone": "SWK01",
+    "state": "Sarawak",
+    "zoneName": "Limbang, Lawas, Sundar, Trusan",
+    "region": "sarawak",
+    "lat": 4.7508,
+    "lng": 115.008,
+    "radiusKm": 55,
+    "anchors": [{ "lat": 4.8604, "lng": 115.409 }]
+  },
+  {
+    "zone": "SWK02",
+    "state": "Sarawak",
+    "zoneName": "Miri, Niah, Bekenu, Sibuti, Marudi",
+    "region": "sarawak",
+    "lat": 4.3995,
+    "lng": 113.9914,
+    "radiusKm": 85,
+    "anchors": [
+      { "lat": 4.1795, "lng": 114.3247 },
+      { "lat": 3.8027, "lng": 113.7574 }
+    ]
+  },
+  {
+    "zone": "SWK03",
+    "state": "Sarawak",
+    "zoneName": "Pandan, Belaga, Suai, Tatau, Sebauh, Bintulu",
+    "region": "sarawak",
+    "lat": 3.1667,
+    "lng": 113.0333,
+    "radiusKm": 95,
+    "anchors": [
+      { "lat": 2.7, "lng": 113.7833 },
+      { "lat": 2.8833, "lng": 112.85 }
+    ]
+  },
+  {
+    "zone": "SWK04",
+    "state": "Sarawak",
+    "zoneName": "Sibu, Mukah, Dalat, Song, Igan, Oya, Balingian, Kanowit, Kapit",
+    "region": "sarawak",
+    "lat": 2.2873,
+    "lng": 111.8305,
+    "radiusKm": 95,
+    "anchors": [
+      { "lat": 2.8982, "lng": 112.0915 },
+      { "lat": 2.017, "lng": 112.9325 }
+    ]
+  },
+  {
+    "zone": "SWK05",
+    "state": "Sarawak",
+    "zoneName": "Sarikei, Matu, Julau, Rajang, Daro, Bintangor, Belawai",
+    "region": "sarawak",
+    "lat": 2.1277,
+    "lng": 111.5226,
+    "radiusKm": 55,
+    "anchors": [{ "lat": 2.517, "lng": 111.433 }]
+  },
+  {
+    "zone": "SWK06",
+    "state": "Sarawak",
+    "zoneName": "Lubok Antu, Sri Aman, Roban, Debak, Kabong, Lingga, Engkelili, Betong, Spaoh, Pusa, Saratok",
+    "region": "sarawak",
+    "lat": 1.2376,
+    "lng": 111.462,
+    "radiusKm": 65,
+    "anchors": [
+      { "lat": 1.4114, "lng": 111.5276 },
+      { "lat": 1.7417, "lng": 111.3356 }
+    ]
+  },
+  {
+    "zone": "SWK07",
+    "state": "Sarawak",
+    "zoneName": "Serian, Simunjan, Samarahan, Sebuyau, Meludam",
+    "region": "sarawak",
+    "lat": 1.1681,
+    "lng": 110.5669,
+    "radiusKm": 45,
+    "anchors": [{ "lat": 1.4596, "lng": 110.4988 }]
+  },
+  {
+    "zone": "SWK08",
+    "state": "Sarawak",
+    "zoneName": "Kuching, Bau, Lundu, Sematan",
+    "region": "sarawak",
+    "lat": 1.5533,
+    "lng": 110.3592,
+    "radiusKm": 45,
+    "anchors": [
+      { "lat": 1.4167, "lng": 110.15 },
+      { "lat": 1.6728, "lng": 109.8539 }
+    ]
+  },
+  {
+    "zone": "SWK09",
+    "state": "Sarawak",
+    "zoneName": "Zon Khas (Kampung Patarikan)",
+    "region": "sarawak",
+    "lat": 1.8428,
+    "lng": 110.3208,
+    "radiusKm": 10
+  },
+  {
+    "zone": "TRG01",
+    "state": "Terengganu",
+    "zoneName": "Kuala Terengganu, Marang, Kuala Nerus",
+    "region": "peninsular",
+    "lat": 5.3117,
+    "lng": 103.1324,
+    "radiusKm": 35,
+    "anchors": [{ "lat": 5.2056, "lng": 103.2059 }]
+  },
+  {
+    "zone": "TRG02",
+    "state": "Terengganu",
+    "zoneName": "Besut, Setiu",
+    "region": "peninsular",
+    "lat": 5.7544,
+    "lng": 102.5675,
+    "radiusKm": 45,
+    "anchors": [{ "lat": 5.5333, "lng": 102.75 }]
+  },
+  {
+    "zone": "TRG03",
+    "state": "Terengganu",
+    "zoneName": "Hulu Terengganu",
+    "region": "peninsular",
+    "lat": 5.0725,
+    "lng": 103.0117,
+    "radiusKm": 40
+  },
+  {
+    "zone": "TRG04",
+    "state": "Terengganu",
+    "zoneName": "Dungun, Kemaman",
+    "region": "peninsular",
+    "lat": 4.7568,
+    "lng": 103.4167,
+    "radiusKm": 50,
+    "anchors": [{ "lat": 4.2332, "lng": 103.4228 }]
+  },
+  {
+    "zone": "WLY01",
+    "state": "Wilayah Persekutuan",
+    "zoneName": "Kuala Lumpur, Putrajaya",
+    "region": "peninsular",
+    "lat": 3.139,
+    "lng": 101.6869,
+    "radiusKm": 18,
+    "bounds": [
+      { "minLat": 3.033, "maxLat": 3.245, "minLng": 101.615, "maxLng": 101.760 },
+      { "minLat": 2.875, "maxLat": 2.976, "minLng": 101.655, "maxLng": 101.735 }
+    ],
+    "anchors": [
+      { "lat": 3.1579, "lng": 101.7116 },
+      { "lat": 2.9264, "lng": 101.6964 }
+    ]
+  },
+  {
+    "zone": "WLY02",
+    "state": "Wilayah Persekutuan",
+    "zoneName": "Labuan",
+    "region": "labuan",
+    "lat": 5.2831,
+    "lng": 115.2308,
+    "radiusKm": 15,
+    "bounds": [{ "minLat": 5.20, "maxLat": 5.40, "minLng": 115.10, "maxLng": 115.32 }]
+  }
+]

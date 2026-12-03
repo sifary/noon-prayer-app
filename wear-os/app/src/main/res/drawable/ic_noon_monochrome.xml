@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome Noon (ن) vector icon for Watch Face Complications & Tiles (host-tintable) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="104"
+    android:viewportHeight="104">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,45 C19,61 32,75 51,75 C72,75 88,57 92,31 C87,47 73,60 52,62 C35,64 22,57 12,45 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53,17 A7,7 0 1,0 53,31 A7,7 0 1,0 53,17 Z" />
+</vector>

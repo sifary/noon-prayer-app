@@ -1,0 +1,24 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-android/
+dist-web/
+build/
+.gradle/
+.expo/
+*.log
+
+# Secrets & environment files (never commit!)
+.env
+.env.*
+!.env.example
+*service-account*.json
+*.keystore
+*.jks
+local.properties
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

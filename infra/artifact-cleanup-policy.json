@@ -1,0 +1,21 @@
+[
+  {
+    "name": "delete-old-untagged-images",
+    "action": {
+      "type": "Delete"
+    },
+    "condition": {
+      "tagState": "ANY",
+      "olderThan": "86400s"
+    }
+  },
+  {
+    "name": "keep-latest-2-versions",
+    "action": {
+      "type": "Keep"
+    },
+    "mostRecentVersions": {
+      "keepCount": 2
+    }
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "name": "noon-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc && node -e \"const fs=require('fs');fs.mkdirSync('dist/data',{recursive:true});for(const f of fs.readdirSync('src/data'))fs.copyFileSync('src/data/'+f,'dist/data/'+f);\"",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/zone-detector.test.ts test/jakim-resilience.test.ts"
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^7.14.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

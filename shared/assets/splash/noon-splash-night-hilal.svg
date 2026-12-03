@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Noon Night Hilal Crescent calligraphic valley splash">
+  <defs>
+    <radialGradient id="nightSky" cx="50%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#131C3A" />
+      <stop offset="56%" stop-color="#0A0F1F" />
+      <stop offset="100%" stop-color="#070B16" />
+    </radialGradient>
+    <radialGradient id="hilalAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#DCE6F5" stop-opacity="0.44" />
+      <stop offset="45%" stop-color="#DCE6F5" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#DCE6F5" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="silverQalam" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#DCE6F5" stop-opacity="0.30" />
+      <stop offset="28%" stop-color="#DCE6F5" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#F8FBFF" stop-opacity="1" />
+      <stop offset="72%" stop-color="#DCE6F5" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#DCE6F5" stop-opacity="0.30" />
+    </linearGradient>
+    <mask id="hilalCarve">
+      <rect width="800" height="500" fill="#000000" />
+      <circle cx="400" cy="176" r="24" fill="#FFFFFF" />
+      <circle cx="411" cy="167" r="21" fill="#000000" />
+    </mask>
+  </defs>
+
+  <!-- Twilight Indigo Night Canvas (Splash & Sky Atmosphere Only) -->
+  <rect width="800" height="500" fill="url(#nightSky)" />
+
+  <!-- Subtle Nocturnal Starfield -->
+  <g fill="#DCE6F5">
+    <circle cx="152" cy="96" r="1.4" opacity="0.65" />
+    <circle cx="246" cy="68" r="1.1" opacity="0.50" />
+    <circle cx="318" cy="122" r="1.3" opacity="0.55" />
+    <circle cx="512" cy="84" r="1.5" opacity="0.70" />
+    <circle cx="628" cy="112" r="1.2" opacity="0.52" />
+    <circle cx="678" cy="168" r="1.1" opacity="0.45" />
+    <circle cx="196" cy="164" r="1.2" opacity="0.48" />
+  </g>
+
+  <!-- Subtle Valley Ridge Contours -->
+  <g fill="none" stroke="#263357" stroke-width="1" opacity="0.55">
+    <path d="M0 305 Q160 220 275 295 Q400 375 525 290 Q645 215 800 305" />
+    <path d="M0 330 Q165 252 278 320 Q400 398 522 316 Q645 245 800 330" />
+  </g>
+
+  <!-- Hilal Aura, Earthshine Disc, Waxing Crescent & Companion 4-Point Star -->
+  <circle cx="400" cy="176" r="108" fill="url(#hilalAura)" />
+  <circle cx="400" cy="176" r="46" fill="none" stroke="#DCE6F5" stroke-opacity="0.18" stroke-width="1" />
+  <circle cx="400" cy="176" r="23" fill="#DCE6F5" fill-opacity="0.12" />
+  <rect x="370" y="146" width="60" height="60" fill="#F8FBFF" mask="url(#hilalCarve)" />
+  <path
+    fill="#F8FBFF"
+    opacity="0.92"
+    d="M423 158 L424.6 163.4 L430 165 L424.6 166.6 L423 172 L421.4 166.6 L416 165 L421.4 163.4 Z"
+  />
+
+  <!-- Calligraphic R->L Moonlit Valley Stroke -->
+  <path
+    id="noon-cleft-stroke-night"
+    fill="none"
+    stroke="url(#silverQalam)"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M742 308 C665 288 605 245 538 202 C505 254 476 318 404 344 C328 344 296 266 262 214 C198 252 135 290 58 308"
+  />
+  <!-- Pure Inner Nun Bowl Highlight -->
+  <path
+    id="noon-bowl-core-night"
+    fill="#DCE6F5"
+    opacity="0.95"
+    d="M270 250 C295 304 338 352 402 352 C474 352 528 292 542 204 C524 258 476 304 405 312 C347 318 303 294 270 250 Z"
+  />
+</svg>

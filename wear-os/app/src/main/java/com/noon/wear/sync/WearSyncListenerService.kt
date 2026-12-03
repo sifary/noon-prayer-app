@@ -1,0 +1,140 @@
+package com.noon.wear.sync
+
+import android.util.Log
+import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.DataEventBuffer
+import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.WearableListenerService
+import com.noon.wear.alarm.PrayerAlarmReceiver
+import com.noon.wear.alarm.PrayerAlarmScheduler
+import com.noon.wear.data.NoonDataStore
+import com.noon.wear.haptics.NoonHapticsEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * Passive Phone -> Watch Wearable Data Layer listener for Noon (ن).
+ *
+ * Battery invariant: zero watch GPS polling and zero direct watch API calls.
+ * Receives 30-day cached prayer schedules (`/noon/schedule`), user preferences (`/noon/preferences`),
+ * and interactive phone-triggered haptic previews (`/noon/haptic/preview`), persists to Jetpack
+ * DataStore, re-chains the single next `AlarmManager` event, and refreshes Tiles & Complications.
+ */
+class WearSyncListenerService : WearableListenerService() {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    companion object {
+        private const val TAG = "NoonWearSync"
+        const val PATH_SCHEDULE = "/noon/schedule"
+        const val PATH_PREFERENCES = "/noon/preferences"
+        const val PATH_HAPTIC_PREVIEW = "/noon/haptic/preview"
+        const val DATA_KEY_JSON = "json"
+
+        /**
+         * Resolves JSON payload preferring DataMap `"json"` string with raw UTF-8 byte fallback.
+         */
+        fun extractJsonPayload(dataMapJson: String?, rawBytes: ByteArray?): String? {
+            val fromMap = dataMapJson?.trim()?.takeIf { it.isNotEmpty() }
+            if (fromMap != null) return fromMap
+            return rawBytes
+                ?.takeIf { it.isNotEmpty() }
+                ?.toString(Charsets.UTF_8)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+        }
+
+        /**
+         * Parses phase from a plain payload (`"pre"`, `"waktu"`, `"post"`) or compact JSON
+         * (`{"phase":"pre"}`) sent over `/noon/haptic/preview`.
+         */
+        fun extractPreviewPhaseRaw(rawPayload: String): String {
+            val trimmed = rawPayload.trim()
+            if (trimmed.startsWith("{") && trimmed.contains("phase")) {
+                val match = Regex("\"phase\"\\s*:\\s*\"([^\"]+)\"").find(trimmed)
+                if (match != null) return match.groupValues[1]
+            }
+            return trimmed
+        }
+    }
+
+    override fun onDestroy() {
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onDataChanged(dataEvents: DataEventBuffer) {
+        // Materialize payloads synchronously before DataEventBuffer is closed by Play Services.
+        val pendingUpdates = mutableListOf<Pair<String, String>>()
+        for (event in dataEvents) {
+            if (event.type != DataEvent.TYPE_CHANGED) continue
+            val item = event.dataItem
+            val path = item.uri.path ?: continue
+            if (path != PATH_SCHEDULE && path != PATH_PREFERENCES) continue
+
+            val dataMapJson = runCatching {
+                DataMapItem.fromDataItem(item).dataMap.getString(DATA_KEY_JSON)
+            }.getOrNull()
+            val payload = extractJsonPayload(dataMapJson, item.data) ?: continue
+            pendingUpdates += path to payload
+        }
+
+        if (pendingUpdates.isEmpty()) return
+
+        serviceScope.launch {
+            val store = NoonDataStore(applicationContext)
+            var mutated = false
+
+            for ((path, payload) in pendingUpdates) {
+                when (path) {
+                    PATH_SCHEDULE -> {
+                        val saved = store.saveScheduleJson(payload)
+                        if (saved != null) {
+                            Log.i(TAG, "Persisted synced schedule: zone=${saved.zone}, days=${saved.days.size}")
+                            mutated = true
+                        } else {
+                            Log.w(TAG, "Ignored malformed schedule payload on $PATH_SCHEDULE")
+                        }
+                    }
+
+                    PATH_PREFERENCES -> {
+                        val saved = store.savePreferencesJson(payload)
+                        if (saved != null) {
+                            Log.i(TAG, "Persisted synced preferences: preset=${saved.namingPreset}")
+                            mutated = true
+                        } else {
+                            Log.w(TAG, "Ignored malformed preferences payload on $PATH_PREFERENCES")
+                        }
+                    }
+                }
+            }
+
+            if (mutated) {
+                val latest = store.readState()
+                PrayerAlarmScheduler.scheduleNextAlarm(
+                    context = applicationContext,
+                    schedule = latest.schedule,
+                    prefs = latest.preferences
+                )
+                PrayerAlarmScheduler.requestSurfaceUpdates(applicationContext)
+            }
+        }
+    }
+
+    override fun onMessageReceived(messageEvent: MessageEvent) {
+        if (messageEvent.path != PATH_HAPTIC_PREVIEW) {
+            super.onMessageReceived(messageEvent)
+            return
+        }
+
+        val rawPayload = messageEvent.data.toString(Charsets.UTF_8)
+        val phaseRaw = extractPreviewPhaseRaw(rawPayload)
+        val phase = PrayerAlarmReceiver.parsePhaseExtra(phaseRaw)
+        Log.i(TAG, "Phone haptic preview triggered: phase=$phase (${phase.notation}, 970 ms)")
+        NoonHapticsEngine.vibrate(applicationContext, phase)
+    }
+}

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <!-- Battery-disciplined permissions: zero watch GPS polling -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Noon.Wear">
+
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+
+        <!-- Full Watch App (280 ms OLED #000000 fade; ScalingLazyColumn rotary schedule) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Tile 1: Next Prayer Curved-Arc Tile -->
+        <service
+            android:name=".tile.NextPrayerTileService"
+            android:description="@string/tile_next_prayer_description"
+            android:exported="true"
+            android:icon="@drawable/ic_noon_monochrome"
+            android:label="@string/tile_next_prayer_label"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_launcher_foreground" />
+        </service>
+
+        <!-- Tile 2: Full Day Schedule Tile (display-only, 4-row small-screen fallback) -->
+        <service
+            android:name=".tile.FullScheduleTileService"
+            android:description="@string/tile_full_schedule_description"
+            android:exported="true"
+            android:icon="@drawable/ic_noon_monochrome"
+            android:label="@string/tile_full_schedule_label"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_launcher_foreground" />
+        </service>
+
+        <!-- Watch Face Complications: SHORT_TEXT, RANGED_VALUE, LONG_TEXT -->
+        <service
+            android:name=".complication.NoonComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_noon_monochrome"
+            android:label="@string/complication_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT,RANGED_VALUE,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="900" />
+        </service>
+
+        <!-- Passive Phone -> Watch Wearable Data Layer Listener -->
+        <service
+            android:name=".sync.WearSyncListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/noon"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- Single-Next-Event AlarmManager Receiver, Boot/Timezone Rescheduler & ADB Haptic Hook -->
+        <receiver
+            android:name=".alarm.PrayerAlarmReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.noon.wear.ACTION_PRAYER_ALARM" />
+                <action android:name="com.noon.wear.TEST_HAPTIC" />
+                <action android:name="com.noon.wear.DEBUG_SEED_SCHEDULE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

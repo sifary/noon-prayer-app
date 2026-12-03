@@ -1,0 +1,51 @@
+{
+  "canonicalResponseExample": {
+    "authority": "jakim",
+    "source": "official_authority",
+    "freshness": "fresh",
+    "zone": "PNG01",
+    "zoneName": "Pulau Pinang (Seluruh Negeri)",
+    "timezone": "Asia/Kuala_Lumpur",
+    "year": 2026,
+    "month": 12,
+    "cachedAt": "2026-12-01T00:05:00Z",
+    "validThrough": "2026-12-31",
+    "days": [
+      {
+        "gregorianDate": "2026-12-02",
+        "hijriDate": "1448-06-12",
+        "hijriDisplay": "12 Jumadilakhir 1448 H",
+        "times": {
+          "imsak": "05:50",
+          "fajr": "06:00",
+          "sunrise": "07:12",
+          "dhuhr": "13:11",
+          "asr": "16:33",
+          "maghrib": "19:07",
+          "isha": "20:21"
+        }
+      }
+    ]
+  },
+  "upstreamEndpoints": {
+    "jakim": "https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&period=month&zone={zone}",
+    "jakimFallback": "https://api.waktusolat.app/v2/solat/{zone}",
+    "kemenagMyQuran": "https://api.myquran.com/v2/sholat/jadwal/{kotaId}/{year}/{month}",
+    "kemenagCitySearch": "https://api.myquran.com/v2/sholat/kota/cari/{query}",
+    "aladhan": "https://api.aladhan.com/v1/calendar/{year}/{month}?latitude={lat}&longitude={lng}&method={method}"
+  },
+  "aladhanMethods": {
+    "malaysiaJakim": 17,
+    "indonesiaKemenag": 20,
+    "singaporeMuis": 11,
+    "mwlDefault": 3
+  },
+  "popularMalaysiaZones": {
+    "PNG01": "Seluruh Negeri Pulau Pinang",
+    "WLY01": "Kuala Lumpur, Putrajaya",
+    "SGR01": "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, Shah Alam",
+    "JHR02": "Johor Bahru, Kota Tinggi, Mersing",
+    "PRK02": "Ipoh, Kuala Kangsar, Sg. Siput, Batu Gajah, Kampar",
+    "KDH01": "Kota Setar, Kubang Pasu, Pokok Sena"
+  }
+}

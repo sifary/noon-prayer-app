@@ -1,0 +1,319 @@
+import type {
+  MonthlyPrayerSchedule,
+  NoonUserPreferences,
+  PrayerAuthority,
+  ScheduleFreshness,
+} from "@shared/src/prayer-types";
+import {
+  createDefaultUserPreferences,
+  formatDateInTimeZone,
+} from "../engine/prayerEngine";
+import {
+  detectPrayerZone,
+  fetchMonthlySchedule,
+  MonthlyScheduleResponseSchema,
+} from "./apiClient";
+import { buildOfflineCalculatedSchedule } from "./offlineFallback";
+
+export interface KeyValueStore {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+}
+
+export interface StoredLocationMeta {
+  lat: number;
+  lng: number;
+  authority: PrayerAuthority;
+  zone: string;
+  zoneName: string;
+  countryCode: string;
+  timezone: string;
+  recommendedAladhanMethod?: number;
+}
+
+export interface HydratedMobileState {
+  schedule: MonthlyPrayerSchedule | null;
+  preferences: NoonUserPreferences;
+  location: StoredLocationMeta;
+  isFirstInstall: boolean;
+  hydrationMs: number;
+  needsRefresh: boolean;
+}
+
+const STORAGE_KEYS = {
+  SCHEDULE: "@noon/schedule_30d_v1",
+  PREFS: "@noon/preferences_v1",
+  LOCATION: "@noon/location_v1",
+  FIRST_LAUNCH_DONE: "@noon/first_launch_done_v1",
+} as const;
+
+/** Default initial Penang (PNG01 · JAKIM) coordinate anchor before GPS grant. */
+export const DEFAULT_LOCATION_META: StoredLocationMeta = {
+  lat: 5.2946,
+  lng: 100.2593,
+  authority: "jakim",
+  zone: "PNG01",
+  zoneName: "Pulau Pinang",
+  countryCode: "MY",
+  timezone: "Asia/Kuala_Lumpur",
+};
+
+export function createAsyncStorageAdapter(): KeyValueStore {
+  // Lazy require keeps ScheduleRepository testable in pure Node unit tests
+  // while using native AsyncStorage cleanly inside Metro/Expo builds.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod = require("@react-native-async-storage/async-storage") as {
+    default: KeyValueStore;
+  };
+  return {
+    getItem: (key) => mod.default.getItem(key),
+    setItem: (key, value) => mod.default.setItem(key, value),
+  };
+}
+
+/**
+ * Evaluates local cache coverage without mutating `source`:
+ * - `cached_valid` when today exists and >= 5 days remain cached
+ * - `expired` when today is missing or < 1 day remains
+ */
+export function evaluateCachedFreshness(
+  schedule: MonthlyPrayerSchedule | null,
+  now: Date = new Date()
+): { freshness: ScheduleFreshness; remainingCachedDays: number; hasToday: boolean } {
+  if (!schedule || schedule.days.length === 0) {
+    return { freshness: "expired", remainingCachedDays: 0, hasToday: false };
+  }
+  const todayIso = formatDateInTimeZone(now, schedule.timezone || "Asia/Kuala_Lumpur");
+  const idx = schedule.days.findIndex((d) => d.gregorianDate === todayIso);
+  if (idx < 0) {
+    return { freshness: "expired", remainingCachedDays: 0, hasToday: false };
+  }
+  const remaining = schedule.days.length - idx;
+  if (schedule.source === "calculated" || schedule.staleFallback) {
+    return { freshness: "expired", remainingCachedDays: remaining, hasToday: true };
+  }
+  return {
+    freshness: schedule.freshness === "fresh" && remaining >= 5 ? "fresh" : "cached_valid",
+    remainingCachedDays: remaining,
+    hasToday: true,
+  };
+}
+
+export class ScheduleRepository {
+  constructor(private readonly store: KeyValueStore = createAsyncStorageAdapter()) {}
+
+  async hydrateOnFrameZero(now: Date = new Date()): Promise<HydratedMobileState> {
+    const t0 = Date.now();
+    const [rawSchedule, rawPrefs, rawLocation, firstDone] = await Promise.all([
+      this.store.getItem(STORAGE_KEYS.SCHEDULE),
+      this.store.getItem(STORAGE_KEYS.PREFS),
+      this.store.getItem(STORAGE_KEYS.LOCATION),
+      this.store.getItem(STORAGE_KEYS.FIRST_LAUNCH_DONE),
+    ]);
+
+    let schedule: MonthlyPrayerSchedule | null = null;
+    if (rawSchedule) {
+      try {
+        const parsed = MonthlyScheduleResponseSchema.safeParse(
+          JSON.parse(rawSchedule)
+        );
+        if (parsed.success) {
+          schedule = parsed.data;
+        }
+      } catch {
+        schedule = null;
+      }
+    }
+
+    let preferences = createDefaultUserPreferences();
+    if (rawPrefs) {
+      try {
+        const parsed = JSON.parse(rawPrefs) as Partial<NoonUserPreferences>;
+        preferences = {
+          ...preferences,
+          ...parsed,
+          perPrayer: {
+            ...preferences.perPrayer,
+            ...(parsed.perPrayer ?? {}),
+          },
+        };
+      } catch {
+        // Keep clean defaults
+      }
+    }
+
+    let location = DEFAULT_LOCATION_META;
+    if (rawLocation) {
+      try {
+        const parsed = JSON.parse(rawLocation) as Partial<StoredLocationMeta>;
+        if (parsed.zone && parsed.authority && parsed.timezone) {
+          location = { ...DEFAULT_LOCATION_META, ...parsed };
+        }
+      } catch {
+        location = DEFAULT_LOCATION_META;
+      }
+    }
+
+    const evalResult = evaluateCachedFreshness(schedule, now);
+    if (schedule && evalResult.hasToday) {
+      schedule = { ...schedule, freshness: evalResult.freshness };
+    }
+
+    const needsRefresh =
+      !schedule ||
+      !evalResult.hasToday ||
+      evalResult.remainingCachedDays < 5 ||
+      schedule.source === "calculated";
+
+    return {
+      schedule,
+      preferences,
+      location,
+      isFirstInstall: firstDone !== "1",
+      hydrationMs: Date.now() - t0,
+      needsRefresh,
+    };
+  }
+
+  async markFirstLaunchCompleted(): Promise<void> {
+    await this.store.setItem(STORAGE_KEYS.FIRST_LAUNCH_DONE, "1");
+  }
+
+  async savePreferences(prefs: NoonUserPreferences): Promise<void> {
+    await this.store.setItem(STORAGE_KEYS.PREFS, JSON.stringify(prefs));
+  }
+
+  async saveLocation(location: StoredLocationMeta): Promise<void> {
+    await this.store.setItem(STORAGE_KEYS.LOCATION, JSON.stringify(location));
+  }
+
+  async saveSchedule(schedule: MonthlyPrayerSchedule): Promise<void> {
+    await this.store.setItem(STORAGE_KEYS.SCHEDULE, JSON.stringify(schedule));
+  }
+
+  /**
+   * Fetches current + next month (ensuring >= 30 days cached offline) from Noon Cloud Run API.
+   * Gracefully falls back to existing cached schedule (`freshness: "expired"`) or offline `adhan`
+   * emergency calculation (`source: "calculated"`) if offline.
+   */
+  async refreshThirtyDaySchedule(params: {
+    location: StoredLocationMeta;
+    existingSchedule: MonthlyPrayerSchedule | null;
+    now?: Date;
+    baseUrl?: string;
+    fetchImpl?: typeof fetch;
+  }): Promise<MonthlyPrayerSchedule> {
+    const now = params.now ?? new Date();
+    const tz = params.location.timezone || "Asia/Kuala_Lumpur";
+    const todayIso = formatDateInTimeZone(now, tz);
+    const [yearNum = now.getUTCFullYear(), monthNum = now.getUTCMonth() + 1] =
+      todayIso.split("-").map(Number);
+
+    const nextMonthYear = monthNum === 12 ? yearNum + 1 : yearNum;
+    const nextMonthNum = monthNum === 12 ? 1 : monthNum + 1;
+
+    try {
+      const currentMonth = await fetchMonthlySchedule({
+        authority: params.location.authority,
+        zone: params.location.zone,
+        year: yearNum,
+        month: monthNum,
+        lat: params.location.lat,
+        lng: params.location.lng,
+        method: params.location.recommendedAladhanMethod,
+        baseUrl: params.baseUrl,
+        fetchImpl: params.fetchImpl,
+      });
+
+      // Pre-fetch next month when fewer than 15 days remain in the current month
+      let mergedDays = [...currentMonth.days];
+      const todayIdx = mergedDays.findIndex((d) => d.gregorianDate === todayIso);
+      const remainingInCurrent =
+        todayIdx >= 0 ? mergedDays.length - todayIdx : mergedDays.length;
+
+      if (remainingInCurrent < 30) {
+        try {
+          const nextMonth = await fetchMonthlySchedule({
+            authority: params.location.authority,
+            zone: params.location.zone,
+            year: nextMonthYear,
+            month: nextMonthNum,
+            lat: params.location.lat,
+            lng: params.location.lng,
+            method: params.location.recommendedAladhanMethod,
+            baseUrl: params.baseUrl,
+            fetchImpl: params.fetchImpl,
+          });
+          const seen = new Set(mergedDays.map((d) => d.gregorianDate));
+          for (const day of nextMonth.days) {
+            if (!seen.has(day.gregorianDate)) {
+              mergedDays.push(day);
+            }
+          }
+          mergedDays.sort((a, b) =>
+            a.gregorianDate.localeCompare(b.gregorianDate)
+          );
+        } catch {
+          // Keep current month cleanly if next month isn't published yet
+        }
+      }
+
+      const merged: MonthlyPrayerSchedule = {
+        ...currentMonth,
+        zoneName: currentMonth.zoneName ?? params.location.zoneName,
+        validThrough: mergedDays[mergedDays.length - 1]?.gregorianDate,
+        days: mergedDays,
+      };
+      await this.saveSchedule(merged);
+      return merged;
+    } catch {
+      // 1. Preserve last official cached schedule if today is still covered
+      if (
+        params.existingSchedule &&
+        params.existingSchedule.days.some((d) => d.gregorianDate === todayIso)
+      ) {
+        const stale: MonthlyPrayerSchedule = {
+          ...params.existingSchedule,
+          freshness: "expired",
+        };
+        await this.saveSchedule(stale);
+        return stale;
+      }
+
+      // 2. Last-resort offline calculation (explicitly badged source: "calculated")
+      const calculated = buildOfflineCalculatedSchedule({
+        lat: params.location.lat,
+        lng: params.location.lng,
+        zone: params.location.zone,
+        zoneName: params.location.zoneName,
+        countryCode: params.location.countryCode,
+        timezone: params.location.timezone,
+        authority: params.location.authority,
+        startDate: now,
+        dayCount: 30,
+      });
+      await this.saveSchedule(calculated);
+      return calculated;
+    }
+  }
+
+  async detectAndPersistLocation(
+    lat: number,
+    lng: number,
+    options?: { baseUrl?: string; fetchImpl?: typeof fetch }
+  ): Promise<StoredLocationMeta> {
+    const detected = await detectPrayerZone(lat, lng, options);
+    const meta: StoredLocationMeta = {
+      lat,
+      lng,
+      authority: detected.authority,
+      zone: detected.zone,
+      zoneName: detected.zoneName,
+      countryCode: detected.countryCode,
+      timezone: detected.timezone,
+      recommendedAladhanMethod: detected.recommendedAladhanMethod,
+    };
+    await this.saveLocation(meta);
+    return meta;
+  }
+}

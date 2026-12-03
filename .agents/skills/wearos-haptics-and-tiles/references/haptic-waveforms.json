@@ -1,0 +1,44 @@
+{
+  "version": "1.0.0",
+  "source": "brand_style_guide/STYLEGUIDE.md & brand_style_guide/NoonTokens.kt",
+  "repeat": -1,
+  "durationMs": 970,
+  "collisionPolicy": {
+    "waktuDeduplicationWindowSeconds": 60,
+    "offDistinctFromZeroMinutes": true,
+    "displayOnlyByDefault": [
+      "imsak",
+      "sunrise"
+    ],
+    "rule": "If a pre- or post-prayer reminder lands at 0 minutes or within 60 seconds of Waktu, suppress the pre/post pulse and play only the primary Waktu waveform."
+  },
+  "patterns": {
+    "pre_prayer": {
+      "label": "Pre-prayer",
+      "notation": "~~~ ~ ~",
+      "description": "Gentle heads-up before prayer enters (Long, Short, Short)",
+      "timingsMs": [0, 450, 140, 120, 140, 120],
+      "amplitudes": [0, 220, 0, 180, 0, 180],
+      "durationMs": 970,
+      "repeat": -1
+    },
+    "waktu": {
+      "label": "Prayer time (Waktu)",
+      "notation": "~ ~~~ ~",
+      "description": "Prayer time has entered (Short, Long, Short)",
+      "timingsMs": [0, 120, 140, 450, 140, 120],
+      "amplitudes": [0, 190, 0, 255, 0, 190],
+      "durationMs": 970,
+      "repeat": -1
+    },
+    "post_prayer": {
+      "label": "Post-prayer",
+      "notation": "~ ~ ~~~",
+      "description": "User-configured follow-up reminder after prayer began (Short, Short, Long)",
+      "timingsMs": [0, 120, 140, 120, 140, 450],
+      "amplitudes": [0, 180, 0, 180, 0, 230],
+      "durationMs": 970,
+      "repeat": -1
+    }
+  }
+}

@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noon (ن) — Calligraphic Mountain &amp; Zenith Sun Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #07100E;
+      --text-primary: #F3EAD8;
+      --text-muted: rgba(243, 234, 216, 0.58);
+      --glass-bg: rgba(13, 25, 22, 0.72);
+      --glass-border: rgba(232, 198, 128, 0.16);
+      --accent: #E8C680;
+      --accent-soft: rgba(232, 198, 128, 0.16);
+    }
+
+    body.theme-oled {
+      --bg-page: #000000;
+      --text-primary: #FAF4E6;
+      --text-muted: rgba(250, 244, 230, 0.52);
+      --glass-bg: rgba(14, 14, 16, 0.82);
+      --glass-border: rgba(243, 217, 155, 0.18);
+      --accent: #F3D99B;
+      --accent-soft: rgba(243, 217, 155, 0.16);
+    }
+
+    body.theme-parchment {
+      --bg-page: #F6F1E7;
+      --text-primary: #2A211B;
+      --text-muted: rgba(42, 33, 27, 0.58);
+      --glass-bg: rgba(255, 252, 246, 0.82);
+      --glass-border: rgba(42, 33, 27, 0.14);
+      --accent: #B46A1E;
+      --accent-soft: rgba(180, 106, 30, 0.13);
+    }
+
+    /* Nighttime (Maghrib -> Sunrise) Atmospheric UI Overrides */
+    body.celestial-night.theme-midnight {
+      --bg-page: #050814;
+      --text-primary: #E8EEF9;
+      --text-muted: rgba(232, 238, 249, 0.58);
+      --glass-bg: rgba(10, 16, 36, 0.74);
+      --glass-border: rgba(186, 210, 255, 0.18);
+      --accent: #CBD9FF;
+      --accent-soft: rgba(186, 210, 255, 0.15);
+    }
+
+    body.celestial-night.theme-oled {
+      --bg-page: #000000;
+      --text-primary: #F2F6FF;
+      --text-muted: rgba(242, 246, 255, 0.54);
+      --glass-bg: rgba(10, 12, 18, 0.86);
+      --glass-border: rgba(203, 217, 255, 0.20);
+      --accent: #DCE7FF;
+      --accent-soft: rgba(203, 217, 255, 0.16);
+    }
+
+    body.celestial-night.theme-parchment {
+      --bg-page: #151A28;
+      --text-primary: #ECE9E2;
+      --text-muted: rgba(236, 233, 226, 0.60);
+      --glass-bg: rgba(26, 32, 50, 0.82);
+      --glass-border: rgba(226, 214, 184, 0.18);
+      --accent: #E2D6B8;
+      --accent-soft: rgba(226, 214, 184, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.45s ease, color 0.45s ease;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-arabic {
+      font-family: 'Amiri', serif;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: background 0.4s ease, border-color 0.4s ease;
+    }
+
+    /* Custom Range Scrubber */
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].scrubber::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--accent) var(--progress, 0%),
+        rgba(148, 163, 184, 0.25) var(--progress, 0%),
+        rgba(148, 163, 184, 0.25) 100%
+      );
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -5px;
+      box-shadow: 0 0 12px rgba(232, 198, 128, 0.55);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Device Frame Transitions */
+    .stage-wrapper {
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-radius 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.5s ease,
+                  border-color 0.5s ease;
+    }
+
+    /* Full Stage */
+    .frame-full {
+      width: min(94vw, 980px);
+      height: min(60vh, 520px);
+      border-radius: 28px;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Wear OS Watch Frame */
+    .frame-watch {
+      width: 310px;
+      height: 310px;
+      border-radius: 50%;
+      border: 11px solid #1C2026;
+      box-shadow:
+        0 0 0 2px #343B46,
+        0 28px 70px rgba(0, 0, 0, 0.72),
+        inset 0 0 18px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Phone Splash Frame */
+    .frame-phone {
+      width: 300px;
+      height: min(62vh, 560px);
+      border-radius: 42px;
+      border: 9px solid #181C22;
+      box-shadow:
+        0 0 0 1.5px rgba(255, 255, 255, 0.12),
+        0 28px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Active pill styling */
+    .pill-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent) !important;
+    }
+
+    /* Toast notification */
+    .toast {
+      transform: translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="theme-midnight celestial-night flex flex-col justify-between">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="w-full px-4 pt-4 pb-2 sm:px-8">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--accent-soft)]">
+          <span class="font-arabic -mt-1 text-2xl font-bold text-[var(--accent)]">ن</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base font-semibold tracking-[0.2em] uppercase">Noon</h1>
+            <span class="rounded-full border border-[var(--glass-border)] px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase opacity-75">Calligraphy Studio</span>
+          </div>
+          <p id="studio-subtitle" class="text-[11px] opacity-60">Maghrib &rarr; Sunrise Edition &bull; Moonlit Valley &amp; Rising Hilal Crescent</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Celestial Window (Day/Night) & Device Frame Switcher -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Celestial Time-of-Day Switcher -->
+        <div class="glass-panel inline-flex items-center gap-1 rounded-2xl p-1 text-xs">
+          <button onclick="setCelestial('day')" id="btn-celestial-day" class="celestial-btn inline-flex items-center gap-1.5 rounded-xl border border-transparent px-3 py-1.5 font-medium opacity-75 hover:opacity-100 transition">
+            <span>&#9728;</span> Day (Noon)
+          </button>
+          <button onclick="setCelestial('night')" id="btn-celestial-night" class="celestial-btn pill-active inline-flex items-center gap-1.5 rounded-xl border border-transparent px-3 py-1.5 font-medium transition">
+            <span>&#9790;</span> Night (Maghrib&ndash;Fajr)
+          </button>
+        </div>
+
+        <!-- Device Preview Frame Switcher -->
+        <div class="glass-panel inline-flex items-center gap-1 rounded-2xl p-1 text-xs">
+          <button onclick="setDeviceFrame('full')" id="btn-frame-full" class="frame-btn pill-active rounded-xl border border-transparent px-3 py-1.5 font-medium transition">
+            Full Stage
+          </button>
+          <button onclick="setDeviceFrame('watch')" id="btn-frame-watch" class="frame-btn rounded-xl border border-transparent px-3 py-1.5 font-medium opacity-75 hover:opacity-100 transition">
+            Wear OS Watch
+          </button>
+          <button onclick="setDeviceFrame('phone')" id="btn-frame-phone" class="frame-btn rounded-xl border border-transparent px-3 py-1.5 font-medium opacity-75 hover:opacity-100 transition">
+            Phone Splash
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CENTER CANVAS STAGE ==================== -->
+  <main class="relative flex flex-1 flex-col items-center justify-center px-4 py-4">
+    <!-- Outer Relative Wrapper for Watch Crown / Phone Notch -->
+    <div class="relative flex items-center justify-center">
+
+      <!-- Wear OS Physical Digital Crown (Visible only in Watch mode) -->
+      <div id="watch-crown" class="pointer-events-none absolute -right-3.5 top-1/2 hidden h-12 w-3 -translate-y-1/2 rounded-r-md bg-gradient-to-b from-slate-500 via-slate-300 to-slate-600 shadow-lg"></div>
+      <div id="watch-side-btn" class="pointer-events-none absolute -right-2.5 top-[27%] hidden h-6 w-2 rounded-r-sm bg-slate-500"></div>
+
+      <!-- Stage Container -->
+      <div id="stage-wrapper" class="stage-wrapper frame-full relative overflow-hidden">
+        <!-- Phone Dynamic Island & Status Bar (Visible only in Phone mode) -->
+        <div id="phone-chrome" class="pointer-events-none absolute inset-x-0 top-0 z-20 hidden items-center justify-between px-6 pt-3 text-[10px] font-medium opacity-60">
+          <span id="phone-clock">20:18</span>
+          <div class="h-4 w-20 rounded-full bg-black/90 ring-1 ring-white/10"></div>
+          <span>100%</span>
+        </div>
+
+        <!-- Main High-DPI Canvas -->
+        <canvas id="calligraphy-canvas" class="block h-full w-full"></canvas>
+
+        <!-- Subtle Live Phase Badge (Top-Left inside Full Stage) -->
+        <div id="stage-phase-badge" class="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1 text-[11px] backdrop-blur-md">
+          <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"></span>
+          <span id="phase-label-badge" class="font-medium tracking-wide">Drawing Eastern Ridge</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MINIMALIST GLASSMORPHIC BOTTOM DOCK ==================== -->
+  <footer class="w-full px-4 pb-5 pt-2 sm:px-8">
+    <div class="glass-panel mx-auto max-w-5xl rounded-3xl p-3.5 sm:p-4 shadow-2xl">
+
+      <!-- Row 1: Timeline Scrubber -->
+      <div class="mb-3.5 flex items-center gap-3 px-1">
+        <button id="btn-play-pause" onclick="togglePlay()" title="Play / Pause" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--accent-soft)] text-[var(--accent)] hover:brightness-110 active:scale-95 transition">
+          <!-- Pause Icon -->
+          <svg id="icon-pause" class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <!-- Play Icon -->
+          <svg id="icon-play" class="hidden h-3.5 w-3.5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+
+        <button onclick="replayAnimation()" title="Replay from Start" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] opacity-80 hover:opacity-100 active:scale-95 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        </button>
+
+        <div class="flex flex-1 flex-col gap-1">
+          <div class="flex items-center justify-between text-[10px] tracking-wide">
+            <span id="phase-label-dock" class="font-medium text-[var(--accent)]">Drawing Eastern Ridge</span>
+            <span id="scrubber-percent" class="font-mono opacity-60">0%</span>
+          </div>
+          <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="scrubber w-full" />
+          <div class="flex items-center justify-between text-[9px] tracking-wider uppercase opacity-45 select-none">
+            <span id="marker-1">Draw R&rarr;L</span>
+            <span id="marker-2">Hilal Rise</span>
+            <span id="marker-3">Nocturne</span>
+            <span id="marker-4">Drift &amp; Fade</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Mode, Speed, Loop, Theme, Anatomy Guide & Export SVG -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--glass-border)] pt-3 text-xs">
+
+        <!-- Mode Switcher -->
+        <div class="flex items-center gap-1 rounded-xl border border-[var(--glass-border)] p-0.5">
+          <button onclick="setAnimMode('cycle')" id="btn-mode-cycle" class="mode-btn pill-active rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium transition">
+            R&rarr;L Cycle
+          </button>
+          <button onclick="setAnimMode('lockup')" id="btn-mode-lockup" class="mode-btn rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium opacity-75 hover:opacity-100 transition">
+            Splash Lockup
+          </button>
+        </div>
+
+        <!-- Speed Pills & Loop Toggle -->
+        <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1 rounded-xl border border-[var(--glass-border)] p-0.5">
+            <span class="px-1.5 text-[10px] opacity-50">Speed</span>
+            <button onclick="setSpeed(0.5)" data-speed="0.5" class="speed-btn rounded-lg border border-transparent px-2 py-1 text-[11px] opacity-75 hover:opacity-100 transition">0.5x</button>
+            <button onclick="setSpeed(1)" data-speed="1" class="speed-btn pill-active rounded-lg border border-transparent px-2 py-1 text-[11px] font-medium transition">1x</button>
+            <button onclick="setSpeed(1.5)" data-speed="1.5" class="speed-btn rounded-lg border border-transparent px-2 py-1 text-[11px] opacity-75 hover:opacity-100 transition">1.5x</button>
+          </div>
+          <button onclick="toggleLoop()" id="btn-loop" title="Toggle Loop" class="pill-active rounded-xl border border-[var(--glass-border)] px-2.5 py-1 text-[11px] font-medium transition">
+            Loop
+          </button>
+        </div>
+
+        <!-- Theme Switcher -->
+        <div class="flex items-center gap-1 rounded-xl border border-[var(--glass-border)] p-0.5">
+          <button onclick="setTheme('midnight')" id="btn-theme-midnight" class="theme-btn pill-active rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium transition">Midnight Gold</button>
+          <button onclick="setTheme('oled')" id="btn-theme-oled" class="theme-btn rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium opacity-75 hover:opacity-100 transition">OLED Watch</button>
+          <button onclick="setTheme('parchment')" id="btn-theme-parchment" class="theme-btn rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium opacity-75 hover:opacity-100 transition">Desert Parchment</button>
+        </div>
+
+        <!-- Anatomy Guide & Export SVG -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleAnatomy()" id="btn-anatomy" class="rounded-xl border border-[var(--glass-border)] px-3 py-1.5 text-[11px] font-medium opacity-80 hover:opacity-100 transition">
+            Anatomy Guide
+          </button>
+          <button onclick="exportSVG()" class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent)] hover:brightness-110 active:scale-95 transition">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            Export SVG
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Message -->
+  <div id="toast" class="toast glass-panel fixed bottom-28 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-medium text-[var(--accent)] shadow-lg">
+    SVG emblem downloaded
+  </div>
+
+  <script>
+    /* =========================================================================
+     * 1. STATE & THEME DEFINITIONS
+     * ========================================================================= */
+    const THEMES = {
+      midnight: {
+        bgTop: '#081411',
+        bgBottom: '#050A09',
+        inkStart: '#F5E7C6',
+        inkMid: '#E6C27A',
+        inkEnd: '#C89B4F',
+        sunCore: '#FFF8E1',
+        sunGlow: 'rgba(244, 198, 104, ',
+        sunRay: 'rgba(248, 214, 134, ',
+        bowlReflect: 'rgba(255, 230, 165, ',
+        dust: 'rgba(232, 198, 128, ',
+        wordmark: '#F3EAD8',
+        guide: 'rgba(232, 198, 128, 0.45)',
+      },
+      oled: {
+        bgTop: '#000000',
+        bgBottom: '#000000',
+        inkStart: '#FFF9EA',
+        inkMid: '#F3D99B',
+        inkEnd: '#D6AE5E',
+        sunCore: '#FFFFFF',
+        sunGlow: 'rgba(252, 217, 136, ',
+        sunRay: 'rgba(252, 224, 156, ',
+        bowlReflect: 'rgba(255, 240, 196, ',
+        dust: 'rgba(243, 217, 155, ',
+        wordmark: '#FAF4E6',
+        guide: 'rgba(243, 217, 155, 0.48)',
+      },
+      parchment: {
+        bgTop: '#F8F3EA',
+        bgBottom: '#EFE6D5',
+        inkStart: '#3D2E24',
+        inkMid: '#241B15',
+        inkEnd: '#4A382B',
+        sunCore: '#D97706',
+        sunGlow: 'rgba(217, 119, 6, ',
+        sunRay: 'rgba(180, 106, 30, ',
+        bowlReflect: 'rgba(245, 158, 11, ',
+        dust: 'rgba(140, 96, 48, ',
+        wordmark: '#2A211B',
+        guide: 'rgba(120, 74, 34, 0.5)',
+      },
+    };
+
+    // Dedicated Nighttime (Maghrib -> Sunrise) Palettes for Each Theme
+    const NIGHT_THEMES = {
+      midnight: {
+        bgTop: '#0B132B',
+        bgBottom: '#03050D',
+        inkStart: '#F2F6FF',
+        inkMid: '#B9CBEF',
+        inkEnd: '#687EAA',
+        moonCore: '#F8FBFF',
+        moonEarthshine: 'rgba(176, 202, 246, ',
+        sunGlow: 'rgba(170, 200, 255, ',
+        sunRay: 'rgba(142, 180, 255, ',
+        starAccent: '#FFEBB8',
+        bowlReflect: 'rgba(214, 232, 255, ',
+        valleyMist: 'rgba(120, 156, 230, ',
+        dust: 'rgba(214, 230, 255, ',
+        wordmark: '#EBF1FC',
+        guide: 'rgba(186, 210, 255, 0.50)',
+      },
+      oled: {
+        bgTop: '#000000',
+        bgBottom: '#000000',
+        inkStart: '#FFFFFF',
+        inkMid: '#CEDBF6',
+        inkEnd: '#768AB4',
+        moonCore: '#FFFFFF',
+        moonEarthshine: 'rgba(195, 214, 250, ',
+        sunGlow: 'rgba(190, 215, 255, ',
+        sunRay: 'rgba(165, 198, 255, ',
+        starAccent: '#FFF3CF',
+        bowlReflect: 'rgba(232, 242, 255, ',
+        valleyMist: 'rgba(130, 165, 240, ',
+        dust: 'rgba(220, 234, 255, ',
+        wordmark: '#F2F6FF',
+        guide: 'rgba(203, 217, 255, 0.52)',
+      },
+      parchment: {
+        bgTop: '#21283C',
+        bgBottom: '#121725',
+        inkStart: '#F6EFE0',
+        inkMid: '#D8CCB4',
+        inkEnd: '#8B857B',
+        moonCore: '#FFF9EB',
+        moonEarthshine: 'rgba(226, 214, 184, ',
+        sunGlow: 'rgba(226, 214, 184, ',
+        sunRay: 'rgba(208, 196, 170, ',
+        starAccent: '#F6DC9E',
+        bowlReflect: 'rgba(248, 239, 218, ',
+        valleyMist: 'rgba(196, 184, 158, ',
+        dust: 'rgba(235, 224, 200, ',
+        wordmark: '#ECE9E2',
+        guide: 'rgba(226, 214, 184, 0.50)',
+      },
+    };
+
+    const state = {
+      playing: true,
+      loop: true,
+      celestial: 'night',   // 'day' (Sunrise -> Maghrib) | 'night' (Maghrib -> Sunrise)
+      mode: 'cycle',        // 'cycle' | 'lockup'
+      device: 'full',       // 'full' | 'watch' | 'phone'
+      theme: 'midnight',    // 'midnight' | 'oled' | 'parchment'
+      speed: 1,
+      progress: 0,          // 0.0 -> 1.0
+      showAnatomy: false,
+      scrubbing: false,
+      lastTimestamp: 0,
+    };
+
+    const CYCLE_DURATION = 8.8;   // seconds at 1x
+    const LOCKUP_DURATION = 7.2;  // seconds at 1x
+
+    /* =========================================================================
+     * 2. CALLIGRAPHIC MOUNTAIN-NUN PATH GEOMETRY (ARC-LENGTH PARAMETERIZED)
+     *    Flows strictly RIGHT (t = 0) -> LEFT (t = 1)
+     * ========================================================================= */
+    // Control points in normalized coordinates (x: right +0.92 -> left -0.92, y: up negative, down positive)
+    const CONTROL_POINTS = [
+      { x:  0.94, y:  0.15 }, // Far-right horizon start
+      { x:  0.74, y:  0.09 }, // Eastern foothill
+      { x:  0.54, y: -0.02 }, // Rising eastern slope
+      { x:  0.37, y: -0.17 }, // RIGHT MOUNTAIN PEAK (taller, echoing classical right head of ن)
+      { x:  0.29, y: -0.02 }, // Descending into right wall of Nun bowl
+      { x:  0.21, y:  0.17 }, // Lower-right curve of Nun
+      { x:  0.02, y:  0.27 }, // Deepest center of Nun valley / cleft
+      { x: -0.19, y:  0.20 }, // Lower-left curve of Nun
+      { x: -0.29, y:  0.02 }, // Ascending left wall of Nun bowl
+      { x: -0.38, y: -0.13 }, // LEFT MOUNTAIN PEAK (slightly softer/lower, authentic ن)
+      { x: -0.56, y: -0.01 }, // Descending western slope
+      { x: -0.75, y:  0.09 }, // Western foothill
+      { x: -0.94, y:  0.15 }, // Far-left horizon end
+    ];
+
+    // Catmull-Rom spline evaluator
+    function catmullRom(p0, p1, p2, p3, t) {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return {
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+      };
+    }
+
+    // Dynamic calligraphic reed-pen (qalam) stroke half-width profile along arc-length s (0..1)
+    function strokeHalfWidth(s) {
+      // Base thinness at far-right and far-left horizons
+      const edgeTaper = Math.sin(Math.PI * Math.pow(s, 0.92));
+      // Rich thick calligraphic swell through the Nun valley (centered around s = 0.50)
+      const bowlSwell = Math.exp(-Math.pow((s - 0.50) / 0.175, 2));
+      // Subtle crispness at right peak (s ≈ 0.27) and left peak (s ≈ 0.73)
+      const rightPeakCrisp = Math.exp(-Math.pow((s - 0.27) / 0.055, 2)) * 0.008;
+      const leftPeakCrisp  = Math.exp(-Math.pow((s - 0.73) / 0.055, 2)) * 0.006;
+
+      return 0.003 + (0.012 * edgeTaper) + (0.044 * bowlSwell) + rightPeakCrisp + leftPeakCrisp;
+    }
+
+    // Build dense arc-length parameterized path
+    const PATH_SAMPLES = [];
+    function buildPathSamples() {
+      const raw = [];
+      const segs = CONTROL_POINTS.length - 1;
+      const subSteps = 32;
+
+      for (let i = 0; i < segs; i++) {
+        const p0 = CONTROL_POINTS[Math.max(0, i - 1)];
+        const p1 = CONTROL_POINTS[i];
+        const p2 = CONTROL_POINTS[i + 1];
+        const p3 = CONTROL_POINTS[Math.min(segs, i + 2)];
+        for (let j = 0; j < subSteps; j++) {
+          if (i > 0 && j === 0) continue;
+          raw.push(catmullRom(p0, p1, p2, p3, j / subSteps));
+        }
+      }
+      raw.push(CONTROL_POINTS[segs]);
+
+      // Compute cumulative arc length
+      const cumLen = [0];
+      for (let i = 1; i < raw.length; i++) {
+        const dx = raw[i].x - raw[i - 1].x;
+        const dy = raw[i].y - raw[i - 1].y;
+        cumLen.push(cumLen[i - 1] + Math.hypot(dx, dy));
+      }
+      const totalLen = cumLen[cumLen.length - 1];
+
+      // Resample at uniform arc-length intervals (N = 320)
+      const N = 320;
+      let rawIdx = 0;
+      for (let k = 0; k <= N; k++) {
+        const target = (k / N) * totalLen;
+        while (rawIdx < cumLen.length - 2 && cumLen[rawIdx + 1] < target) {
+          rawIdx++;
+        }
+        const segLen = cumLen[rawIdx + 1] - cumLen[rawIdx] || 1e-6;
+        const localT = (target - cumLen[rawIdx]) / segLen;
+        const x = raw[rawIdx].x + (raw[rawIdx + 1].x - raw[rawIdx].x) * localT;
+        const y = raw[rawIdx].y + (raw[rawIdx + 1].y - raw[rawIdx].y) * localT;
+        PATH_SAMPLES.push({ x, y, s: k / N, nx: 0, ny: 0, hw: strokeHalfWidth(k / N) });
+      }
+
+      // Compute smooth unit normals for ribbon offset
+      for (let k = 0; k <= N; k++) {
+        const prev = PATH_SAMPLES[Math.max(0, k - 1)];
+        const next = PATH_SAMPLES[Math.min(N, k + 1)];
+        const tx = next.x - prev.x;
+        const ty = next.y - prev.y;
+        const len = Math.hypot(tx, ty) || 1;
+        // Normal perpendicular to tangent
+        PATH_SAMPLES[k].nx = -ty / len;
+        PATH_SAMPLES[k].ny = tx / len;
+      }
+    }
+    buildPathSamples();
+
+    /* =========================================================================
+     * 3. AMBIENT DUST, NIGHT STARFIELD & NIB SHIMMER PARTICLES
+     * ========================================================================= */
+    const AMBIENT_STARS = Array.from({ length: 42 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.6 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.4 + Math.random() * 0.9,
+    }));
+
+    // Rich nocturnal constellation starfield (twinkling micro-stars + crisp 4-pt diamonds)
+    const NIGHT_STARS = Array.from({ length: 92 }, (_, idx) => ({
+      x: Math.random(),
+      y: Math.random() * 0.82,
+      r: idx < 10 ? 1.3 + Math.random() * 1.2 : 0.45 + Math.random() * 1.05,
+      sparkle: idx < 9,
+      warm: idx % 5 === 0,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.5 + Math.random() * 1.6,
+    }));
+
+    // Offscreen scratch canvas for razor-sharp anti-aliased Hilal Crescent rendering
+    const moonScratch = document.createElement('canvas');
+    moonScratch.width = 256;
+    moonScratch.height = 256;
+    const moonCtx = moonScratch.getContext('2d');
+
+    const nibMotes = [];
+    function spawnNibMote(cx, cy) {
+      if (nibMotes.length > 36) return;
+      nibMotes.push({
+        x: cx + (Math.random() - 0.5) * 8,
+        y: cy + (Math.random() - 0.5) * 8,
+        vx: (Math.random() - 0.3) * 0.45,
+        vy: -0.25 - Math.random() * 0.55,
+        life: 1,
+        decay: 0.018 + Math.random() * 0.022,
+        r: 1 + Math.random() * 1.8,
+      });
+    }
+
+    // Soft golden wisps trailing beneath the ascending sun during post-reveal fade-off
+    const sunWisps = [];
+    function spawnSunWisp(sx, sy, spread) {
+      if (sunWisps.length > 28) return;
+      sunWisps.push({
+        x: sx + (Math.random() - 0.5) * spread,
+        y: sy + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: 0.25 + Math.random() * 0.45,
+        life: 1,
+        decay: 0.02 + Math.random() * 0.02,
+        r: 1.4 + Math.random() * 2.4,
+      });
+    }
+
+    /* =========================================================================
+     * 4. EASING & PHASE COMPUTATION
+     * ========================================================================= */
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const smoothstep = (a, b, x) => {
+      const t = clamp01((x - a) / (b - a));
+      return t * t * (3 - 2 * t);
+    };
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+    function getPhaseLabel(p, mode, celestial) {
+      const isNight = celestial === 'night';
+      if (mode === 'cycle') {
+        if (p < 0.14) return isNight ? 'Drawing Moonlit Ridge' : 'Drawing Eastern Ridge';
+        if (p < 0.28) return 'Forming Nun Valley (ن)';
+        if (p < 0.40) return 'Sweeping Western Slope';
+        if (p < 0.53) return isNight ? 'Crescent Hilal Rising' : 'Zenith Sun Rising';
+        if (p < 0.63) return isNight ? 'Nocturne Zenith' : 'High Noon Reveal';
+        if (p < 0.92) return isNight ? 'Moon Drifting & Fading R→L' : 'Sun Ascending & Fading R→L';
+        return isNight ? 'Night Stillness' : 'Stillness';
+      } else {
+        if (p < 0.14) return isNight ? 'Drawing Moonlit Ridge' : 'Drawing Eastern Ridge';
+        if (p < 0.28) return 'Forming Nun Valley (ن)';
+        if (p < 0.38) return 'Sweeping Western Slope';
+        if (p < 0.52) return isNight ? 'Nocturne Hilal Reveal' : 'High Noon Zenith Reveal';
+        if (p < 0.74) return 'Isolating Pure Nun (ن)';
+        return isNight ? 'Nocturne Splash Lockup' : 'App Splash Lockup';
+      }
+    }
+
+    /* =========================================================================
+     * 5. HIGH-DPI CANVAS RENDERER
+     * ========================================================================= */
+    const canvas = document.getElementById('calligraphy-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrapper = document.getElementById('stage-wrapper');
+
+    let viewW = 0;
+    let viewH = 0;
+
+    function resizeCanvas() {
+      const rect = stageWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      viewW = rect.width;
+      viewH = rect.height;
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const resizeObserver = new ResizeObserver(() => resizeCanvas());
+    resizeObserver.observe(stageWrapper);
+
+    // Map normalized path coords to canvas pixels
+    function toCanvas(nx, ny, scale, cx, cy) {
+      return {
+        x: cx + nx * scale,
+        y: cy + ny * scale,
+      };
+    }
+
+    // Draw a delicate 4-point celestial star sparkle
+    function drawFourPointStar(targetCtx, x, y, radius, color, alpha) {
+      if (alpha <= 0.01 || radius <= 0.5) return;
+      targetCtx.save();
+      targetCtx.globalAlpha = alpha;
+      targetCtx.fillStyle = color;
+      const inner = radius * 0.22;
+      targetCtx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const r = i % 2 === 0 ? radius : inner;
+        const px = x + Math.cos(ang) * r;
+        const py = y + Math.sin(ang) * r;
+        if (i === 0) targetCtx.moveTo(px, py);
+        else targetCtx.lineTo(px, py);
+      }
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    // Render crisp Hilal Crescent Moon via offscreen composite so background stays intact
+    function drawHilalCrescent(targetCtx, x, y, radius, color, alpha, phaseCarve) {
+      if (alpha <= 0.005 || radius <= 1) return;
+      const size = 256;
+      const mid = size / 2;
+      const rPx = 84;
+
+      moonCtx.clearRect(0, 0, size, size);
+      moonCtx.globalCompositeOperation = 'source-over';
+      moonCtx.fillStyle = color;
+      moonCtx.beginPath();
+      moonCtx.arc(mid, mid, rPx, 0, Math.PI * 2);
+      moonCtx.fill();
+
+      // Carve shadow circle from upper-right to form a serene waxing Hilal crescent
+      // Slightly animates from fuller lunar pearl into crisp crescent as it reaches zenith
+      const shiftX = rPx * (0.58 - 0.16 * phaseCarve);
+      const shiftY = -rPx * (0.44 - 0.10 * phaseCarve);
+      moonCtx.globalCompositeOperation = 'destination-out';
+      moonCtx.beginPath();
+      moonCtx.arc(mid + shiftX, mid + shiftY, rPx * 0.89, 0, Math.PI * 2);
+      moonCtx.fill();
+      moonCtx.globalCompositeOperation = 'source-over';
+
+      const drawHalf = (radius / rPx) * mid;
+      targetCtx.save();
+      targetCtx.globalAlpha = alpha;
+      targetCtx.drawImage(moonScratch, x - drawHalf, y - drawHalf, drawHalf * 2, drawHalf * 2);
+      targetCtx.restore();
+    }
+
+    function renderFrame(timeSec) {
+      if (!viewW || !viewH) return;
+      const isNight = state.celestial === 'night';
+      const theme = isNight ? NIGHT_THEMES[state.theme] : THEMES[state.theme];
+      const p = state.progress;
+
+      // 1. Background Fill
+      const bgGrad = ctx.createRadialGradient(
+        viewW * 0.5, viewH * (isNight ? 0.34 : 0.42), viewW * 0.05,
+        viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78
+      );
+      bgGrad.addColorStop(0, theme.bgTop);
+      bgGrad.addColorStop(1, theme.bgBottom);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Ambient Sky Layer: Twinkling Nocturnal Starfield (Night) vs Subtle Dust (Day)
+      if (isNight) {
+        const starLimit = state.theme === 'oled' ? 28 : NIGHT_STARS.length;
+        for (let i = 0; i < starLimit; i++) {
+          const st = NIGHT_STARS[i];
+          const twinkle = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(timeSec * st.speed + st.phase));
+          const baseOpacity = state.theme === 'oled' ? 0.42 : 0.65;
+          const sx = st.x * viewW;
+          const sy = st.y * viewH;
+
+          if (st.sparkle && state.theme !== 'oled') {
+            drawFourPointStar(ctx, sx, sy, st.r * 3.0, st.warm ? theme.starAccent : theme.moonCore, twinkle * 0.62);
+          } else {
+            ctx.fillStyle = st.warm
+              ? `rgba(255, 235, 184, ${(twinkle * baseOpacity * 0.75).toFixed(3)})`
+              : `${theme.dust}${(twinkle * baseOpacity).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Subtle Shooting Star gliding peacefully during the Nocturne Zenith window
+        if (p > 0.42 && p < 0.60) {
+          const mt = (p - 0.42) / 0.18;
+          const mAlpha = Math.sin(mt * Math.PI) * (state.theme === 'oled' ? 0.45 : 0.68);
+          const mx = viewW * (0.76 - mt * 0.24);
+          const my = viewH * (0.14 + mt * 0.13);
+          const tailLen = Math.min(viewW, viewH) * 0.11;
+          const mGrad = ctx.createLinearGradient(mx, my, mx + tailLen, my - tailLen * 0.52);
+          mGrad.addColorStop(0, `rgba(248, 251, 255, ${mAlpha.toFixed(3)})`);
+          mGrad.addColorStop(1, 'rgba(248, 251, 255, 0)');
+          ctx.save();
+          ctx.strokeStyle = mGrad;
+          ctx.lineWidth = 1.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(mx + tailLen, my - tailLen * 0.52);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (state.theme !== 'oled') {
+        AMBIENT_STARS.forEach((st) => {
+          const twinkle = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(timeSec * st.speed + st.phase));
+          ctx.fillStyle = `${theme.dust}${(twinkle * 0.32).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(st.x * viewW, st.y * viewH, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Compute responsive scale so the full mountain-Nun fits cleanly in Full, Watch, and Phone
+      const isWatch = state.device === 'watch';
+      const isPhone = state.device === 'phone';
+      const scale = isWatch
+        ? viewW * 0.43
+        : isPhone
+          ? viewW * 0.45
+          : Math.min(viewW * 0.44, viewH * 0.88);
+
+      const cx = viewW * 0.5;
+      const cy = state.mode === 'lockup' ? viewH * 0.46 : viewH * 0.51;
+
+      // 2. Compute Animation Parameters for Current Mode & Progress
+      let drawHead = 1;       // 0 -> 1 (Right to Left)
+      let eraseHead = -0.15;  // 0 -> 1 (Right to Left fade out)
+      let sunAlpha = 0;
+      let sunRise = 0;        // 0 -> 1 ascent from valley cleft to higher zenith
+      let sunAscend = 0;      // 0 -> 1 post-reveal upward drift & fade-off
+      let wordmarkAlpha = 0;
+      let outerSlopeKeep = 1; // In lockup mode, fades outer slopes (s < 0.25 and s > 0.75)
+
+      if (state.mode === 'cycle') {
+        drawHead = easeOutCubic(p / 0.40);
+        const sunIn = smoothstep(0.25, 0.48, p);
+        const sunOut = 1 - smoothstep(0.66, 0.90, p);
+        sunAlpha = sunIn * sunOut;
+        sunRise = smoothstep(0.25, 0.53, p);
+        // Post-reveal upward drift accelerating gently into the sky
+        const ascendT = clamp01((p - 0.63) / 0.28);
+        sunAscend = Math.pow(ascendT, 1.45);
+        if (p > 0.63) {
+          eraseHead = ((p - 0.63) / 0.30) * 1.15 - 0.05;
+        }
+      } else {
+        // Mode 2: App Splash Lockup
+        drawHead = easeOutCubic(p / 0.38);
+        sunAlpha = smoothstep(0.25, 0.50, p);
+        sunRise = smoothstep(0.25, 0.52, p);
+        // Right-to-left fade of ONLY the outer mountain slopes
+        outerSlopeKeep = 1 - smoothstep(0.52, 0.76, p);
+        wordmarkAlpha = smoothstep(0.66, 0.86, p);
+      }
+
+      // 3. Celestial Nuqta (Dot of ن): High Noon Sun (Day) vs Hilal Crescent & Star (Night)
+      const sunBaseY = cy - scale * 0.03;
+      const sunZenithY = cy - scale * 0.255; // Proudly elevated above cleft & peaks
+      const sunDriftDist = scale * (isNight ? 0.33 : 0.36);
+      // Nighttime crescent glides gently along a subtle westward celestial arc as it fades
+      const sunX = isNight ? cx - scale * 0.14 * Math.pow(sunAscend, 1.15) : cx;
+      const sunY = sunBaseY + (sunZenithY - sunBaseY) * sunRise - sunDriftDist * sunAscend;
+      const sunCoreR = scale * (isNight ? 0.058 : 0.046) * (1 - 0.10 * sunAscend);
+
+      // Soft nocturnal valley mist cradling the mountain base in Nighttime
+      if (isNight && state.theme !== 'oled') {
+        const mistAlpha = Math.max(0, Math.min(1, drawHead)) * (state.mode === 'cycle' ? (1 - smoothstep(0.68, 0.92, p)) : 1);
+        if (mistAlpha > 0.01) {
+          const mistGrad = ctx.createRadialGradient(cx, cy + scale * 0.28, scale * 0.05, cx, cy + scale * 0.24, scale * 0.78);
+          mistGrad.addColorStop(0, `${theme.valleyMist}${(0.14 * mistAlpha).toFixed(3)})`);
+          mistGrad.addColorStop(1, `${theme.valleyMist}0)`);
+          ctx.fillStyle = mistGrad;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + scale * 0.26, scale * 0.82, scale * 0.28, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (sunAlpha > 0.005) {
+        ctx.save();
+
+        // Subtle trailing celestial afterglow during post-reveal ascent/drift
+        if (sunAscend > 0.01) {
+          const trailH = scale * 0.28 * Math.min(1, sunAscend * 1.6);
+          const trailEndX = isNight ? sunX + scale * 0.06 * sunAscend : sunX;
+          const trailGrad = ctx.createLinearGradient(sunX, sunY, trailEndX, sunY + trailH);
+          trailGrad.addColorStop(0, `${theme.sunGlow}${(0.30 * sunAlpha).toFixed(3)})`);
+          trailGrad.addColorStop(1, `${theme.sunGlow}0)`);
+          ctx.fillStyle = trailGrad;
+          ctx.beginPath();
+          ctx.ellipse((sunX + trailEndX) * 0.5, sunY + trailH * 0.45, sunCoreR * 1.35, trailH * 0.55, isNight ? -0.22 : 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (state.playing && Math.random() < 0.55) {
+            spawnSunWisp(sunX, sunY + sunCoreR, sunCoreR * 2.2);
+          }
+        }
+
+        // Atmospheric radiance kissing the inner curve of the Nun valley
+        const rayGrad = ctx.createRadialGradient(sunX, sunY, sunCoreR * 0.5, sunX, sunY + scale * 0.18, scale * 0.52);
+        rayGrad.addColorStop(0, `${theme.sunRay}${(0.26 * sunAlpha).toFixed(3)})`);
+        rayGrad.addColorStop(0.55, `${theme.sunRay}${(0.07 * sunAlpha).toFixed(3)})`);
+        rayGrad.addColorStop(1, `${theme.sunRay}0)`);
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY + scale * 0.06, scale * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle concentric halo rings
+        ctx.strokeStyle = `${theme.sunGlow}${(0.20 * sunAlpha).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunCoreR * (1.85 + 0.16 * Math.sin(timeSec * 1.5)), 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `${theme.sunGlow}${(0.09 * sunAlpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunCoreR * (2.9 + 0.14 * Math.cos(timeSec * 1.1)), 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Soft celestial aura
+        const aura = ctx.createRadialGradient(sunX, sunY, sunCoreR * 0.2, sunX, sunY, sunCoreR * 3.6);
+        aura.addColorStop(0, `${theme.sunGlow}${(0.62 * sunAlpha).toFixed(3)})`);
+        aura.addColorStop(0.4, `${theme.sunGlow}${(0.20 * sunAlpha).toFixed(3)})`);
+        aura.addColorStop(1, `${theme.sunGlow}0)`);
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunCoreR * 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isNight) {
+          // Subtle lunar earthshine disc so the circular Nuqta (dot of ن) reads cleanly even on small watches
+          ctx.fillStyle = `${theme.moonEarthshine}${(0.15 * sunAlpha).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, sunCoreR * 0.96, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Luminous Silver-Pearl Hilal Crescent Moon
+          drawHilalCrescent(ctx, sunX, sunY, sunCoreR, theme.moonCore, sunAlpha, sunRise);
+
+          // Delicate twinkling companion star nestled in the upper-right hollow of the Hilal
+          const starPulse = 0.72 + 0.28 * Math.sin(timeSec * 2.8);
+          const starAlpha = sunAlpha * smoothstep(0.32, 0.56, p) * starPulse;
+          drawFourPointStar(
+            ctx,
+            sunX + sunCoreR * 0.52,
+            sunY - sunCoreR * 0.42,
+            sunCoreR * 0.44,
+            theme.starAccent,
+            starAlpha
+          );
+        } else {
+          // Crisp glowing High Noon solar core (the iconic Nuqta / dot of ن)
+          ctx.globalAlpha = sunAlpha;
+          ctx.fillStyle = theme.sunCore;
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, sunCoreR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Render trailing ascending sun wisps
+      for (let i = sunWisps.length - 1; i >= 0; i--) {
+        const w = sunWisps[i];
+        w.x += w.vx;
+        w.y += w.vy;
+        w.life -= w.decay;
+        if (w.life <= 0) {
+          sunWisps.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `${theme.sunGlow}${(w.life * 0.42).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.r * w.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Calligraphic Mountain-Nun Variable-Width Ribbon (Right -> Left)
+      function segmentAlpha(s) {
+        // Feathered draw-in head sweeping right (0) -> left (1)
+        const drawIn = 1 - smoothstep(drawHead - 0.045, drawHead + 0.015, s);
+        if (drawIn <= 0.001) return 0;
+
+        // Feathered right-to-left fade-out in cycle mode
+        let fadeOut = 1;
+        if (state.mode === 'cycle') {
+          fadeOut = smoothstep(eraseHead - 0.09, eraseHead + 0.03, s);
+        } else {
+          // In lockup mode, smoothly dissolve the outer mountain slopes (s < 0.25 or s > 0.75)
+          const innerNunMask = smoothstep(0.20, 0.29, s) * (1 - smoothstep(0.71, 0.80, s));
+          fadeOut = innerNunMask + (1 - innerNunMask) * outerSlopeKeep;
+        }
+        return clamp01(drawIn * fadeOut);
+      }
+
+      ctx.save();
+      const inkGrad = ctx.createLinearGradient(cx + scale * 0.94, cy, cx - scale * 0.94, cy);
+      inkGrad.addColorStop(0.0, theme.inkEnd);
+      inkGrad.addColorStop(0.28, theme.inkMid);
+      inkGrad.addColorStop(0.50, theme.inkStart);
+      inkGrad.addColorStop(0.72, theme.inkMid);
+      inkGrad.addColorStop(1.0, theme.inkEnd);
+
+      // Draw smooth variable-width calligraphic quads along arc-length samples
+      for (let i = 0; i < PATH_SAMPLES.length - 1; i++) {
+        const p0 = PATH_SAMPLES[i];
+        const p1 = PATH_SAMPLES[i + 1];
+        const alpha = segmentAlpha((p0.s + p1.s) * 0.5);
+        if (alpha <= 0.005) continue;
+
+        const c0 = toCanvas(p0.x, p0.y, scale, cx, cy);
+        const c1 = toCanvas(p1.x, p1.y, scale, cx, cy);
+        const w0 = p0.hw * scale;
+        const w1 = p1.hw * scale;
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = inkGrad;
+        ctx.beginPath();
+        ctx.moveTo(c0.x + p0.nx * w0, c0.y + p0.ny * w0);
+        ctx.lineTo(c1.x + p1.nx * w1, c1.y + p1.ny * w1);
+        ctx.lineTo(c1.x - p1.nx * w1, c1.y - p1.ny * w1);
+        ctx.lineTo(c0.x - p0.nx * w0, c0.y - p0.ny * w0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Warm golden sunlit reflection kissing the inner curve of the Nun bowl
+      if (sunAlpha > 0.05) {
+        ctx.lineCap = 'round';
+        for (let i = 95; i < 225; i++) {
+          const p0 = PATH_SAMPLES[i];
+          const p1 = PATH_SAMPLES[i + 1];
+          const baseA = segmentAlpha(p0.s);
+          if (baseA <= 0.05) continue;
+          const bowlProximity = Math.exp(-Math.pow((p0.s - 0.50) / 0.13, 2));
+          const c0 = toCanvas(p0.x, p0.y, scale, cx, cy);
+          const c1 = toCanvas(p1.x, p1.y, scale, cx, cy);
+          const offset = p0.hw * scale * 0.62;
+          ctx.strokeStyle = `${theme.bowlReflect}${(sunAlpha * baseA * bowlProximity * 0.58).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.5, scale * 0.011);
+          ctx.beginPath();
+          ctx.moveTo(c0.x + p0.nx * offset, c0.y + p0.ny * offset);
+          ctx.lineTo(c1.x + p1.nx * offset, c1.y + p1.ny * offset);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 5. Golden Ink-Shimmer Motes near Moving Nib during Draw-In
+      if (state.playing && drawHead > 0.02 && drawHead < 0.98) {
+        const nibIdx = Math.min(PATH_SAMPLES.length - 1, Math.floor(drawHead * PATH_SAMPLES.length));
+        const nibPt = PATH_SAMPLES[nibIdx];
+        const nibCanvas = toCanvas(nibPt.x, nibPt.y, scale, cx, cy);
+        if (Math.random() < 0.65) spawnNibMote(nibCanvas.x, nibCanvas.y);
+      }
+
+      for (let i = nibMotes.length - 1; i >= 0; i--) {
+        const m = nibMotes[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        m.life -= m.decay;
+        if (m.life <= 0) {
+          nibMotes.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `${theme.sunGlow}${(m.life * 0.65).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r * m.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 6. Mode 2:

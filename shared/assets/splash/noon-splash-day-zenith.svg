@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Noon Day Zenith Sun calligraphic valley splash">
+  <defs>
+    <radialGradient id="daySky" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#17231F" />
+      <stop offset="55%" stop-color="#0D1010" />
+      <stop offset="100%" stop-color="#0A0D0D" />
+    </radialGradient>
+    <radialGradient id="sunAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E8C680" stop-opacity="0.52" />
+      <stop offset="45%" stop-color="#E8C680" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#E8C680" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldQalam" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#E8C680" stop-opacity="0.35" />
+      <stop offset="28%" stop-color="#E8C680" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#FFF0C7" stop-opacity="1" />
+      <stop offset="72%" stop-color="#E8C680" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#E8C680" stop-opacity="0.35" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Day Canvas -->
+  <rect width="800" height="500" fill="url(#daySky)" />
+
+  <!-- Subtle Topographic Contour Lines -->
+  <g fill="none" stroke="#384340" stroke-width="1" opacity="0.55">
+    <path d="M0 305 Q160 220 275 295 Q400 375 525 290 Q645 215 800 305" />
+    <path d="M0 330 Q165 252 278 320 Q400 398 522 316 Q645 245 800 330" />
+  </g>
+
+  <!-- Zenith Sun Aura & Halos -->
+  <circle cx="400" cy="176" r="112" fill="url(#sunAura)" />
+  <circle cx="400" cy="176" r="46" fill="none" stroke="#E8C680" stroke-opacity="0.22" stroke-width="1" />
+  <circle cx="400" cy="176" r="72" fill="none" stroke="#E8C680" stroke-opacity="0.10" stroke-width="1" />
+  <circle cx="400" cy="176" r="22" fill="#E8C680" />
+
+  <!-- Calligraphic R->L Mountain-Nun Valley Stroke (Outer Slopes + Deep Nun Cleft) -->
+  <path
+    id="noon-cleft-stroke-day"
+    fill="none"
+    stroke="url(#goldQalam)"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M742 308 C665 288 605 245 538 202 C505 254 476 318 404 344 C328 344 296 266 262 214 C198 252 135 290 58 308"
+  />
+  <!-- Pure Inner Nun Bowl Highlight (Retained on Dock Transition) -->
+  <path
+    id="noon-bowl-core-day"
+    fill="#E8C680"
+    opacity="0.96"
+    d="M270 250 C295 304 338 352 402 352 C474 352 528 292 542 204 C524 258 476 304 405 312 C347 318 303 294 270 250 Z"
+  />
+</svg>

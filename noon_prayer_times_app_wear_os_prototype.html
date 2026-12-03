@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noon (ن) — Islamic Prayer Times App & Wear OS Prototype</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Amiri (Quranic Calligraphy) & Plus Jakarta Sans / Inter (Modern UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#070B11',
+            surface: '#0D141F',
+            surfaceLight: '#131D2D',
+            emeraldNoon: '#10B981',
+            emeraldGlow: '#34D399',
+            goldNoon: '#E5C17B',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            arabic: ['Amiri', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Base OLED styling & custom scrollbars */
+    body {
+      background-color: #070B11;
+      color: #F1F5F9;
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .arabic-text {
+      font-family: 'Amiri', serif;
+      direction: rtl;
+    }
+
+    /* Subtle ambient background mesh */
+    .ambient-bg {
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(229, 193, 123, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+    }
+
+    /* Custom subtle scrollbars for device screens */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Ink reveal animation for Stage 1 */
+    @keyframes inkReveal {
+      0% {
+        opacity: 0;
+        filter: blur(8px);
+        transform: translateY(8px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-ink-reveal {
+      animation: inkReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Loading shimmer bar */
+    @keyframes shimmerSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(250%); }
+    }
+    .shimmer-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(229, 193, 123, 0.8), rgba(52, 211, 153, 0.9), transparent);
+      animation: shimmerSlide 1.6s infinite ease-in-out;
+    }
+
+    /* Golden-emerald ink halo for Stage 2 Nun */
+    .nun-halo {
+      text-shadow:
+        0 0 24px rgba(229, 193, 123, 0.75),
+        0 0 48px rgba(16, 185, 129, 0.55),
+        0 0 80px rgba(52, 211, 153, 0.35);
+    }
+
+    /* Watch haptic shake animation */
+    @keyframes watchVibrate {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-2.5px, 1.5px) rotate(-0.6deg); }
+      40% { transform: translate(2.5px, -1.5px) rotate(0.6deg); }
+      60% { transform: translate(-2px, -1px) rotate(-0.4deg); }
+      80% { transform: translate(2px, 1px) rotate(0.4deg); }
+    }
+    .watch-vibrating {
+      animation: watchVibrate 0.11s linear infinite;
+    }
+
+    /* Haptic ripple ring expansion */
+    @keyframes rippleExpand {
+      0% {
+        transform: scale(0.96);
+        opacity: 0.85;
+      }
+      100% {
+        transform: scale(1.24);
+        opacity: 0;
+      }
+    }
+    .haptic-ripple {
+      animation: rippleExpand 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Smooth stage transitions */
+    .stage-fade {
+      transition: opacity 0.65s ease, filter 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="ambient-bg min-h-screen antialiased selection:bg-emeraldNoon/30 selection:text-emeraldGlow">
+
+  <!-- Top Navigation & Interactive Controls -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+      <!-- Brand Identity -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-goldNoon/30 bg-gradient-to-br from-emeraldNoon/20 to-goldNoon/10 shadow-lg shadow-emeraldNoon/10">
+            <span class="arabic-text -mt-1 text-2xl font-bold text-goldNoon">ن</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg font-bold tracking-tight text-white">Noon</h1>
+              <span class="rounded-full border border-emeraldNoon/30 bg-emeraldNoon/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emeraldGlow">UI/UX Prototype</span>
+            </div>
+            <p class="text-xs text-slate-400">Smartphone &amp; Wear OS Prayer Times Experience</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- View Mode Toggle -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl border border-white/10 bg-surface p-1 text-xs font-medium">
+          <button id="view-both" onclick="setViewMode('both')" class="view-btn rounded-lg bg-emeraldNoon/20 px-3 py-1.5 text-emeraldGlow transition">Side by Side</button>
+          <button id="view-phone" onclick="setViewMode('phone')" class="view-btn rounded-lg px-3 py-1.5 text-slate-400 hover:text-white transition">Phone Only</button>
+          <button id="view-watch" onclick="setViewMode('watch')" class="view-btn rounded-lg px-3 py-1.5 text-slate-400 hover:text-white transition">Wear OS Watch Only</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+
+    <!-- Splash-to-App Animation Control Bar -->
+    <section class="mb-8 rounded-2xl border border-white/10 bg-surface/80 p-4 backdrop-blur-md">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="replaySplash()" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emeraldNoon to-emerald-600 px-4 py-2 text-xs font-semibold text-obsidian shadow-lg shadow-emeraldNoon/20 hover:brightness-110 active:scale-95 transition">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            Replay Title Sequence
+          </button>
+
+          <!-- Speed Selector -->
+          <div class="inline-flex items-center rounded-xl border border-white/10 bg-obsidian/70 p-1 text-xs">
+            <span class="px-2 text-[11px] text-slate-400">Speed:</span>
+            <button onclick="setAnimSpeed(0.5)" data-speed="0.5" class="speed-btn rounded-lg px-2.5 py-1 text-slate-400 hover:text-white transition">0.5x</button>
+            <button onclick="setAnimSpeed(1)" data-speed="1" class="speed-btn rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-white transition">1x</button>
+            <button onclick="setAnimSpeed(1.5)" data-speed="1.5" class="speed-btn rounded-lg px-2.5 py-1 text-slate-400 hover:text-white transition">1.5x</button>
+          </div>
+        </div>
+
+        <!-- Clickable Stage Pills -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="jumpToStage(1)" id="pill-stage-1" class="stage-pill rounded-full border border-white/10 bg-obsidian/60 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:border-goldNoon/40 hover:text-white transition">1. Al-Qalam Reveal</button>
+          <button onclick="jumpToStage(2)" id="pill-stage-2" class="stage-pill rounded-full border border-white/10 bg-obsidian/60 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:border-goldNoon/40 hover:text-white transition">2. Nun Focus</button>
+          <button onclick="jumpToStage(3)" id="pill-stage-3" class="stage-pill rounded-full border border-white/10 bg-obsidian/60 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:border-goldNoon/40 hover:text-white transition">3. FLIP Logo Dock</button>
+          <button onclick="jumpToStage(4)" id="pill-stage-4" class="stage-pill rounded-full border border-white/10 bg-obsidian/60 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:border-emeraldNoon/40 hover:text-white transition">4. App Live</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HERO SHOWCASE: Phone + Wear OS Watch Simulators -->
+    <section id="device-showcase" class="mb-12 grid grid-cols-1 items-center justify-items-center gap-10 lg:grid-cols-12">
+
+      <!-- ==================== SMARTPHONE SIMULATOR ==================== -->
+      <div id="phone-container" class="flex flex-col items-center lg:col-span-7">
+        <div class="mb-3 flex items-center gap-2 text-xs font-medium text-slate-400">
+          <span class="h-2 w-2 rounded-full bg-emeraldNoon"></span>
+          <span>Smartphone Companion App (Android / iOS)</span>
+        </div>
+
+        <!-- Phone Outer Bezel -->
+        <div class="relative w-[335px] sm:w-[360px] rounded-[3rem] border-[6px] border-slate-800 bg-obsidian p-2 shadow-[0_25px_70px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]">
+          <!-- Dynamic Island / Camera Notch -->
+          <div class="pointer-events-none absolute left-1/2 top-4 z-40 h-5 w-24 -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10"></div>
+
+          <!-- Phone Screen Viewport -->
+          <div id="phone-screen" class="relative h-[680px] w-full overflow-hidden rounded-[2.4rem] bg-obsidian text-slate-100">
+
+            <!-- Subtle Top Status Bar -->
+            <div class="relative z-30 flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold text-slate-300">
+              <span>09:02</span>
+              <div class="flex items-center gap-1.5">
+                <svg class="h-3 w-3 text-slate-300" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21l-12-18h24z" opacity="0"/><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+                <div class="flex h-2.5 w-5 items-center rounded-[3px] border border-slate-400 p-[1px]">
+                  <div class="h-full w-4/5 rounded-[1px] bg-emeraldGlow"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- FLOATING FLIP NUN ELEMENT (Used during Stage 2 & Stage 3) -->
+            <div id="phone-flying-nun" class="arabic-text pointer-events-none absolute z-30 select-none text-[34px] font-bold leading-none text-goldNoon opacity-0">ن</div>
+
+            <!-- SPLASH LAYER (Stage 1 & 2) -->
+            <div id="phone-splash-layer" class="stage-fade absolute inset-0 z-20 flex flex-col items-center justify-center bg-obsidian px-6 text-center">
+              <!-- Ambient glow behind verse -->
+              <div class="pointer-events-none absolute h-56 w-56 rounded-full bg-emeraldNoon/10 blur-3xl"></div>
+
+              <!-- Arabic Verse 1 of Surah Al-Qalam -->
+              <div id="phone-verse-wrapper" class="relative z-10 mb-5">
+                <p class="arabic-text text-[34px] leading-relaxed text-slate-100">
+                  <span id="phone-verse-nun" class="inline-block font-bold text-goldNoon transition-opacity duration-200">ن</span><span id="phone-verse-rest" class="stage-fade inline-block"> ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ</span>
+                </p>
+              </div>
+
+              <!-- Translation & Reference -->
+              <div id="phone-verse-meta" class="stage-fade relative z-10 space-y-1.5">
+                <p class="text-sm font-medium italic text-slate-300/90">"Nūn. By the pen and what they inscribe."</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-goldNoon/80">Al-Qalam · 68:1</p>
+              </div>
+
+              <!-- Subtle Bottom Loading Shimmer -->
+              <div id="phone-splash-loader" class="stage-fade absolute bottom-12 left-1/2 w-40 -translate-x-1/2">
+                <div class="shimmer-bar relative h-1 w-full overflow-hidden rounded-full bg-white/10"></div>
+                <p class="mt-2 text-[10px] tracking-widest text-slate-500 uppercase">Syncing JAKIM Zone</p>
+              </div>
+            </div>
+
+            <!-- MAIN PHONE APP LAYER (Stage 3 Target + Stage 4 Content) -->
+            <div id="phone-app-layer" class="relative z-10 flex h-full flex-col px-5 pt-2 pb-5">
+
+              <!-- Top App Bar (Contains Exact Logo Target) -->
+              <div class="flex items-center justify-between py-2">
+                <div class="flex items-center gap-2.5">
+                  <!-- Target Badge where FLIP Nun Docks -->
+                  <div id="phone-logo-target" class="flex h-9 w-9 items-center justify-center rounded-xl border border-goldNoon/35 bg-gradient-to-br from-emeraldNoon/20 to-goldNoon/10 shadow-md shadow-emeraldNoon/10 transition-opacity duration-300">
+                    <span id="phone-logo-static-nun" class="arabic-text -mt-1 text-[22px] font-bold text-goldNoon opacity-0 transition-opacity duration-200">ن</span>
+                  </div>
+                  <div id="phone-wordmark" class="stage-fade opacity-0 -translate-x-2">
+                    <span class="text-lg font-bold tracking-tight text-white">Noon</span>
+                  </div>
+                </div>
+
+                <!-- Location Pill -->
+                <div id="phone-location-pill" class="stage-fade opacity-0 flex items-center gap-1.5 rounded-full border border-white/10 bg-surfaceLight/90 px-3 py-1 text-[10px] font-medium text-slate-300">
+                  <svg class="h-3 w-3 text-emeraldGlow" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+                  <span>Bayan Lepas · PNG01</span>
+                </div>
+              </div>
+
+              <!-- Scrollable Main App Body -->
+              <div id="phone-app-content" class="stage-fade no-scrollbar mt-2 flex-1 space-y-3.5 overflow-y-auto pb-4 opacity-0 translate-y-4">
+
+                <!-- Dual Date Header -->
+                <div class="flex items-center justify-between rounded-xl border border-white/5 bg-surface/70 px-3.5 py-2">
+                  <div>
+                    <p class="text-xs font-semibold text-goldNoon">12 Jumadilakhir 1448 H</p>
+                    <p class="text-[11px] text-slate-400">Wed, 2 Dec 2026 · JAKIM e-Solat</p>
+                  </div>
+                  <span class="rounded-lg bg-emeraldNoon/15 px-2 py-1 text-[10px] font-semibold text-emeraldGlow">Auto GPS</span>
+                </div>
+
+                <!-- Hero Next Prayer Card -->
+                <div class="relative overflow-hidden rounded-2xl border border-emeraldNoon/30 bg-gradient-to-br from-surfaceLight via-surface to-obsidian p-4 shadow-lg">
+                  <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-emeraldNoon/20 blur-2xl"></div>
+                  <div class="flex items-start justify-between">
+                    <div>
+                      <span class="text-[10px] font-semibold uppercase tracking-widest text-emeraldGlow">Next Prayer</span>
+                      <h2 id="phone-next-prayer-name" class="mt-0.5 text-2xl font-extrabold text-white">Zohor</h2>
+                      <p class="text-xs text-slate-400">Starts at <span class="font-semibold text-slate-200">1:11 PM</span></p>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-[10px] uppercase tracking-wider text-slate-400">In</span>
+                      <div id="phone-countdown" class="font-mono text-xl font-bold text-goldNoon">04:08:52</div>
+                    </div>
+                  </div>
+                  <!-- Progress Bar -->
+                  <div class="mt-3.5">
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div class="h-full w-[42%] rounded-full bg-gradient-to-r from-emeraldNoon to-goldNoon"></div>
+                    </div>
+                    <div class="mt-1.5 flex justify-between text-[10px] text-slate-400">
+                      <span>Syuruk 7:12 AM</span>
+                      <span>Pre-alert: -15m (~~~ ~ ~)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Prayer Naming Preset Selector -->
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold text-slate-400">Naming Preset:</span>
+                  <div class="flex gap-1 rounded-lg border border-white/10 bg-surface p-0.5 text-[10px]">
+                    <button onclick="setNamingPreset('malaysia')" data-preset="malaysia" class="preset-btn rounded-md bg-emeraldNoon/20 px-2 py-1 font-semibold text-emeraldGlow transition">Malaysia</button>
+                    <button onclick="setNamingPreset('arabic')" data-preset="arabic" class="preset-btn rounded-md px-2 py-1 text-slate-400 hover:text-white transition">Arabic</button>
+                    <button onclick="setNamingPreset('indonesia')" data-preset="indonesia" class="preset-btn rounded-md px-2 py-1 text-slate-400 hover:text-white transition">ID</button>
+                    <button onclick="setNamingPreset('english')" data-preset="english" class="preset-btn rounded-md px-2 py-1 text-slate-400 hover:text-white transition">EN</button>
+                  </div>
+                </div>
+
+                <!-- Today's Prayer Schedule List -->
+                <div id="phone-prayer-list" class="space-y-1.5">
+                  <!-- Populated dynamically via JS -->
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== WEAR OS ROUND WATCH SIMULATOR ==================== -->
+      <div id="watch-container" class="flex flex-col items-center lg:col-span-5">
+        <div class="mb-3 flex items-center gap-2 text-xs font-medium text-slate-400">
+          <span class="h-2 w-2 rounded-full bg-goldNoon"></span>
+          <span>Google Wear OS Smartwatch (Pixel Watch / Galaxy Watch)</span>
+        </div>
+
+        <!-- Watch Outer Wrapper (Handles Vibration & Ripple Rings) -->
+        <div class="relative flex items-center justify-center p-6">
+          <!-- Expanding Haptic Ripple Rings Container -->
+          <div id="watch-ripple-container" class="pointer-events-none absolute inset-0 flex items-center justify-center"></div>
+
+          <!-- Physical Watch Body -->
+          <div id="watch-body" class="relative flex h-[288px] w-[288px] items-center justify-center rounded-full border-[8px] border-slate-800 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_0_2px_rgba(255,255,255,0.08)]">
+            <!-- Digital Crown & Side Button -->
+            <div class="absolute -right-[14px] top-1/2 h-11 w-2.5 -translate-y-1/2 rounded-r-md bg-gradient-to-b from-slate-600 via-slate-400 to-slate-700 shadow"></div>
+            <div class="absolute -right-[11px] top-[26%] h-6 w-1.5 rounded-r-sm bg-slate-600"></div>
+
+            <!-- Circular OLED Screen Viewport -->
+            <div id="watch-screen" class="relative h-[264px] w-[264px] overflow-hidden rounded-full bg-black text-white">
+
+              <!-- ===== MODE A: APP LAUNCH (Synced with Splash Animation) ===== -->
+              <div id="watch-mode-launch" class="watch-mode-panel absolute inset-0">
+                <!-- Floating FLIP Nun for Watch -->
+                <div id="watch-flying-nun" class="arabic-text pointer-events-none absolute z-30 select-none text-[26px] font-bold leading-none text-goldNoon opacity-0">ن</div>
+
+                <!-- Watch Splash Layer -->
+                <div id="watch-splash-layer" class="stage-fade absolute inset-0 z-20 flex flex-col items-center justify-center bg-black px-5 text-center">
+                  <p class="arabic-text text-[22px] leading-relaxed text-slate-100">
+                    <span id="watch-verse-nun" class="inline-block font-bold text-goldNoon transition-opacity duration-200">ن</span><span id="watch-verse-rest" class="stage-fade inline-block"> ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ</span>
+                  </p>
+                  <p id="watch-verse-meta" class="stage-fade mt-1.5 text-[10px] italic text-slate-400">Al-Qalam · 68:1</p>
+                </div>
+
+                <!-- Watch Home App Layer -->
+                <div id="watch-app-layer" class="relative z-10 flex h-full flex-col items-center justify-between px-6 py-4 text-center">
+                  <!-- Top Anchor Badge (FLIP Target) -->
+                  <div id="watch-logo-target" class="flex h-7 w-7 items-center justify-center rounded-full border border-goldNoon/40 bg-emeraldNoon/15">
+                    <span id="watch-logo-static-nun" class="arabic-text -mt-0.5 text-[16px] font-bold text-goldNoon opacity-0 transition-opacity duration-200">ن</span>
+                  </div>
+
+                  <!-- Center Prayer Info -->
+                  <div id="watch-app-content" class="stage-fade flex flex-col items-center opacity-0 translate-y-2">
+                    <span class="text-[9px] font-semibold uppercase tracking-widest text-emeraldGlow">Next · Bayan Lepas</span>
+                    <h3 id="watch-launch-next-name" class="mt-0.5 text-2xl font-extrabold text-white">Zohor</h3>
+                    <p class="text-sm font-semibold text-goldNoon">1:11 PM</p>
+                    <p id="watch-launch-countdown" class="mt-1 font-mono text-xs text-slate-300">-04:08:52</p>
+                  </div>
+
+                  <!-- Bottom Hijri Date -->
+                  <div id="watch-app-footer" class="stage-fade opacity-0 text-[10px] text-slate-400">
+                    12 Jumadilakhir 1448 H
+                  </div>
+                </div>
+              </div>
+
+              <!-- ===== MODE B: NEXT PRAYER TILE (Curved Arc Progress) ===== -->
+              <div id="watch-mode-next" class="watch-mode-panel hidden absolute inset-0 flex flex-col items-center justify-center p-5 text-center">
+                <!-- SVG Circular Arc Progress -->
+                <svg class="pointer-events-none absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 264 264">
+                  <circle cx="132" cy="132" r="122" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6" />
+                  <circle cx="132" cy="132" r="122" fill="none" stroke="url(#watchArcGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="766" stroke-dashoffset="430" />
+                  <defs>
+                    <linearGradient id="watchArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#10B981" />
+                      <stop offset="100%" stop-color="#E5C17B" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+
+                <span class="text-[10px] font-semibold uppercase tracking-widest text-emeraldGlow">Next Prayer Tile</span>
+                <h3 id="watch-tile-next-name" class="mt-1 text-3xl font-extrabold text-white">Zohor</h3>
+                <div class="mt-1 rounded-full bg-white/10 px-3 py-0.5 text-xs font-semibold text-goldNoon">1:11 PM</div>
+                <div id="watch-tile-countdown" class="mt-2 font-mono text-base font-bold text-slate-200">in 04:08:52</div>
+                <div class="mt-3 space-y-0.5 text-[10px] text-slate-400">
+                  <p class="text-goldNoon/90">12 Jumadilakhir 1448 H</p>
+                  <p>Wed, 2 Dec 2026</p>
+                </div>
+              </div>
+
+              <!-- ===== MODE C: FULL SCHEDULE TILE ===== -->
+              <div id="watch-mode-schedule" class="watch-mode-panel hidden absolute inset-0 flex flex-col px-6 py-5">
+                <div class="mb-2 text-center">
+                  <p class="text-[10px] font-bold uppercase tracking-widest text-emeraldGlow">Today · PNG01</p>
+                  <p class="text-[9px] text-slate-400">12 Jumadilakhir 1448 H</p>
+                </div>
+                <div id="watch-schedule-list" class="no-scrollbar flex-1 space-y-1 overflow-y-auto px-1 text-[11px]">
+                  <!-- Populated dynamically via JS -->
+                </div>
+              </div>
+
+              <!-- ===== MODE D: WATCH FACE COMPLICATIONS ===== -->
+              <div id="watch-mode-complications" class="watch-mode-panel hidden absolute inset-0 flex flex-col items-center justify-between p-5">
+                <!-- Curved Ranged/Arc Complication at Top -->
+                <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 264 264">
+                  <path d="M 52 58 A 118 118 0 0 1 212 58" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5" stroke-linecap="round" />
+                  <path d="M 52 58 A 118 118 0 0 1 155 18" fill="none" stroke="#34D399" stroke-width="5" stroke-linecap="round" />
+                </svg>
+
+                <!-- Top Arc Label -->
+                <div class="mt-2 text-center">
+                  <span class="text-[9px] font-semibold uppercase tracking-wider text-emeraldGlow">Zohor · 1:11 PM</span>
+                </div>
+
+                <!-- Digital Watch Face Time -->
+                <div class="text-center">
+                  <div class="text-5xl font-extrabold tracking-tight text-white">09:02</div>
+                  <div class="mt-0.5 text-[10px] font-medium text-goldNoon">12 Jamadilakhir · Wed 2</div>
+                </div>
+
+                <!-- Bottom Circular Short Text Complications -->
+                <div class="mb-1 flex items-center gap-4">
+                  <!-- Noon Prayer Complication -->
+                  <div class="flex h-12 w-12 flex-col items-center justify-center rounded-full border border-emeraldNoon/40 bg-emeraldNoon/10">
+                    <span class="arabic-text -mb-1 text-xs font-bold text-goldNoon">ن</span>
+                    <span class="text-[9px] font-bold text-white">4h 08m</span>
+                  </div>
+                  <!-- Battery / Heart Complication -->
+                  <div class="flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/15 bg-white/5">
+                    <span class="text-[9px] text-slate-400">BAT</span>
+                    <span class="text-[10px] font-bold text-emeraldGlow">84%</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Wear OS Interactive Mode Tabs -->
+        <div class="mt-2 flex flex-wrap justify-center gap-1.5 rounded-2xl border border-white/10 bg-surface/90 p-1.5">
+          <button onclick="setWatchMode('launch')" data-wmode="launch" class="wmode-btn rounded-xl bg-emeraldNoon/20 px-3 py-1.5 text-[11px] font-semibold text-emeraldGlow transition">App Launch</button>
+          <button onclick="setWatchMode('next')" data-wmode="next" class="wmode-btn rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:text-white transition">Next Prayer Tile</button>
+          <button onclick="setWatchMode('schedule')" data-wmode="schedule" class="wmode-btn rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:text-white transition">Full Schedule Tile</button>
+          <button onclick="setWatchMode('complications')" data-wmode="complications" class="wmode-btn rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:text-white transition">Watch Face Complications</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE HAPTIC VIBRATION LAB ==================== -->
+    <section class="rounded-3xl border border-white/10 bg-surface/75 p-5 sm:p-7 backdrop-blur-md">
+      <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-goldNoon"></span>
+            <h2 class="text-lg font-bold text-white">Wear OS Haptic Vibration Lab</h2>
+          </div>
+          <p class="mt-1 text-xs text-slate-400">Eyes-free tactile patterns so you know whether a prayer is approaching, entering, or closing without looking at your wrist.</p>
+        </div>
+
+        <!-- Audio Thump Toggle -->
+        <button id="audio-toggle-btn" onclick="toggleAudioHaptics()" class="inline-flex items-center gap-2 self-start rounded-xl border border-white/10 bg-obsidian px-3.5 py-2 text-xs font-medium text-emeraldGlow hover:border-emeraldNoon/40 transition sm:self-auto">
+          <svg id="audio-icon-on" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+          <svg id="audio-icon-off" class="hidden h-4 w-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
+          <span id="audio-toggle-label">Haptic Audio Thump: ON</span>
+        </button>
+      </div>
+
+      <!-- Three Pattern Cards -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+
+        <!-- Card 1: Pre-Prayer -->
+        <div class="flex flex-col justify-between rounded-2xl border border-white/10 bg-obsidian/80 p-4 hover:border-emeraldNoon/30 transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-lg bg-emeraldNoon/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emeraldGlow">Pre-Prayer</span>
+              <span class="font-mono text-sm font-bold tracking-widest text-goldNoon">~~~ &nbsp;~ &nbsp;~</span>
+            </div>
+            <h3 class="mt-3 text-sm font-bold text-white">Approaching Reminder</h3>
+            <p class="mt-1 text-xs text-slate-400">Long 450ms · Short 120ms · Short 120ms</p>
+
+            <!-- Live Waveform Visualizer -->
+            <div id="wave-pre" class="mt-4 flex h-10 items-center gap-1.5 rounded-xl bg-surface px-3">
+              <div class="wave-seg h-3 flex-[3] rounded-full bg-white/15 transition-all duration-100"></div>
+              <div class="wave-seg h-3 flex-[1] rounded-full bg-white/15 transition-all duration-100"></div>
+              <div class="wave-seg h-3 flex-[1] rounded-full bg-white/15 transition-all duration-100"></div>
+            </div>
+          </div>
+
+          <button onclick="triggerHapticPattern('pre')" class="mt-4 w-full rounded-xl border border-emeraldNoon/30 bg-emeraldNoon/10 py-2.5 text-xs font-semibold text-emeraldGlow hover:bg-emeraldNoon/20 active:scale-[0.98] transition">
+            Test Pulse (Pre-Prayer)
+          </button>
+        </div>
+
+        <!-- Card 2: Prayer Time Entered -->
+        <div class="flex flex-col justify-between rounded-2xl border border-white/10 bg-obsidian/80 p-4 hover:border-goldNoon/40 transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-lg bg-goldNoon/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-goldNoon">Prayer Time</span>
+              <span class="font-mono text-sm font-bold tracking-widest text-goldNoon">~ &nbsp;~~~ &nbsp;~</span>
+            </div>
+            <h3 class="mt-3 text-sm font-bold text-white">Waktu Entered</h3>
+            <p class="mt-1 text-xs text-slate-400">Short 120ms · Long 450ms · Short 120ms</p>
+
+            <!-- Live Waveform Visualizer -->
+            <div id="wave-now" class="mt-4 flex h-10 items-center gap-1.5 rounded-xl bg-surface px-3">
+              <div class="wave-seg h-3 flex-[1] rounded-full bg-white/15 transition-all duration-100"></div>
+              <div class="wave-seg h-3 flex-[3] rounded-full bg-white/15 transition-all duration-100"></div>
+              <div class="wave-seg h-3 flex-[1] rounded-full bg-white/15 transition-all duration-100"></div>
+            </div>
+          </div>
+
+          <button onclick="triggerHapticPattern('now')" class="mt-4 w-full rounded-xl border border-goldNoon/35 bg-goldNoon/10 py-2.5 text-xs font-semibold text-goldNoon hover:bg-goldNoon/20 active:scale-[0.98] transition">
+            Test Pulse (Prayer Time)
+          </button>
+        </div>
+
+        <!-- Card 3: Post-Prayer / Closing -->
+        <div class="flex flex-col justify-between rounded-2xl border border-white/10 bg-obsidian/80 p-4 hover:border-emeraldNoon/30 transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-lg bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-sky-300">Post-Prayer</span>
+              <span class="font-mono text-sm font-bold tracking-widest text-goldNoon">~ &nbsp;~ &nbsp;~~~</span>
+            </div>
+            <h3 class="mt-3 text-sm font-bold text-white">Closing / Follow-up</h3>
+            <p class="mt-1 text-xs text-slate-400">Short 120ms · Short 120ms · Long 450ms</p>
+
+            <!-- Live Waveform Visualizer -->
+            <div id="wave-post" class="mt-4 flex h-10 items-center gap-1.5 rounded-xl bg-surface px-3">
+              <div class="wave-seg h-3 flex-[1] rounded-full bg-white/15 transition-all duration-100"></div>
+              <div class="wave-seg h-3 flex-[1] rounded-full bg-white/15 transition-all duration-100"></div>
+              <div class="wave-seg h-3 flex-[3] rounded-full bg-white/15 transition-all duration-100"></div>
+            </div>
+          </div>
+
+          <button onclick="triggerHapticPattern('post')" class="mt-4 w-full rounded-xl border border-sky-400/30 bg-sky-500/10 py-2.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 active:scale-[0.98] transition">
+            Test Pulse (Post-Prayer)
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+     * 1. PRAYER DATA & NAMING PRESETS (Bayan Lepas / Penang PNG01 - JAKIM)
+     * ========================================================================= */
+    const PRAYER_PRESETS = {
+      malaysia: ['Imsak', 'Subuh', 'Syuruk', 'Zohor', 'Asar', 'Maghrib', 'Isyak'],
+      arabic:   ['الإمساك', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'],
+      indonesia:['Imsak', 'Subuh', 'Terbit', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'],
+      english:  ['Imsak', 'Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
+    };
+
+    const PRAYER_TIMES = [
+      { time: '05:50 AM', status: 'passed', pre: '-10m', post: 'Off' },
+      { time: '06:00 AM', status: 'passed', pre: '-15m', post: '+20m' },
+      { time: '07:12 AM', status: 'passed', pre: 'Off',  post: 'Off' },
+      { time: '01:11 PM', status: 'next',   pre: '-15m', post: '+30m' },
+      { time: '04:33 PM', status: 'upcoming', pre: '-10m', post: '+20m' },
+      { time: '07:07 PM', status: 'upcoming', pre: '-10m', post: '+15m' },
+      { time: '08:21 PM', status: 'upcoming', pre: '-15m', post: 'Off' },
+    ];
+
+    let currentPreset = 'malaysia';
+
+    function renderPrayerLists() {
+      const names = PRAYER_PRESETS[currentPreset];
+      const isArabic = currentPreset === 'arabic';
+
+      // Update Next Prayer Hero Titles (Index 3 = Zohor)
+      const nextName = names[3];
+      document.getElementById('phone-next-prayer-name').textContent = nextName;
+      document.getElementById('watch-launch-next-name').textContent = nextName;
+      document.getElementById('watch-tile-next-name').textContent = nextName;
+
+      // Render Phone Prayer List
+      const phoneList = document.getElementById('phone-prayer-list');
+      phoneList.innerHTML = PRAYER_TIMES.map((item, idx) => {
+        const isNext = item.status === 'next';
+        const isPassed = item.status === 'passed';
+        return `
+          <div class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 transition ${
+            isNext
+              ? 'border-emeraldNoon/50 bg-emeraldNoon/10 shadow-sm shadow-emeraldNoon/10'
+              : 'border-white/5 bg-surface/60'
+          }">
+            <div class="flex items-center gap-2.5">
+              <span class="h-2 w-2 rounded-full ${
+                isNext ? 'bg-emeraldGlow shadow-[0_0_8px_#34D399]' : isPassed ? 'bg-slate-600' : 'bg-goldNoon/60'
+              }"></span>
+              <div>
+                <p class="text-xs font-semibold ${isArabic ? 'arabic-text text-sm' : ''} ${
+                  isNext ? 'text-white' : isPassed ? 'text-slate-500' : 'text-slate-200'
+                }">${names[idx]}</p>
+                <p class="text-[9px] text-slate-500">Pre ${item.pre} · Post ${item.post}</p>
+              </div>
+            </div>
+            <span class="font-mono text-xs font-semibold ${
+              isNext ? 'text-goldNoon' : isPassed ? 'text-slate-500' : 'text-slate-300'
+            }">${item.time}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Render Watch Full Schedule Tile
+      const watchList = document.getElementById('watch-schedule-list');
+      watchList.innerHTML = PRAYER_TIMES.map((item, idx) => {
+        const isNext = item.status === 'next';
+        const isPassed = item.status === 'passed';
+        return `
+          <div class="flex items-center justify-between rounded-lg px-2.5 py-1.5 ${
+            isNext ? 'bg-emeraldNoon/20 text-white ring-1 ring-emeraldNoon/40' : isPassed ? 'text-slate-500' : 'bg-white/5 text-slate-200'
+          }">
+            <span class="font-semibold ${isArabic ? 'arabic-text text-xs' : ''}">${names[idx]}</span>
+            <span class="font-mono ${isNext ? 'text-goldNoon font-bold' : ''}">${item.time.replace(' AM', 'a').replace(' PM', 'p')}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setNamingPreset(preset) {
+      currentPreset = preset;
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = btn.dataset.preset === preset;
+        btn.className = active
+          ? 'preset-btn rounded-md bg-emeraldNoon/20 px-2 py-1 font-semibold text-emeraldGlow transition'
+          : 'preset-btn rounded-md px-2 py-1 text-slate-400 hover:text-white transition';
+      });
+      renderPrayerLists();
+    }
+
+    /* =========================================================================
+     * 2. LIVE COUNTDOWN TICKER (Simulated from 09:02 AM to 01:11 PM Zohor)
+     * ========================================================================= */
+    let remainingSeconds = (4 * 3600) + (8 * 60) + 52;
+    function updateCountdown() {
+      if (remainingSeconds > 0) remainingSeconds--;
+      const h = String(Math.floor(remainingSeconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0');
+      const s = String(remainingSeconds % 60).padStart(2, '0');
+      const formatted = `${h}:${m}:${s}`;
+      document.getElementById('phone-countdown').textContent = formatted;
+      document.getElementById('watch-launch-countdown').textContent = `-${formatted}`;
+      document.getElementById('watch-tile-countdown').textContent = `in ${formatted}`;
+    }
+    setInterval(updateCountdown, 1000);
+
+    /* =========================================================================
+     * 3. VIEW MODE & WEAR OS MODE SWITCHING
+     * ========================================================================= */
+    function setViewMode(mode) {
+      const phone = document.getElementById('phone-container');
+      const watch = document.getElementById('watch-container');
+      const showcase = document.getElementById('device-showcase');
+
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.className = 'view-btn rounded-lg px-3 py-1.5 text-slate-400 hover:text-white transition';
+      });
+      const activeBtn = document.getElementById(`view-${mode}`);
+      activeBtn.className = 'view-btn rounded-lg bg-emeraldNoon/20 px-3 py-1.5 text-emeraldGlow transition';
+
+      if (mode === 'both') {
+        phone.classList.remove('hidden', 'lg:col-span-12');
+        phone.classList.add('lg:col-span-7');
+        watch.classList.remove('hidden', 'lg:col-span-12');
+        watch.classList.add('lg:col-span-5');
+      } else if (mode === 'phone') {
+        phone.classList.remove('hidden', 'lg:col-span-7');
+        phone.classList.add('lg:col-span-12');
+        watch.classList.add('hidden');
+      } else {
+        watch.classList.remove('hidden', 'lg:col-span-5');
+        watch.classList.add('lg:col-span-12');
+        phone.classList.add('hidden');
+      }
+    }
+
+    function setWatchMode(mode) {
+      document.querySelectorAll('.watch-mode-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`watch-mode-${mode}`).classList.remove('hidden');
+
+      document.querySelectorAll('.wmode-btn').forEach(btn => {
+        const active = btn.dataset.wmode === mode;
+        btn.className = active
+          ? 'wmode-btn rounded-xl bg-emeraldNoon/20 px-3 py-1.5 text-[11px] font-semibold text-emeraldGlow transition'
+          : 'wmode-btn rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:text-white transition';
+      });
+    }
+
+    /* =========================================================================
+     * 4. FLIP SPLASH-TO-APP TITLE SEQUENCE ENGINE (Phone + Wear OS Watch)
+     * ========================================================================= */
+    let animSpeed = 1;
+    let stageTimers = [];
+
+    function clearStageTimers() {
+      stageTimers.forEach(t => clearTimeout(t));
+      stageTimers = [];
+    }
+
+    function setAnimSpeed(speed) {
+      animSpeed = speed;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const active = parseFloat(btn.dataset.speed) === speed;
+        btn.className = active
+          ? 'speed-btn rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-white transition'
+          : 'speed-btn rounded-lg px-2.5 py-1 text-slate-400 hover:text-white transition';
+      });
+      replaySplash();
+    }
+
+    function highlightStagePill(stageNum) {
+      for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById(`pill-stage-${i}`);
+        if (i === stageNum) {
+          pill.className = 'stage-pill rounded-full border border-emeraldNoon/60 bg-emeraldNoon/20 px-3 py-1.5 text-[11px] font-semibold text-emeraldGlow shadow-sm transition';
+        } else {
+          pill.className = 'stage-pill rounded-full border border-white/10 bg-obsidian/60 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:border-goldNoon/40 hover:text-white transition';
+        }
+      }
+    }
+
+    // Helper: Measure exact center of an element relative to its container
+    function getRelativeCenter(el, container) {
+      const elRect = el.getBoundingClientRect();
+      const cRect = container.getBoundingClientRect();
+      return {
+        x: (elRect.left - cRect.left) + (elRect.width / 2),
+        y: (elRect.top - cRect.top) + (elRect.height / 2),
+      };
+    }
+
+    function resetDeviceToStage1() {
+      // --- PHONE RESET ---
+      const pSplash = document.getElementById('phone-splash-layer');
+      const pVerseNun = document.getElementById('phone-verse-nun');
+      const pVerseRest = document.getElementById('phone-verse-rest');
+      const pVerseMeta = document.getElementById('phone-verse-meta');
+      const pLoader = document.getElementById('phone-splash-loader');
+      const pFlying = document.getElementById('phone-flying-nun');
+      const pStaticNun = document.getElementById('phone-logo-static-nun');
+      const pWordmark = document.getElementById('phone-wordmark');
+      const pLocation = document.getElementById('phone-location-pill');
+      const pContent = document.getElementById('phone-app-content');
+
+      pSplash.style.opacity = '1';
+      pSplash.style.pointerEvents = 'auto';
+      pVerseNun.style.opacity = '1';
+      pVerseRest.style.opacity = '1';
+      pVerseRest.style.filter = 'blur(0px)';
+      pVerseMeta.style.opacity = '1';
+      pVerseMeta.style.filter = 'blur(0px)';
+      pLoader.style.opacity = '1';
+
+      // Re-trigger ink reveal animation
+      const pWrapper = document.getElementById('phone-verse-wrapper');
+      pWrapper.classList.remove('animate-ink-reveal');
+      void pWrapper.offsetWidth;
+      pWrapper.classList.add('animate-ink-reveal');
+
+      pFlying.style.transition = 'none';
+      pFlying.style.opacity = '0';
+      pFlying.classList.remove('nun-halo');
+
+      pStaticNun.style.opacity = '0';
+      pWordmark.style.opacity = '0';
+      pWordmark.style.transform = 'translateX(-8px)';
+      pLocation.style.opacity = '0';
+      pContent.style.opacity = '0';
+      pContent.style.transform = 'translateY(16px)';
+
+      // --- WATCH RESET ---
+      const wSplash = document.getElementById('watch-splash-layer');
+      const wVerseNun = document.getElementById('watch-verse-nun');
+      const wVerseRest = document.getElementById('watch-verse-rest');
+      const wVerseMeta = document.getElementById('watch-verse-meta');
+      const wFlying = document.getElementById('watch-flying-nun');
+      const wStaticNun = document.getElementById('watch-logo-static-nun');
+      const wContent = document.getElementById('watch-app-content');
+      const wFooter = document.getElementById('watch-app-footer');
+
+      wSplash.style.opacity = '1';
+      wVerseNun.style.opacity = '1';
+      wVerseRest.style.opacity = '1';
+      wVerseRest.style.filter = 'blur(0px)';
+      wVerseMeta.style.opacity = '1';
+
+      wFlying.style.transition = 'none';
+      wFlying.style.opacity = '0';
+      wFlying.classList.remove('nun-halo');
+
+      wStaticNun.style.opacity = '0';
+      wContent.style.opacity = '0';
+      wContent.style.transform = 'translateY(8px)';
+      wFooter.style.opacity = '0';
+    }
+
+    function runStage2() {
+      highlightStagePill(2);
+      const dur = Math.round(900 / animSpeed);
+
+      // --- PHONE STAGE 2: Isolate Nun & Glide to Dead-Center Enlarged ---
+      const pScreen = document.getElementById('phone-screen');
+      const pVerseNun = document.getElementById('phone-verse-nun');
+      const pFlying = document.getElementById('phone-flying-nun');
+
+      if (pScreen.offsetWidth > 0) {
+        const start = getRelativeCenter(pVerseNun, pScreen);
+        pFlying.style.transition = 'none';
+        pFlying.style.left = `${start.x}px`;
+        pFlying.style.top = `${start.y}px`;
+        pFlying.style.transform = 'translate(-50%, -50%) scale(1)';
+        pFlying.style.opacity = '1';
+        pVerseNun.style.opacity = '0';
+
+        // Force reflow before animating
+        void pFlying.offsetWidth;
+
+        pFlying.style.transition = `all ${dur}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        pFlying.style.left = '50%';
+        pFlying.style.top = '48%';
+        pFlying.style.transform = 'translate(-50%, -50%) scale(2.9)';
+        pFlying.classList.add('nun-halo');
+      }
+
+      // Dissolve remaining verse & translation
+      document.getElementById('phone-verse-rest').style.opacity = '0';
+      document.getElementById('phone-verse-rest').style.filter = 'blur(8px)';
+      document.getElementById('phone-verse-meta').style.opacity = '0';
+      document.getElementById('phone-verse-meta').style.filter = 'blur(6px)';
+      document.getElementById('phone-splash-loader').style.opacity = '0';
+
+      // --- WATCH STAGE 2 ---
+      const wScreen = document.getElementById('watch-screen');
+      const wVerseNun = document.getElementById('watch-verse-nun');
+      const wFlying = document.getElementById('watch-flying-nun');
+
+      if (wScreen.offsetWidth > 0 && !document.getElementById('watch-mode-launch').classList.contains('hidden')) {
+        const wStart = getRelativeCenter(wVerseNun, wScreen);
+        wFlying.style.transition = 'none';
+        wFlying.style.left = `${wStart.x}px`;
+        wFlying.style.top = `${wStart.y}px`;
+        wFlying.style.transform = 'translate(-50%, -50%) scale(1)';
+        wFlying.style.opacity = '1';
+        wVerseNun.style.opacity = '0';
+
+        void wFlying.offsetWidth;
+
+        wFlying.style.transition = `all ${dur}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        wFlying.style.left = '50%';
+        wFlying.style.top = '50%';
+        wFlying.style.transform = 'translate(-50%, -50%) scale(2.5)';
+        wFlying.classList.add('nun-halo');
+      }
+
+      document.getElementById('watch-verse-rest').style.opacity = '0';
+      document.getElementById('watch-verse-rest').style.filter = 'blur(6px)';
+      document.getElementById('watch-verse-meta').style.opacity = '0';
+    }
+
+    function runStage3() {
+      highlightStagePill(3);
+      const dur = Math.round(850 / animSpeed);
+
+      // --- PHONE STAGE 3: FLIP Glide to Top-Left Logo Target ---
+      const pScreen = document.getElementById('phone-screen');
+      const pTarget = document.getElementById('phone-logo-target');
+      const pFlying = document.getElementById('phone-flying-nun');
+
+      if (pScreen.offsetWidth > 0) {
+        const dest = getRelativeCenter(pTarget, pScreen);
+        pFlying.style.transition = `all ${dur}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+        pFlying.style.left = `${dest.x}px`;
+        pFlying.style.top = `${dest.y - 2}px`;
+        pFlying.style.transform = 'translate(-50%, -50%) scale(0.65)';
+        pFlying.classList.remove('nun-halo');
+      }
+      document.getElementById('phone-splash-layer').style.opacity = '0';
+      document.getElementById('phone-splash-layer').style.pointerEvents = 'none';
+
+      // --- WATCH STAGE 3: FLIP Glide to Top Anchor Badge ---
+      const wScreen = document.getElementById('watch-screen');
+      const wTarget = document.getElementById('watch-logo-target');
+      const wFlying = document.getElementById('watch-flying-nun');
+
+      if (wScreen.offsetWidth > 0 && !document.getElementById('watch-mode-launch').classList.contains('hidden')) {
+        const wDest = getRelativeCenter(wTarget, wScreen);
+        wFlying.style.transition = `all ${dur}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+        wFlying.style.left = `${wDest.x}px`;
+        wFlying.style.top = `${wDest.y - 1}px`;
+        wFlying.style.transform = 'translate(-50%, -50%) scale(0.62)';
+        wFlying.classList.remove('nun-halo');
+      }
+      document.getElementById('watch-splash-layer').style.opacity = '0';
+    }
+
+    function runStage4() {
+      highlightStagePill(4);
+
+      // Snap Phone Logo & Reveal Main App
+      document.getElementById('phone-logo-static-nun').style.opacity = '1';
+      document.getElementById('phone-flying-nun').style.opacity = '0';
+
+      const pWordmark = document.getElementById('phone-wordmark');
+      pWordmark.style.opacity = '1';
+      pWordmark.style.transform = 'translateX(0)';
+
+      document.getElementById('phone-location-pill').style.opacity = '1';
+
+      const pContent = document.getElementById('phone-app-content');
+      pContent.style.opacity = '1';
+      pContent.style.transform = 'translateY(0)';
+
+      // Snap Watch Logo & Reveal Home
+      document.getElementById('watch-logo-static-nun').style.opacity = '1';
+      document.getElementById('watch-flying-nun').style.opacity = '0';
+
+      const wContent = document.getElementById('watch-app-content');
+      wContent.style.opacity = '1';
+      wContent.style.transform = 'translateY(0)';
+      document.getElementById('watch-app-footer').style.opacity = '1';
+    }
+
+    function replaySplash() {
+      clearStageTimers();
+      setWatchMode('launch');
+      resetDeviceToStage1();
+      highlightStagePill(1);
+
+      stageTimers.push(setTimeout(runStage2, Math.round(2200 / animSpeed)));
+      stageTimers.push(setTimeout(runStage3, Math.round(3400 / animSpeed)));
+      stageTimers.push(setTimeout(runStage4, Math.round(4400 / animSpeed)));
+    }
+
+    function jumpToStage(stageNum) {
+      clearStageTimers();
+      setWatchMode('launch');
+      resetDeviceToStage1();
+
+      if (stageNum === 1) {
+        highlightStagePill(1);
+      } else if (stageNum === 2) {
+        requestAnimationFrame(() => runStage2());
+      } else if (stageNum === 3) {
+        requestAnimationFrame(() => {
+          runStage2();
+          stageTimers.push(setTimeout(runStage3, 80));
+        });
+      } else if (stageNum === 4) {
+        document.getElementById('phone-splash-layer').style.opacity = '0';
+        document.getElementById('phone-splash-layer').style.pointerEvents = 'none';
+        document.getElementById('watch-splash-layer').style.opacity = '0';
+        runStage4();
+      }
+    }
+
+    /* =========================================================================
+     * 5. INTERACTIVE HAPTIC VIBRATION LAB (Web Audio + Watch Shake + Ripples)
+     * ========================================================================= */
+    let audioHapticsEnabled = true;
+    let audioCtx = null;
+
+    function toggleAudioHaptics() {
+      audioHapticsEnabled = !audioHapticsEnabled;
+      document.getElementById('audio-icon-on').classList.toggle('hidden', !audioHapticsEnabled);
+      document.getElementById('audio-icon-off').classList.toggle('hidden', audioHapticsEnabled);
+      document.getElementById('audio-toggle-label').textContent = audioHapticsEnabled
+        ? 'Haptic Audio Thump: ON'
+        : 'Haptic Audio Thump: MUTED';
+    }
+
+    function playHapticThump(durationMs) {
+      if (!audioHapticsEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(92, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(58, audioCtx.currentTime + durationMs / 1000);
+
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.28, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + durationMs / 1000 + 0.02);
+      } catch (e) {
+        // Ignore audio errors on restricted environments
+      }
+    }
+
+    function spawnWatchRipple(colorClass) {
+      const container = document.getElementById('watch-ripple-container');
+      const ring = document.createElement('div');
+      ring.className = `haptic-ripple absolute h-[288px] w-[288px] rounded-full border-2 ${colorClass}`;
+      container.appendChild(ring);
+      setTimeout(() => ring.remove(), 700);
+    }
+
+    const HAPTIC_PATTERNS = {
+      pre:  { pulses: [450, 120, 120], pause: 140, color: 'bg-emeraldGlow shadow-[0_0_16px_#34D399]', ring: 'border-emeraldGlow/70' },
+      now:  { pulses: [120, 450, 120], pause: 140, color: 'bg-goldNoon shadow-[0_0_16px_#E5C17B]',   ring: 'border-goldNoon/80' },
+      post: { pulses: [120, 120, 450], pause: 140, color: 'bg-sky-400 shadow-[0_0_16px_#38BDF8]',    ring: 'border-sky-400/75' },
+    };
+
+    function triggerHapticPattern(type) {
+      const cfg = HAPTIC_PATTERNS[type];
+      const waveContainer = document.getElementById(`wave-${type}`);
+      const segments = waveContainer.querySelectorAll('.wave-seg');
+      const watchBody = document.getElementById('watch-body');
+
+      // Trigger real device vibration if supported
+      if (navigator.vibrate) {
+        navigator.vibrate([cfg.pulses[0], cfg.pause, cfg.pulses[1], cfg.pause, cfg.pulses[2]]);
+      }
+
+      let elapsed = 0;
+      cfg.pulses.forEach((dur, idx) => {
+        setTimeout(() => {
+          // Activate waveform segment
+          segments[idx].className = `wave-seg h-6 rounded-full transition-all duration-75 ${cfg.color} ${dur > 200 ? 'flex-[3]' : 'flex-[1]'}`;
+          // Shake watch & spawn ripple
+          watchBody.classList.add('watch-vibrating');
+          spawnWatchRipple(cfg.ring);
+          // Play subtle low-frequency haptic thump
+          playHapticThump(dur);
+        }, elapsed);
+
+        setTimeout(() => {
+          segments[idx].className = `wave-seg h-3 rounded-full bg-white/15 transition-all duration-100 ${dur > 200 ? 'flex-[3]' : 'flex-[1]'}`;
+          watchBody.classList.remove('watch-vibrating');
+        }, elapsed + dur);
+
+        elapsed += dur + cfg.pause;
+      });
+    }
+
+    /* =========================================================================
+     * 6. INITIALIZATION ON LOAD
+     * ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPrayerLists();
+      // Start splash-to-app animation automatically on load
+      setTimeout(() => replaySplash(), 250);
+    });
+  </script>
+</body>
+</html>
