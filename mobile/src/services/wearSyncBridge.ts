@@ -1,4 +1,5 @@
 import { NativeModules, Platform } from "react-native";
+import { requireOptionalNativeModule } from "expo-modules-core";
 import type {
   HapticPhase,
   MonthlyPrayerSchedule,
@@ -33,10 +34,18 @@ interface NativeNoonWearSyncBridge {
 
 function getNativeModule(): NativeNoonWearSyncBridge | null {
   if (Platform.OS !== "android") return null;
-  const mod = NativeModules?.NoonWearSync as
+  const expoMod = requireOptionalNativeModule<NativeNoonWearSyncBridge>(
+    "NoonWearSync"
+  );
+  if (expoMod && typeof expoMod.putDataItem === "function") {
+    return expoMod;
+  }
+  const legacyMod = NativeModules?.NoonWearSync as
     | NativeNoonWearSyncBridge
     | undefined;
-  return mod && typeof mod.putDataItem === "function" ? mod : null;
+  return legacyMod && typeof legacyMod.putDataItem === "function"
+    ? legacyMod
+    : null;
 }
 
 export async function pushScheduleToWatch(

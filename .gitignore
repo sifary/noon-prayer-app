@@ -6,6 +6,7 @@ dist-web/
 build/
 .gradle/
 .expo/
+mobile/android/
 *.log
 
 # Secrets & environment files (never commit!)

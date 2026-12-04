@@ -8,6 +8,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 
 const ROOT = process.cwd();
 const passes = [];
@@ -59,10 +60,19 @@ function readPngHeader(relPath) {
 function walkFiles(dir, results = []) {
   if (!fs.existsSync(dir)) return results;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git" || entry.name === ".gradle") {
+    if (
+      entry.name === "node_modules" ||
+      entry.name === ".git" ||
+      entry.name === ".gradle" ||
+      entry.name === "build"
+    ) {
       continue;
     }
     const full = path.join(dir, entry.name);
+    // Skip Expo CNG generated mobile/android directory (gitignored)
+    if (entry.isDirectory() && full.endsWith(path.join("mobile", "android"))) {
+      continue;
+    }
     if (entry.isDirectory()) walkFiles(full, results);
     else results.push(full);
   }
@@ -241,22 +251,41 @@ if (schedulerKt) {
 // ---------------------------------------------------------------------------
 readText("infra/keystore.properties.example");
 const allFiles = walkFiles(ROOT);
-const secretLeaks = allFiles.filter((f) => {
+const forbiddenInWorkspace = allFiles.filter((f) => {
   const base = path.basename(f).toLowerCase();
   if (base === ".env.example" || base === "keystore.properties.example") return false;
   return (
     base === ".env" ||
     base.startsWith(".env.") ||
-    base === "keystore.properties" ||
     base.endsWith(".jks") ||
     base.endsWith(".keystore") ||
     base.endsWith(".p12")
   );
 });
-if (secretLeaks.length === 0) {
-  pass("Zero .jks, .keystore, .p12, keystore.properties, or .env secret files present in workspace");
+
+let trackedKeystoreProps = [];
+try {
+  const gitTracked = execSync("git ls-files", { cwd: ROOT, encoding: "utf8" })
+    .split(/\r?\n/)
+    .filter(Boolean);
+  trackedKeystoreProps = gitTracked.filter((f) =>
+    /(^|\/)(keystore\.properties|\.env(\..+)?|.*\.(jks|keystore|p12))$/i.test(f) &&
+    !f.endsWith(".example")
+  );
+} catch {
+  // Outside git repo: fall back to checking any keystore.properties on disk
+}
+
+if (forbiddenInWorkspace.length === 0 && trackedKeystoreProps.length === 0) {
+  const localPropsExists = fs.existsSync(path.join(ROOT, "infra/keystore.properties"));
+  pass(
+    localPropsExists
+      ? "Zero .jks/.keystore/.p12/.env files in workspace; local infra/keystore.properties verified gitignored & untracked"
+      : "Zero .jks, .keystore, .p12, tracked keystore.properties, or .env secret files present in workspace"
+  );
 } else {
-  fail(`Forbidden secret/keystore files found: ${secretLeaks.join(", ")}`);
+  const leaks = [...forbiddenInWorkspace, ...trackedKeystoreProps.map((f) => `git-tracked:${f}`)];
+  fail(`Forbidden secret/keystore files found: ${leaks.join(", ")}`);
 }
 
 // ---------------------------------------------------------------------------

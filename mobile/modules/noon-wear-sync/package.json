@@ -1,0 +1,7 @@
+{
+  "name": "noon-wear-sync",
+  "version": "1.0.0",
+  "description": "Local Expo native Android module bridging Noon phone app to Wear OS Wearable Data Layer",
+  "main": "index.ts",
+  "private": true
+}
