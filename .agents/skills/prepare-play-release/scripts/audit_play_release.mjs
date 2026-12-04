@@ -370,6 +370,8 @@ if (listing) {
   const localeSections = [
     { label: "en-US", heading: "## English (en-US)" },
     { label: "ms-MY", heading: "## Bahasa Melayu (ms-MY)" },
+    { label: "id", heading: "## Bahasa Indonesia (id)" },
+    { label: "ar", heading: "## العربية (ar)" },
   ];
 
   for (let i = 0; i < localeSections.length; i++) {

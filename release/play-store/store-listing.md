@@ -102,3 +102,103 @@ CIRI HARIAN YANG TENANG
 • Tema Gelap Obsidian dan Cerah Warm Paper, serta mod Pelancaran Pantas (< 300 ms).
 ```
 *(2,550 / 4,000 chars)*
+
+---
+
+## Bahasa Indonesia (id)
+
+### App Title
+```text
+Noon: Jadwal Salat & Wear OS
+```
+*(28 / 30 chars)*
+
+### Short Description
+```text
+Jadwal salat resmi Kemenag offline & getaran 970 ms untuk Android & Wear OS.
+```
+*(76 / 80 chars)*
+
+### Full Description
+```text
+Noon (ن) — Waktu terasa. Iman terjaga.
+
+Noon adalah aplikasi jadwal salat yang tenang, hemat baterai, dan dirancang offline-first untuk ponsel Android serta jam tangan pintar Wear OS. Tanpa iklan, tanpa pelacakan, dan tanpa keramaian — hanya jadwal salat resmi yang tepercaya dan pola getaran halus yang mudah dikenali di pergelangan tangan Anda.
+
+TIGA POLA GETARAN 970 MS YANG HALUS
+Kenali fase waktu salat secara senyap tanpa perlu melihat layar:
+• Pengingat sebelum waktu (~~~ ~ ~): Getaran panjang diikuti dua ketukan lembut untuk bersiap dengan tenang.
+• Masuk waktu / Waktu (~ ~~~ ~): Ketukan, getaran utama di tengah, lalu ketukan tepat saat waktu salat tiba.
+• Pengingat setelah waktu (~ ~ ~~~): Dua ketukan diikuti getaran panjang sesuai jeda menit pilihan Anda.
+
+Sakelar Aktif/Nonaktif dipisahkan dari jeda 0 menit, dan deduplikasi 60 detik memastikan pergelangan tangan Anda tidak pernah bergetar dua kali jika pengingat terlalu dekat dengan masuk waktu.
+
+DIRANCANG ASLI UNTUK WEAR OS — TILES & COMPLICATIONS
+• Wear OS Tiles — Tile Waktu Berikutnya: Latar OLED #000000 murni dengan busur progres melengkung, hitung mundur langsung, serta tanggal Masehi dan Hijriah — ketuk di mana saja untuk membuka aplikasi jam.
+• Wear OS Tiles — Tile Jadwal Lengkap: Tampilan jadwal harian yang rapi dengan tata letak 4 baris otomatis pada layar bulat kecil atau ukuran teks besar.
+• Komplikasi Tampilan Jam (Watch Face Complications): Dukungan asli SHORT_TEXT, RANGED_VALUE (progres interval), dan LONG_TEXT dengan ikon monokrom Noon (ن) yang menyesuaikan warna tampilan jam Anda.
+• Tanpa GPS di Jam Tangan: Jadwal offline 30 hari disinkronkan secara pasif dari ponsel melalui Bluetooth, dan jam hanya menjadwalkan satu alarm berikutnya demi daya tahan baterai multi-hari.
+
+OTORITAS RESMI & CACHE OFFLINE 30 HARI
+• Indonesia: Jadwal resmi Kemenag RI berdasarkan kota dan kabupaten di seluruh Indonesia.
+• Malaysia: Jadwal resmi JAKIM e-Solat untuk seluruh 60 zona (dengan cadangan upstream otomatis).
+• Singapura & Global: Dukungan jadwal internasional dengan lencana sumber serta kesegaran cache yang transparan.
+• Cadangan Astronomis Offline: Jika bepergian tanpa internet lebih dari 30 hari, Noon menghitung estimasi astronomis yang ditandai secara jujur sebagai hasil perhitungan — tidak pernah melabeli estimasi sebagai data otoritas resmi.
+
+DETAIL HARIAN YANG TENANG
+• Ketuk baris salat mana pun di Jadwal untuk membuka Panel Pengingat Cepat (penggeser 0–60 menit, pilihan cepat 5m/10m/15m/30m, dan pratinjau getaran di ponsel atau jam).
+• Lima preset nama salat: Indonesia (Imsak, Subuh, Terbit, Dzuhur, Ashar, Maghrib, Isya), Malaysia, Arab, Inggris, atau Kustom.
+• Pergantian tanggal Hijriah saat Maghrib atau Tengah Malam, ditambah koreksi rukyat lokal (-2 hingga +2 hari).
+• Tema Gelap Obsidian dan Terang Warm Paper, serta mode Peluncuran Instan (< 300 ms).
+```
+*(2,867 / 4,000 chars)*
+
+---
+
+## العربية (ar)
+
+### App Title
+```text
+Noon: مواقيت الصلاة وWear OS
+```
+*(28 / 30 chars)*
+
+### Short Description
+```text
+مواقيت صلاة دقيقة دون إنترنت واهتزازات 970 ms هادئة لأجهزة Android وWear OS.
+```
+*(76 / 80 chars)*
+
+### Full Description
+```text
+Noon (ن) — وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.
+
+نون (Noon) رفيق هادئ وموفر للبطارية لمواقيت الصلاة يعمل دون إنترنت، مصمّم لهواتف Android وساعات Wear OS الذكية. بلا إعلانات، بلا تتبّع، وبلا تشتيت — فقط جداول صلاة موثوقة وإيقاعات اهتزاز دقيقة تميّزها على معصمك بكل سكون.
+
+ثلاثة إيقاعات اهتزاز هادئة للمعصم (970 ms)
+اعرف مرحلة وقت الصلاة بصمت تام دون النظر إلى الشاشة:
+• تذكير قبل الوقت (~~~ ~ ~): نبضة طويلة تتبعها نقرتان لطيفتان للاستعداد بهدوء.
+• دخول الوقت / الوقت (~ ~~~ ~): نقرة، فنبضة مركزية واضحة، فنقرة عند دخول وقت الصلاة مباشرة.
+• تذكير ما بعد الوقت (~ ~ ~~~): نقرتان تتبعهما نبضة طويلة عند المدة التي تختارها.
+
+تبقى مفاتيح التشغيل والإيقاف مستقلة عن ضبط 0 دقيقة، كما تمنع ميزة إزالة التكرار خلال 60 ثانية اهتزاز المعصم مرتين إذا اقترب التذكير من دخول الوقت.
+
+مصمّم أصلياً لساعات WEAR OS — البطاقات (Tiles) والإضافات (Complications)
+• بطاقات Wear OS (Tiles) — بطاقة الصلاة القادمة: خلفية OLED سوداء نقية (#000000) مع قوس تقدم منحني، وعدّ تنازلي مباشر، والتاريخين الميلادي والهجري.
+• بطاقات Wear OS (Tiles) — بطاقة الجدول الكامل: عرض واضح لجدول اليوم مع تخطيط تلقائي من 4 صفوف للشاشات الدائرية الصغيرة أو الخطوط الكبيرة.
+• إضافات واجهة الساعة (Watch Face Complications): دعم أصلي لأنماط SHORT_TEXT وRANGED_VALUE وLONG_TEXT مع رمز نون (ن) أحادي اللون المتوافق مع ألوان واجهة ساعتك.
+• دون تشغيل GPS على الساعة: تستقبل الساعة جدول 30 يوماً من هاتفك عبر البلوتوث وتجدول منبّهاً واحداً فقط للحدث التالي حفاظاً على عمر البطارية.
+
+مصادر رسمية وتخزين محلي لـ 30 يوماً دون إنترنت
+• ماليزيا: مواقيت JAKIM e-Solat الرسمية لجميع المناطق الستين مع تحويل احتياطي تلقائي.
+• إندونيسيا: جداول Kemenag RI الرسمية حسب المدينة.
+• سنغافورة والعالم: دعم للمواقيت العالمية مع شارات شفافة توضح مصدر البيانات وحداثتها.
+• حساب فلكي احتياطي دون إنترنت: عند البقاء دون اتصال لأكثر من 30 يوماً، يحسب التطبيق التقديرات الفلكية محلياً مع توضيح أنها محسوبة دون وسمها أبداً كمصدر رسمي.
+
+تفاصيل يومية مدروسة
+• انقر على أي صف صلاة في الجدول لضبط التذكيرات فوراً (شريط 0–60 دقيقة، خيارات 5m/10m/15m/30m، ومعاينة فورية للاهتزاز على الهاتف أو الساعة).
+• خمسة قوالب لأسماء الصلوات: العربية (إمساك، الفجر، الشروق، الظهر، العصر، المغرب، العشاء)، الماليزية، الإندونيسية، الإنجليزية، أو أسماء مخصصة.
+• انتقال التاريخ الهجري عند المغرب أو منتصف الليل مع تعديل الرؤية المحلية (-2 إلى +2 يوم).
+• المظهر الداكن Obsidian والمظهر الفاتح Warm Paper، مع وضع التشغيل السريع (< 300 ms).
+```
+*(2,337 / 4,000 chars)*
