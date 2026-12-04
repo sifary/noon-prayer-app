@@ -5,7 +5,9 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
@@ -71,8 +73,36 @@ object PrayerAlarmScheduler {
     }
 
     /**
+     * Play Store Exact Alarm policy helper: checks API 31+ `SCHEDULE_EXACT_ALARM` grant
+     * without ever declaring `USE_EXACT_ALARM`.
+     */
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return alarmManager.canScheduleExactAlarms()
+    }
+
+    /**
+     * Builds the system settings intent allowing users to grant Exact Alarms when denied.
+     */
+    fun buildExactAlarmSettingsIntent(context: Context): Intent {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.parse("package:${context.packageName}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:${context.packageName}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+    }
+
+    /**
      * Chain-schedules ONLY the single next upcoming tactile prayer event using
      * `AlarmManager.setExactAndAllowWhileIdle()` for Doze survival and minimal battery draw.
+     * Falls back gracefully to `setAndAllowWhileIdle()` if `SCHEDULE_EXACT_ALARM` is denied.
      */
     fun scheduleNextAlarm(
         context: Context,
@@ -90,13 +120,7 @@ object PrayerAlarmScheduler {
             phaseName = next.phase.name
         )
 
-        val canScheduleExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            alarmManager.canScheduleExactAlarms()
-        } else {
-            true
-        }
-
-        if (canScheduleExact) {
+        if (canScheduleExactAlarms(context)) {
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 next.triggerEpochMs,

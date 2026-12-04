@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +29,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -126,6 +130,19 @@ private fun NoonWearRoot() {
     )
 
     var ambientMode by remember { mutableStateOf(false) }
+    var exactAlarmsAllowed by remember {
+        mutableStateOf(PrayerAlarmScheduler.canScheduleExactAlarms(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                exactAlarmsAllowed = PrayerAlarmScheduler.canScheduleExactAlarms(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val snapshot = remember(state.schedule, state.preferences, now) {
         PrayerScheduleResolver.resolveSnapshot(
             schedule = state.schedule,
@@ -182,6 +199,21 @@ private fun NoonWearRoot() {
             // Top anchor: Gold ن emblem & truthful provenance pill
             item {
                 HeaderAnchor(snapshot = snapshot)
+            }
+
+            // Quiet user-facing prompt when Exact Alarm permission is denied (Play Store policy)
+            if (!exactAlarmsAllowed) {
+                item {
+                    ExactAlarmPromptCard(
+                        onAllowClick = {
+                            runCatching {
+                                context.startActivity(
+                                    PrayerAlarmScheduler.buildExactAlarmSettingsIntent(context)
+                                )
+                            }
+                        }
+                    )
+                }
             }
 
             if (snapshot != null) {
@@ -372,6 +404,33 @@ private fun NextPrayerHeroCard(snapshot: PrayerSnapshot) {
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+private fun ExactAlarmPromptCard(onAllowClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WatchSurface, RoundedCornerShape(16.dp))
+            .clickable(onClick = onAllowClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Exact timing off",
+            color = NoonTokens.warning,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = "Tap to allow Alarms & reminders for on-time haptics.",
+            color = NoonTokens.muted,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

@@ -1,0 +1,62 @@
+# Google Play Console — Data Safety, App Content & Location Declaration Guide
+
+Answers below match Noon (`com.noon.prayer`) across `mobile/`, `wear-os/`, and `backend/` accurately as of v1.0.0.
+
+---
+
+## 1. Data Safety Form
+
+### Overview Questions
+| Play Console Question | Answer | Rationale in Noon Codebase |
+| --- | --- | --- |
+| Does your app collect or share any of the required user data types? | **Yes** *(Collect: Approximate location — ephemeral only; Share: No)* | `mobile/src/services/apiClient.ts` sends foreground coarse `(lat, lng)` to `GET /v1/zones/detect` when the user taps GPS zone detection. |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | All backend requests use HTTPS TLS (`https://noon-api-287050615413.us-central1.run.app`). |
+| Do you provide a way for users to request that their data is deleted? | **Yes** *(No account required; local uninstall/clear storage deletes all local data; optional deletion email in Privacy Policy)* | `docs/legal/privacy-policy.html` Section 5 + `faaiz@outlook.my`. |
+| Does your app commit to following the Play Families Policy? | **N/A** (Target audience 13+ / general utility, not directed primarily at children) | See App Content → Target Audience below. |
+
+### Data Types Selected
+Check **ONLY**:
+- **Location → Approximate location**
+  - **Collected?** Yes
+  - **Shared?** No
+  - **Processed ephemerally?** **Yes** — coordinates are converted in memory into a zone code (e.g., `PNG01`) by `backend/src/zones/detector.ts` and are not persisted in any user database or server profile.
+  - **Required or optional?** **Optional** — users can choose any zone manually in *Settings → Quick zone switch* without granting location permission.
+  - **Purposes:** **App functionality** only.
+
+Leave ALL other data types **UNCHECKED** (Personal info, Financial info, Health & fitness, Messages, Photos/videos, Audio, Files/docs, Calendar, Contacts, App activity, Web browsing, App info & performance, Device or other IDs).
+
+---
+
+## 2. Location Permissions Declaration
+- **Foreground coarse location (`ACCESS_COARSE_LOCATION`):** Declared on Phone (`mobile/app.json`) only; used solely when the user requests GPS zone detection (`expo-location` `Location.Accuracy.Balanced`).
+- **Background location (`ACCESS_BACKGROUND_LOCATION`):** **NOT declared** on Phone or Wear OS.
+- **Wear OS location permissions:** **NONE declared** (`wear-os/app/src/main/AndroidManifest.xml` contains zero location permissions; watch syncs passively from phone over Bluetooth Wearable Data Layer).
+
+---
+
+## 3. Exact Alarm Policy Compliance
+- **`USE_EXACT_ALARM`:** **NEVER declared** — blocked in `mobile/app.json` (`blockedPermissions`) and stripped via `tools:node="remove"` in `wear-os/app/src/main/AndroidManifest.xml`.
+- **`SCHEDULE_EXACT_ALARM`:** Declared for user-configured prayer alerts. On Android 12+ (API 31+), `PrayerAlarmScheduler.canScheduleExactAlarms(context)` is checked before every `setExactAndAllowWhileIdle()` call; if denied, Noon falls back gracefully to `setAndAllowWhileIdle()` and displays a non-blocking prompt card in the Wear OS app linking to `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM`.
+
+---
+
+## 4. App Content Forms
+| Play Console Section | Answer |
+| --- | --- |
+| **Privacy Policy URL** | Host `docs/legal/privacy-policy.html` on GitHub Pages (e.g. `https://sifary.github.io/noon-prayer-app/legal/privacy-policy.html`) and paste that HTTPS URL. |
+| **Ads** | **No, my app does not contain ads.** |
+| **App Access** | **All functionality is available without special access** (zero login wall; works immediately with default zone `PNG01` or any selected zone). |
+| **Target Audience** | **13–15, 16–17, 18 and over** (general prayer utility; avoids child-directed COPPA/Families review overhead while remaining clean and family-safe). |
+| **News App** | **No** |
+| **COVID-19 Contact Tracing / Status** | **No** |
+| **Data Safety / Health Features** | **My app does not have any health features** |
+| **Government Apps** | **No** *(Note: Noon displays publicly available JAKIM/Kemenag prayer schedules as an independent app and does not represent a government agency.)* |
+| **Financial Features** | **My app doesn't provide any financial features** |
+| **AI-Generated Content** | **No** |
+
+---
+
+## 5. Content Rating (IARC) Questionnaire
+- **Category:** **Reference, News, or Educational** (or **Utility, Productivity, Communication, or Other**).
+- **Violence, Sexuality, Language, Controlled Substances, Gambling, User-Generated Content, Location Sharing with other users, Digital Purchases:** Answer **No** to all.
+- **Expected Rating:** **ESRB Everyone (`E`) / PEGI 3 / USK 0 / IARC 3+**.

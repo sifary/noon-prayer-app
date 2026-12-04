@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,26 +7,62 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+val keystorePropertiesFile = rootProject.file("../infra/keystore.properties")
+val keystoreProperties = Properties()
+val hasReleaseSigning = keystorePropertiesFile.exists()
+if (hasReleaseSigning) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.noon.wear"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.noon.wear"
+        // Paired with mobile/app.json (com.noon.prayer) with strictly distinct Wear OS versionCode (200xxx)
+        applicationId = "com.noon.prayer"
         minSdk = 30
-        targetSdk = 34
-        versionCode = 1
+        targetSdk = 35
+        versionCode = 200100
         versionName = "1.0.0"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                val storePath = keystoreProperties.getProperty("storeFile")
+                if (!storePath.isNullOrBlank()) {
+                    storeFile = file(storePath)
+                }
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Uncompressed aligned native libraries for Android 16 KB memory page-size compatibility
+            useLegacyPackaging = false
         }
     }
 
@@ -51,17 +89,17 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
 
-    // Jetpack Compose for Wear OS
+    // Jetpack Compose for Wear OS (1.4.1+ safely handles API 35 reduce_motion on Wear OS 5)
     implementation("androidx.compose.ui:ui:1.7.4")
     implementation("androidx.compose.ui:ui-tooling-preview:1.7.4")
-    implementation("androidx.wear.compose:compose-material:1.4.0")
-    implementation("androidx.wear.compose:compose-foundation:1.4.0")
+    implementation("androidx.wear.compose:compose-material:1.4.1")
+    implementation("androidx.wear.compose:compose-foundation:1.4.1")
 
-    // Wear OS Tiles & ProtoLayout
-    implementation("androidx.wear.tiles:tiles:1.4.1")
-    implementation("androidx.wear.protolayout:protolayout:1.2.1")
-    implementation("androidx.wear.protolayout:protolayout-material:1.2.1")
-    implementation("androidx.wear.protolayout:protolayout-expression:1.2.1")
+    // Wear OS Tiles & ProtoLayout (1.5.0 / 1.3.0 support targetSdk 35 cleanly on Wear OS 5+)
+    implementation("androidx.wear.tiles:tiles:1.5.0")
+    implementation("androidx.wear.protolayout:protolayout:1.3.0")
+    implementation("androidx.wear.protolayout:protolayout-material:1.3.0")
+    implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
     implementation("com.google.guava:guava:33.3.1-android")
 
     // Watch Face Complications

@@ -15,6 +15,11 @@ build/
 *service-account*.json
 *.keystore
 *.jks
+*.p12
+*.aab
+*.apk
+keystore.properties
+infra/keystore.properties
 local.properties
 
 # OS & IDE files
