@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Noon App Icon">
+  <defs>
+    <radialGradient id="noon-bg" cx="50%" cy="44%" r="68%">
+      <stop offset="0%" stop-color="#1A1C16" />
+      <stop offset="100%" stop-color="#0E100D" />
+    </radialGradient>
+    <radialGradient id="noon-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E6C67E" stop-opacity="0.084" />
+      <stop offset="100%" stop-color="#E6C67E" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="noon-gold" x1="18%" y1="12%" x2="84%" y2="88%">
+      <stop offset="0%" stop-color="#F2DA9C" />
+      <stop offset="52%" stop-color="#E6C67E" />
+      <stop offset="100%" stop-color="#C8A152" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#noon-bg)" />
+  <circle cx="256" cy="252" r="215" fill="url(#noon-halo)" />
+  <path fill="url(#noon-gold)" d="M 126 136 C 162 152, 204 154, 244 130 C 286 105, 340 99, 383 134 C 386 137, 385 144, 379 149 C 376 152, 372 152, 368 150 C 334 133, 294 137, 256 159 C 212 185, 158 177, 126 136 Z" />
+  <path fill="url(#noon-gold)" d="M 244.2 225.0 Q 253.4 224.6 258.5 231.2 L 281.7 254.0 Q 285.9 262.7 279.7 268.2 L 253.8 291.0 Q 244.6 291.4 239.5 284.8 L 216.3 262.0 Q 212.1 253.3 218.3 247.8 Z" />
+  <path fill="url(#noon-gold)" d="M 124 248 C 116 336, 174 406, 252 406 C 336 406, 396 336, 386 220 C 368 302, 318 354, 250 354 C 184 354, 138 310, 124 248 Z" />
+</svg>

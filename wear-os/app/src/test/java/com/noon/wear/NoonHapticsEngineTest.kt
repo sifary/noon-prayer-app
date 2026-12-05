@@ -3,6 +3,7 @@ package com.noon.wear
 import com.noon.design.NoonHaptics as DesignHaptics
 import com.noon.wear.data.PrayerKey
 import com.noon.wear.data.WatchUserPreferences
+import com.noon.wear.haptics.HapticProfile
 import com.noon.wear.haptics.NoonHapticsEngine
 import com.noon.wear.haptics.PerPrayerAlertRule
 import com.noon.wear.haptics.PrayerAlertPhase
@@ -113,5 +114,40 @@ class NoonHapticsEngineTest {
         assertEquals(waktuMs - 61_000L, deduped[0].triggerEpochMs)
         assertEquals(PrayerAlertPhase.WAKTU, deduped[1].phase)
         assertEquals(waktuMs + 61_000L, deduped[2].triggerEpochMs)
+    }
+
+    @Test
+    fun allFiveHapticProfilesAreValidAndDefaultToZenithChime() {
+        assertEquals(HapticProfile.ZENITH_CHIME, HapticProfile.fromId(null))
+        assertEquals(HapticProfile.ZENITH_CHIME, HapticProfile.fromId("unknown_style"))
+        assertEquals(HapticProfile.ZENITH_CHIME, HapticProfile.fromId("zenith_chime"))
+        assertEquals(HapticProfile.NOON_CLASSIC, HapticProfile.fromId("noon_classic"))
+        assertEquals(HapticProfile.SILK_BREATH, HapticProfile.fromId("silk_breath"))
+        assertEquals(HapticProfile.DEWDROP_TAP, HapticProfile.fromId("dewdrop_tap"))
+        assertEquals(HapticProfile.HEARTBEAT_NUDGE, HapticProfile.fromId("heartbeat_nudge"))
+
+        // Cycling via next() visits all 5 profiles and wraps back to ZENITH_CHIME
+        var cursor = HapticProfile.ZENITH_CHIME
+        repeat(HapticProfile.entries.size) { cursor = cursor.next() }
+        assertEquals(HapticProfile.ZENITH_CHIME, cursor)
+
+        // Default WatchUserPreferences uses zenith_chime
+        assertEquals("zenith_chime", WatchUserPreferences().hapticProfile)
+
+        // Every profile x phase waveform has matching lengths and valid amplitudes 0..255
+        for (profile in HapticProfile.entries) {
+            for (phase in PrayerAlertPhase.entries) {
+                val wf = NoonHapticsEngine.waveformFor(profile, phase)
+                assertEquals(wf.timingsMs.size, wf.amplitudes.size)
+                assertTrue(wf.timingsMs.size >= 6)
+                assertTrue(wf.timingsMs.all { it >= 0L })
+                assertTrue(wf.amplitudes.all { it in 0..255 })
+                if (profile == HapticProfile.NOON_CLASSIC) {
+                    assertEquals(970L, wf.timingsMs.sum())
+                    assertArrayEquals(phase.timingsMs, wf.timingsMs)
+                    assertArrayEquals(phase.amplitudes, wf.amplitudes)
+                }
+            }
+        }
     }
 }

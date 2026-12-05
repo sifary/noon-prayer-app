@@ -15,13 +15,15 @@ import {
   SafeAreaProvider,
   SafeAreaView,
 } from "react-native-safe-area-context";
-import type {
-  HapticPhase,
-  LaunchTier,
-  MonthlyPrayerSchedule,
-  NoonUserPreferences,
-  PerPrayerReminderConfig,
-  PrayerKey,
+import {
+  resolveEffectiveWatchHapticProfile,
+  type HapticPhase,
+  type HapticProfileId,
+  type LaunchTier,
+  type MonthlyPrayerSchedule,
+  type NoonUserPreferences,
+  type PerPrayerReminderConfig,
+  type PrayerKey,
 } from "@shared/src/prayer-types";
 import {
   createDefaultUserPreferences,
@@ -37,7 +39,15 @@ import {
   ScheduleRepository,
   type StoredLocationMeta,
 } from "./src/services/scheduleRepository";
-import { playNoonPhoneHaptic } from "./src/services/haptics";
+import { playNoonPhoneHaptic, playUiMicroTick } from "./src/services/haptics";
+import {
+  DEFAULT_PHONE_PERMISSIONS,
+  getPhoneAlertsPermissionStatus,
+  openPhoneExactAlarmSettings,
+  requestPhoneNotificationPermission,
+  syncPhoneAlertsAndCountdown,
+  type PhoneAlertsPermissionStatus,
+} from "./src/services/phoneAlertsBridge";
 import {
   pushPreferencesToWatch,
   pushScheduleToWatch,
@@ -50,6 +60,7 @@ import {
 } from "./src/theme/noonTheme";
 import { NoonIcon, type NoonIconName } from "./src/components/NoonIcons";
 import { LaunchOverlay } from "./src/components/LaunchOverlay";
+import { QuranicVerseMorphModal } from "./src/components/QuranicVerseMorphModal";
 import { QuickPrayerAlertSheet } from "./src/components/QuickPrayerAlertSheet";
 import { ScheduleScreen } from "./src/screens/ScheduleScreen";
 import { AlertsScreen } from "./src/screens/AlertsScreen";
@@ -90,19 +101,24 @@ function NoonMobileShell() {
   const [wearSyncDetail, setWearSyncDetail] = useState(
     "Ready to sync with Wear OS"
   );
+  const [phonePermissions, setPhonePermissions] =
+    useState<PhoneAlertsPermissionStatus>(DEFAULT_PHONE_PERMISSIONS);
 
   // Quick Per-Prayer Alert Bottom Sheet state
   const [sheetPrayerKey, setSheetPrayerKey] = useState<PrayerKey | null>(null);
 
-  // 4-Tier Launch Overlay state
+  // Separated Splash (1.35 s Mountain -> Zenith -> نٓ) vs Logo-Tap Quranic Morph (~3.8 s)
   const [launchVisible, setLaunchVisible] = useState(true);
   const [launchTier, setLaunchTier] = useState<LaunchTier>("zenith_breath");
   const [isDataReady, setIsDataReady] = useState(false);
   const [launchStatusText, setLaunchStatusText] = useState<string | undefined>(
     undefined
   );
+  const [morphModalVisible, setMorphModalVisible] = useState(false);
 
   const reducedMotionRef = useRef(false);
+  const scheduleRef = useRef(schedule);
+  scheduleRef.current = schedule;
   const prefsRef = useRef(preferences);
   prefsRef.current = preferences;
   const locationRef = useRef(location);
@@ -121,7 +137,12 @@ function NoonMobileShell() {
       : preferences.theme;
   const palette = useMemo(() => getNoonPalette(resolvedTheme), [resolvedTheme]);
 
-  // Frame-0 cache hydration + 4-tier Launch Choreography routing
+  const refreshPhonePermissions = useCallback(async () => {
+    const status = await getPhoneAlertsPermissionStatus();
+    setPhonePermissions(status);
+  }, []);
+
+  // Frame-0 cache hydration + 1.35 s Mountain-Zenith splash routing
   useEffect(() => {
     let active = true;
 
@@ -131,12 +152,16 @@ function NoonMobileShell() {
       );
       reducedMotionRef.current = reducedMotion;
 
-      const hydrated = await repo.hydrateOnFrameZero(new Date());
+      const [hydrated, permStatus] = await Promise.all([
+        repo.hydrateOnFrameZero(new Date()),
+        getPhoneAlertsPermissionStatus(),
+      ]);
       if (!active) return;
 
       setSchedule(hydrated.schedule);
       setPreferences(hydrated.preferences);
       setLocation(hydrated.location);
+      setPhonePermissions(permStatus);
 
       const tier = selectLaunchTier({
         isFirstInstall: hydrated.isFirstInstall,
@@ -151,6 +176,10 @@ function NoonMobileShell() {
       setLaunchTier(tier);
       if (hydrated.schedule) {
         setIsDataReady(true);
+        void syncPhoneAlertsAndCountdown(
+          hydrated.schedule,
+          hydrated.preferences
+        );
       }
 
       if (hydrated.needsRefresh) {
@@ -164,6 +193,7 @@ function NoonMobileShell() {
         if (!active) return;
         setSchedule(fresh);
         setIsDataReady(true);
+        void syncPhoneAlertsAndCountdown(fresh, hydrated.preferences);
         const syncRes = await pushScheduleToWatch(fresh);
         if (active) setWearSyncDetail(syncRes.detail);
       }
@@ -175,13 +205,13 @@ function NoonMobileShell() {
     };
   }, [repo]);
 
-  // Lightweight 30-second live clock tick for countdown & interval progress bar
+  // Lightweight 30-second live clock tick for in-app countdown & interval progress bar
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(timer);
   }, []);
 
-  // Warm resume triggers Tier 4 Express (< 300 ms) — never re-plays Tier 1 verse
+  // Warm resume triggers Tier 4 Express (< 200 ms) + refreshes phone notification permissions & countdown
   useEffect(() => {
     let previousState = AppState.currentState;
     const sub = AppState.addEventListener("change", (nextState) => {
@@ -190,6 +220,8 @@ function NoonMobileShell() {
         nextState === "active"
       ) {
         setNow(new Date());
+        void refreshPhonePermissions();
+        void syncPhoneAlertsAndCountdown(scheduleRef.current, prefsRef.current);
         const resumeTier = selectLaunchTier({
           isFirstInstall: false,
           manualReplay: false,
@@ -206,7 +238,7 @@ function NoonMobileShell() {
       previousState = nextState;
     });
     return () => sub.remove();
-  }, []);
+  }, [refreshPhonePermissions]);
 
   const snapshot = useMemo(
     () => resolveMobileScheduleSnapshot(schedule, preferences, now),
@@ -218,6 +250,7 @@ function NoonMobileShell() {
       setPreferences((prev) => {
         const next = transform(prev);
         void repo.savePreferences(next);
+        void syncPhoneAlertsAndCountdown(scheduleRef.current, next);
         void pushPreferencesToWatch(next).then((res) =>
           setWearSyncDetail(res.detail)
         );
@@ -250,6 +283,7 @@ function NoonMobileShell() {
       });
       setSchedule(fresh);
       setNow(new Date());
+      void syncPhoneAlertsAndCountdown(fresh, prefsRef.current);
       const res = await pushScheduleToWatch(fresh);
       setWearSyncDetail(res.detail);
     } finally {
@@ -270,6 +304,7 @@ function NoonMobileShell() {
         });
         setSchedule(fresh);
         setNow(new Date());
+        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current);
         if (meta.zone !== previousZone) {
           setTravelBanner(
             `Zone updated to ${meta.zone} · ${meta.authority.toUpperCase()}`
@@ -322,15 +357,28 @@ function NoonMobileShell() {
     }
   }, [repo, handleSelectZone]);
 
-  const handlePreviewPhone = useCallback((phase: HapticPhase) => {
-    void playNoonPhoneHaptic(phase);
-  }, []);
+  const handlePreviewPhone = useCallback(
+    (phase: HapticPhase, profileOverride?: HapticProfileId) => {
+      const profile = profileOverride ?? prefsRef.current.phoneHapticProfile;
+      void playNoonPhoneHaptic(
+        phase,
+        profile,
+        prefsRef.current.hapticVibrationUsage
+      );
+    },
+    []
+  );
 
-  const handlePreviewWatch = useCallback((phase: HapticPhase) => {
-    void sendWatchHapticPreview(phase).then((res) =>
-      setWearSyncDetail(res.detail)
-    );
-  }, []);
+  const handlePreviewWatch = useCallback(
+    (phase: HapticPhase, profileOverride?: HapticProfileId) => {
+      const profile =
+        profileOverride ?? resolveEffectiveWatchHapticProfile(prefsRef.current);
+      void sendWatchHapticPreview(phase, profile).then((res) =>
+        setWearSyncDetail(res.detail)
+      );
+    },
+    []
+  );
 
   const handleSyncWatchNow = useCallback(async () => {
     const prefRes = await pushPreferencesToWatch(preferences);
@@ -342,11 +390,22 @@ function NoonMobileShell() {
     }
   }, [preferences, schedule]);
 
-  const handleReplayOriginReveal = useCallback(() => {
+  const handleOpenQuranicMorph = useCallback(() => {
+    void playUiMicroTick();
     setActiveTab("schedule");
-    setLaunchTier("origin_reveal");
-    setIsDataReady(true);
-    setLaunchVisible(true);
+    setMorphModalVisible(true);
+  }, []);
+
+  const handleRequestNotifications = useCallback(async () => {
+    await requestPhoneNotificationPermission();
+    setTimeout(() => {
+      void refreshPhonePermissions();
+      void syncPhoneAlertsAndCountdown(scheduleRef.current, prefsRef.current);
+    }, 600);
+  }, [refreshPhonePermissions]);
+
+  const handleOpenExactAlarms = useCallback(async () => {
+    await openPhoneExactAlarmSettings();
   }, []);
 
   const handleLaunchComplete = useCallback(() => {
@@ -382,10 +441,15 @@ function NoonMobileShell() {
             travelBanner={travelBanner}
             onDismissTravelBanner={() => setTravelBanner(null)}
             onRefresh={() => void handleRefresh()}
-            onPressPrayerRow={(row: ResolvedPrayerRow) =>
-              setSheetPrayerKey(row.key)
-            }
-            onPressLocationPill={() => setActiveTab("settings")}
+            onPressPrayerRow={(row: ResolvedPrayerRow) => {
+              void playUiMicroTick();
+              setSheetPrayerKey(row.key);
+            }}
+            onPressLocationPill={() => {
+              void playUiMicroTick();
+              setActiveTab("settings");
+            }}
+            onPressBrandLogo={handleOpenQuranicMorph}
           />
         )}
 
@@ -394,10 +458,15 @@ function NoonMobileShell() {
             preferences={preferences}
             palette={palette}
             wearSyncDetail={wearSyncDetail}
+            phonePermissions={phonePermissions}
             onUpdatePreferences={handleUpdatePreferences}
             onOpenPrayerSheet={(key) => setSheetPrayerKey(key)}
             onPreviewPhone={handlePreviewPhone}
             onPreviewWatch={handlePreviewWatch}
+            onRequestNotificationPermission={() =>
+              void handleRequestNotifications()
+            }
+            onOpenExactAlarmSettings={() => void handleOpenExactAlarms()}
           />
         )}
 
@@ -412,12 +481,12 @@ function NoonMobileShell() {
             onDetectGpsLocation={() => void handleDetectGpsLocation()}
             onSelectQuickZone={(z) => void handleSelectZone(z)}
             onSyncWatchNow={() => void handleSyncWatchNow()}
-            onReplayOriginReveal={handleReplayOriginReveal}
+            onReplayOriginReveal={handleOpenQuranicMorph}
           />
         )}
       </View>
 
-      {/* Persistent 3-Tab Thumb-Zone Bottom Bar (>= 48dp touch targets, zero hamburger drawers) */}
+      {/* Persistent 3-Tab Thumb-Zone Bottom Bar (>= 48dp touch targets) */}
       <View
         style={[
           styles.tabBar,
@@ -433,7 +502,10 @@ function NoonMobileShell() {
           return (
             <Pressable
               key={tab.id}
-              onPress={() => setActiveTab(tab.id)}
+              onPress={() => {
+                if (!selected) void playUiMicroTick();
+                setActiveTab(tab.id);
+              }}
               style={styles.tabButton}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
@@ -466,6 +538,7 @@ function NoonMobileShell() {
             ? getEffectiveRuleForPrayer(sheetPrayerKey, preferences)
             : null
         }
+        profileId={preferences.phoneHapticProfile}
         usingGlobalOffsets={preferences.useGlobalOffsets}
         palette={palette}
         onChange={handleEditSinglePrayer}
@@ -474,15 +547,22 @@ function NoonMobileShell() {
         onClose={() => setSheetPrayerKey(null)}
       />
 
-      {/* Non-Blocking 4-Tier Launch Choreography Overlay */}
+      {/* Repaired 1.35 s Mountain -> Zenith -> نٓ Splash (zero Quranic verse) */}
       <LaunchOverlay
         visible={launchVisible}
         tier={launchTier}
         polarity={snapshot?.polarity ?? "day"}
-        localeTag={localeTag}
         isDataReady={isDataReady}
         statusText={launchStatusText}
         onComplete={handleLaunchComplete}
+      />
+
+      {/* Dedicated Logo-Tap Surah Al-Qalam (68:1) 3-Part Vector Morph (~3.9 s) */}
+      <QuranicVerseMorphModal
+        visible={morphModalVisible}
+        localeTag={localeTag}
+        reducedMotion={reducedMotionRef.current}
+        onComplete={() => setMorphModalVisible(false)}
       />
     </SafeAreaView>
   );

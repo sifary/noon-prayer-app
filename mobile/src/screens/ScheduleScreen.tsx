@@ -36,6 +36,7 @@ interface ScheduleScreenProps {
   onRefresh: () => void;
   onPressPrayerRow: (row: ResolvedPrayerRow) => void;
   onPressLocationPill: () => void;
+  onPressBrandLogo: () => void;
 }
 
 export function ScheduleScreen({
@@ -50,6 +51,7 @@ export function ScheduleScreen({
   onRefresh,
   onPressPrayerRow,
   onPressLocationPill,
+  onPressBrandLogo,
 }: ScheduleScreenProps) {
   const isOfficial =
     schedule?.source === "official_authority" &&
@@ -100,14 +102,23 @@ export function ScheduleScreen({
       }
       showsVerticalScrollIndicator={false}
     >
-      {/* Top Docked Lockup & Zone/Authority Provenance Pill */}
+      {/* Top Docked Lockup (Tap for Surah Al-Qalam 68:1 Morph) & Zone Provenance Pill */}
       <View style={styles.topBar}>
-        <View style={styles.brandLockup}>
-          <NoonMark size={28} color={palette.gold} />
+        <Pressable
+          onPress={onPressBrandLogo}
+          style={({ pressed }) => [
+            styles.brandLockup,
+            { opacity: pressed ? 0.72 : 1 },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Noon emblem"
+          accessibilityHint="Double tap to morph the Noon emblem into Surah Al-Qalam 68:1"
+        >
+          <NoonMark size={30} color={palette.gold} />
           <Text style={[styles.brandWordmark, { color: palette.text }]}>
             NOON
           </Text>
-        </View>
+        </Pressable>
 
         <Pressable
           onPress={onPressLocationPill}
@@ -487,6 +498,8 @@ const styles = StyleSheet.create({
   brandLockup: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: NOON_TOUCH_TARGET,
+    paddingRight: 8,
     gap: 8,
   },
   brandWordmark: {

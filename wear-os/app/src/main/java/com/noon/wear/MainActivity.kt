@@ -69,6 +69,7 @@ import com.noon.wear.data.PrayerSnapshot
 import com.noon.wear.data.ResolvedPrayerEvent
 import com.noon.wear.data.WatchState
 import com.noon.wear.data.WatchUserPreferences
+import com.noon.wear.haptics.HapticProfile
 import com.noon.wear.haptics.NoonHapticsEngine
 import com.noon.wear.haptics.PrayerAlertPhase
 import kotlinx.coroutines.delay
@@ -280,22 +281,49 @@ private fun NoonWearRoot() {
             }
 
             item {
-                SectionLabel("Feel 970 ms Haptics")
+                val activeProfile = HapticProfile.fromId(state.preferences.hapticProfile)
+                CompactChip(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val nextProfile = activeProfile.next()
+                        updatePreference { it.copy(hapticProfile = nextProfile.id) }
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, nextProfile)
+                    },
+                    label = {
+                        Text(
+                            text = "Style: ${activeProfile.label}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NoonTokens.gold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = WatchSurface,
+                        contentColor = NoonTokens.gold
+                    )
+                )
             }
 
             item {
+                SectionLabel("Feel Haptics")
+            }
+
+            item {
+                val activeProfile = HapticProfile.fromId(state.preferences.hapticProfile)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
                 ) {
                     HapticPreviewButton("Pre") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.PRE_PRAYER)
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.PRE_PRAYER, activeProfile)
                     }
                     HapticPreviewButton("Waktu") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU)
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, activeProfile)
                     }
                     HapticPreviewButton("Post") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.POST_PRAYER)
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.POST_PRAYER, activeProfile)
                     }
                 }
             }

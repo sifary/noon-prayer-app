@@ -223,10 +223,25 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
     assert.equal(schedPayload.zone, "PNG01");
     assert.equal(schedPayload.days.length, 2);
 
-    const prefsPayload = toWatchPreferencesPayload(createDefaultUserPreferences());
+    const defaultPrefs = createDefaultUserPreferences();
+    assert.equal(defaultPrefs.phoneHapticProfile, "zenith_chime");
+    assert.equal(defaultPrefs.watchHapticProfile, "match_phone");
+    assert.equal(defaultPrefs.phoneAlertsEnabled, true);
+    assert.equal(defaultPrefs.liveCountdownNotificationEnabled, true);
+    assert.equal(defaultPrefs.liveCountdownPinned, false);
+
+    const prefsPayload = toWatchPreferencesPayload(defaultPrefs);
     assert.equal(prefsPayload.namingPreset, "malaysia");
     assert.equal(prefsPayload.masterHapticsEnabled, true);
+    assert.equal(prefsPayload.hapticProfile, "zenith_chime");
     assert.equal(prefsPayload.perPrayer.imsak.enabled, false);
     assert.equal(prefsPayload.perPrayer.dhuhr.enabled, true);
+
+    const customWatchPrefs = {
+      ...defaultPrefs,
+      phoneHapticProfile: "silk_breath" as const,
+      watchHapticProfile: "dewdrop_tap" as const,
+    };
+    assert.equal(toWatchPreferencesPayload(customWatchPrefs).hapticProfile, "dewdrop_tap");
   });
 });

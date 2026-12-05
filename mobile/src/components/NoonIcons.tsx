@@ -1,5 +1,19 @@
 import React from "react";
-import Svg, { Circle, Line, Path, Polyline, Rect } from "react-native-svg";
+import Svg, {
+  Circle,
+  Defs,
+  Line,
+  LinearGradient,
+  Path,
+  Polyline,
+  Rect,
+  Stop,
+} from "react-native-svg";
+import {
+  NOON_LOGO_COLORS,
+  NOON_LOGO_PATHS,
+  NOON_LOGO_VIEWBOX,
+} from "@shared/tokens/noonLogo";
 
 export type NoonIconName =
   | "schedule"
@@ -19,6 +33,8 @@ export type NoonIconName =
   | "location"
   | "locate"
   | "watch"
+  | "phone"
+  | "timer"
   | "sync"
   | "pre"
   | "waktu"
@@ -37,21 +53,35 @@ export type NoonIconName =
 interface NoonMarkProps {
   size?: number;
   color?: string;
+  useMetallicGradient?: boolean;
 }
 
 /**
- * Canonical Noon (ن) calligraphic bowl + zenith nuqta vector mark.
+ * Remade v1.1.0 Classic Qalam Noon (نٓ) vector mark:
+ * Sweeping Maddah crest + tilted calligraphic diamond Nuqta + deep crescent bowl.
  * Minimum size 24dp; never stretched, drop-shadowed, or mirrored in RTL.
  */
-export function NoonMark({ size = 28, color = "#E8C680" }: NoonMarkProps) {
+export function NoonMark({
+  size = 28,
+  color = "#E8CA86",
+  useMetallicGradient = true,
+}: NoonMarkProps) {
   const safeSize = Math.max(24, size);
+  const fill = useMetallicGradient ? "url(#noonMarkGold)" : color;
   return (
-    <Svg width={safeSize} height={safeSize} viewBox="0 0 104 104">
-      <Path
-        fill={color}
-        d="M12 45 C19 61 32 75 51 75 C72 75 88 57 92 31 C87 47 73 60 52 62 C35 64 22 57 12 45 Z"
-      />
-      <Circle fill={color} cx={53} cy={24} r={7} />
+    <Svg width={safeSize} height={safeSize} viewBox={NOON_LOGO_VIEWBOX}>
+      {useMetallicGradient && (
+        <Defs>
+          <LinearGradient id="noonMarkGold" x1="18%" y1="12%" x2="84%" y2="88%">
+            <Stop offset="0%" stopColor={NOON_LOGO_COLORS.goldLight} />
+            <Stop offset="52%" stopColor={NOON_LOGO_COLORS.goldMid} />
+            <Stop offset="100%" stopColor={NOON_LOGO_COLORS.goldDeep} />
+          </LinearGradient>
+        </Defs>
+      )}
+      <Path fill={fill} d={NOON_LOGO_PATHS.maddah} />
+      <Path fill={fill} d={NOON_LOGO_PATHS.nuqta} />
+      <Path fill={fill} d={NOON_LOGO_PATHS.bowl} />
     </Svg>
   );
 }
@@ -269,6 +299,20 @@ export function NoonIcon({
         </>
       )}
       {name === "play" && <Path d="M7 5l12 7-12 7V5z" fill={color} />}
+      {name === "phone" && (
+        <>
+          <Rect x={6} y={2} width={12} height={20} rx={2.5} {...common} />
+          <Line x1={10.5} y1={18.5} x2={13.5} y2={18.5} {...common} />
+        </>
+      )}
+      {name === "timer" && (
+        <>
+          <Circle cx={12} cy={13} r={8} {...common} />
+          <Line x1={12} y1={9} x2={12} y2={13} {...common} />
+          <Line x1={12} y1={13} x2={15} y2={14.5} {...common} />
+          <Line x1={9} y1={2} x2={15} y2={2} {...common} />
+        </>
+      )}
       {name === "info" && (
         <>
           <Circle cx={12} cy={12} r={9} {...common} />

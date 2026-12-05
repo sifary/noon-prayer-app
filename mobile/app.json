@@ -2,7 +2,7 @@
   "expo": {
     "name": "Noon",
     "slug": "noon-prayer-times",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.noon.prayer",
-      "versionCode": 100100,
+      "versionCode": 100101,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0D1010"
@@ -23,7 +23,9 @@
         "ACCESS_COARSE_LOCATION",
         "VIBRATE",
         "POST_NOTIFICATIONS",
-        "SCHEDULE_EXACT_ALARM"
+        "SCHEDULE_EXACT_ALARM",
+        "RECEIVE_BOOT_COMPLETED",
+        "WAKE_LOCK"
       ],
       "blockedPermissions": [
         "android.permission.USE_EXACT_ALARM",
@@ -48,7 +50,7 @@
             "enableShrinkResourcesInReleaseBuilds": true,
             "useLegacyPackaging": false,
             "buildArchs": ["arm64-v8a", "x86_64"],
-            "extraProguardRules": "-keep class com.noon.mobile.wearsync.** { *; }\n-keep class com.google.android.gms.wearable.** { *; }"
+            "extraProguardRules": "-keep class com.noon.mobile.wearsync.** { *; }\n-keep class com.noon.mobile.alerts.** { *; }\n-keep class com.google.android.gms.wearable.** { *; }"
           }
         }
       ]

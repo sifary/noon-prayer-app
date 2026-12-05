@@ -14,15 +14,15 @@ description: "Apply whenever designing, animating, or modifying Noon branding, v
    - Restrict Nighttime (`Maghrib → Syuruk`) **Twilight Indigo (`#0A0F1F`) + Pearl Silver (`#DCE6F5`) + Hilal Crescent** strictly to the splash choreography and subtle hero-card sky atmosphere.
    - Day (`Syuruk → Maghrib`) uses Obsidian (`#0D1010`) + Zenith Gold (`#E8C680`) reed-pen cleft and rising Zenith Sun.
 3. **Sacred-Content Safeguards (Surah Al-Qalam 68:1):**
-   - Display `ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` ONLY during **Tier 1 (Origin Reveal)** — first install launch or manual user replay from *Settings → About Noon*.
-   - NEVER flash the verse on everyday cold starts, warm resumes, wallpapers, notification badges, or decorative chrome.
-   - Render Arabic in crisp, uncropped `dir="rtl"` text with a single locale-matched translation line (Bahasa Melayu for `ms`/`id`, English for `en`, Arabic-only when device locale is `ar`), never overlapping moving vectors.
-4. **4-Tier "Never-Wait" Launch State Machine:**
+   - Display `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` ONLY on explicit user intent — tapping the top-left `نٓ NOON` emblem on the **Schedule** screen (which morphs the 3-part Classic Qalam `نٓ` into Surah Al-Qalam for ~3 seconds before returning to Schedule) or from *Settings → About Noon*.
+   - NEVER flash the verse on cold launch splash screens, warm resumes, wallpapers, notification badges, or decorative chrome.
+   - Render Arabic in crisp, uncropped `dir="rtl"` text with a single locale-matched translation line (Bahasa Melayu for `ms`, Bahasa Indonesia for `id`, English for `en`, Arabic-only when device locale is `ar`), never overlapping moving vectors.
+4. **Separated Splash & Interactive Morph Choreography (v1.1.0):**
    - Hydrate the local 30-day schedule cache on frame 0 in parallel.
-   - **Tier 1 — Origin Reveal (`2.8 s`):** First install or manual replay → verse reveals → non-`ن` text dissolves → `ن` swells into calligraphic valley cleft with Day Sun or Night Hilal → outer ridges fade → `ن` FLIP-docks to top-left header. Tap anywhere after `1.0 s` fast-docks in `220 ms`.
-   - **Tier 2 — Zenith Breath (`0.75 s`):** Subsequent cold starts when cache hydrates in `< 250 ms` → single R→L reed-pen stroke + Sun/Hilal rise → outer ridges fade → dock to top-left header. Tap anywhere completes dock immediately.
-   - **Tier 3 — Zenith Loading Cycle (`3.0 s` adaptive loop):** Triggered only if real wait exceeds `400 ms` (zone change, GPS lock, expired cache fetch) → R→L draw → Sun rises high / Hilal drifts westward → R→L feather fade with quiet status line (e.g., `"Updating PNG01 · JAKIM..."`). Finishes current stroke smoothly and docks as soon as data resolves.
-   - **Tier 4 — Express / Reduced Motion / Warm Resume (`< 300 ms`):** `180 ms` opacity cross-fade directly into Schedule.
+   - **Cold Launch Splash (`1.35 s` — zero Quranic verse):** Fluid R→L reed-pen stroke drawing Eastern Ridge → Deep Classic Qalam `ن` Bowl → Western Slope → Diamond Nuqta (Day) or Waxing Hilal Crescent (Night) rises from the valley cleft → outer ridges dissolve while the sweeping Maddah crest (`ٓ`) illuminates into the exact `نٓ` emblem → docks cleanly into Schedule. Tap-skippable after `450 ms`.
+   - **Loading Cycle (`2.6 s` adaptive loop):** Triggered only if real wait exceeds `400 ms` (zone change, GPS lock, expired cache fetch) with quiet status line (e.g., `"Updating PNG01 · JAKIM..."`). Docks as soon as data resolves.
+   - **Express / Reduced Motion / Warm Resume (`< 200 ms`):** `180 ms` opacity cross-fade directly into Schedule.
+   - **Schedule Logo Tap → Surah Al-Qalam Morph (`~3.9 s` / `~3 s` verse hold):** Morphs the 3 Classic Qalam contours (`bowl`, `diamond nuqta`, `maddah`) into the RTL opening `نٓ` of `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` and smoothly returns to Schedule.
    - **Wear OS Launch:** Zero splash on Tiles/Complications; `280 ms` `#000000` OLED fade on full Watch App.
 5. **Logo & Adaptive Icon Integrity:**
    - Minimum mark `24dp`, horizontal lockup `100dp`, clearspace `1×` dot diameter.

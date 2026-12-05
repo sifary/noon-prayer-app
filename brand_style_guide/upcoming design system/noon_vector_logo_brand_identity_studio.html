@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noon (نٓ) — Vector Logo &amp; Brand Identity Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #0B0D0B;
+      --panel-bg: rgba(20, 22, 19, 0.78);
+      --panel-border: rgba(232, 202, 134, 0.16);
+      --text-main: #F4ECD9;
+      --text-muted: rgba(244, 236, 217, 0.58);
+      --accent: #E8CA86;
+      --accent-soft: rgba(232, 202, 134, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #171A15 0%, #0A0C0A 68%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-arabic {
+      font-family: 'Amiri', serif;
+    }
+
+    .glass {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    /* Subtle Transparency Checkerboard Option */
+    .checker-bg {
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.04) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .pill-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent) !important;
+    }
+
+    /* Custom Sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(244, 236, 217, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(232, 202, 134, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    /* Toast */
+    .toast {
+      transform: translate(-50%, 18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="w-full px-4 pt-5 pb-3 sm:px-8">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div id="header-mini-logo" class="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--panel-border)] bg-[#141612] shadow-lg overflow-hidden"></div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base font-semibold tracking-[0.22em] uppercase">Noon</h1>
+            <span class="rounded-full border border-[var(--panel-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-[var(--accent)] uppercase">Vector Logo Studio</span>
+          </div>
+          <p class="text-xs opacity-60">Precision SVG &amp; App Icon System crafted from your calligraphic <span class="font-arabic text-sm text-[var(--accent)]">نٓ</span> mark</p>
+        </div>
+      </div>
+
+      <!-- Primary Export Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="copySVGCode()" class="glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium opacity-85 hover:opacity-100 active:scale-95 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Copy SVG
+        </button>
+        <button onclick="downloadSVG(true)" class="glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium opacity-90 hover:opacity-100 active:scale-95 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Transparent SVG
+        </button>
+        <button onclick="downloadSVG(false)" class="glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium opacity-90 hover:opacity-100 active:scale-95 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Icon SVG
+        </button>
+        <button onclick="downloadPNG(1024)" class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2 text-xs font-semibold text-[var(--accent)] hover:brightness-110 active:scale-95 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Export 1024px PNG
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-6 px-4 py-4 sm:px-8 lg:grid-cols-12">
+
+    <!-- LEFT / CENTER HERO PREVIEW (7 cols on desktop) -->
+    <section class="flex flex-col gap-5 lg:col-span-7">
+
+      <!-- Primary Vector Showcase Card -->
+      <div class="glass relative flex flex-col items-center justify-center rounded-3xl p-6 sm:p-8 shadow-2xl">
+        <!-- Top Overlay Controls -->
+        <div class="mb-5 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="inline-flex items-center gap-1 rounded-xl border border-[var(--panel-border)] p-1">
+            <button onclick="setVariant('classic')" id="btn-var-classic" class="var-btn pill-active rounded-lg border border-transparent px-3 py-1.5 font-medium transition">Classic Qalam</button>
+            <button onclick="setVariant('geometric')" id="btn-var-geometric" class="var-btn rounded-lg border border-transparent px-3 py-1.5 font-medium opacity-75 hover:opacity-100 transition">Geometric Icon</button>
+            <button onclick="setVariant('luxury')" id="btn-var-luxury" class="var-btn rounded-lg border border-transparent px-3 py-1.5 font-medium opacity-75 hover:opacity-100 transition">Chiseled Foil</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="toggleGrid()" id="btn-grid" class="rounded-xl border border-[var(--panel-border)] px-3 py-1.5 font-medium opacity-80 hover:opacity-100 transition">
+              Geometry Grid
+            </button>
+            <button onclick="toggleTransparentPreview()" id="btn-trans" class="rounded-xl border border-[var(--panel-border)] px-3 py-1.5 font-medium opacity-80 hover:opacity-100 transition">
+              Transparent
+            </button>
+          </div>
+        </div>
+
+        <!-- Crisp 512x512 Hero SVG Stage -->
+        <div id="hero-frame" class="relative flex aspect-square w-full max-w-[380px] items-center justify-center overflow-hidden rounded-[26%] border border-white/10 shadow-[0_30px_90px_rgba(0,0,0,0.65)] transition-all duration-300">
+          <div id="hero-svg-mount" class="h-full w-full"></div>
+        </div>
+
+        <!-- Variant Caption -->
+        <p id="variant-desc" class="mt-5 text-center text-xs opacity-65 max-w-md">
+          Faithful vector reconstruction of your attached <span class="font-arabic text-sm text-[var(--accent)]">نٓ</span> mark—preserving the sweeping Maddah crest, tilted reed-pen diamond, and asymmetrical crescent bowl.
+        </p>
+      </div>
+
+      <!-- Brand Lockups & Scale Legibility Strip -->
+      <div class="glass rounded-3xl p-5 sm:p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-xs font-semibold tracking-[0.16em] uppercase opacity-75">Real-World Brand &amp; Scale Preview</h2>
+          <span class="text-[11px] opacity-50">Tested down to 16px</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <!-- Horizontal Wordmark Lockup -->
+          <div id="lockup-horizontal" class="flex items-center justify-center gap-4 rounded-2xl border border-[var(--panel-border)] p-5 transition-colors">
+            <div id="mock-horiz-mark" class="h-14 w-14 shrink-0"></div>
+            <div class="flex flex-col">
+              <span id="mock-horiz-title" class="font-display text-2xl font-medium tracking-[0.28em]">NOON</span>
+              <span id="mock-horiz-sub" class="text-[9px] tracking-[0.28em] uppercase opacity-60 mt-0.5">AL-QALAM • 68:1</span>
+            </div>
+          </div>
+
+          <!-- Stacked Emblem Lockup -->
+          <div id="lockup-stacked" class="flex flex-col items-center justify-center rounded-2xl border border-[var(--panel-border)] p-5 transition-colors">
+            <div id="mock-stack-mark" class="h-16 w-16"></div>
+            <span id="mock-stack-title" class="font-display mt-2 text-sm font-medium tracking-[0.38em] translate-x-[0.19em]">NOON</span>
+          </div>
+        </div>
+
+        <!-- Device & Micro-Scale Strip -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--panel-border)] bg-black/20 px-5 py-4">
+          <!-- iOS/Android App Icon -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="mock-app-icon" class="h-16 w-16 overflow-hidden rounded-[24%] shadow-lg ring-1 ring-white/10"></div>
+            <span class="text-[10px] opacity-55">App Icon</span>
+          </div>
+
+          <!-- Wear OS Watch Face Icon -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="mock-watch-icon" class="h-16 w-16 overflow-hidden rounded-full shadow-lg ring-2 ring-slate-600/70"></div>
+            <span class="text-[10px] opacity-55">Wear OS</span>
+          </div>
+
+          <!-- Micro Legibility Steps -->
+          <div class="flex items-end gap-4">
+            <div class="flex flex-col items-center gap-1.5">
+              <div id="mock-size-48" class="h-12 w-12 overflow-hidden rounded-xl ring-1 ring-white/10"></div>
+              <span class="text-[10px] font-mono opacity-50">48px</span>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+              <div id="mock-size-32" class="h-8 w-8 overflow-hidden rounded-lg ring-1 ring-white/10"></div>
+              <span class="text-[10px] font-mono opacity-50">32px</span>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+              <div id="mock-size-16" class="h-4 w-4 overflow-hidden rounded-[4px] ring-1 ring-white/10"></div>
+              <span class="text-[10px] font-mono opacity-50">16px</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT CUSTOMIZATION PANEL (5 cols on desktop) -->
+    <aside class="flex flex-col gap-5 lg:col-span-5">
+      <div class="glass flex flex-col gap-5 rounded-3xl p-5 sm:p-6">
+
+        <!-- Colorway Selector -->
+        <div>
+          <label class="mb-2.5 block text-xs font-semibold tracking-[0.15em] uppercase opacity-75">Colorway Palette</label>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+            <button onclick="setPalette('obsidian')" id="pal-obsidian" class="pal-btn pill-active flex items-center gap-2.5 rounded-xl border border-[var(--panel-border)] px-3 py-2.5 text-left text-xs transition">
+              <span class="h-5 w-5 shrink-0 rounded-full border border-white/20" style="background: linear-gradient(135deg, #161814 50%, #E8CA86 50%);"></span>
+              <span class="font-medium">Obsidian Gold</span>
+            </button>
+            <button onclick="setPalette('oled')" id="pal-oled" class="pal-btn flex items-center gap-2.5 rounded-xl border border-[var(--panel-border)] px-3 py-2.5 text-left text-xs opacity-80 hover:opacity-100 transition">
+              <span class="h-5 w-5 shrink-0 rounded-full border border-white/20" style="background: linear-gradient(135deg, #000000 50%, #F4D896 50%);"></span>
+              <span class="font-medium">Pure OLED</span>
+            </button>
+            <button onclick="setPalette('emerald')" id="pal-emerald" class="pal-btn flex items-center gap-2.5 rounded-xl border border-[var(--panel-border)] px-3 py-2.5 text-left text-xs opacity-80 hover:opacity-100 transition">
+              <span class="h-5 w-5 shrink-0 rounded-full border border-white/20" style="background: linear-gradient(135deg, #071A15 50%, #E7C77C 50%);"></span>
+              <span class="font-medium">Emerald Gold</span>
+            </button>
+            <button onclick="setPalette('parchment')" id="pal-parchment" class="pal-btn flex items-center gap-2.5 rounded-xl border border-[var(--panel-border)] px-3 py-2.5 text-left text-xs opacity-80 hover:opacity-100 transition">
+              <span class="h-5 w-5 shrink-0 rounded-full border border-black/20" style="background: linear-gradient(135deg, #F5EFE4 50%, #261E18 50%);"></span>
+              <span class="font-medium">Parchment Ink</span>
+            </button>
+            <button onclick="setPalette('ivory')" id="pal-ivory" class="pal-btn flex items-center gap-2.5 rounded-xl border border-[var(--panel-border)] px-3 py-2.5 text-left text-xs opacity-80 hover:opacity-100 transition">
+              <span class="h-5 w-5 shrink-0 rounded-full border border-black/20" style="background: linear-gradient(135deg, #FFFFFF 50%, #B48332 50%);"></span>
+              <span class="font-medium">White &amp; Gold</span>
+            </button>
+            <button onclick="setPalette('mono')" id="pal-mono" class="pal-btn flex items-center gap-2.5 rounded-xl border border-[var(--panel-border)] px-3 py-2.5 text-left text-xs opacity-80 hover:opacity-100 transition">
+              <span class="h-5 w-5 shrink-0 rounded-full border border-white/20" style="background: linear-gradient(135deg, #111111 50%, #FFFFFF 50%);"></span>
+              <span class="font-medium">Mono White</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Emblem Frame / Crest Accent -->
+        <div>
+          <label class="mb-2.5 block text-xs font-semibold tracking-[0.15em] uppercase opacity-75">Emblem Framing</label>
+          <div class="grid grid-cols-4 gap-1.5 text-xs">
+            <button onclick="setFrame('none')" id="frm-none" class="frm-btn pill-active rounded-xl border border-[var(--panel-border)] py-2 font-medium transition">Pure</button>
+            <button onclick="setFrame('ring')" id="frm-ring" class="frm-btn rounded-xl border border-[var(--panel-border)] py-2 font-medium opacity-75 hover:opacity-100 transition">Seal Ring</button>
+            <button onclick="setFrame('double')" id="frm-double" class="frm-btn rounded-xl border border-[var(--panel-border)] py-2 font-medium opacity-75 hover:opacity-100 transition">Arch Seal</button>
+            <button onclick="setFrame('star')" id="frm-star" class="frm-btn rounded-xl border border-[var(--panel-border)] py-2 font-medium opacity-75 hover:opacity-100 transition">Rub Crest</button>
+          </div>
+        </div>
+
+        <!-- Container Mask Shape -->
+        <div>
+          <label class="mb-2.5 block text-xs font-semibold tracking-[0.15em] uppercase opacity-75">Preview Silhouette</label>
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button onclick="setMask('squircle')" id="msk-squircle" class="msk-btn pill-active rounded-xl border border-[var(--panel-border)] py-2 font-medium transition">App Squircle</button>
+            <button onclick="setMask('circle')" id="msk-circle" class="msk-btn rounded-xl border border-[var(--panel-border)] py-2 font-medium opacity-75 hover:opacity-100 transition">Circle Badge</button>
+            <button onclick="setMask('square')" id="msk-square" class="msk-btn rounded-xl border border-[var(--panel-border)] py-2 font-medium opacity-75 hover:opacity-100 transition">Full Square</button>
+          </div>
+        </div>
+
+        <!-- Optical Fine-Tuning Sliders -->
+        <div class="space-y-4 border-t border-[var(--panel-border)] pt-4">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold tracking-[0.15em] uppercase opacity-75">Optical Tuning</label>
+            <button onclick="resetTuning()" class="text-[11px] text-[var(--accent)] opacity-80 hover:opacity-100 transition">Reset</button>
+          </div>
+
+          <!-- Scale / Safe Margin -->
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="opacity-75">Mark Scale</span>
+              <span id="val-scale" class="font-mono text-[var(--accent)]">100%</span>
+            </div>
+            <input id="sl-scale" type="range" min="72" max="124" value="100" oninput="updateTuning()" class="studio-slider" />
+          </div>
+
+          <!-- Bowl Weight -->
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="opacity-75">Calligraphic Bowl Weight</span>
+              <span id="val-weight" class="font-mono text-[var(--accent)]">0</span>
+            </div>
+            <input id="sl-weight" type="range" min="-14" max="16" value="0" oninput="updateTuning()" class="studio-slider" />
+          </div>
+
+          <!-- Maddah Vertical Spacing -->
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="opacity-75">Maddah Elevation</span>
+              <span id="val-maddah" class="font-mono text-[var(--accent)]">0</span>
+            </div>
+            <input id="sl-maddah" type="range" min="-18" max="20" value="0" oninput="updateTuning()" class="studio-slider" />
+          </div>
+
+          <!-- Diamond Nuqta Size -->
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="opacity-75">Nuqta Diamond Size</span>
+              <span id="val-dot" class="font-mono text-[var(--accent)]">100%</span>
+            </div>
+            <input id="sl-dot" type="range" min="78" max="126" value="100" oninput="updateTuning()" class="studio-slider" />
+          </div>
+
+          <!-- Glow Intensity -->
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="opacity-75">Ambient Vignette &amp; Glow</span>
+              <span id="val-glow" class="font-mono text-[var(--accent)]">35%</span>
+            </div>
+            <input id="sl-glow" type="range" min="0" max="100" value="35" oninput="updateTuning()" class="studio-slider" />
+          </div>
+        </div>
+
+        <!-- Quick Multi-Size PNG Export Row -->
+        <div class="border-t border-[var(--panel-border)] pt-4">
+          <div class="mb-2 text-[11px] font-medium opacity-65">Quick Raster App Icon Sizes (PNG)</div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <button onclick="downloadPNG(192)" class="rounded-xl border border-[var(--panel-border)] py-2 font-mono opacity-80 hover:opacity-100 hover:border-[var(--accent)] transition">192px</button>
+            <button onclick="downloadPNG(512)" class="rounded-xl border border-[var(--panel-border)] py-2 font-mono opacity-80 hover:opacity-100 hover:border-[var(--accent)] transition">512px</button>
+            <button onclick="downloadPNG(1024)" class="rounded-xl border border-[var(--panel-border)] py-2 font-mono opacity-80 hover:opacity-100 hover:border-[var(--accent)] transition">1024px</button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast glass fixed bottom-6 left-1/2 z-50 rounded-full px-5 py-2.5 text-xs font-medium text-[var(--accent)] shadow-2xl">
+    Copied clean SVG to clipboard
+  </div>
+
+  <script>
+    /* =========================================================================
+     * 1. COLOR PALETTES & STUDIO STATE
+     * ========================================================================= */
+    const PALETTES = {
+      obsidian: {
+        name: 'Obsidian Gold',
+        bgCenter: '#1A1C16',
+        bgEdge: '#0E100D',
+        gradStart: '#F2DA9C',
+        gradMid: '#E6C67E',
+        gradEnd: '#C8A152',
+        flat: '#E8CA86',
+        highlight: '#FFF5D6',
+        glow: '#E6C67E',
+        frameStroke: 'rgba(232, 202, 134, 0.34)',
+        text: '#F3EAD6',
+        isLight: false,
+      },
+      oled: {
+        name: 'Pure OLED',
+        bgCenter: '#000000',
+        bgEdge: '#000000',
+        gradStart: '#FFF1C7',
+        gradMid: '#F2D48F',
+        gradEnd: '#CFA653',
+        flat: '#F2D48F',
+        highlight: '#FFFFFF',
+        glow: '#F2D48F',
+        frameStroke: 'rgba(242, 212, 143, 0.36)',
+        text: '#FAF4E6',
+        isLight: false,
+      },
+      emerald: {
+        name: 'Emerald Gold',
+        bgCenter: '#0C241D',
+        bgEdge: '#05110E',
+        gradStart: '#F5DFAA',
+        gradMid: '#E6C57B',
+        gradEnd: '#C29A48',
+        flat: '#E6C57B',
+        highlight: '#FFF7DF',
+        glow: '#E6C57B',
+        frameStroke: 'rgba(230, 197, 123, 0.34)',
+        text: '#F4ECE0',
+        isLight: false,
+      },
+      parchment: {
+        name: 'Parchment Ink',
+        bgCenter: '#FAF5EC',
+        bgEdge: '#EBE0CC',
+        gradStart: '#453428',
+        gradMid: '#261C15',
+        gradEnd: '#140E0A',
+        flat: '#261C15',
+        highlight: '#7A5B42',
+        glow: '#B87A32',
+        frameStroke: 'rgba(38, 28, 21, 0.24)',
+        text: '#261C15',
+        isLight: true,
+      },
+      ivory: {
+        name: 'White & Gold',
+        bgCenter: '#FFFFFF',
+        bgEdge: '#F5F3EE',
+        gradStart: '#D4A84E',
+        gradMid: '#B88732',
+        gradEnd: '#8F641D',
+        flat: '#B88732',
+        highlight: '#F0CF82',
+        glow: '#D4A84E',
+        frameStroke: 'rgba(184, 135, 50, 0.30)',
+        text: '#2B2318',
+        isLight: true,
+      },
+      mono: {
+        name: 'Mono White',
+        bgCenter: '#141414',
+        bgEdge: '#0A0A0A',
+        gradStart: '#FFFFFF',
+        gradMid: '#EFEFEF',
+        gradEnd: '#D4D4D4',
+        flat: '#FFFFFF',
+        highlight: '#FFFFFF',
+        glow: '#FFFFFF',
+        frameStroke: 'rgba(255, 255, 255, 0.28)',
+        text: '#FFFFFF',
+        isLight: false,
+      },
+    };
+
+    const VARIANT_DESCS = {
+      classic: 'Faithful vector reconstruction of your attached <span class="font-arabic text-sm text-[var(--accent)]">نٓ</span> mark—preserving the sweeping Maddah crest, tilted reed-pen diamond, and asymmetrical crescent bowl.',
+      geometric: 'Optically tightened emblem geometry with harmonized horn balance and crisp circular curvature—engineered for razor-sharp clarity at 16px favicons &amp; watch faces.',
+      luxury: 'Metallic champagne-gold foil finish with warm top-edge light catching and sculptural depth—tailored for high-resolution app icons and splash screens.',
+    };
+
+    const state = {
+      variant: 'classic',      // 'classic' | 'geometric' | 'luxury'
+      palette: 'obsidian',
+      frame: 'none',           // 'none' | 'ring' | 'double' | 'star'
+      mask: 'squircle',        // 'squircle' | 'circle' | 'square'
+      showGrid: false,
+      transparentPreview: false,
+      scale: 1.0,
+      weightDelta: 0,
+      maddahOffset: 0,
+      dotScale: 1.0,
+      glow: 0.35,
+    };
+
+    /* =========================================================================
+     * 2. PRECISION VECTOR GEOMETRY ENGINE (512 x 512 VIEWBOX)
+     *    Hand-tuned cubic Beziers capturing the exact soul of image_255fe8.png
+     * ========================================================================= */
+
+    // Rounded rotated calligraphic diamond generator (smooth qalam nuqta)
+    function buildDiamondPath(cx, cy, rx, ry, rotDeg, roundness) {
+      const rad = (rotDeg * Math.PI) / 180;
+      const cosR = Math.cos(rad);
+      const sinR = Math.sin(rad);
+
+      const rawPts = [
+        { x: 0, y: -ry }, // Top
+        { x: rx, y: 0 },  // Right
+        { x: 0, y: ry },  // Bottom
+        { x: -rx, y: 0 }, // Left
+      ].map((p) => ({
+        x: cx + p.x * cosR - p.y * sinR,
+        y: cy + p.x * sinR + p.y * cosR,
+      }));
+
+      // Round each corner using quadratic curves pulling back by `roundness` along adjacent edges
+      const r = Math.max(0.04, Math.min(0.32, roundness));
+      let d = '';
+      for (let i = 0; i < 4; i++) {
+        const prev = rawPts[(i + 3) % 4];
+        const curr = rawPts[i];
+        const next = rawPts[(i + 1) % 4];
+
+        const pIn = {
+          x: curr.x + (prev.x - curr.x) * r,
+          y: curr.y + (prev.y - curr.y) * r,
+        };
+        const pOut = {
+          x: curr.x + (next.x - curr.x) * r,
+          y: curr.y + (next.y - curr.y) * r,
+        };
+
+        if (i === 0) {
+          d += `M ${pIn.x.toFixed(2)} ${pIn.y.toFixed(2)} `;
+        } else {
+          d += `L ${pIn.x.toFixed(2)} ${pIn.y.toFixed(2)} `;
+        }
+        d += `Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${pOut.x.toFixed(2)} ${pOut.y.toFixed(2)} `;
+      }
+      return d + 'Z';
+    }
+
+    // Build all 3 calligraphic components based on variant & optical tuning
+    function computeLogoPaths() {
+      const w = state.weightDelta;
+      const mY = state.maddahOffset;
+      const isGeo = state.variant === 'geometric';
+
+      // --- 1. CALLIGRAPHIC BOWL (ن) ---
+      // Classic matches image_255fe8.png: higher right horn (y=220), slightly lower left horn (y=248),
+      // full deep rounded bottom belly, razor-clean tapering horns.
+      let bowlPath;
+      if (isGeo) {
+        const outerB = 404 + w * 0.55;
+        const innerB = 352 - w * 0.55;
+        bowlPath = [
+          `M 122 238`,
+          `C 118 338, 178 ${outerB.toFixed(1)}, 256 ${outerB.toFixed(1)}`,
+          `C 336 ${outerB.toFixed(1)}, 394 334, 390 226`,
+          `C 374 304, 322 ${innerB.toFixed(1)}, 256 ${innerB.toFixed(1)}`,
+          `C 190 ${innerB.toFixed(1)}, 138 308, 122 238 Z`,
+        ].join(' ');
+      } else {
+        const outerB = 406 + w * 0.6;
+        const innerB = 354 - w * 0.55;
+        bowlPath = [
+          // Start at sharp left horn tip
+          `M 124 248`,
+          // Outer left-to-bottom-to-right arc (full organic calligraphic cradle)
+          `C 116 336, 174 ${outerB.toFixed(1)}, 252 ${outerB.toFixed(1)}`,
+          `C 336 ${outerB.toFixed(1)}, 396 336, 386 220`,
+          // Inner right-to-bottom-to-left arc (rich belly swell tapering smoothly into both tips)
+          `C 368 302, 318 ${innerB.toFixed(1)}, 250 ${innerB.toFixed(1)}`,
+          `C 184 ${innerB.toFixed(1)}, 138 310, 124 248 Z`,
+        ].join(' ');
+      }
+
+      // --- 2. DIAMOND NUQTA (DOT) ---
+      // Centered optically in the open throat of the bowl; subtle qalam tilt in Classic/Luxury
+      const dotCx = isGeo ? 256 : 249;
+      const dotCy = isGeo ? 260 : 258;
+      const baseR = (isGeo ? 36 : 37) * state.dotScale;
+      const dotPath = buildDiamondPath(
+        dotCx,
+        dotCy,
+        baseR * (isGeo ? 0.96 : 0.98),
+        baseR * (isGeo ? 0.96 : 0.91),
+        isGeo ? 0 : 7.5,
+        isGeo ? 0.14 : 0.17
+      );
+
+      // --- 3. MADDAH WAVE (ٓ) ---
+      // Sweeps from fine left tail -> gentle trough -> fuller right crest -> chiseled oblique right cut
+      const mThick = w * 0.32;
+      let maddahPath;
+      if (isGeo) {
+        const y = mY;
+        maddahPath = [
+          `M 134 ${(138 + y).toFixed(1)}`,
+          `C 168 ${(152 + y - mThick * 0.4).toFixed(1)}, 206 ${(152 + y - mThick * 0.4).toFixed(1)}, 248 ${(130 + y - mThick * 0.4).toFixed(1)}`,
+          `C 290 ${(108 + y - mThick * 0.5).toFixed(1)}, 338 ${(106 + y - mThick * 0.4).toFixed(1)}, 378 ${(134 + y - mThick * 0.3).toFixed(1)}`,
+          `C 382 ${(137 + y).toFixed(1)}, 381 ${(144 + y).toFixed(1)}, 375 ${(148 + y + mThick * 0.3).toFixed(1)}`,
+          `C 338 ${(132 + y + mThick * 0.4).toFixed(1)}, 296 ${(136 + y + mThick * 0.4).toFixed(1)}, 258 ${(156 + y + mThick * 0.5).toFixed(1)}`,
+          `C 214 ${(178 + y + mThick * 0.5).toFixed(1)}, 164 ${(172 + y + mThick * 0.4).toFixed(1)}, 134 ${(138 + y).toFixed(1)} Z`,
+        ].join(' ');
+      } else {
+        const y = mY;
+        maddahPath = [
+          // Fine tapered left tip
+          `M 126 ${(136 + y).toFixed(1)}`,
+          // Upper edge sweeping gently through trough and rising into proud right crest
+          `C 162 ${(152 + y - mThick * 0.4).toFixed(1)}, 204 ${(154 + y - mThick * 0.4).toFixed(1)}, 244 ${(130 + y - mThick * 0.5).toFixed(1)}`,
+          `C 286 ${(105 + y - mThick * 0.6).toFixed(1)}, 340 ${(99 + y - mThick * 0.5).toFixed(1)}, 383 ${(134 + y - mThick * 0.3).toFixed(1)}`,
+          // Authentic oblique qalam cut on the right end
+          `C 386 ${(137 + y).toFixed(1)}, 385 ${(144 + y).toFixed(1)}, 379 ${(149 + y + mThick * 0.3).toFixed(1)}`,
+          `C 376 ${(152 + y + mThick * 0.3).toFixed(1)}, 372 ${(152 + y + mThick * 0.3).toFixed(1)}, 368 ${(150 + y + mThick * 0.3).toFixed(1)}`,
+          // Lower edge flowing back through the crest underside and deep trough belly to left tip
+          `C 334 ${(133 + y + mThick * 0.4).toFixed(1)}, 294 ${(137 + y + mThick * 0.5).toFixed(1)}, 256 ${(159 + y + mThick * 0.6).toFixed(1)}`,
+          `C 212 ${(185 + y + mThick * 0.6).toFixed(1)}, 158 ${(177 + y + mThick * 0.5).toFixed(1)}, 126 ${(136 + y).toFixed(1)} Z`,
+        ].join(' ');
+      }
+
+      return { bowlPath, dotPath, maddahPath };
+    }
+
+    // Optional Decorative Architectural Seal Framing
+    function buildFrameSVG(pal) {
+      if (state.frame === 'none') return '';
+      const stroke = pal.frameStroke;
+
+      if (state.frame === 'ring') {
+        return `<circle cx="256" cy="256" r="214" fill="none" stroke="${stroke}" stroke-width="2.5" />`;
+      }
+      if (state.frame === 'double') {
+        return `
+          <circle cx="256" cy="256" r="218" fill="none" stroke="${stroke}" stroke-width="2" />
+          <circle cx="256" cy="256" r="204" fill="none" stroke="${stroke}" stroke-width="1" stroke-dasharray="4 6" opacity="0.7" />
+        `;
+      }
+      if (state.frame === 'star') {
+        // Subtle Islamic 8-point Rub el Hizb geometric crest
+        return `
+          <g fill="none" stroke="${stroke}" stroke-width="1.8" opacity="0.85">
+            <rect x="96" y="96" width="320" height="320" rx="18" />
+            <rect x="96" y="96" width="320" height="320" rx="18" transform="rotate(45 256 256)" />
+          </g>
+        `;
+      }
+      return '';
+    }
+
+    // Optional Golden Ratio & Calligraphic Anatomy Construction Grid
+    function buildGridSVG(pal) {
+      const col = pal.isLight ? 'rgba(38, 28, 21, 0.22)' : 'rgba(232, 202, 134, 0.24)';
+      return `
+        <g stroke="${col}" stroke-width="1" fill="none" stroke-dasharray="4 4">
+          <line x1="256" y1="24" x2="256" y2="488" />
+          <line x1="24" y1="256" x2="488" y2="256" />
+          <circle cx="256" cy="256" r="200" />
+          <circle cx="256" cy="256" r="144" />
+          <circle cx="256" cy="256" r="64" />
+          <rect x="116" y="104" width="280" height="304" rx="4" stroke-dasharray="2 5" />
+          <line x1="90" y1="220" x2="422" y2="220" opacity="0.65" />
+          <line x1="90" y1="258" x2="422" y2="258" opacity="0.65" />
+        </g>
+      `;
+    }
+
+    /* =========================================================================
+     * 3. MASTER SVG BUILDER (USED BY LIVE STAGE, MOCKUPS, AND EXPORTS)
+     * ========================================================================= */
+    function generateLogoSVG({ transparent = false, includeGrid = false, uid = 'main', forceNoFrame = false } = {}) {
+      const pal = PALETTES[state.palette];
+      const { bowlPath, dotPath, maddahPath } = computeLogoPaths();
+      const useGradient = state.variant === 'luxury' || state.variant === 'classic';
+      const fillRef = useGradient ? `url(#gold-${uid})` : pal.flat;
+
+      // Subtle scale around center (256, 256)
+      const s = state.scale;
+      const transformStr = s === 1 ? '' : `transform="translate(256 256) scale(${s.toFixed(3)}) translate(-256 -256)"`;
+
+      const glowOpacity = (state.glow * (pal.isLight ? 0.16 : 0.24)).toFixed(3);
+      const isLuxury = state.variant === 'luxury';
+
+      const bgMarkup = transparent
+        ? ''
+        : `
+          <rect width="512" height="512" fill="url(#bg-${uid})" />
+          ${state.glow > 0.01 ? `<circle cx="256" cy="252" r="215" fill="url(#halo-${uid})" />` : ''}
+        `;
+
+      const luxuryFilterAttr = isLuxury ? `filter="url(#drop-${uid})"` : '';
+      const luxuryRimMarkup = isLuxury
+        ? `
+          <g fill="none" stroke="${pal.highlight}" stroke-width="1.35" stroke-opacity="0.48" stroke-linejoin="round">
+            <path d="${bowlPath}" />
+            <path d="${dotPath}" />
+            <path d="${maddahPath}" />
+          </g>
+        `
+        : '';
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" role="img" aria-label="Noon Calligraphic Logo">
+  <defs>
+    <radialGradient id="bg-${uid}" cx="50%" cy="44%" r="68%">
+      <stop offset="0%" stop-color="${pal.bgCenter}" />
+      <stop offset="100%" stop-color="${pal.bgEdge}" />
+    </radialGradient>
+    <radialGradient id="halo-${uid}" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="${pal.glow}" stop-opacity="${glowOpacity}" />
+      <stop offset="100%" stop-color="${pal.glow}" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="gold-${uid}" x1="18%" y1="12%" x2="84%" y2="88%">
+      <stop offset="0%" stop-color="${pal.gradStart}" />
+      <stop offset="52%" stop-color="${pal.gradMid}" />
+      <stop offset="100%" stop-color="${pal.gradEnd}" />
+    </linearGradient>
+    ${isLuxury ? `
+    <filter id="drop-${uid}" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="${pal.isLight ? '0.18' : '0.52'}" />
+    </filter>` : ''}
+  </defs>
+  ${bgMarkup}
+  ${forceNoFrame ? '' : buildFrameSVG(pal)}
+  <g ${transformStr} ${luxuryFilterAttr}>
+    <path d="${maddahPath}" fill="${fillRef}" />
+    <path d="${dotPath}" fill="${fillRef}" />
+    <path d="${bowlPath}" fill="${fillRef}" />
+    ${luxuryRimMarkup}
+  </g>
+  ${includeGrid ? buildGridSVG(pal) : ''}
+</svg>`;
+    }
+
+    /* =========================================================================
+     * 4. LIVE RENDERER FOR HERO, LOCKUPS & SCALE MOCKUPS
+     * ========================================================================= */
+    function renderAll() {
+      const pal = PALETTES[state.palette];
+
+      // 1. Hero Frame Silhouette & Transparency Checkerboard
+      const heroFrame = document.getElementById('hero-frame');
+      heroFrame.classList.toggle('checker-bg', state.transparentPreview);
+      heroFrame.style.borderRadius =
+        state.mask === 'circle' ? '50%' :
+        state.mask === 'square' ? '20px' : '24%';
+
+      document.getElementById('hero-svg-mount').innerHTML = generateLogoSVG({
+        transparent: state.transparentPreview,
+        includeGrid: state.showGrid,
+        uid: 'hero',
+      });
+
+      // 2. Header Mini Badge
+      document.getElementById('header-mini-logo').innerHTML = generateLogoSVG({
+        transparent: false,
+        uid: 'hdr',
+        forceNoFrame: true,
+      });
+
+      // 3. Wordmark Lockup Cards
+      const lockBg = pal.bgEdge;
+      ['lockup-horizontal', 'lockup-stacked'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.style.background = `radial-gradient(circle at 50% 40%, ${pal.bgCenter}, ${lockBg})`;
+        el.style.color = pal.text;
+      });
+      document.getElementById('mock-horiz-mark').innerHTML = generateLogoSVG({ transparent: true, uid: 'hl', forceNoFrame: true });
+      document.getElementById('mock-stack-mark').innerHTML = generateLogoSVG({ transparent: true, uid: 'sl', forceNoFrame: true });
+
+      // 4. App Icon, Wear OS & Micro-Scale Strip
+      document.getElementById('mock-app-icon').innerHTML = generateLogoSVG({ transparent: false, uid: 'app' });
+      document.getElementById('mock-watch-icon').innerHTML = generateLogoSVG({ transparent: false, uid: 'wtc' });
+      document.getElementById('mock-size-48').innerHTML = generateLogoSVG({ transparent: false, uid: 's48', forceNoFrame: true });
+      document.getElementById('mock-size-32').innerHTML = generateLogoSVG({ transparent: false, uid: 's32', forceNoFrame: true });
+      document.getElementById('mock-size-16').innerHTML = generateLogoSVG({ transparent: false, uid: 's16', forceNoFrame: true });
+    }
+
+    /* =========================================================================
+     * 5. INTERACTIVE CONTROLS
+     * ========================================================================= */
+    function setVariant(v) {
+      state.variant = v;
+      document.querySelectorAll('.var-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`btn-var-${v}`).classList.add('pill-active');
+      document.getElementById('variant-desc').innerHTML = VARIANT_DESCS[v];
+      renderAll();
+    }
+
+    function setPalette(p) {
+      state.palette = p;
+      document.querySelectorAll('.pal-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`pal-${p}`).classList.add('pill-active');
+      renderAll();
+    }
+
+    function setFrame(f) {
+      state.frame = f;
+      document.querySelectorAll('.frm-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`frm-${f}`).classList.add('pill-active');
+      renderAll();
+    }
+
+    function setMask(m) {
+      state.mask = m;
+      document.querySelectorAll('.msk-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`msk-${m}`).classList.add('pill-active');
+      renderAll();
+    }
+
+    function toggleGrid() {
+      state.showGrid = !state.showGrid;
+      document.getElementById('btn-grid').classList.toggle('pill-active', state.showGrid);
+      renderAll();
+    }
+
+    function toggleTransparentPreview() {
+      state.transparentPreview = !state.transparentPreview;
+      document.getElementById('btn-trans').classList.toggle('pill-active', state.transparentPreview);
+      renderAll();
+    }
+
+    function updateTuning() {
+      const sc = parseInt(document.getElementById('sl-scale').value, 10);
+      const wt = parseInt(document.getElementById('sl-weight').value, 10);
+      const md = parseInt(document.getElementById('sl-maddah').value, 10);
+      const dt = parseInt(document.getElementById('sl-dot').value, 10);
+      const gl = parseInt(document.getElementById('sl-glow').value, 10);
+
+      state.scale = sc / 100;
+      state.weightDelta = wt;
+      state.maddahOffset = md;
+      state.dotScale = dt / 100;
+      state.glow = gl / 100;
+
+      document.getElementById('val-scale').textContent = `${sc}%`;
+      document.getElementById('val-weight').textContent = wt > 0 ? `+${wt}` : `${wt}`;
+      document.getElementById('val-maddah').textContent = md > 0 ? `+${md}` : `${md}`;
+      document.getElementById('val-dot').textContent = `${dt}%`;
+      document.getElementById('val-glow').textContent = `${gl}%`;
+
+      renderAll();
+    }
+
+    function resetTuning() {
+      document.getElementById('sl-scale').value = 100;
+      document.getElementById('sl-weight').value = 0;
+      document.getElementById('sl-maddah').value = 0;
+      document.getElementById('sl-dot').value = 100;
+      document.getElementById('sl-glow').value = 35;
+      updateTuning();
+    }
+
+    /* =========================================================================
+     * 6. PRODUCTION EXPORTS (CLEAN SVG, COPY SVG, HIGH-RES PNG)
+     * ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function getCleanExportSVG(transparent) {
+      const raw = generateLogoSVG({ transparent, includeGrid: false, uid: 'noon' });
+      return `<?xml version="1.0" encoding="UTF-8"?>\n${raw.replace('width="100%" height="100%"', 'width="512" height="512"')}`;
+    }
+
+    function downloadSVG(transparent) {
+      try {
+        const svgStr = getCleanExportSVG(transparent);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `noon-logo-${state.variant}-${state.palette}${transparent ? '-transparent' : '-icon'}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(transparent ? 'Transparent vector SVG downloaded' : 'Full icon SVG downloaded');
+      } catch (err) {
+        showToast('Unable to export SVG');
+      }
+    }
+
+    function copySVGCode() {
+      const svgStr = getCleanExportSVG(state.transparentPreview);
+      const ta = document.createElement('textarea');
+      ta.value = svgStr;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Clean SVG markup copied to clipboard');
+      } catch (err) {
+        showToast('Clipboard copy failed');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function downloadPNG(size = 1024) {
+      try {
+        const svgStr = getCleanExportSVG(state.transparentPreview);
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, size, size);
+          URL.revokeObjectURL(url);
+          c.toBlob((pngBlob) => {
+            if (!pngBlob) {
+              showToast('PNG rendering failed');
+              return;
+            }
+            const pngUrl = URL.createObjectURL(pngBlob);
+            const a = document.createElement('a');
+            a.href = pngUrl;
+            a.download = `noon-logo-${size}px-${state.palette}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(pngUrl);
+            showToast(`Exported crisp ${size}×${size}px PNG`);
+          }, 'image/png');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast('Error rasterizing PNG');
+        };
+        img.src = url;
+      } catch (err) {
+        showToast('Unable to export PNG');
+      }
+    }
+
+    // Initialize
+    window.addEventListener('load', renderAll);
+  </script>
+</body>
+</html>

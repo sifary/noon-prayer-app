@@ -1,12 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
@@ -20,358 +13,385 @@ import Svg, {
 } from "react-native-svg";
 import type { CelestialPolarity, LaunchTier } from "@shared/src/prayer-types";
 import {
-  getSacredVersePresentation,
-  LAUNCH_TIER_SPECS,
-} from "../engine/launchChoreography";
-import { NOON_DAY_SKY, NOON_NIGHT_SKY } from "../theme/noonTheme";
+  buildNuqtaDiamondSvgPath,
+  buildSkylineSliceSvgPath,
+  getMountainSkylineSamples,
+  NOON_LOGO_COLORS,
+  NOON_LOGO_PATHS,
+} from "@shared/tokens/noonLogo";
+import { LAUNCH_TIER_SPECS } from "../engine/launchChoreography";
 
 interface LaunchOverlayProps {
   visible: boolean;
   tier: LaunchTier;
   polarity: CelestialPolarity;
-  localeTag: string;
   isDataReady: boolean;
   statusText?: string;
   onComplete: () => void;
 }
 
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
+
+const NIGHT_STARS: readonly { x: number; y: number; r: number; o: number }[] = [
+  { x: 64, y: 42, r: 1.4, o: 0.65 },
+  { x: 118, y: 26, r: 1.1, o: 0.48 },
+  { x: 172, y: 58, r: 1.0, o: 0.42 },
+  { x: 254, y: 34, r: 1.5, o: 0.72 },
+  { x: 306, y: 52, r: 1.2, o: 0.54 },
+  { x: 334, y: 92, r: 1.0, o: 0.46 },
+  { x: 88, y: 96, r: 1.1, o: 0.44 },
+];
+
 /**
- * Non-blocking 4-Tier "Never-Wait" Launch Overlay for Noon (ن).
+ * Repaired v1.1.0 Calligraphic Mountain -> Zenith Sun (Day) / Hilal Crescent (Night) -> نٓ Splash.
  *
- * Sacred-content & polarity discipline:
- * - Surah Al-Qalam (68:1) renders ONLY in Tier 1 (`origin_reveal`, 2.8 s) on first install
- *   or manual Settings replay; tap anywhere after 1.0 s fast-docks in 220 ms.
- * - Day (`Syuruk -> Maghrib`): Obsidian `#0D1010` + Zenith Gold `#E8C680` reed-pen cleft + Zenith Sun.
- * - Night (`Maghrib -> Syuruk`): Twilight Indigo `#0A0F1F` + Pearl Silver `#DCE6F5` + Hilal Crescent.
+ * Strictly separated from the Quranic verse morph:
+ * - Cold start (`zenith_breath`): 1.35 s fluid R->L reed-pen skyline draw ->
+ *   Diamond Nuqta / Waxing Hilal rises from the crescent cleft -> outer ridges dissolve ->
+ *   sweeping Maddah crest (ٓ) locks into the exact Classic Qalam `نٓ` emblem -> docks to Schedule.
+ * - Loading wait (`zenith_loading_cycle`): smooth R->L Zenith loop until 30-day data resolves.
+ * - Express / Warm Resume / Reduced Motion (`express`): crisp 180 ms fade.
  */
 export function LaunchOverlay({
   visible,
   tier,
   polarity,
-  localeTag,
   isDataReady,
   statusText,
   onComplete,
 }: LaunchOverlayProps) {
   const spec = LAUNCH_TIER_SPECS[tier];
-  const verse = getSacredVersePresentation(localeTag);
+  const samples = useMemo(() => getMountainSkylineSamples(), []);
 
-  const overlayOpacity = useRef(new Animated.Value(1)).current;
-  const verseOpacity = useRef(new Animated.Value(0)).current;
-  const valleyOpacity = useRef(new Animated.Value(0)).current;
-  const celestialRise = useRef(new Animated.Value(14)).current;
-  const dockScale = useRef(new Animated.Value(1)).current;
-  const dockTranslateY = useRef(new Animated.Value(0)).current;
-
-  const [canSkip, setCanSkip] = useState(spec.skipUnlockedAfterMs === 0);
+  const [progress, setProgress] = useState(0);
+  const [overlayOpacity, setOverlayOpacity] = useState(1);
   const completedRef = useRef(false);
-
-  const finishDock = (fast = false) => {
-    if (completedRef.current) return;
-    completedRef.current = true;
-    const dockMs = fast ? spec.fastDockDurationMs : 260;
-
-    Animated.parallel([
-      Animated.timing(dockScale, {
-        toValue: 0.72,
-        duration: dockMs,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-      Animated.timing(dockTranslateY, {
-        toValue: -96,
-        duration: dockMs,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-      Animated.timing(overlayOpacity, {
-        toValue: 0,
-        duration: dockMs,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: false,
-      }),
-    ]).start(() => {
-      onComplete();
-    });
-  };
+  const fastFinishRef = useRef(false);
+  const readyRef = useRef(isDataReady);
+  readyRef.current = isDataReady;
 
   useEffect(() => {
     if (!visible) return;
     completedRef.current = false;
-    overlayOpacity.setValue(1);
-    verseOpacity.setValue(0);
-    valleyOpacity.setValue(0);
-    celestialRise.setValue(14);
-    dockScale.setValue(1);
-    dockTranslateY.setValue(0);
-    setCanSkip(spec.skipUnlockedAfterMs === 0);
+    fastFinishRef.current = false;
+    setProgress(0);
+    setOverlayOpacity(1);
 
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    let rafId = 0;
+    const startMs = Date.now();
 
-    if (tier === "express") {
-      valleyOpacity.setValue(1);
-      celestialRise.setValue(0);
-      timers.push(setTimeout(() => finishDock(true), spec.durationMs));
-    } else if (tier === "origin_reveal") {
-      // Unlock tap-to-dock after 1.0 s
-      timers.push(setTimeout(() => setCanSkip(true), spec.skipUnlockedAfterMs));
-
-      Animated.sequence([
-        // Phase 1: Verse reveal (0 -> 900 ms)
-        Animated.timing(verseOpacity, {
-          toValue: 1,
-          duration: 550,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-        Animated.delay(550),
-        // Phase 2: Calligraphic valley & Zenith Sun / Hilal rise (1.1s -> 2.1s)
-        Animated.parallel([
-          Animated.timing(verseOpacity, {
-            toValue: 0.18,
-            duration: 500,
-            useNativeDriver: false,
-          }),
-          Animated.timing(valleyOpacity, {
-            toValue: 1,
-            duration: 700,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-          }),
-          Animated.timing(celestialRise, {
-            toValue: 0,
-            duration: 850,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-          }),
-        ]),
-        Animated.delay(520),
-      ]).start(({ finished }) => {
-        if (finished) finishDock(false);
-      });
-    } else if (tier === "zenith_breath") {
-      Animated.parallel([
-        Animated.timing(valleyOpacity, {
-          toValue: 1,
-          duration: 420,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-        Animated.timing(celestialRise, {
-          toValue: 0,
-          duration: 520,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-      ]).start();
-
-      timers.push(setTimeout(() => finishDock(false), spec.durationMs));
-    } else if (tier === "zenith_loading_cycle") {
-      const loopAnim = Animated.loop(
-        Animated.sequence([
-          Animated.parallel([
-            Animated.timing(valleyOpacity, {
-              toValue: 1,
-              duration: 1200,
-              easing: Easing.inOut(Easing.sin),
-              useNativeDriver: false,
-            }),
-            Animated.timing(celestialRise, {
-              toValue: -6,
-              duration: 1400,
-              easing: Easing.inOut(Easing.sin),
-              useNativeDriver: false,
-            }),
-          ]),
-          Animated.parallel([
-            Animated.timing(valleyOpacity, {
-              toValue: 0.45,
-              duration: 1200,
-              easing: Easing.inOut(Easing.sin),
-              useNativeDriver: false,
-            }),
-            Animated.timing(celestialRise, {
-              toValue: 10,
-              duration: 1400,
-              easing: Easing.inOut(Easing.sin),
-              useNativeDriver: false,
-            }),
-          ]),
-        ])
-      );
-      loopAnim.start();
-      return () => {
-        loopAnim.stop();
-        timers.forEach(clearTimeout);
-      };
-    }
-
-    return () => {
-      timers.forEach(clearTimeout);
+    const finishOnce = () => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      onComplete();
     };
-  }, [visible, tier]);
 
-  // Smoothly exit Tier 3 loading loop once real data resolves
-  useEffect(() => {
-    if (visible && tier === "zenith_loading_cycle" && isDataReady) {
-      const t = setTimeout(() => finishDock(false), 320);
-      return () => clearTimeout(t);
-    }
-    return undefined;
-  }, [visible, tier, isDataReady]);
+    const tick = () => {
+      if (completedRef.current) return;
+      const elapsed = Date.now() - startMs;
+
+      if (tier === "express") {
+        const p = clamp01(elapsed / spec.durationMs);
+        setProgress(0.84);
+        setOverlayOpacity(1 - easeOutCubic(p));
+        if (p >= 1) {
+          finishOnce();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (fastFinishRef.current) {
+        setOverlayOpacity((prev) => {
+          const next = Math.max(0, prev - 0.14);
+          if (next <= 0.01) finishOnce();
+          return next;
+        });
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (tier === "zenith_loading_cycle") {
+        const cycleP = (elapsed % spec.durationMs) / spec.durationMs;
+        setProgress(cycleP);
+        if (readyRef.current && elapsed >= 650) {
+          fastFinishRef.current = true;
+        }
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      // Cold-start 1.35 s Mountain -> Zenith -> Pure نٓ Lockup -> Dock
+      const p = clamp01(elapsed / spec.durationMs);
+      setProgress(p);
+
+      // Smooth dock fade during final 16% (1,135 ms -> 1,350 ms)
+      const dockFade = 1 - smoothstep(0.84, 1.0, p);
+      setOverlayOpacity(dockFade);
+
+      if (p >= 1) {
+        finishOnce();
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+    };
+  }, [visible, tier, spec.durationMs, onComplete]);
 
   if (!visible) return null;
 
   const isNight = polarity === "night";
-  const bgColor = isNight ? NOON_NIGHT_SKY.background : NOON_DAY_SKY.background;
-  const strokeHex = isNight ? NOON_NIGHT_SKY.celestial : NOON_DAY_SKY.celestial;
+  const isCycle = tier === "zenith_loading_cycle";
+
+  // SVG stage geometry (360 x 260) centered around (180, 128)
+  const W = 360;
+  const H = 260;
+  const cx = 180;
+  const cy = 128;
+  const scale = 112; // maps [-1, +1] of the 512x512 Classic Qalam space to 224x224
+
+  // Choreography channels matching noon_calligraphic_mountain_zenith_sun_studio.html
+  const drawHead = isCycle
+    ? easeOutCubic(progress / 0.4)
+    : easeOutCubic(progress / 0.38);
+  const eraseHead =
+    isCycle && progress > 0.64 ? ((progress - 0.64) / 0.28) * 1.1 - 0.05 : -0.1;
+
+  const celestialRise = smoothstep(0.22, 0.56, progress);
+  const celestialAlpha = isCycle
+    ? smoothstep(0.22, 0.46, progress) * (1 - smoothstep(0.68, 0.9, progress))
+    : smoothstep(0.22, 0.48, progress);
+
+  // Outer mountain slopes dissolve cleanly into the pure نٓ emblem between 0.52..0.76
+  const outerSlopeOpacity = isCycle
+    ? 1
+    : 1 - smoothstep(0.52, 0.76, progress);
+
+  // Sweeping Maddah crest (ٓ) gently illuminates above the risen Zenith Nuqta as ridges dissolve
+  const maddahOpacity = isCycle ? 0 : smoothstep(0.56, 0.8, progress);
+  const maddahLift = (1 - easeOutCubic(maddahOpacity)) * 8;
+
+  // Wordmark reveal & gentle upward dock motion
+  const wordmarkOpacity = isCycle ? 0.85 : smoothstep(0.58, 0.82, progress);
+  const dockShiftY = isCycle ? 0 : -smoothstep(0.84, 1.0, progress) * 28;
+  const dockScale = isCycle ? 1 : 1 - smoothstep(0.84, 1.0, progress) * 0.1;
+
+  // Compute R->L ribbon slices: outer east (0..0.26), core ن bowl (0.26..0.74), outer west (0.74..1.0)
+  const eastStart = Math.max(0, eraseHead);
+  const eastEnd = Math.min(0.26, drawHead);
+  const eastPath =
+    outerSlopeOpacity > 0.01 && eastEnd > eastStart
+      ? buildSkylineSliceSvgPath(samples, eastStart, eastEnd, cx, cy, scale)
+      : "";
+
+  const bowlStart = Math.max(0.26, eraseHead);
+  const bowlEnd = Math.min(0.74, drawHead);
+  const bowlPath =
+    bowlEnd > bowlStart
+      ? buildSkylineSliceSvgPath(samples, bowlStart, bowlEnd, cx, cy, scale)
+      : "";
+
+  const westStart = Math.max(0.74, eraseHead);
+  const westEnd = Math.min(1.0, drawHead);
+  const westPath =
+    outerSlopeOpacity > 0.01 && westEnd > westStart
+      ? buildSkylineSliceSvgPath(samples, westStart, westEnd, cx, cy, scale)
+      : "";
+
+  // Classic Qalam Diamond Nuqta zenith anchor in 360x260 stage:
+  // Studio 512x512 center (249, 258) -> normalized (-0.027, +0.008)
+  const zenithX = cx + ((249 - 256) / 256) * scale;
+  const zenithY = cy + ((258 - 256) / 256) * scale;
+  const valleyStartY = cy + 0.32 * scale;
+  const ascendDrift = isCycle
+    ? Math.pow(clamp01((progress - 0.64) / 0.28), 1.4) * scale * 0.35
+    : 0;
+  const sunX = zenithX - (isNight && isCycle ? ascendDrift * 0.35 : 0);
+  const sunY =
+    valleyStartY + (zenithY - valleyStartY) * celestialRise - ascendDrift;
+
+  const nuqtaR = (36.5 / 256) * scale;
+  const nuqtaAngle =
+    (7.5 * Math.PI) / 180 - (1 - easeOutCubic(celestialRise)) * 0.28;
+  const nuqtaPath =
+    celestialAlpha > 0.01
+      ? buildNuqtaDiamondSvgPath(sunX, sunY, nuqtaR, nuqtaAngle, 0.16)
+      : "";
+
+  // Map 512x512 Maddah path cleanly onto the same (cx, cy, scale) frame
+  const logoScaleFactor = scale / 256;
+  const logoOriginX = cx - 256 * logoScaleFactor;
+  const logoOriginY = cy - 256 * logoScaleFactor;
+
+  const bgColor = isNight ? NOON_LOGO_COLORS.nightBgBottom : NOON_LOGO_COLORS.obsidianBgEdge;
+  const inkLight = isNight ? NOON_LOGO_COLORS.nightInkStart : NOON_LOGO_COLORS.goldLight;
+  const inkMid = isNight ? NOON_LOGO_COLORS.nightInkMid : NOON_LOGO_COLORS.goldMid;
+  const inkDeep = isNight ? NOON_LOGO_COLORS.nightInkEnd : NOON_LOGO_COLORS.goldDeep;
 
   return (
-    <Animated.View
-      style={[
-        styles.overlay,
-        { backgroundColor: bgColor, opacity: overlayOpacity },
-      ]}
+    <View
+      style={[styles.overlay, { backgroundColor: bgColor, opacity: overlayOpacity }]}
       pointerEvents="auto"
     >
       <Pressable
         style={styles.pressTarget}
         onPress={() => {
-          if (canSkip) finishDock(true);
+          if (progress >= 0.34 && !isCycle) {
+            fastFinishRef.current = true;
+          }
         }}
         accessibilityRole="button"
-        accessibilityLabel={
-          canSkip ? "Skip launch animation" : "Noon launch animation"
-        }
+        accessibilityLabel="Noon launch animation"
       >
-        <Animated.View
+        <View
           style={[
-            styles.centerStage,
+            styles.stage,
             {
-              transform: [
-                { translateY: dockTranslateY },
-                { scale: dockScale },
-              ],
+              transform: [{ translateY: dockShiftY }, { scale: dockScale }],
             },
           ]}
         >
-          {/* Tier 1 Sacred Verse — Surah Al-Qalam (68:1), strictly uncropped RTL */}
-          {spec.showsVerse && (
-            <Animated.View
-              style={[styles.verseBlock, { opacity: verseOpacity }]}
-            >
-              <Text
-                style={[styles.arabicVerse, { color: strokeHex }]}
-                accessibilityLabel={verse.arabic}
-              >
-                {verse.arabic}
-              </Text>
-              {verse.translation && (
-                <Text style={styles.verseTranslation}>{verse.translation}</Text>
+          <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+            <Defs>
+              <RadialGradient id="splashAura" cx="50%" cy="46%" r="52%">
+                <Stop
+                  offset="0%"
+                  stopColor={inkMid}
+                  stopOpacity={isNight ? "0.24" : "0.28"}
+                />
+                <Stop offset="55%" stopColor={inkMid} stopOpacity="0.06" />
+                <Stop offset="100%" stopColor={inkMid} stopOpacity="0" />
+              </RadialGradient>
+              <LinearGradient id="splashInk" x1="18%" y1="12%" x2="84%" y2="88%">
+                <Stop offset="0%" stopColor={inkLight} />
+                <Stop offset="52%" stopColor={inkMid} />
+                <Stop offset="100%" stopColor={inkDeep} />
+              </LinearGradient>
+              {isNight && (
+                <Mask id="splashHilalMask">
+                  <Rect width={W} height={H} fill="#000000" />
+                  <Circle cx={sunX} cy={sunY} r={nuqtaR * 0.85} fill="#FFFFFF" />
+                  <Circle
+                    cx={sunX + nuqtaR * 0.42}
+                    cy={sunY - nuqtaR * 0.3}
+                    r={nuqtaR * 0.74}
+                    fill="#000000"
+                  />
+                </Mask>
               )}
-              <Text style={styles.verseRef}>{verse.surahRef}</Text>
-            </Animated.View>
-          )}
+            </Defs>
 
-          {/* Calligraphic Valley Cleft + Day Zenith Sun / Night Hilal Crescent */}
-          <Animated.View
+            {/* Night starfield (strictly scoped to Nighttime splash polarity) */}
+            {isNight && (
+              <G fill={NOON_LOGO_COLORS.nightMoonCore}>
+                {NIGHT_STARS.map((st, idx) => (
+                  <Circle
+                    key={idx}
+                    cx={st.x}
+                    cy={st.y}
+                    r={st.r}
+                    opacity={st.o}
+                  />
+                ))}
+              </G>
+            )}
+
+            {/* Soft celestial radiance kissing the crescent valley */}
+            {celestialAlpha > 0.01 && (
+              <Circle
+                cx={sunX}
+                cy={sunY}
+                r={scale * 0.72}
+                fill="url(#splashAura)"
+                opacity={celestialAlpha}
+              />
+            )}
+
+            {/* 1. Outer Mountain Ridges (East & West) — dissolve into pure نٓ emblem */}
+            {eastPath !== "" && (
+              <Path
+                d={eastPath}
+                fill="url(#splashInk)"
+                opacity={outerSlopeOpacity}
+              />
+            )}
+            {westPath !== "" && (
+              <Path
+                d={westPath}
+                fill="url(#splashInk)"
+                opacity={outerSlopeOpacity}
+              />
+            )}
+
+            {/* 2. Core Deep Calligraphic Crescent Bowl (ن) drawn R->L */}
+            {bowlPath !== "" && <Path d={bowlPath} fill="url(#splashInk)" />}
+
+            {/* 3. Rising Zenith Celestial: Diamond Nuqta (Day) or Waxing Hilal (Night) */}
+            {celestialAlpha > 0.01 &&
+              (isNight ? (
+                <G opacity={celestialAlpha}>
+                  <Rect
+                    x={sunX - nuqtaR}
+                    y={sunY - nuqtaR}
+                    width={nuqtaR * 2}
+                    height={nuqtaR * 2}
+                    fill={NOON_LOGO_COLORS.nightMoonCore}
+                    mask="url(#splashHilalMask)"
+                  />
+                  {/* Subtle 4-point star companion beside Hilal */}
+                  <Path
+                    fill="#FFEBB8"
+                    opacity={0.9}
+                    d={`M${(sunX + nuqtaR * 0.72).toFixed(1)} ${(sunY - nuqtaR * 0.56).toFixed(1)} l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4 Z`}
+                  />
+                </G>
+              ) : (
+                <Path
+                  d={nuqtaPath}
+                  fill="url(#splashInk)"
+                  opacity={celestialAlpha}
+                />
+              ))}
+
+            {/* 4. Sweeping Maddah Crest (ٓ) — illuminates into full Classic Qalam نٓ logo lockup */}
+            {maddahOpacity > 0.01 && (
+              <G
+                opacity={maddahOpacity}
+                transform={`translate(${logoOriginX.toFixed(2)}, ${(logoOriginY - maddahLift).toFixed(2)}) scale(${logoScaleFactor.toFixed(4)})`}
+              >
+                <Path d={NOON_LOGO_PATHS.maddah} fill="url(#splashInk)" />
+              </G>
+            )}
+          </Svg>
+
+          <Text
             style={[
-              styles.svgFrame,
-              {
-                opacity: valleyOpacity,
-                transform: [{ translateY: celestialRise }],
-              },
+              styles.wordmark,
+              { color: inkMid, opacity: wordmarkOpacity },
             ]}
           >
-            <Svg width={320} height={200} viewBox="0 0 800 500">
-              <Defs>
-                <RadialGradient id="aura" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0%" stopColor={strokeHex} stopOpacity="0.46" />
-                  <Stop offset="48%" stopColor={strokeHex} stopOpacity="0.12" />
-                  <Stop offset="100%" stopColor={strokeHex} stopOpacity="0" />
-                </RadialGradient>
-                <LinearGradient id="qalam" x1="100%" y1="0%" x2="0%" y2="0%">
-                  <Stop offset="0%" stopColor={strokeHex} stopOpacity="0.30" />
-                  <Stop offset="50%" stopColor={isNight ? "#F8FBFF" : "#FFF0C7"} stopOpacity="1" />
-                  <Stop offset="100%" stopColor={strokeHex} stopOpacity="0.30" />
-                </LinearGradient>
-                {isNight && (
-                  <Mask id="hilalMask">
-                    <Rect width="800" height="500" fill="#000000" />
-                    <Circle cx="400" cy="176" r="24" fill="#FFFFFF" />
-                    <Circle cx="411" cy="167" r="21" fill="#000000" />
-                  </Mask>
-                )}
-              </Defs>
-
-              {isNight && (
-                <G fill="#DCE6F5">
-                  <Circle cx="152" cy="96" r="2.2" opacity="0.65" />
-                  <Circle cx="246" cy="68" r="1.8" opacity="0.50" />
-                  <Circle cx="512" cy="84" r="2.2" opacity="0.70" />
-                  <Circle cx="628" cy="112" r="1.8" opacity="0.52" />
-                  <Circle cx="678" cy="168" r="1.8" opacity="0.45" />
-                </G>
-              )}
-
-              {/* Celestial Aura & Halos */}
-              <Circle cx="400" cy="176" r="108" fill="url(#aura)" />
-              <Circle
-                cx="400"
-                cy="176"
-                r="46"
-                fill="none"
-                stroke={strokeHex}
-                strokeOpacity="0.22"
-                strokeWidth="1.5"
-              />
-
-              {isNight ? (
-                <>
-                  <Circle cx="400" cy="176" r="23" fill="#DCE6F5" fillOpacity="0.12" />
-                  <Rect x="370" y="146" width="60" height="60" fill="#F8FBFF" mask="url(#hilalMask)" />
-                  <Path
-                    fill="#F8FBFF"
-                    opacity="0.92"
-                    d="M423 158 L424.6 163.4 L430 165 L424.6 166.6 L423 172 L421.4 166.6 L416 165 L421.4 163.4 Z"
-                  />
-                </>
-              ) : (
-                <Circle cx="400" cy="176" r="22" fill="#E8C680" />
-              )}
-
-              {/* Calligraphic R->L Mountain-Nun Valley Cleft */}
-              <Path
-                fill="none"
-                stroke="url(#qalam)"
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M742 308 C665 288 605 245 538 202 C505 254 476 318 404 344 C328 344 296 266 262 214 C198 252 135 290 58 308"
-              />
-              {/* Core Nun Bowl retained on header dock */}
-              <Path
-                fill={strokeHex}
-                opacity="0.95"
-                d="M270 250 C295 304 338 352 402 352 C474 352 528 292 542 204 C524 258 476 304 405 312 C347 318 303 294 270 250 Z"
-              />
-            </Svg>
-          </Animated.View>
-
-          {/* Wordmark + Quiet Status Line */}
-          <Text style={[styles.wordmark, { color: strokeHex }]}>NOON</Text>
-          {tier === "zenith_loading_cycle" && statusText ? (
+            NOON
+          </Text>
+          {isCycle && statusText ? (
             <Text style={styles.statusLine}>{statusText}</Text>
           ) : (
-            <Text style={styles.tagline}>Prayer, quietly present</Text>
+            <Text style={[styles.tagline, { opacity: wordmarkOpacity * 0.8 }]}>
+              Time, felt. Faith, remembered.
+            </Text>
           )}
-        </Animated.View>
-
-        {canSkip && tier === "origin_reveal" && (
-          <Text style={styles.skipCue}>Tap anywhere to continue</Text>
-        )}
+        </View>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -387,64 +407,27 @@ const styles = StyleSheet.create({
     width: "100%",
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 28,
+    paddingHorizontal: 20,
   },
-  centerStage: {
-    alignItems: "center",
-    width: "100%",
-  },
-  verseBlock: {
-    alignItems: "center",
-    marginBottom: 12,
-    paddingHorizontal: 12,
-  },
-  arabicVerse: {
-    fontSize: 28,
-    lineHeight: 46,
-    textAlign: "center",
-    writingDirection: "rtl",
-    fontWeight: "600",
-  },
-  verseTranslation: {
-    marginTop: 6,
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#B3BDB7",
-    textAlign: "center",
-  },
-  verseRef: {
-    marginTop: 4,
-    fontSize: 12,
-    color: "#8D9B95",
-    letterSpacing: 0.6,
-  },
-  svgFrame: {
-    width: 320,
-    height: 200,
+  stage: {
     alignItems: "center",
     justifyContent: "center",
   },
   wordmark: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "600",
-    letterSpacing: 6,
-    marginTop: 4,
+    letterSpacing: 7,
+    marginTop: 2,
   },
   tagline: {
     marginTop: 6,
-    fontSize: 13,
-    color: "#8D9B95",
-  },
-  statusLine: {
-    marginTop: 8,
-    fontSize: 13,
-    color: "#B3BDB7",
-  },
-  skipCue: {
-    position: "absolute",
-    bottom: 40,
     fontSize: 12,
     color: "#8D9B95",
     letterSpacing: 0.4,
+  },
+  statusLine: {
+    marginTop: 8,
+    fontSize: 12,
+    color: "#B3BDB7",
   },
 });

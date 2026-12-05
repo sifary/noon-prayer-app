@@ -1,33 +1,40 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import {
-  NOON_HAPTIC_WAVEFORMS,
+  DEFAULT_HAPTIC_PROFILE_ID,
+  NOON_HAPTIC_PROFILES,
   type HapticPhase,
+  type HapticProfileId,
 } from "@shared/src/prayer-types";
 import type { NoonPalette } from "../theme/noonTheme";
 
 interface WaveformVisualizerProps {
   phase: HapticPhase;
+  profileId?: HapticProfileId;
   palette: NoonPalette;
   active?: boolean;
   compact?: boolean;
 }
 
 /**
- * Renders timing-proportional visual bars for the canonical 970 ms Noon waveforms:
- * - pre   (`~~~ ~ ~`): [0, 450, 140, 120, 140, 120] ms
- * - waktu (`~ ~~~ ~`): [0, 120, 140, 450, 140, 120] ms
- * - post  (`~ ~ ~~~`): [0, 120, 140, 120, 140, 450] ms
+ * Renders timing- and amplitude-proportional visual bars dynamically for all 5
+ * Noon tactile profiles (Zenith Chime, Noon Classic 970 ms, Silk Breath, Dewdrop Tap, Calm Pulse).
  */
 export function WaveformVisualizer({
   phase,
+  profileId = DEFAULT_HAPTIC_PROFILE_ID,
   palette,
   active = true,
   compact = false,
 }: WaveformVisualizerProps) {
-  const spec = NOON_HAPTIC_WAVEFORMS[phase];
+  const profile =
+    NOON_HAPTIC_PROFILES[profileId] ??
+    NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
+  const spec = profile.stages[phase];
   const maxHeight = compact ? 16 : 24;
-  const scaleWidth = compact ? 0.12 : 0.18;
+  const maxTiming = Math.max(...spec.timingsMs.slice(1), 1);
+  const scaleWidth =
+    maxTiming >= 300 ? (compact ? 0.12 : 0.18) : compact ? 0.16 : 0.24;
 
   const segments: Array<{
     key: string;
@@ -40,26 +47,33 @@ export function WaveformVisualizer({
     const durationMs = spec.timingsMs[i] ?? 0;
     const amplitude = spec.amplitudes[i] ?? 0;
     segments.push({
-      key: `${phase}-${i}`,
-      isPulse: i % 2 === 1,
+      key: `${profile.id}-${phase}-${i}`,
+      isPulse: amplitude > 0,
       durationMs,
       amplitude,
     });
   }
 
+  const peakAmp = Math.max(...segments.map((s) => s.amplitude), 1);
+
   return (
     <View
       style={[styles.container, { height: maxHeight }]}
-      accessibilityLabel={`${spec.label} rhythm ${spec.notation}, 970 milliseconds`}
+      accessibilityLabel={`${profile.name} ${spec.label} rhythm ${spec.notation}, ${spec.durationMs} milliseconds`}
     >
       {segments.map((seg) => {
-        const width = Math.max(4, Math.round(seg.durationMs * scaleWidth));
+        const width = Math.max(4, Math.min(82, Math.round(seg.durationMs * scaleWidth)));
         if (!seg.isPulse) {
-          return <View key={seg.key} style={{ width: Math.max(4, Math.round(width * 0.45)) }} />;
+          return (
+            <View
+              key={seg.key}
+              style={{ width: Math.max(4, Math.min(18, Math.round(width * 0.45))) }}
+            />
+          );
         }
-        const heightRatio = Math.max(0.45, seg.amplitude / 255);
+        const heightRatio = Math.max(0.32, seg.amplitude / 255);
         const barHeight = Math.round(maxHeight * heightRatio);
-        const isPrimaryPulse = seg.durationMs >= 400;
+        const isPrimaryPulse = seg.amplitude >= peakAmp * 0.88;
         const backgroundColor = !active
           ? palette.border
           : isPrimaryPulse

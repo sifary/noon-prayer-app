@@ -1,6 +1,6 @@
 # Google Play Console — Data Safety, App Content & Location Declaration Guide
 
-Answers below match Noon (`com.noon.prayer`) across `mobile/`, `wear-os/`, and `backend/` accurately as of v1.0.0.
+Answers below match Noon (`com.noon.prayer`) across `mobile/`, `wear-os/`, and `backend/` accurately as of v1.1.0.
 
 ---
 

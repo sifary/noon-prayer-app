@@ -1,8 +1,10 @@
-import type {
-  MonthlyPrayerSchedule,
-  NoonUserPreferences,
-  PerPrayerReminderConfig,
-  PrayerKey,
+import {
+  resolveEffectiveWatchHapticProfile,
+  type HapticProfileId,
+  type MonthlyPrayerSchedule,
+  type NoonUserPreferences,
+  type PerPrayerReminderConfig,
+  type PrayerKey,
 } from "@shared/src/prayer-types";
 
 /**
@@ -35,6 +37,7 @@ export interface WatchPreferencesPayload {
   masterHapticsEnabled: boolean;
   quickPreAlertsEnabled: boolean;
   quickPostAlertsEnabled: boolean;
+  hapticProfile: HapticProfileId;
   useGlobalOffsets: boolean;
   globalPreEnabled: boolean;
   globalPreMinutes: number;
@@ -86,6 +89,7 @@ export function toWatchPreferencesPayload(
     masterHapticsEnabled: true,
     quickPreAlertsEnabled: true,
     quickPostAlertsEnabled: true,
+    hapticProfile: resolveEffectiveWatchHapticProfile(prefs),
     useGlobalOffsets: prefs.useGlobalOffsets,
     globalPreEnabled: prefs.globalPreEnabled,
     globalPreMinutes: prefs.globalPreMinutes,

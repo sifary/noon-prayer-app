@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,9 +10,14 @@ import {
 } from "react-native";
 import Slider from "@react-native-community/slider";
 import {
+  DEFAULT_HAPTIC_PROFILE_ID,
   DISPLAY_ONLY_DEFAULT_PRAYER_KEYS,
+  NOON_HAPTIC_PROFILES,
   OBLIGATORY_PRAYER_KEYS,
+  ORDERED_HAPTIC_PROFILE_IDS,
+  resolveEffectiveWatchHapticProfile,
   type HapticPhase,
+  type HapticProfileId,
   type NoonUserPreferences,
   type PrayerKey,
 } from "@shared/src/prayer-types";
@@ -21,6 +27,8 @@ import {
   resolvePrayerLabel,
   summarizeAlertRule,
 } from "../engine/prayerEngine";
+import { playUiMicroTick } from "../services/haptics";
+import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
 import {
   NOON_RADIUS,
   NOON_TOUCH_TARGET,
@@ -35,32 +43,44 @@ interface AlertsScreenProps {
   preferences: NoonUserPreferences;
   palette: NoonPalette;
   wearSyncDetail: string;
+  phonePermissions: PhoneAlertsPermissionStatus;
   onUpdatePreferences: (
     transform: (prev: NoonUserPreferences) => NoonUserPreferences
   ) => void;
   onOpenPrayerSheet: (prayer: PrayerKey) => void;
-  onPreviewPhone: (phase: HapticPhase) => void;
-  onPreviewWatch: (phase: HapticPhase) => void;
+  onPreviewPhone: (phase: HapticPhase, profileOverride?: HapticProfileId) => void;
+  onPreviewWatch: (phase: HapticPhase, profileOverride?: HapticProfileId) => void;
+  onRequestNotificationPermission: () => void;
+  onOpenExactAlarmSettings: () => void;
 }
 
 /**
- * Tab 2 — Alerts & Haptics.
- * - Segmented switch: All prayers vs Per prayer
- * - Three timing-proportional 970 ms stage cards (Pre-prayer, Waktu, Post-prayer reminder)
- * - Explicit On/Off switches distinct from 0 min + inline 60-second collision hint
- * - Five obligatory prayers + expandable "Optional events: Imsak & Syuruk" section
- * - Preview on Phone & Feel on Watch triggers
+ * Tab 2 — Alerts & Tactile Haptics (v1.1.0).
+ * - Phone custom vibration engine controls + Duolingo-style live countdown timer notification
+ * - 5 curated soothing haptic profiles (Zenith Chime default, Noon Classic 970 ms, Silk Breath, Dewdrop Tap, Calm Pulse)
+ * - Segmented All prayers vs Per prayer offsets with 60-second Waktu collision deduplication
+ * - Expandable "Optional events: Imsak & Syuruk"
  */
 export function AlertsScreen({
   preferences,
   palette,
   wearSyncDetail,
+  phonePermissions,
   onUpdatePreferences,
   onOpenPrayerSheet,
   onPreviewPhone,
   onPreviewWatch,
+  onRequestNotificationPermission,
+  onOpenExactAlarmSettings,
 }: AlertsScreenProps) {
   const [optionalExpanded, setOptionalExpanded] = useState(false);
+
+  const activePhoneProfileId: HapticProfileId =
+    preferences.phoneHapticProfile in NOON_HAPTIC_PROFILES
+      ? preferences.phoneHapticProfile
+      : DEFAULT_HAPTIC_PROFILE_ID;
+  const activeProfile = NOON_HAPTIC_PROFILES[activePhoneProfileId];
+  const effectiveWatchProfileId = resolveEffectiveWatchHapticProfile(preferences);
 
   const globalCollision = analyzeWaktuCollision({
     enabled: true,
@@ -71,6 +91,11 @@ export function AlertsScreen({
     postMinutes: preferences.globalPostMinutes,
   });
 
+  const handleSelectProfile = (id: HapticProfileId) => {
+    onUpdatePreferences((p) => ({ ...p, phoneHapticProfile: id }));
+    onPreviewPhone("waktu", id);
+  };
+
   const renderPrayerListRow = (key: PrayerKey, isLast: boolean) => {
     const label = resolvePrayerLabel(key, preferences);
     const rule = getEffectiveRuleForPrayer(key, preferences);
@@ -79,7 +104,10 @@ export function AlertsScreen({
     return (
       <Pressable
         key={key}
-        onPress={() => onOpenPrayerSheet(key)}
+        onPress={() => {
+          void playUiMicroTick();
+          onOpenPrayerSheet(key);
+        }}
         style={({ pressed }) => [
           styles.prayerItemRow,
           {
@@ -117,11 +145,348 @@ export function AlertsScreen({
     >
       <View style={styles.headerBlock}>
         <Text style={[styles.screenTitle, { color: palette.text }]}>
-          Alerts & Haptics
+          Tactile Nudges & Timer
         </Text>
         <Text style={[styles.screenSubtitle, { color: palette.muted }]}>
-          Three 970 ms tactile rhythms let you tell the prayer stage by feel alone.
+          Quiet, unmistakable vibrations on your phone and Wear OS watch — no disruptive adhan audio.
         </Text>
+      </View>
+
+      {/* Phone Custom Vibration & Duolingo-Style Live Countdown Card */}
+      <View
+        style={[
+          styles.stageCard,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
+      >
+        <View style={styles.stageHeader}>
+          <NoonIcon name="phone" size={18} color={palette.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.stageTitle, { color: palette.text }]}>
+              Phone custom vibrations
+            </Text>
+            <Text style={[styles.stageMeta, { color: palette.muted }]}>
+              Plays Noon's direct hardware pattern instead of default system buzz
+            </Text>
+          </View>
+          <Switch
+            value={preferences.phoneAlertsEnabled}
+            onValueChange={(phoneAlertsEnabled) => {
+              void playUiMicroTick();
+              onUpdatePreferences((p) => ({ ...p, phoneAlertsEnabled }));
+            }}
+            trackColor={{ false: palette.border, true: palette.track }}
+            thumbColor={
+              preferences.phoneAlertsEnabled ? palette.gold : palette.muted
+            }
+          />
+        </View>
+
+        <View
+          style={[
+            styles.innerDivider,
+            { backgroundColor: palette.border },
+          ]}
+        />
+
+        <View style={styles.stageHeader}>
+          <NoonIcon name="timer" size={18} color={palette.emerald} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.stageTitle, { color: palette.text }]}>
+              Live countdown notification
+            </Text>
+            <Text style={[styles.stageMeta, { color: palette.muted }]}>
+              Quiet ticking timer to the next prayer in your shade & lock screen
+            </Text>
+          </View>
+          <Switch
+            value={preferences.liveCountdownNotificationEnabled}
+            onValueChange={(liveCountdownNotificationEnabled) => {
+              void playUiMicroTick();
+              onUpdatePreferences((p) => ({
+                ...p,
+                liveCountdownNotificationEnabled,
+              }));
+            }}
+            trackColor={{ false: palette.border, true: palette.track }}
+            thumbColor={
+              preferences.liveCountdownNotificationEnabled
+                ? palette.gold
+                : palette.muted
+            }
+          />
+        </View>
+
+        {preferences.liveCountdownNotificationEnabled && (
+          <View style={styles.subSwitchRow}>
+            <Text style={[styles.subSwitchLabel, { color: palette.muted }]}>
+              Pin timer in notification shade (non-dismissible)
+            </Text>
+            <Switch
+              value={preferences.liveCountdownPinned}
+              onValueChange={(liveCountdownPinned) => {
+                void playUiMicroTick();
+                onUpdatePreferences((p) => ({ ...p, liveCountdownPinned }));
+              }}
+              trackColor={{ false: palette.border, true: palette.track }}
+              thumbColor={
+                preferences.liveCountdownPinned ? palette.gold : palette.muted
+              }
+            />
+          </View>
+        )}
+
+        {/* Vibration channel mode: Notification vs Alarm strength */}
+        <View style={styles.usageRow}>
+          <Text style={[styles.usageLabel, { color: palette.subtle }]}>
+            Vibration channel
+          </Text>
+          <View style={styles.usagePills}>
+            {(
+              [
+                { id: "notification", label: "Quiet nudge" },
+                { id: "alarm", label: "Pocket strong" },
+              ] as const
+            ).map((opt) => {
+              const selected = preferences.hapticVibrationUsage === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => {
+                    onUpdatePreferences((p) => ({
+                      ...p,
+                      hapticVibrationUsage: opt.id,
+                    }));
+                    onPreviewPhone("pre");
+                  }}
+                  style={[
+                    styles.miniPill,
+                    {
+                      backgroundColor: selected
+                        ? palette.gold
+                        : palette.raised,
+                      borderColor: selected ? palette.gold : palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.miniPillText,
+                      { color: selected ? palette.onGold : palette.text },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Android Permission Readiness Prompts */}
+        {Platform.OS === "android" &&
+          (!phonePermissions.notificationsGranted ||
+            !phonePermissions.canScheduleExactAlarms) && (
+            <View style={styles.permStack}>
+              {!phonePermissions.notificationsGranted && (
+                <Pressable
+                  onPress={onRequestNotificationPermission}
+                  style={[
+                    styles.permBanner,
+                    {
+                      backgroundColor: palette.raised,
+                      borderColor: palette.warning,
+                    },
+                  ]}
+                >
+                  <NoonIcon name="warning" size={15} color={palette.warning} />
+                  <Text style={[styles.permText, { color: palette.text }]}>
+                    Allow notifications to show the live countdown timer & quiet prayer banners.
+                  </Text>
+                  <Text style={[styles.permAction, { color: palette.gold }]}>
+                    Allow
+                  </Text>
+                </Pressable>
+              )}
+
+              {!phonePermissions.canScheduleExactAlarms && (
+                <Pressable
+                  onPress={onOpenExactAlarmSettings}
+                  style={[
+                    styles.permBanner,
+                    {
+                      backgroundColor: palette.raised,
+                      borderColor: palette.warning,
+                    },
+                  ]}
+                >
+                  <NoonIcon name="timer" size={15} color={palette.warning} />
+                  <Text style={[styles.permText, { color: palette.text }]}>
+                    Exact alarm permission off — reminders use battery-saving approximate timing.
+                  </Text>
+                  <Text style={[styles.permAction, { color: palette.gold }]}>
+                    Enable
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+      </View>
+
+      {/* Curated 5-Profile Soothing Tactile Signature Picker */}
+      <View style={styles.sectionBlock}>
+        <Text style={[styles.sectionHeading, { color: palette.muted }]}>
+          TACTILE SIGNATURE STYLE (TAP TO FEEL)
+        </Text>
+        <View style={styles.profileGrid}>
+          {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
+            const prof = NOON_HAPTIC_PROFILES[id];
+            const selected = activePhoneProfileId === id;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => handleSelectProfile(id)}
+                style={[
+                  styles.profileCard,
+                  {
+                    backgroundColor: selected
+                      ? palette.activeRow
+                      : palette.surface,
+                    borderColor: selected ? palette.gold : palette.border,
+                  },
+                ]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${prof.name}: ${prof.tagline}`}
+              >
+                <View style={styles.profileTopRow}>
+                  <Text
+                    style={[
+                      styles.profileName,
+                      { color: selected ? palette.gold : palette.text },
+                    ]}
+                  >
+                    {prof.name}
+                  </Text>
+                  <View
+                    style={[
+                      styles.profileBadge,
+                      {
+                        backgroundColor: selected
+                          ? palette.gold
+                          : palette.raised,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.profileBadgeText,
+                        { color: selected ? palette.onGold : palette.muted },
+                      ]}
+                    >
+                      {selected ? "Active" : prof.stages.waktu.notation}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={[styles.profileTagline, { color: palette.muted }]}>
+                  {prof.tagline}
+                </Text>
+                <Text style={[styles.profileBestFor, { color: palette.subtle }]}>
+                  {prof.bestFor}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Independent vs Linked Wear OS Watch Style */}
+        <View
+          style={[
+            styles.watchStyleRow,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.watchStyleHeader}>
+            <NoonIcon name="watch" size={15} color={palette.gold} />
+            <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+              Wear OS watch style:{" "}
+              <Text style={{ color: palette.gold }}>
+                {preferences.watchHapticProfile === "match_phone"
+                  ? `Match phone (${activeProfile.name})`
+                  : NOON_HAPTIC_PROFILES[effectiveWatchProfileId].name}
+              </Text>
+            </Text>
+          </View>
+          <View style={styles.watchChipWrap}>
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                onUpdatePreferences((p) => ({
+                  ...p,
+                  watchHapticProfile: "match_phone",
+                }));
+              }}
+              style={[
+                styles.miniPill,
+                {
+                  backgroundColor:
+                    preferences.watchHapticProfile === "match_phone"
+                      ? palette.gold
+                      : palette.raised,
+                  borderColor:
+                    preferences.watchHapticProfile === "match_phone"
+                      ? palette.gold
+                      : palette.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.miniPillText,
+                  {
+                    color:
+                      preferences.watchHapticProfile === "match_phone"
+                        ? palette.onGold
+                        : palette.text,
+                  },
+                ]}
+              >
+                Match phone
+              </Text>
+            </Pressable>
+            {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
+              const selected = preferences.watchHapticProfile === id;
+              return (
+                <Pressable
+                  key={`watch-${id}`}
+                  onPress={() => {
+                    onUpdatePreferences((p) => ({
+                      ...p,
+                      watchHapticProfile: id,
+                    }));
+                    onPreviewWatch("waktu", id);
+                  }}
+                  style={[
+                    styles.miniPill,
+                    {
+                      backgroundColor: selected ? palette.gold : palette.raised,
+                      borderColor: selected ? palette.gold : palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.miniPillText,
+                      { color: selected ? palette.onGold : palette.text },
+                    ]}
+                  >
+                    {NOON_HAPTIC_PROFILES[id].name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </View>
 
       {/* Segmented Switch: All prayers vs Per prayer */}
@@ -132,9 +497,10 @@ export function AlertsScreen({
         ]}
       >
         <Pressable
-          onPress={() =>
-            onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: true }))
-          }
+          onPress={() => {
+            void playUiMicroTick();
+            onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: true }));
+          }}
           style={[
             styles.segmentBtn,
             preferences.useGlobalOffsets && {
@@ -159,9 +525,10 @@ export function AlertsScreen({
         </Pressable>
 
         <Pressable
-          onPress={() =>
-            onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: false }))
-          }
+          onPress={() => {
+            void playUiMicroTick();
+            onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: false }));
+          }}
           style={[
             styles.segmentBtn,
             !preferences.useGlobalOffsets && {
@@ -186,7 +553,7 @@ export function AlertsScreen({
         </Pressable>
       </View>
 
-      {/* 3 Canonical 970 ms Stage Cards */}
+      {/* 3 Stage Cards reflecting the active tactile signature */}
       <View style={styles.stageStack}>
         {/* Pre-Prayer Stage */}
         <View
@@ -201,15 +568,17 @@ export function AlertsScreen({
                 Pre-prayer reminder
               </Text>
               <Text style={[styles.stageMeta, { color: palette.muted }]}>
-                Long → tap → tap (`~~~ ~ ~` · 970 ms)
+                {activeProfile.name} · {activeProfile.stages.pre.notation} (
+                {activeProfile.stages.pre.durationMs} ms)
               </Text>
             </View>
             {preferences.useGlobalOffsets && (
               <Switch
                 value={preferences.globalPreEnabled}
-                onValueChange={(globalPreEnabled) =>
-                  onUpdatePreferences((p) => ({ ...p, globalPreEnabled }))
-                }
+                onValueChange={(globalPreEnabled) => {
+                  void playUiMicroTick();
+                  onUpdatePreferences((p) => ({ ...p, globalPreEnabled }));
+                }}
                 trackColor={{ false: palette.border, true: palette.track }}
                 thumbColor={
                   preferences.globalPreEnabled ? palette.gold : palette.muted
@@ -220,6 +589,7 @@ export function AlertsScreen({
 
           <WaveformVisualizer
             phase="pre"
+            profileId={activePhoneProfileId}
             palette={palette}
             active={
               !preferences.useGlobalOffsets || preferences.globalPreEnabled
@@ -234,12 +604,13 @@ export function AlertsScreen({
                   return (
                     <Pressable
                       key={`gpre-${m}`}
-                      onPress={() =>
+                      onPress={() => {
+                        void playUiMicroTick();
                         onUpdatePreferences((p) => ({
                           ...p,
                           globalPreMinutes: m,
-                        }))
-                      }
+                        }));
+                      }}
                       style={[
                         styles.chip,
                         {
@@ -309,7 +680,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Preview
+                Feel on Phone
               </Text>
             </Pressable>
             <Pressable
@@ -340,15 +711,17 @@ export function AlertsScreen({
                 Prayer time (Waktu)
               </Text>
               <Text style={[styles.stageMeta, { color: palette.muted }]}>
-                Tap → long → tap (`~ ~~~ ~` · 970 ms)
+                {activeProfile.name} · {activeProfile.stages.waktu.notation} (
+                {activeProfile.stages.waktu.durationMs} ms)
               </Text>
             </View>
             {preferences.useGlobalOffsets && (
               <Switch
                 value={preferences.globalWaktuEnabled}
-                onValueChange={(globalWaktuEnabled) =>
-                  onUpdatePreferences((p) => ({ ...p, globalWaktuEnabled }))
-                }
+                onValueChange={(globalWaktuEnabled) => {
+                  void playUiMicroTick();
+                  onUpdatePreferences((p) => ({ ...p, globalWaktuEnabled }));
+                }}
                 trackColor={{ false: palette.border, true: palette.track }}
                 thumbColor={
                   preferences.globalWaktuEnabled ? palette.gold : palette.muted
@@ -359,6 +732,7 @@ export function AlertsScreen({
 
           <WaveformVisualizer
             phase="waktu"
+            profileId={activePhoneProfileId}
             palette={palette}
             active={
               !preferences.useGlobalOffsets || preferences.globalWaktuEnabled
@@ -375,7 +749,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Preview
+                Feel on Phone
               </Text>
             </Pressable>
             <Pressable
@@ -406,15 +780,17 @@ export function AlertsScreen({
                 Post-prayer reminder
               </Text>
               <Text style={[styles.stageMeta, { color: palette.muted }]}>
-                Tap → tap → long (`~ ~ ~~~` · 970 ms)
+                {activeProfile.name} · {activeProfile.stages.post.notation} (
+                {activeProfile.stages.post.durationMs} ms)
               </Text>
             </View>
             {preferences.useGlobalOffsets && (
               <Switch
                 value={preferences.globalPostEnabled}
-                onValueChange={(globalPostEnabled) =>
-                  onUpdatePreferences((p) => ({ ...p, globalPostEnabled }))
-                }
+                onValueChange={(globalPostEnabled) => {
+                  void playUiMicroTick();
+                  onUpdatePreferences((p) => ({ ...p, globalPostEnabled }));
+                }}
                 trackColor={{ false: palette.border, true: palette.track }}
                 thumbColor={
                   preferences.globalPostEnabled ? palette.gold : palette.muted
@@ -425,6 +801,7 @@ export function AlertsScreen({
 
           <WaveformVisualizer
             phase="post"
+            profileId={activePhoneProfileId}
             palette={palette}
             active={
               !preferences.useGlobalOffsets || preferences.globalPostEnabled
@@ -439,12 +816,13 @@ export function AlertsScreen({
                   return (
                     <Pressable
                       key={`gpost-${m}`}
-                      onPress={() =>
+                      onPress={() => {
+                        void playUiMicroTick();
                         onUpdatePreferences((p) => ({
                           ...p,
                           globalPostMinutes: m,
-                        }))
-                      }
+                        }));
+                      }}
                       style={[
                         styles.chip,
                         {
@@ -514,7 +892,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Preview
+                Feel on Phone
               </Text>
             </Pressable>
             <Pressable
@@ -558,7 +936,10 @@ export function AlertsScreen({
         ]}
       >
         <Pressable
-          onPress={() => setOptionalExpanded((v) => !v)}
+          onPress={() => {
+            void playUiMicroTick();
+            setOptionalExpanded((v) => !v);
+          }}
           style={styles.expandHeader}
           accessibilityRole="button"
         >
@@ -622,6 +1003,126 @@ const styles = StyleSheet.create({
   screenSubtitle: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  innerDivider: {
+    height: StyleSheet.hairlineWidth,
+    width: "100%",
+  },
+  subSwitchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingLeft: 30,
+  },
+  subSwitchLabel: {
+    flex: 1,
+    fontSize: 12,
+  },
+  usageRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingTop: 2,
+  },
+  usageLabel: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  usagePills: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  miniPill: {
+    minHeight: 32,
+    paddingHorizontal: 10,
+    borderRadius: NOON_RADIUS.pill,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  miniPillText: {
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  permStack: {
+    gap: 8,
+    paddingTop: 4,
+  },
+  permBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: NOON_RADIUS.small,
+    borderWidth: 1,
+  },
+  permText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  permAction: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  profileGrid: {
+    gap: 10,
+  },
+  profileCard: {
+    borderRadius: NOON_RADIUS.control,
+    borderWidth: 1,
+    padding: 13,
+    gap: 4,
+  },
+  profileTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  profileName: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  profileBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: NOON_RADIUS.pill,
+  },
+  profileBadgeText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  profileTagline: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  profileBestFor: {
+    fontSize: 11,
+  },
+  watchStyleRow: {
+    borderRadius: NOON_RADIUS.control,
+    borderWidth: 1,
+    padding: 12,
+    gap: 8,
+  },
+  watchStyleHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  watchStyleLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    flex: 1,
+  },
+  watchChipWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
   },
   segmentedTrack: {
     flexDirection: "row",

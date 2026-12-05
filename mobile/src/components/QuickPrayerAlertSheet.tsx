@@ -9,12 +9,16 @@ import {
   View,
 } from "react-native";
 import Slider from "@react-native-community/slider";
-import type {
-  HapticPhase,
-  PerPrayerReminderConfig,
-  PrayerKey,
+import {
+  DEFAULT_HAPTIC_PROFILE_ID,
+  NOON_HAPTIC_PROFILES,
+  type HapticPhase,
+  type HapticProfileId,
+  type PerPrayerReminderConfig,
+  type PrayerKey,
 } from "@shared/src/prayer-types";
 import { analyzeWaktuCollision } from "../engine/prayerEngine";
+import { playUiMicroTick } from "../services/haptics";
 import {
   NOON_RADIUS,
   NOON_TOUCH_TARGET,
@@ -31,6 +35,7 @@ interface QuickPrayerAlertSheetProps {
   prayerLabel: string;
   prayerTime: string;
   config: PerPrayerReminderConfig | null;
+  profileId?: HapticProfileId;
   usingGlobalOffsets: boolean;
   palette: NoonPalette;
   onChange: (prayer: PrayerKey, updated: PerPrayerReminderConfig) => void;
@@ -43,7 +48,7 @@ interface QuickPrayerAlertSheetProps {
  * Direct Row-Tap Quick Per-Prayer Alert Bottom Sheet.
  * - Independent On/Off toggles distinct from 0 min
  * - Quick chips (5m, 10m, 15m, 30m) + 0–60 min slider
- * - Proportional 970 ms visual waveform previews + Phone / Watch feel triggers
+ * - Proportional visual waveform previews + Phone / Watch feel triggers
  * - Inline 60-second Waktu collision hint
  * - Voice rule: always "Post-prayer reminder", never "prayer ending"
  */
@@ -53,6 +58,7 @@ export function QuickPrayerAlertSheet({
   prayerLabel,
   prayerTime,
   config,
+  profileId = DEFAULT_HAPTIC_PROFILE_ID,
   usingGlobalOffsets,
   palette,
   onChange,
@@ -62,8 +68,12 @@ export function QuickPrayerAlertSheet({
 }: QuickPrayerAlertSheetProps) {
   if (!visible || !prayerKey || !config) return null;
 
+  const activeProfile =
+    NOON_HAPTIC_PROFILES[profileId] ??
+    NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
   const collision = analyzeWaktuCollision(config);
   const update = (patch: Partial<PerPrayerReminderConfig>) => {
+    void playUiMicroTick();
     onChange(prayerKey, { ...config, ...patch });
   };
 
@@ -179,7 +189,7 @@ export function QuickPrayerAlertSheet({
                   </Text>
                   <Text style={[styles.stageSub, { color: palette.muted }]}>
                     {config.preEnabled
-                      ? `${config.preMinutes} min before ${prayerLabel} · ~~~ ~ ~`
+                      ? `${config.preMinutes} min before ${prayerLabel} · ${activeProfile.name} (${activeProfile.stages.pre.notation})`
                       : "Off"}
                   </Text>
                 </View>
@@ -266,6 +276,7 @@ export function QuickPrayerAlertSheet({
               <View style={styles.previewRow}>
                 <WaveformVisualizer
                   phase="pre"
+                  profileId={profileId}
                   palette={palette}
                   active={config.enabled && config.preEnabled}
                   compact
@@ -317,7 +328,7 @@ export function QuickPrayerAlertSheet({
                   </Text>
                   <Text style={[styles.stageSub, { color: palette.muted }]}>
                     {config.waktuEnabled
-                      ? `At ${prayerTime} · ~ ~~~ ~ (970 ms)`
+                      ? `At ${prayerTime} · ${activeProfile.name} (${activeProfile.stages.waktu.notation})`
                       : "Off"}
                   </Text>
                 </View>
@@ -333,6 +344,7 @@ export function QuickPrayerAlertSheet({
               <View style={styles.previewRow}>
                 <WaveformVisualizer
                   phase="waktu"
+                  profileId={profileId}
                   palette={palette}
                   active={config.enabled && config.waktuEnabled}
                   compact
@@ -384,7 +396,7 @@ export function QuickPrayerAlertSheet({
                   </Text>
                   <Text style={[styles.stageSub, { color: palette.muted }]}>
                     {config.postEnabled
-                      ? `${config.postMinutes} min after ${prayerLabel} · ~ ~ ~~~`
+                      ? `${config.postMinutes} min after ${prayerLabel} · ${activeProfile.name} (${activeProfile.stages.post.notation})`
                       : "Off"}
                   </Text>
                 </View>
@@ -471,6 +483,7 @@ export function QuickPrayerAlertSheet({
               <View style={styles.previewRow}>
                 <WaveformVisualizer
                   phase="post"
+                  profileId={profileId}
                   palette={palette}
                   active={config.enabled && config.postEnabled}
                   compact

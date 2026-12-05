@@ -23,8 +23,8 @@ android {
         applicationId = "com.noon.prayer"
         minSdk = 30
         targetSdk = 35
-        versionCode = 200100
-        versionName = "1.0.0"
+        versionCode = 200101
+        versionName = "1.1.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -49,6 +49,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }

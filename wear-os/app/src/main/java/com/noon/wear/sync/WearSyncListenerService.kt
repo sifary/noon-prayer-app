@@ -9,6 +9,7 @@ import com.google.android.gms.wearable.WearableListenerService
 import com.noon.wear.alarm.PrayerAlarmReceiver
 import com.noon.wear.alarm.PrayerAlarmScheduler
 import com.noon.wear.data.NoonDataStore
+import com.noon.wear.haptics.HapticProfile
 import com.noon.wear.haptics.NoonHapticsEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,15 @@ class WearSyncListenerService : WearableListenerService() {
                 if (match != null) return match.groupValues[1]
             }
             return trimmed
+        }
+
+        fun extractPreviewProfileRaw(rawPayload: String): String? {
+            val trimmed = rawPayload.trim()
+            if (trimmed.startsWith("{") && trimmed.contains("profile")) {
+                val match = Regex("\"profile\"\\s*:\\s*\"([^\"]+)\"").find(trimmed)
+                if (match != null) return match.groupValues[1]
+            }
+            return null
         }
     }
 
@@ -133,8 +143,20 @@ class WearSyncListenerService : WearableListenerService() {
 
         val rawPayload = messageEvent.data.toString(Charsets.UTF_8)
         val phaseRaw = extractPreviewPhaseRaw(rawPayload)
+        val profileRaw = extractPreviewProfileRaw(rawPayload)
         val phase = PrayerAlarmReceiver.parsePhaseExtra(phaseRaw)
-        Log.i(TAG, "Phone haptic preview triggered: phase=$phase (${phase.notation}, 970 ms)")
-        NoonHapticsEngine.vibrate(applicationContext, phase)
+
+        if (profileRaw != null) {
+            val profile = HapticProfile.fromId(profileRaw)
+            Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id}")
+            NoonHapticsEngine.vibrate(applicationContext, phase, profile)
+        } else {
+            serviceScope.launch {
+                val stored = NoonDataStore(applicationContext).readState()
+                val profile = HapticProfile.fromId(stored.preferences.hapticProfile)
+                Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id}")
+                NoonHapticsEngine.vibrate(applicationContext, phase, profile)
+            }
+        }
     }
 }

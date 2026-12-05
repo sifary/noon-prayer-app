@@ -171,6 +171,18 @@ if (appJsonRaw && wearGradleRaw) {
     fail("R8 release shrinking or ProGuard rules incomplete");
   }
 
+  // Native debug symbols (Play Console crash/ANR diagnostics)
+  const releasePlugin = readText("mobile/plugins/withNoonAndroidRelease.js");
+  if (
+    releasePlugin &&
+    releasePlugin.includes("SYMBOL_TABLE") &&
+    wearGradleRaw.includes('debugSymbolLevel = "SYMBOL_TABLE"')
+  ) {
+    pass("Native debugSymbolLevel=SYMBOL_TABLE configured for both Phone & Wear OS release builds");
+  } else {
+    fail("Missing debugSymbolLevel=SYMBOL_TABLE on Phone (withNoonAndroidRelease.js) or Wear OS (build.gradle.kts)");
+  }
+
   // Exact Alarm policy on mobile/app.json
   const phonePerms = android.permissions ?? [];
   const phoneBlocked = android.blockedPermissions ?? [];
@@ -383,6 +395,7 @@ if (wearPngs.length < 3) {
 // 5. Store Listing Character Limits & Legal/Playbook Verification
 // ---------------------------------------------------------------------------
 const listing = readText("release/play-store/store-listing.md");
+const releaseNotes = readText("release/play-store/release-notes.md");
 const privacyHtml = readText("docs/legal/privacy-policy.html");
 const dataSafety = readText("release/play-store/data-safety-answers.md");
 const playbook = readText("release/play-store/closed-testing-playbook.md");
@@ -447,6 +460,25 @@ if (listing) {
       pass(`${curr.label} full description covers Wear OS Tiles, Complications, and 970 ms haptics`);
     } else {
       fail(`${curr.label} full description missing Wear OS Tiles, Complications, or 970 ms haptics`);
+    }
+  }
+}
+
+if (releaseNotes) {
+  const blocks = [...releaseNotes.matchAll(/<([a-z]{2}(?:-[A-Z]{2})?)>\r?\n([\s\S]*?)\r?\n<\/\1>/g)];
+  if (blocks.length < 8) {
+    fail(`release/play-store/release-notes.md expected >= 8 localized XML blocks (Phone + Wear OS), found ${blocks.length}`);
+  } else {
+    const overLimit = blocks.filter((m) => m[2].trim().length > 500);
+    if (overLimit.length === 0) {
+      const maxLen = Math.max(...blocks.map((m) => m[2].trim().length));
+      pass(`release/play-store/release-notes.md verified (${blocks.length} XML locale blocks, max=${maxLen}/500 chars)`);
+    } else {
+      fail(
+        `release-notes.md blocks exceed 500 chars: ${overLimit
+          .map((m) => `${m[1]}=${m[2].trim().length}`)
+          .join(", ")}`
+      );
     }
   }
 }

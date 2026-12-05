@@ -99,6 +99,7 @@ data class WatchUserPreferences(
     val masterHapticsEnabled: Boolean = true,
     val quickPreAlertsEnabled: Boolean = true,
     val quickPostAlertsEnabled: Boolean = true,
+    val hapticProfile: String = "zenith_chime",
     val useGlobalOffsets: Boolean = false,
     val globalPreEnabled: Boolean = true,
     val globalPreMinutes: Int = 15,

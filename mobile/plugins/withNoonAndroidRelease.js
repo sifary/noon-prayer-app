@@ -75,7 +75,7 @@ if (hasNoonReleaseSigning) {
 
     contents = contents.replace(
       /(buildTypes\s*\{[\s\S]*?\brelease\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
-      "$1signingConfig hasNoonReleaseSigning ? signingConfigs.release : signingConfigs.debug"
+      "$1signingConfig hasNoonReleaseSigning ? signingConfigs.release : signingConfigs.debug\n            ndk {\n                debugSymbolLevel = 'SYMBOL_TABLE'\n            }"
     );
 
     cfg.modResults.contents = contents;

@@ -6,10 +6,10 @@ description: "Apply whenever configuring Android/Wear OS release builds, Play St
 # Google Play Store Packaging, Multi-Form-Factor & Compliance Rules
 
 1. **Paired Application ID & Distinct Version Codes:**
-   - Both the Android smartphone app (`mobile/app.json` -> `expo.android.package`) and the Wear OS module (`wear-os/app/build.gradle.kts` -> `defaultConfig.applicationId`) MUST share the identical application ID **`com.noon.prayer`** and matching `versionName` (`1.0.0`).
+   - Both the Android smartphone app (`mobile/app.json` -> `expo.android.package`) and the Wear OS module (`wear-os/app/build.gradle.kts` -> `defaultConfig.applicationId`) MUST share the identical application ID **`com.noon.prayer`** and matching `versionName` (`1.1.0`).
    - Maintain strictly distinct, monotonic `versionCode` ranges so Play Console serves each form factor cleanly:
-     - **Phone (`mobile/`):** `100100` (`100xxx` series)
-     - **Wear OS (`wear-os/`):** `200100` (`200xxx` series)
+     - **Phone (`mobile/`):** `100101` (`100xxx` series)
+     - **Wear OS (`wear-os/`):** `200101` (`200xxx` series)
 2. **Target SDK, 64-Bit ABIs & 16 KB Page-Size Compatibility:**
    - **Phone (`mobile/`):** `compileSdkVersion = 36`, `targetSdkVersion = 36` (Android 16).
    - **Wear OS (`wear-os/`):** `compileSdk = 35` (or `36`), `targetSdk = 35` (Android 15) or `36`.

@@ -1,0 +1,7 @@
+{
+  "name": "noon-phone-alerts",
+  "version": "1.1.0",
+  "description": "Local Expo native Android module for Noon custom phone vibrations, single-event prayer alarm chaining, and Duolingo-style live countdown notifications",
+  "main": "index.ts",
+  "private": true
+}

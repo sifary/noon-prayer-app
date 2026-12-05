@@ -490,11 +490,12 @@ export function SettingsScreen({
           ]}
         >
           <Text style={[styles.cardTitle, { color: palette.text }]}>
-            Noon (ن) · Prayer, quietly present
+            Noon (نٓ) · Time, felt. Faith, remembered.
           </Text>
           <Text style={[styles.cardSub, { color: palette.muted }]}>
-            Inspired by Surah Al-Qalam (68:1). Offline-first 30-day cache with
-            zero watch GPS polling.
+            Inspired by Surah Al-Qalam (68:1). Quiet tactile prayer nudges for
+            Android & Wear OS with a 30-day offline cache and zero watch GPS
+            polling.
           </Text>
           <Pressable
             onPress={onReplayOriginReveal}
@@ -505,7 +506,7 @@ export function SettingsScreen({
           >
             <NoonIcon name="play" size={14} color={palette.gold} />
             <Text style={[styles.secondaryButtonText, { color: palette.text }]}>
-              Replay Origin Reveal (Surah Al-Qalam 68:1)
+              View Surah Al-Qalam (68:1) Emblem Morph
             </Text>
           </Pressable>
         </View>

@@ -22,29 +22,39 @@ export interface LaunchTierSpec {
 export interface SacredVersePresentation {
   surahRef: string;
   arabic: string;
+  waqf: string;
+  verseRemainder: string;
   translation: string | null;
 }
 
+/**
+ * v1.1.0 Separated Launch & Morph Choreography:
+ * - Launch splash NEVER shows Surah Al-Qalam (68:1) — it runs the pure 1.35 s
+ *   Calligraphic Mountain -> Zenith Nuqta/Hilal -> نٓ Maddah lockup animation.
+ * - Surah Al-Qalam (68:1) lives exclusively in `QuranicVerseMorphModal` (~3.8 s),
+ *   triggered when the user taps the `نٓ NOON` logo on the Schedule screen
+ *   (or via Settings -> About Noon).
+ */
 export const LAUNCH_TIER_SPECS: Record<LaunchTier, LaunchTierSpec> = {
   origin_reveal: {
     tier: "origin_reveal",
-    durationMs: 2800,
-    skipUnlockedAfterMs: 1000,
-    fastDockDurationMs: 220,
-    showsVerse: true,
+    durationMs: 1350,
+    skipUnlockedAfterMs: 450,
+    fastDockDurationMs: 200,
+    showsVerse: false,
     loopsUntilResolved: false,
   },
   zenith_breath: {
     tier: "zenith_breath",
-    durationMs: 750,
-    skipUnlockedAfterMs: 0,
+    durationMs: 1350,
+    skipUnlockedAfterMs: 450,
     fastDockDurationMs: 180,
     showsVerse: false,
     loopsUntilResolved: false,
   },
   zenith_loading_cycle: {
     tier: "zenith_loading_cycle",
-    durationMs: 3000,
+    durationMs: 2600,
     skipUnlockedAfterMs: 0,
     fastDockDurationMs: 180,
     showsVerse: false,
@@ -60,28 +70,12 @@ export const LAUNCH_TIER_SPECS: Record<LaunchTier, LaunchTierSpec> = {
   },
 };
 
-/**
- * Locked 4-Tier "Never-Wait" Launch State Machine:
- * - Tier 1 (origin_reveal, 2.8s): First install launch or manual replay in Settings -> About Noon ONLY.
- *   Never flashes Surah Al-Qalam (68:1) on everyday cold starts or warm resumes.
- * - Tier 4 (express, 180ms): Express instant launch, OS Reduced Motion, or warm resume.
- * - Tier 3 (zenith_loading_cycle, 3.0s loop): Real network/GPS wait > 400 ms.
- * - Tier 2 (zenith_breath, 0.75s): Subsequent cold start with hydrated local 30-day cache.
- */
 export function selectLaunchTier(input: LaunchDecisionInput): LaunchTier {
-  if (input.manualReplay) {
-    return "origin_reveal";
-  }
-
   if (input.reducedMotion || input.isWarmResume) {
     return "express";
   }
 
-  if (input.isFirstInstall) {
-    return "origin_reveal";
-  }
-
-  if (input.expressLaunch) {
+  if (input.expressLaunch && !input.manualReplay) {
     return "express";
   }
 
@@ -98,30 +92,37 @@ export function getSacredVersePresentation(
   const normalized = localeTag.trim().toLowerCase();
   const baseLang = normalized.split(/[-_]/)[0] ?? "en";
 
-  const arabic = "ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ";
-  const surahRef = "Surah Al-Qalam · 68:1";
+  const waqf = "ۚ";
+  const verseRemainder = "وَالْقَلَمِ وَمَا يَسْطُرُونَ";
+  const arabic = `نٓ ${waqf} ${verseRemainder}`;
+  const surahRef = "SURAH AL-QALAM  ·  68:1";
 
   if (baseLang === "ar") {
-    // Sacred-content rule: Arabic-only when device locale is Arabic
-    return { surahRef, arabic, translation: null };
+    return { surahRef, arabic, waqf, verseRemainder, translation: null };
   }
   if (baseLang === "ms") {
     return {
       surahRef,
       arabic,
-      translation: "Nun. Demi pena dan apa yang mereka tulis.",
+      waqf,
+      verseRemainder,
+      translation: "“Nun. Demi pena dan apa yang mereka tulis.”",
     };
   }
   if (baseLang === "id") {
     return {
       surahRef,
       arabic,
-      translation: "Nun. Demi pena dan apa yang mereka tuliskan.",
+      waqf,
+      verseRemainder,
+      translation: "“Nun. Demi pena dan apa yang mereka tuliskan.”",
     };
   }
   return {
     surahRef,
     arabic,
-    translation: "Nūn. By the pen and what they inscribe.",
+    waqf,
+    verseRemainder,
+    translation: "“Nūn. By the pen and what they inscribe.”",
   };
 }

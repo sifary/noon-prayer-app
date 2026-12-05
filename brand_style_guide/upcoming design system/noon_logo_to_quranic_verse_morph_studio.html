@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noon (نٓ) — Logo ↔ Quranic Verse Morph Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Default Obsidian Gold theme matching your calligraphic نٓ vector logo */
+      --bg-page: #0B0D0B;
+      --text-primary: #F4ECD9;
+      --text-muted: rgba(244, 236, 217, 0.58);
+      --glass-bg: rgba(18, 20, 17, 0.80);
+      --glass-border: rgba(232, 202, 134, 0.17);
+      --accent: #E8CA86;
+      --accent-soft: rgba(232, 202, 134, 0.15);
+    }
+
+    body.theme-emerald {
+      --bg-page: #05110E;
+      --text-primary: #F4ECE0;
+      --text-muted: rgba(244, 236, 224, 0.58);
+      --glass-bg: rgba(10, 26, 21, 0.80);
+      --glass-border: rgba(230, 197, 123, 0.18);
+      --accent: #E6C57B;
+      --accent-soft: rgba(230, 197, 123, 0.15);
+    }
+
+    body.theme-oled {
+      --bg-page: #000000;
+      --text-primary: #FAF4E6;
+      --text-muted: rgba(250, 244, 230, 0.52);
+      --glass-bg: rgba(12, 12, 14, 0.86);
+      --glass-border: rgba(243, 217, 155, 0.18);
+      --accent: #F3D99B;
+      --accent-soft: rgba(243, 217, 155, 0.16);
+    }
+
+    body.theme-parchment {
+      --bg-page: #F6F1E7;
+      --text-primary: #2A211B;
+      --text-muted: rgba(42, 33, 27, 0.58);
+      --glass-bg: rgba(255, 252, 246, 0.84);
+      --glass-border: rgba(42, 33, 27, 0.14);
+      --accent: #B46A1E;
+      --accent-soft: rgba(180, 106, 30, 0.13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.45s ease, color 0.45s ease;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-arabic {
+      font-family: 'Amiri', serif;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: background 0.4s ease, border-color 0.4s ease;
+    }
+
+    /* Custom Timeline Scrubber */
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].scrubber::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--accent) var(--progress, 0%),
+        rgba(148, 163, 184, 0.25) var(--progress, 0%),
+        rgba(148, 163, 184, 0.25) 100%
+      );
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -5px;
+      box-shadow: 0 0 12px rgba(228, 195, 125, 0.55);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Device Frame Transitions */
+    .stage-wrapper {
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-radius 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.5s ease,
+                  border-color 0.5s ease;
+    }
+
+    /* Full Cinema Stage */
+    .frame-full {
+      width: min(94vw, 980px);
+      height: min(60vh, 520px);
+      border-radius: 28px;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Wear OS Watch Frame */
+    .frame-watch {
+      width: 310px;
+      height: 310px;
+      border-radius: 50%;
+      border: 11px solid #1C2026;
+      box-shadow:
+        0 0 0 2px #343B46,
+        0 28px 70px rgba(0, 0, 0, 0.72),
+        inset 0 0 18px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Phone Splash Frame */
+    .frame-phone {
+      width: 300px;
+      height: min(62vh, 560px);
+      border-radius: 42px;
+      border: 9px solid #181C22;
+      box-shadow:
+        0 0 0 1.5px rgba(255, 255, 255, 0.12),
+        0 28px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    .pill-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent) !important;
+    }
+
+    /* Toast Notification */
+    .toast {
+      transform: translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="theme-obsidian flex flex-col justify-between">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="w-full px-4 pt-4 pb-2 sm:px-8">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity with Miniature SVG of New Calligraphic نٓ Logo -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[#141612] shadow-inner">
+          <svg viewBox="0 0 512 512" class="h-8 w-8" aria-hidden="true">
+            <path d="M 126 136 C 162 152, 204 154, 244 130 C 286 105, 340 99, 383 134 C 386 137, 385 144, 379 149 C 376 152, 372 152, 368 150 C 334 133, 294 137, 256 159 C 212 185, 158 177, 126 136 Z" fill="#E8CA86" />
+            <path d="M 244.2 225.0 Q 253.4 224.6 258.5 231.2 L 281.7 254.0 Q 285.9 262.7 279.7 268.2 L 253.8 291.0 Q 244.6 291.4 239.5 284.8 L 216.3 262.0 Q 212.1 253.3 218.3 247.8 Z" fill="#E8CA86" />
+            <path d="M 124 248 C 116 336, 174 406, 252 406 C 336 406, 396 336, 386 220 C 368 302, 318 354, 250 354 C 184 354, 138 310, 124 248 Z" fill="#E8CA86" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base font-semibold tracking-[0.2em] uppercase">Noon</h1>
+            <span class="rounded-full border border-[var(--glass-border)] px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase opacity-75">Title Morph Replay</span>
+          </div>
+          <p class="text-[11px] opacity-60">Calligraphic <span class="font-arabic text-xs text-[var(--accent)]">نٓ</span> Emblem &harr; Surah Al-Qalam (68:1) &bull; <span class="font-arabic text-xs">نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ</span></p>
+        </div>
+      </div>
+
+      <!-- Device Preview Frame Switcher -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="glass-panel inline-flex items-center gap-1 rounded-2xl p-1 text-xs">
+          <button onclick="setDeviceFrame('full')" id="btn-frame-full" class="frame-btn pill-active rounded-xl border border-transparent px-3 py-1.5 font-medium transition">
+            Full Stage
+          </button>
+          <button onclick="setDeviceFrame('watch')" id="btn-frame-watch" class="frame-btn rounded-xl border border-transparent px-3 py-1.5 font-medium opacity-75 hover:opacity-100 transition">
+            Wear OS Watch
+          </button>
+          <button onclick="setDeviceFrame('phone')" id="btn-frame-phone" class="frame-btn rounded-xl border border-transparent px-3 py-1.5 font-medium opacity-75 hover:opacity-100 transition">
+            Phone Splash
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CENTER CANVAS STAGE ==================== -->
+  <main class="relative flex flex-1 flex-col items-center justify-center px-4 py-4">
+    <div class="relative flex items-center justify-center">
+
+      <!-- Wear OS Physical Digital Crown (Visible only in Watch mode) -->
+      <div id="watch-crown" class="pointer-events-none absolute -right-3.5 top-1/2 hidden h-12 w-3 -translate-y-1/2 rounded-r-md bg-gradient-to-b from-slate-500 via-slate-300 to-slate-600 shadow-lg"></div>
+      <div id="watch-side-btn" class="pointer-events-none absolute -right-2.5 top-[27%] hidden h-6 w-2 rounded-r-sm bg-slate-500"></div>
+
+      <!-- Stage Container -->
+      <div id="stage-wrapper" class="stage-wrapper frame-full relative overflow-hidden">
+        <!-- Phone Dynamic Island & Status Bar (Visible only in Phone mode) -->
+        <div id="phone-chrome" class="pointer-events-none absolute inset-x-0 top-0 z-20 hidden items-center justify-between px-6 pt-3 text-[10px] font-medium opacity-60">
+          <span>12:00</span>
+          <div class="h-4 w-20 rounded-full bg-black/90 ring-1 ring-white/10"></div>
+          <span>100%</span>
+        </div>
+
+        <!-- Main High-DPI Canvas -->
+        <canvas id="morph-canvas" class="block h-full w-full"></canvas>
+
+        <!-- Subtle Live Phase Badge (Top-Left inside Full Stage) -->
+        <div id="stage-phase-badge" class="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1 text-[11px] backdrop-blur-md">
+          <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"></span>
+          <span id="phase-label-badge" class="font-medium tracking-wide">Noon Emblem (نٓ)</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MINIMALIST GLASSMORPHIC BOTTOM DOCK ==================== -->
+  <footer class="w-full px-4 pb-5 pt-2 sm:px-8">
+    <div class="glass-panel mx-auto max-w-5xl rounded-3xl p-3.5 sm:p-4 shadow-2xl">
+
+      <!-- Row 1: Timeline Scrubber -->
+      <div class="mb-3.5 flex items-center gap-3 px-1">
+        <button id="btn-play-pause" onclick="togglePlay()" title="Play / Pause" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--accent-soft)] text-[var(--accent)] hover:brightness-110 active:scale-95 transition">
+          <svg id="icon-pause" class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <svg id="icon-play" class="hidden h-3.5 w-3.5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+
+        <button onclick="replayAnimation()" title="Replay from Start" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] opacity-80 hover:opacity-100 active:scale-95 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        </button>
+
+        <div class="flex flex-1 flex-col gap-1">
+          <div class="flex items-center justify-between text-[10px] tracking-wide">
+            <span id="phase-label-dock" class="font-medium text-[var(--accent)]">Noon Emblem (نٓ)</span>
+            <span id="scrubber-percent" class="font-mono opacity-60">0%</span>
+          </div>
+          <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="scrubber w-full" />
+          <div class="flex items-center justify-between text-[9px] tracking-wider uppercase opacity-45 select-none">
+            <span>نٓ Logo</span>
+            <span>Morph &rarr; Script</span>
+            <span>Al-Qalam 68:1</span>
+            <span>Morph &rarr; Logo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Mode, Speed, Loop, Theme, Translation, Guide & Export SVG -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--glass-border)] pt-3 text-xs">
+
+        <!-- Replay Mode Switcher -->
+        <div class="flex items-center gap-1 rounded-xl border border-[var(--glass-border)] p-0.5">
+          <button onclick="setAnimMode('loop')" id="btn-mode-loop" class="mode-btn pill-active rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium transition">
+            Logo &harr; Verse
+          </button>
+          <button onclick="setAnimMode('lockup')" id="btn-mode-lockup" class="mode-btn rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium opacity-75 hover:opacity-100 transition">
+            Splash Lockup
+          </button>
+        </div>
+
+        <!-- Speed & Loop Controls -->
+        <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1 rounded-xl border border-[var(--glass-border)] p-0.5">
+            <span class="px-1.5 text-[10px] opacity-50">Speed</span>
+            <button onclick="setSpeed(0.5)" data-speed="0.5" class="speed-btn rounded-lg border border-transparent px-2 py-1 text-[11px] opacity-75 hover:opacity-100 transition">0.5x</button>
+            <button onclick="setSpeed(1)" data-speed="1" class="speed-btn pill-active rounded-lg border border-transparent px-2 py-1 text-[11px] font-medium transition">1x</button>
+            <button onclick="setSpeed(1.5)" data-speed="1.5" class="speed-btn rounded-lg border border-transparent px-2 py-1 text-[11px] opacity-75 hover:opacity-100 transition">1.5x</button>
+          </div>
+          <button onclick="toggleLoop()" id="btn-loop" title="Toggle Loop" class="pill-active rounded-xl border border-[var(--glass-border)] px-2.5 py-1 text-[11px] font-medium transition">
+            Loop
+          </button>
+        </div>
+
+        <!-- Theme Switcher -->
+        <div class="flex items-center gap-1 rounded-xl border border-[var(--glass-border)] p-0.5">
+          <button onclick="setTheme('obsidian')" id="btn-theme-obsidian" class="theme-btn pill-active rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium transition">Obsidian Gold</button>
+          <button onclick="setTheme('emerald')" id="btn-theme-emerald" class="theme-btn rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium opacity-75 hover:opacity-100 transition">Emerald</button>
+          <button onclick="setTheme('oled')" id="btn-theme-oled" class="theme-btn rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium opacity-75 hover:opacity-100 transition">OLED</button>
+          <button onclick="setTheme('parchment')" id="btn-theme-parchment" class="theme-btn rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-medium opacity-75 hover:opacity-100 transition">Parchment</button>
+        </div>
+
+        <!-- Translation, Morph Guide & Export SVG -->
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleTranslation()" id="btn-translation" class="pill-active rounded-xl border border-[var(--glass-border)] px-2.5 py-1.5 text-[11px] font-medium transition">
+            Translation
+          </button>
+          <button onclick="toggleGuide()" id="btn-guide" class="rounded-xl border border-[var(--glass-border)] px-2.5 py-1.5 text-[11px] font-medium opacity-80 hover:opacity-100 transition">
+            Morph Guide
+          </button>
+          <button onclick="exportSVG()" class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent)] hover:brightness-110 active:scale-95 transition">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            Export SVG
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast glass-panel fixed bottom-28 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-medium text-[var(--accent)] shadow-lg">
+    Vector SVG exported
+  </div>
+
+  <script>
+    /* =========================================================================
+     * 1. STATE & THEME PALETTES
+     *    Aligned directly with the new Noon (نٓ) Vector Logo Studio palettes.
+     * ========================================================================= */
+    const THEMES = {
+      obsidian: {
+        bgCenter: '#1A1C16',
+        bgEdge: '#0E100D',
+        goldLight: '#F2DA9C',
+        goldMid: '#E6C67E',
+        goldDeep: '#C8A152',
+        glow: 'rgba(230, 198, 126, ',
+        verseText: '#E8CA86',
+        translation: 'rgba(244, 236, 217, 0.72)',
+        citation: 'rgba(232, 202, 134, 0.60)',
+        divider: 'rgba(232, 202, 134, 0.28)',
+        dust: 'rgba(236, 206, 138, ',
+        guide: 'rgba(232, 202, 134, 0.52)',
+      },
+      emerald: {
+        bgCenter: '#0C241D',
+        bgEdge: '#05110E',
+        goldLight: '#F5DFAA',
+        goldMid: '#E6C57B',
+        goldDeep: '#C29A48',
+        glow: 'rgba(230, 197, 123, ',
+        verseText: '#E6C57B',
+        translation: 'rgba(244, 236, 224, 0.72)',
+        citation: 'rgba(230, 197, 123, 0.60)',
+        divider: 'rgba(230, 197, 123, 0.28)',
+        dust: 'rgba(236, 206, 138, ',
+        guide: 'rgba(230, 197, 123, 0.52)',
+      },
+      oled: {
+        bgCenter: '#000000',
+        bgEdge: '#000000',
+        goldLight: '#FFF1C7',
+        goldMid: '#F2D48F',
+        goldDeep: '#CFA653',
+        glow: 'rgba(242, 212, 143, ',
+        verseText: '#F2D48F',
+        translation: 'rgba(250, 244, 230, 0.74)',
+        citation: 'rgba(242, 212, 143, 0.62)',
+        divider: 'rgba(242, 212, 143, 0.28)',
+        dust: 'rgba(242, 212, 143, ',
+        guide: 'rgba(242, 212, 143, 0.55)',
+      },
+      parchment: {
+        bgCenter: '#FAF5EC',
+        bgEdge: '#EBE0CC',
+        goldLight: '#453428',
+        goldMid: '#261C15',
+        goldDeep: '#140E0A',
+        glow: 'rgba(184, 122, 50, ',
+        verseText: '#261C15',
+        translation: 'rgba(38, 28, 21, 0.72)',
+        citation: 'rgba(160, 92, 24, 0.78)',
+        divider: 'rgba(160, 92, 24, 0.30)',
+        dust: 'rgba(160, 96, 36, ',
+        guide: 'rgba(160, 92, 24, 0.54)',
+      },
+    };
+
+    const state = {
+      playing: true,
+      loop: true,
+      mode: 'loop',          // 'loop' (Logo <-> Verse seamless loop) | 'lockup' (ends in Logo + Wordmark)
+      device: 'full',        // 'full' | 'watch' | 'phone'
+      theme: 'obsidian',     // 'obsidian' | 'emerald' | 'oled' | 'parchment'
+      speed: 1,
+      progress: 0,           // 0.0 -> 1.0
+      showTranslation: true,
+      showGuide: false,
+      scrubbing: false,
+      fontsLoaded: false,
+      lastTimestamp: 0,
+    };
+
+    const LOOP_DURATION = 10.4;   // seconds at 1x for full Logo -> Verse -> Logo replay
+    const LOCKUP_DURATION = 11.4; // seconds at 1x including final Splash Lockup hold
+
+    /* =========================================================================
+     * 2. EXACT THREE-PART VECTOR MORPH GEOMETRY (512x512 NORMALIZED SPACE)
+     *    Matches the exact Classic Qalam cubic Beziers from noon_maddah_logo_studio.html:
+     *      1. Calligraphic Bowl (ن)    — 160 matched closed vertices
+     *      2. Tilted Diamond Nuqta (dot)— 64 matched closed vertices
+     *      3. Sweeping Maddah Wave (ٓ)  — 120 matched closed vertices
+     *    All three contours physically morph between Brand Emblem proportions and
+     *    Quranic Naskh (Amiri) manuscript proportions with zero twist or fade cuts.
+     * ========================================================================= */
+    function evalCubic(p0, c1, c2, p3, t) {
+      const mt = 1 - t;
+      const mt2 = mt * mt;
+      const t2 = t * t;
+      return {
+        x: mt2 * mt * p0.x + 3 * mt2 * t * c1.x + 3 * mt * t2 * c2.x + t2 * t * p3.x,
+        y: mt2 * mt * p0.y + 3 * mt2 * t * c1.y + 3 * mt * t2 * c2.y + t2 * t * p3.y,
+      };
+    }
+
+    // Normalize 512x512 logo studio pixel coordinates to [-1, +1] centered at (256, 256)
+    const toNorm = (x, y) => ({ x: (x - 256) / 256, y: (y - 256) / 256 });
+    const normSegs = (segs) => segs.map((s) => s.map(([x, y]) => toNorm(x, y)));
+
+    // Arc-length uniform sampler for a sequence of cubic Bezier segments
+    function sampleBezierChain(segments, count) {
+      const densePerSeg = 48;
+      const raw = [];
+      for (let s = 0; s < segments.length; s++) {
+        const [p0, c1, c2, p3] = segments[s];
+        for (let i = 0; i < densePerSeg; i++) {
+          if (s > 0 && i === 0) continue;
+          raw.push(evalCubic(p0, c1, c2, p3, i / densePerSeg));
+        }
+      }
+      raw.push(segments[segments.length - 1][3]);
+
+      const cum = [0];
+      for (let i = 1; i < raw.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y));
+      }
+      const total = cum[cum.length - 1] || 1;
+
+      const out = [];
+      let idx = 0;
+      for (let k = 0; k < count; k++) {
+        const target = (k / count) * total;
+        while (idx < cum.length - 2 && cum[idx + 1] < target) idx++;
+        const segLen = cum[idx + 1] - cum[idx] || 1e-6;
+        const u = (target - cum[idx]) / segLen;
+        out.push({
+          x: raw[idx].x + (raw[idx + 1].x - raw[idx].x) * u,
+          y: raw[idx].y + (raw[idx + 1].y - raw[idx].y) * u,
+        });
+      }
+      return out;
+    }
+
+    // Uniform arc-length sampler for a rounded rotated calligraphic diamond (exact match to logo studio)
+    function sampleDiamondContour(cx, cy, rx, ry, rotDeg, roundness, count) {
+      const rad = (rotDeg * Math.PI) / 180;
+      const cosR = Math.cos(rad);
+      const sinR = Math.sin(rad);
+      const rawPts = [
+        { x: 0, y: -ry }, // Top
+        { x: rx, y: 0 },  // Right
+        { x: 0, y: ry },  // Bottom
+        { x: -rx, y: 0 }, // Left
+      ].map((p) => toNorm(cx + p.x * cosR - p.y * sinR, cy + p.x * sinR + p.y * cosR));
+
+      const r = Math.max(0.04, Math.min(0.32, roundness));
+      const segs = [];
+      const cornerPairs = [];
+      for (let i = 0; i < 4; i++) {
+        const prev = rawPts[(i + 3) % 4];
+        const curr = rawPts[i];
+        const next = rawPts[(i + 1) % 4];
+        cornerPairs.push({
+          curr,
+          pIn: { x: curr.x + (prev.x - curr.x) * r, y: curr.y + (prev.y - curr.y) * r },
+          pOut: { x: curr.x + (next.x - curr.x) * r, y: curr.y + (next.y - curr.y) * r },
+        });
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const { curr, pIn, pOut } = cornerPairs[i];
+        const nextIn = cornerPairs[(i + 1) % 4].pIn;
+        // Quadratic rounded corner promoted to exact cubic Bezier
+        const qc1 = { x: pIn.x + (2 / 3) * (curr.x - pIn.x), y: pIn.y + (2 / 3) * (curr.y - pIn.y) };
+        const qc2 = { x: pOut.x + (2 / 3) * (curr.x - pOut.x), y: pOut.y + (2 / 3) * (curr.y - pOut.y) };
+        segs.push([pIn, qc1, qc2, pOut]);
+        // Straight diamond facet promoted to cubic Bezier
+        const lc1 = { x: pOut.x + (nextIn.x - pOut.x) / 3, y: pOut.y + (nextIn.y - pOut.y) / 3 };
+        const lc2 = { x: pOut.x + ((nextIn.x - pOut.x) * 2) / 3, y: pOut.y + ((nextIn.y - pOut.y) * 2) / 3 };
+        segs.push([pOut, lc1, lc2, nextIn]);
+      }
+      return sampleBezierChain(segs, count);
+    }
+
+    const BOWL_HALF = 80;    // 160 closed contour vertices
+    const DOT_VERTS = 64;    // 64 closed contour vertices
+    const MADDAH_HALF = 60;  // 120 closed contour vertices
+
+    // --- 1A. LOGO BOWL (Exact Classic Qalam from noon_maddah_logo_studio.html) ---
+    // Oriented Right Horn -> Outer Belly -> Left Horn -> Inner Belly -> Right Horn
+    const LOGO_BOWL = [
+      ...sampleBezierChain(normSegs([
+        [[386, 220], [396, 336], [336, 406], [252, 406]],
+        [[252, 406], [174, 406], [116, 336], [124, 248]],
+      ]), BOWL_HALF),
+      ...sampleBezierChain(normSegs([
+        [[124, 248], [138, 310], [184, 354], [250, 354]],
+        [[250, 354], [318, 354], [368, 302], [386, 220]],
+      ]), BOWL_HALF),
+    ];
+
+    // --- 1B. QURANIC MANUSCRIPT BOWL (Refined Naskh / Amiri ن proportions) ---
+    // Slightly more compact, sculpted qalam weight harmonizing beside وَالْقَلَمِ
+    const QURAN_BOWL = [
+      ...sampleBezierChain(normSegs([
+        [[374, 208], [392, 318], [334, 392], [254, 392]],
+        [[254, 392], [172, 392], [124, 326], [138, 232]],
+      ]), BOWL_HALF),
+      ...sampleBezierChain(normSegs([
+        [[138, 232], [148, 298], [192, 344], [254, 344]],
+        [[254, 344], [316, 344], [358, 294], [374, 208]],
+      ]), BOWL_HALF),
+    ];
+
+    // --- 2A. LOGO NUQTA DIAMOND (Exact Classic Qalam from noon_maddah_logo_studio.html) ---
+    const LOGO_DOT = sampleDiamondContour(249, 258, 37 * 0.98, 37 * 0.91, 7.5, 0.17, DOT_VERTS);
+
+    // --- 2B. QURANIC MANUSCRIPT NUQTA DIAMOND (Crisply tucked inside script ن bowl) ---
+    const QURAN_DOT = sampleDiamondContour(256, 250, 30.5, 28.5, 8.5, 0.14, DOT_VERTS);
+
+    // --- 3A. LOGO MADDAH WAVE (Exact Classic Qalam from noon_maddah_logo_studio.html) ---
+    // Upper edge: Left tip -> trough -> right crest tip; Lower edge: oblique cut -> underside -> Left tip
+    const LOGO_MADDAH = [
+      ...sampleBezierChain(normSegs([
+        [[126, 136], [162, 152], [204, 154], [244, 130]],
+        [[244, 130], [286, 105], [340,  99], [383, 134]],
+      ]), MADDAH_HALF),
+      ...sampleBezierChain(normSegs([
+        [[383, 134], [386, 137], [385, 144], [379, 149]],
+        [[379, 149], [376, 152], [372, 152], [368, 150]],
+        [[368, 150], [334, 133], [294, 137], [256, 159]],
+        [[256, 159], [212, 185], [158, 177], [126, 136]],
+      ]), MADDAH_HALF),
+    ];
+
+    // --- 3B. QURANIC MANUSCRIPT MADDAH WAVE (Agile classical maddah hovering above نٓ) ---
+    const QURAN_MADDAH = [
+      ...sampleBezierChain(normSegs([
+        [[146, 138], [178, 152], [214, 150], [250, 132]],
+        [[250, 132], [288, 112], [334, 108], [368, 134]],
+      ]), MADDAH_HALF),
+      ...sampleBezierChain(normSegs([
+        [[368, 134], [371, 137], [370, 143], [365, 146]],
+        [[365, 146], [362, 148], [358, 148], [354, 146]],
+        [[354, 146], [326, 132], [290, 136], [258, 154]],
+        [[258, 154], [218, 174], [174, 168], [146, 138]],
+      ]), MADDAH_HALF),
+    ];
+
+    /* =========================================================================
+     * 3. AMBIENT DUST & CALLIGRAPHIC SHIMMER PARTICLES
+     * ========================================================================= */
+    const AMBIENT_MOTES = Array.from({ length: 38 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.6 + Math.random() * 1.35,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.45 + Math.random() * 0.85,
+    }));
+
+    const inkSparks = [];
+    function spawnSpark(x, y, vx = 0, vy = 0) {
+      if (inkSparks.length > 48) return;
+      inkSparks.push({
+        x: x + (Math.random() - 0.5) * 10,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: vx + (Math.random() - 0.5) * 0.45,
+        vy: vy - 0.15 - Math.random() * 0.45,
+        life: 1,
+        decay: 0.018 + Math.random() * 0.022,
+        r: 1.0 + Math.random() * 1.8,
+      });
+    }
+
+    /* =========================================================================
+     * 4. EASING & CHOREOGRAPHY TIMELINE
+     * ========================================================================= */
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (a, b, x) => {
+      const t = clamp01((x - a) / (b - a));
+      return t * t * (3 - 2 * t);
+    };
+    const easeInOutQuart = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+    };
+    const easeInOutCubic = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+
+    // Compute choreography channels for any timeline progress p in [0, 1]
+    function computeChoreography(p, mode) {
+      // Shift timestamps slightly in Splash Lockup mode so the last 14% frames the NOON wordmark
+      const s = mode === 'lockup' ? 0.88 : 1.0;
+
+      // 1. Primary Morph factor (0 = New نٓ Logo Emblem, 1 = Quranic Manuscript نٓ)
+      const morphIn = easeInOutQuart(clamp01((p - 0.12 * s) / (0.21 * s)));
+      const morphOut = easeInOutQuart(clamp01((p - 0.77 * s) / (0.17 * s)));
+      const morphT = morphIn * (1 - morphOut);
+
+      // 2. Position & scale glide (fluid organic flight from center stage to RTL verse anchor)
+      const glideIn = easeInOutCubic(clamp01((p - 0.13 * s) / (0.21 * s)));
+      const glideOut = easeInOutCubic(clamp01((p - 0.76 * s) / (0.18 * s)));
+      const glideT = glideIn * (1 - glideOut);
+
+      // Subtle vertical arc during travel so the calligraphic emblem feels buoyant
+      const travelArc = Math.sin(glideIn * Math.PI) * (1 - smoothstep(0.33 * s, 0.37 * s, p))
+                      - Math.sin(glideOut * Math.PI) * smoothstep(0.75 * s, 0.78 * s, p);
+
+      // 3. Delicate calligraphic follow-through lift for the Maddah wave during glide
+      const maddahFloat = Math.sin(morphIn * Math.PI) * (1 - smoothstep(0.32 * s, 0.37 * s, p))
+                        + Math.sin(morphOut * Math.PI) * smoothstep(0.75 * s, 0.79 * s, p);
+
+      // 4. Waqf pause mark (ۚ) reveal & dissolve
+      const waqfIn = smoothstep(0.31 * s, 0.39 * s, p);
+      const waqfOut = 1 - smoothstep(0.71 * s, 0.77 * s, p);
+      const waqfAlpha = waqfIn * waqfOut;
+
+      // 5. Verse text ("وَالْقَلَمِ وَمَا يَسْطُرُونَ") RTL ink-wipe reveal & LTR gather-back dissolve
+      const verseIn = easeInOutCubic(clamp01((p - 0.33 * s) / (0.21 * s)));
+      const verseOut = easeInOutCubic(clamp01((p - 0.67 * s) / (0.12 * s)));
+      const verseReveal = clamp01(verseIn * (1 - verseOut));
+
+      // 6. Translation & Surah Al-Qalam 68:1 caption
+      const transIn = smoothstep(0.45 * s, 0.56 * s, p);
+      const transOut = 1 - smoothstep(0.66 * s, 0.73 * s, p);
+      const transAlpha = transIn * transOut;
+
+      // 7. Splash Lockup wordmark (Mode 2 only)
+      let lockupAlpha = 0;
+      let lockupLift = 0;
+      if (mode === 'lockup') {
+        lockupAlpha = smoothstep(0.86, 0.95, p);
+        lockupLift = easeInOutCubic(clamp01((p - 0.84) / 0.12));
+      }
+
+      // 8. Soft metallic gold sheen gliding across the نٓ emblem at start & end
+      const sheenStart = smoothstep(0.02, 0.09, p) * (1 - smoothstep(0.09, 0.15, p));
+      const sheenEnd = smoothstep(0.92 * s, 0.96 * s, p) * (1 - smoothstep(0.96 * s, 1.0, p));
+
+      return {
+        morphT,
+        glideT,
+        travelArc,
+        maddahFloat,
+        waqfAlpha,
+        verseIn,
+        verseOut,
+        verseReveal,
+        transAlpha,
+        lockupAlpha,
+        lockupLift,
+        sheen: Math.max(sheenStart, sheenEnd),
+      };
+    }
+
+    function getPhaseLabel(p, mode) {
+      const s = mode === 'lockup' ? 0.88 : 1.0;
+      if (p < 0.12 * s) return 'Noon Emblem (نٓ)';
+      if (p < 0.34 * s) return 'Morphing Logo → Manuscript نٓ';
+      if (p < 0.54 * s) return 'Illuminating Surah Al-Qalam (68:1)';
+      if (p < 0.67 * s) return 'نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ';
+      if (p < 0.78 * s) return 'Gathering Verse → نٓ';
+      if (p < 0.94 * s) return 'Morphing نٓ → Noon Emblem';
+      return mode === 'lockup' ? 'Noon Splash Lockup' : 'Noon Emblem (نٓ)';
+    }
+
+    /* =========================================================================
+     * 5. HIGH-DPI CANVAS RENDERER
+     * ========================================================================= */
+    const canvas = document.getElementById('morph-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrapper = document.getElementById('stage-wrapper');
+
+    let viewW = 0;
+    let viewH = 0;
+
+    // Pure Quranic Arabic remainder (pure RTL letters + harakat, zero BiDi ambiguity)
+    const VERSE_REST = 'وَالْقَلَمِ وَمَا يَسْطُرُونَ';
+    const WAQF_MARK = 'ۚ';
+
+    function resizeCanvas() {
+      const rect = stageWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      viewW = rect.width;
+      viewH = rect.height;
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const resizeObserver = new ResizeObserver(() => resizeCanvas());
+    resizeObserver.observe(stageWrapper);
+
+    // Ensure Amiri font metrics update immediately once webfont finishes loading
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        state.fontsLoaded = true;
+        renderFrame(performance.now() / 1000);
+      });
+    }
+
+    // Helper: compute responsive typography & anchor layout for the current canvas size
+    function computeLayout(ch) {
+      const isWatch = state.device === 'watch';
+      const isPhone = state.device === 'phone';
+      const cx = viewW * 0.5;
+      const cy = viewH * 0.5;
+
+      // Logo hero half-size in px (maps [-1, +1] of the 512x512 studio viewBox)
+      const logoScale = isWatch
+        ? viewW * 0.37
+        : isPhone
+          ? viewW * 0.39
+          : Math.min(viewW * 0.25, viewH * 0.42);
+
+      // Desired responsive font size for Surah Al-Qalam 68:1
+      let verseFontSize = isWatch
+        ? 25
+        : isPhone
+          ? 27
+          : Math.min(viewW * 0.068, viewH * 0.145, 68);
+
+      // Measure actual rendered Amiri text width & auto-fit cleanly inside safe area
+      ctx.font = `400 ${verseFontSize}px "Amiri", serif`;
+      let restWidth = ctx.measureText(VERSE_REST).width;
+      const safeMaxW = isWatch ? viewW * 0.77 : isPhone ? viewW * 0.84 : viewW * 0.84;
+
+      // Visual slots: [VERSE_REST] + [gap + waqf + gap] + [morphed نٓ]
+      const getSlotMetrics = (fs, rw) => {
+        const nunScale = fs * 0.74;           // Aligns 512x512 normalized نٓ height with Amiri Naskh
+        const nunVisualW = nunScale * 0.92;   // Span of manuscript ن bowl (-0.46..+0.46)
+        const waqfSlotW = fs * 0.44;          // Space for waqf mark ۚ between نٓ and وَالْقَلَمِ
+        const totalW = rw + waqfSlotW + nunVisualW;
+        return { nunScale, nunVisualW, waqfSlotW, totalW };
+      };
+
+      let m = getSlotMetrics(verseFontSize, restWidth);
+      if (m.totalW > safeMaxW && m.totalW > 0) {
+        const shrink = safeMaxW / m.totalW;
+        verseFontSize *= shrink;
+        ctx.font = `400 ${verseFontSize}px "Amiri", serif`;
+        restWidth = ctx.measureText(VERSE_REST).width;
+        m = getSlotMetrics(verseFontSize, restWidth);
+      }
+
+      // Vertical positioning
+      const logoCenterY = cy - (ch.lockupLift * (isWatch ? 22 : 34));
+      const verseBaselineY = isWatch
+        ? cy - (state.showTranslation ? 2 : -6)
+        : cy - (state.showTranslation ? verseFontSize * 0.14 : -verseFontSize * 0.08);
+
+      // Exact right-hand anchor for نٓ inside the centered verse (descender sits authentically below baseline)
+      const verseLeft = cx - m.totalW * 0.5;
+      const verseRight = cx + m.totalW * 0.5;
+      const nunAnchorX = verseRight - m.nunVisualW * 0.5;
+      const nunAnchorY = verseBaselineY - m.nunScale * 0.14;
+
+      // Exact position for waqf mark ۚ and remainder text وَالْقَلَمِ وَمَا يَسْطُرُونَ
+      const waqfX = nunAnchorX - m.nunVisualW * 0.5 - m.waqfSlotW * 0.46;
+      const waqfY = verseBaselineY - verseFontSize * 0.24;
+      const restRightX = verseLeft + restWidth;
+
+      return {
+        isWatch,
+        isPhone,
+        cx,
+        cy,
+        logoScale,
+        logoCenterY,
+        verseFontSize,
+        verseBaselineY,
+        verseLeft,
+        verseRight,
+        restWidth,
+        restRightX,
+        waqfX,
+        waqfY,
+        nunScale: m.nunScale,
+        nunAnchorX,
+        nunAnchorY,
+      };
+    }
+
+    // Append an interpolated closed contour subpath (supports compound clip paths!)
+    function addMorphedSubpath(targetCtx, polyA, polyB, t, cx, cy, scale, rotRad, yOffset = 0) {
+      const cosR = Math.cos(rotRad);
+      const sinR = Math.sin(rotRad);
+      for (let i = 0; i < polyA.length; i++) {
+        const lx = lerp(polyA[i].x, polyB[i].x, t);
+        const ly = lerp(polyA[i].y, polyB[i].y, t);
+        const rx = (lx * cosR - ly * sinR) * scale + cx;
+        const ry = (lx * sinR + ly * cosR) * scale + cy + yOffset;
+        if (i === 0) targetCtx.moveTo(rx, ry);
+        else targetCtx.lineTo(rx, ry);
+      }
+      targetCtx.closePath();
+    }
+
+    function renderFrame(timeSec) {
+      if (!viewW || !viewH) return;
+      const theme = THEMES[state.theme];
+      const ch = computeChoreography(state.progress, state.mode);
+      const lay = computeLayout(ch);
+
+      // 1. Background Fill (subtle obsidian vignette matching noon_maddah_logo_studio.html)
+      const bgGrad = ctx.createRadialGradient(
+        lay.cx, lay.cy * 0.90, Math.min(viewW, viewH) * 0.05,
+        lay.cx, lay.cy, Math.max(viewW, viewH) * 0.78
+      );
+      bgGrad.addColorStop(0, theme.bgCenter);
+      bgGrad.addColorStop(1, theme.bgEdge);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // 2. Subtle Ambient Dust Motes (omitted on pure OLED for true black conservation)
+      if (state.theme !== 'oled') {
+        for (let i = 0; i < AMBIENT_MOTES.length; i++) {
+          const st = AMBIENT_MOTES[i];
+          const tw = 0.20 + 0.65 * (0.5 + 0.5 * Math.sin(timeSec * st.speed + st.phase));
+          ctx.fillStyle = `${theme.dust}${(tw * 0.24).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(st.x * viewW, st.y * viewH, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3. Interpolated Position, Scale & Gentle Flight Arc of the Morphing نٓ Emblem
+      const curX = lerp(lay.cx, lay.nunAnchorX, ch.glideT);
+      const arcOffset = -ch.travelArc * Math.min(viewH * 0.065, 32);
+      const curY = lerp(lay.logoCenterY, lay.nunAnchorY, ch.glideT) + arcOffset;
+      const curScale = lerp(lay.logoScale, lay.nunScale, ch.glideT);
+      // Whisper-subtle natural calligraphic tilt mid-morph that settles back to 0 at both endpoints
+      const curRot = Math.sin(ch.morphT * Math.PI) * -0.045;
+
+      // Soft ambient golden aura behind the active emblem / verse
+      const auraR = curScale * (1.75 + 0.30 * Math.sin(ch.morphT * Math.PI));
+      const auraAlpha = state.theme === 'parchment' ? 0.08 : 0.14 + 0.08 * Math.sin(ch.morphT * Math.PI);
+      const aura = ctx.createRadialGradient(curX, curY, curScale * 0.08, curX, curY, auraR);
+      aura.addColorStop(0, `${theme.glow}${auraAlpha.toFixed(3)})`);
+      aura.addColorStop(0.55, `${theme.glow}${(auraAlpha * 0.28).toFixed(3)})`);
+      aura.addColorStop(1, `${theme.glow}0)`);
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(curX, curY, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. Unified Metallic Gold Gradient Shared Across the Morphed نٓ and Verse
+      const verseGrad = ctx.createLinearGradient(lay.verseRight, lay.verseBaselineY - 40, lay.verseLeft, lay.verseBaselineY + 40);
+      verseGrad.addColorStop(0.0, theme.goldLight);
+      verseGrad.addColorStop(0.5, theme.goldMid);
+      verseGrad.addColorStop(1.0, theme.goldDeep);
+
+      const glyphGrad = ctx.createLinearGradient(
+        curX - curScale * 0.65, curY - curScale * 0.72,
+        curX + curScale * 0.65, curY + curScale * 0.68
+      );
+      glyphGrad.addColorStop(0.0, theme.goldLight);
+      glyphGrad.addColorStop(0.52, theme.goldMid);
+      glyphGrad.addColorStop(1.0, theme.goldDeep);
+
+      // 5. Render All Three Morphed Emblem Elements (Bowl + Diamond Nuqta + Sweeping Maddah)
+      const breathe = 1 + (1 - ch.morphT) * 0.012 * Math.sin(timeSec * 1.8);
+      const drawScale = curScale * breathe;
+      const maddahFloatY = -ch.maddahFloat * drawScale * 0.055;
+
+      ctx.save();
+      ctx.fillStyle = ch.morphT > 0.7 ? verseGrad : glyphGrad;
+
+      ctx.beginPath();
+      addMorphedSubpath(ctx, LOGO_BOWL, QURAN_BOWL, ch.morphT, curX, curY, drawScale, curRot, 0);
+      addMorphedSubpath(ctx, LOGO_DOT, QURAN_DOT, ch.morphT, curX, curY, drawScale, curRot, 0);
+      addMorphedSubpath(ctx, LOGO_MADDAH, QURAN_MADDAH, ch.morphT, curX, curY, drawScale, curRot, maddahFloatY);
+      ctx.fill();
+
+      // Subtle glossy gold sheen sweeping across all three elements of the نٓ emblem at start/end
+      if (ch.sheen > 0.01 && ch.morphT < 0.25) {
+        ctx.save();
+        ctx.beginPath();
+        addMorphedSubpath(ctx, LOGO_BOWL, QURAN_BOWL, ch.morphT, curX, curY, drawScale, curRot, 0);
+        addMorphedSubpath(ctx, LOGO_DOT, QURAN_DOT, ch.morphT, curX, curY, drawScale, curRot, 0);
+        addMorphedSubpath(ctx, LOGO_MADDAH, QURAN_MADDAH, ch.morphT, curX, curY, drawScale, curRot, maddahFloatY);
+        ctx.clip();
+
+        const sweepPhase = state.progress < 0.5 ? state.progress / 0.15 : (state.progress - 0.90) / 0.10;
+        const sweepX = curX + lerp(-drawScale * 0.95, drawScale * 0.95, clamp01(sweepPhase));
+        const sheenGrad = ctx.createLinearGradient(
+          sweepX - drawScale * 0.28, curY - drawScale * 0.55,
+          sweepX + drawScale * 0.28, curY + drawScale * 0.55
+        );
+        sheenGrad.addColorStop(0, 'rgba(255, 250, 232, 0)');
+        sheenGrad.addColorStop(0.5, `rgba(255, 250, 232, ${(0.34 * ch.sheen).toFixed(3)})`);
+        sheenGrad.addColorStop(1, 'rgba(255, 250, 232, 0)');
+        ctx.fillStyle = sheenGrad;
+        ctx.fillRect(curX - drawScale * 1.1, curY - drawScale * 1.1, drawScale * 2.2, drawScale * 2.2);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Spawn delicate golden shimmer motes along the crescent horns & Maddah crest during active morph
+      if (state.playing && ch.morphT > 0.06 && ch.morphT < 0.94 && Math.random() < 0.55) {
+        const candidates = [
+          {
+            x: curX + lerp(LOGO_BOWL[0].x, QURAN_BOWL[0].x, ch.morphT) * drawScale,
+            y: curY + lerp(LOGO_BOWL[0].y, QURAN_BOWL[0].y, ch.morphT) * drawScale,
+          },
+          {
+            x: curX + lerp(LOGO_BOWL[BOWL_HALF].x, QURAN_BOWL[BOWL_HALF].x, ch.morphT) * drawScale,
+            y: curY + lerp(LOGO_BOWL[BOWL_HALF].y, QURAN_BOWL[BOWL_HALF].y, ch.morphT) * drawScale,
+          },
+          {
+            x: curX + lerp(LOGO_MADDAH[MADDAH_HALF].x, QURAN_MADDAH[MADDAH_HALF].x, ch.morphT) * drawScale,
+            y: curY + lerp(LOGO_MADDAH[MADDAH_HALF].y, QURAN_MADDAH[MADDAH_HALF].y, ch.morphT) * drawScale + maddahFloatY,
+          },
+        ];
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        spawnSpark(pick.x, pick.y, 0, -0.15);
+      }
+
+      // 6. Waqf Pause Sign (ۚ) Between نٓ and وَالْقَلَمِ
+      if (ch.waqfAlpha > 0.005) {
+        ctx.save();
+        ctx.globalAlpha = ch.waqfAlpha * 0.92;
+        ctx.fillStyle = verseGrad;
+        ctx.font = `400 ${lay.verseFontSize * 0.78}px "Amiri", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(WAQF_MARK, lay.waqfX, lay.waqfY + (1 - ch.waqfAlpha) * 4);
+        ctx.restore();
+      }
+
+      // 7. Quranic Verse Remainder: وَالْقَلَمِ وَمَا يَسْطُرُونَ (RTL Ink-Wipe Reveal & Gather-Back)
+      if (ch.verseReveal > 0.005) {
+        const revealSpan = lay.restWidth + 24;
+        const padR = 14;
+        // Wipe sweeps right-to-left on entry, and retracts left-to-right back into نٓ on exit
+        const clipLeft = (lay.restRightX + padR) - revealSpan * ch.verseReveal;
+        const clipWidth = revealSpan * ch.verseReveal;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(clipLeft, lay.verseBaselineY - lay.verseFontSize * 1.35, clipWidth, lay.verseFontSize * 2.3);
+        ctx.clip();
+
+        ctx.fillStyle = verseGrad;
+        ctx.font = `400 ${lay.verseFontSize}px "Amiri", serif`;
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'alphabetic';
+
+        if (state.theme !== 'parchment') {
+          ctx.shadowColor = `${theme.glow}0.24)`;
+          ctx.shadowBlur = lay.isWatch ? 8 : 16;
+        }
+        ctx.fillText(VERSE_REST, lay.restRightX, lay.verseBaselineY);
+        ctx.restore();
+
+        // Luminous leading qalam-edge glow & ink particles during reveal/dissolve
+        const isMovingEdge = (ch.verseIn > 0.02 && ch.verseIn < 0.98) || (ch.verseOut > 0.02 && ch.verseOut < 0.98);
+        if (isMovingEdge) {
+          const edgeX = clipLeft;
+          const edgeAlpha = Math.sin(ch.verseReveal * Math.PI);
+          const edgeGrad = ctx.createRadialGradient(edgeX, lay.verseBaselineY - lay.verseFontSize * 0.2, 1, edgeX, lay.verseBaselineY - lay.verseFontSize * 0.2, lay.verseFontSize * 0.72);
+          edgeGrad.addColorStop(0, `${theme.glow}${(0.42 * edgeAlpha).toFixed(3)})`);
+          edgeGrad.addColorStop(1, `${theme.glow}0)`);
+          ctx.fillStyle = edgeGrad;
+          ctx.beginPath();
+          ctx.arc(edgeX, lay.verseBaselineY - lay.verseFontSize * 0.2, lay.verseFontSize * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (state.playing && Math.random() < 0.65) {
+            spawnSpark(edgeX, lay.verseBaselineY - lay.verseFontSize * 0.18, ch.verseOut > 0 ? 0.5 : -0.4, -0.2);
+          }
+        }
+      }
+
+      // 8. English Translation & Surah Citation Beneath the Verse
+      if (state.showTranslation && ch.transAlpha > 0.005) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.direction = 'ltr';
+
+        const dividerY = lay.verseBaselineY + lay.verseFontSize * (lay.isWatch ? 0.68 : 0.76);
+        const halfLineW = (lay.isWatch ? 44 : lay.isPhone ? 54 : 88) * ch.transAlpha;
+
+        const lineGrad = ctx.createLinearGradient(lay.cx - halfLineW, dividerY, lay.cx + halfLineW, dividerY);
+        lineGrad.addColorStop(0, `${theme.glow}0)`);
+        lineGrad.addColorStop(0.5, theme.divider);
+        lineGrad.addColorStop(1, `${theme.glow}0)`);
+        ctx.strokeStyle = lineGrad;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.cx - halfLineW, dividerY);
+        ctx.lineTo(lay.cx + halfLineW, dividerY);
+        ctx.stroke();
+
+        ctx.globalAlpha = ch.transAlpha;
+        ctx.fillStyle = theme.translation;
+        const transSize = lay.isWatch ? 10.5 : lay.isPhone ? 12 : Math.min(16, viewW * 0.0175);
+        ctx.font = `italic 400 ${transSize}px "Amiri", Georgia, serif`;
+        const transY = dividerY + (lay.isWatch ? 18 : 26) + (1 - ch.transAlpha) * 6;
+        ctx.fillText('“Nūn. By the pen and what they inscribe.”', lay.cx, transY);
+
+        ctx.fillStyle = theme.citation;
+        const citeSize = lay.isWatch ? 8.5 : 10;
+        ctx.font = `500 ${citeSize}px "Inter", sans-serif`;
+        ctx.fillText(
+          'SURAH AL-QALAM  •  68:1',
+          lay.cx,
+          transY + (lay.isWatch ? 15 : 21)
+        );
+        ctx.restore();
+      }
+
+      // 9. Render Active Ink Shimmer Sparks
+      for (let i = inkSparks.length - 1; i >= 0; i--) {
+        const sp = inkSparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.life -= sp.decay;
+        if (sp.life <= 0) {
+          inkSparks.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `${theme.glow}${(sp.life * 0.72).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 10. Mode 2: Final Splash Lockup Wordmark
+      if (state.mode === 'lockup' && ch.lockupAlpha > 0.005) {
+        ctx.save();
+        ctx.globalAlpha = ch.lockupAlpha;
+        ctx.fillStyle = theme.verseText;
+        ctx.textAlign = 'center';
+        ctx.direction = 'ltr';
+        const titleSize = lay.isWatch ? 16 : lay.isPhone ? 21 : 27;
+        ctx.font = `500 ${titleSize}px "Cinzel", serif`;
+        const wordY = lay.logoCenterY + lay.logoScale * 0.78 + (1 - ch.lockupAlpha) * 8;
+        ctx.fillText('N   O   O   N', lay.cx, wordY);
+
+        ctx.globalAlpha = ch.lockupAlpha * 0.62;
+        const subSize = lay.isWatch ? 8.5 : 10.5;
+        ctx.font = `400 ${subSize}px "Inter", sans-serif`;
+        ctx.fillText('نٓ  •  S U R A H   A L - Q A L A M', lay.cx, wordY + (lay.isWatch ? 15 : 21));
+        ctx.restore();
+      }
+
+      // 11. Toggleable Morph Engineering Guide Overlay
+      if (state.showGuide) {
+        drawMorphGuide(ctx, lay, ch, curX, curY, drawScale, theme);
+      }
+    }
+
+    function drawMorphGuide(ctx, lay, ch, curX, curY, curScale, theme) {
+      ctx.save();
+      ctx.strokeStyle = theme.guide;
+      ctx.fillStyle = theme.guide;
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.font = '500 10px "Inter", sans-serif';
+      ctx.direction = 'ltr';
+
+      // Baseline of Quranic verse
+      ctx.beginPath();
+      ctx.moveTo(lay.verseLeft - 14, lay.verseBaselineY);
+      ctx.lineTo(lay.verseRight + 14, lay.verseBaselineY);
+      ctx.stroke();
+
+      // Trajectory line from Logo Center -> Verse نٓ Anchor
+      ctx.beginPath();
+      ctx.moveTo(lay.cx, lay.logoCenterY);
+      ctx.quadraticCurveTo(
+        (lay.cx + lay.nunAnchorX) * 0.5,
+        Math.min(lay.logoCenterY, lay.nunAnchorY) - 26,
+        lay.nunAnchorX,
+        lay.nunAnchorY
+      );
+      ctx.stroke();
+
+      // Anchor markers
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(lay.cx, lay.logoCenterY, 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(lay.nunAnchorX, lay.nunAnchorY, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Live emblem bounding circle around active morphing نٓ
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(curX, curY, curScale * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Telemetry Labels
+      ctx.textAlign = 'left';
+      ctx.fillText(`Morph: ${Math.round(ch.morphT * 100)}%  (Bowl + Nuqta + Maddah → Manuscript نٓ)`, 16, viewH - 18);
+      ctx.textAlign = 'right';
+      ctx.fillText('RTL Verse Baseline', lay.verseRight + 12, lay.verseBaselineY - 8);
+      ctx.restore();
+    }
+
+    /* =========================================================================
+     * 6. ANIMATION LOOP & UI SYNCHRONIZATION
+     * ========================================================================= */
+    const scrubber = document.getElementById('timeline-scrubber');
+    const scrubberPct = document.getElementById('scrubber-percent');
+    const phaseDock = document.getElementById('phase-label-dock');
+    const phaseBadge = document.getElementById('phase-label-badge');
+
+    function syncUI() {
+      const pct = Math.round(state.progress * 100);
+      if (!state.scrubbing) {
+        scrubber.value = Math.round(state.progress * 1000);
+      }
+      scrubber.style.setProperty('--progress', `${pct}%`);
+      scrubberPct.textContent = `${pct}%`;
+
+      const label = getPhaseLabel(state.progress, state.mode);
+      phaseDock.textContent = label;
+      phaseBadge.textContent = label;
+    }
+
+    function tick(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+      state.lastTimestamp = timestamp;
+
+      if (state.playing && !state.scrubbing) {
+        const dur = state.mode === 'loop' ? LOOP_DURATION : LOCKUP_DURATION;
+        state.progress += (dt * state.speed) / dur;
+        if (state.progress >= 1) {
+          if (state.loop) {
+            state.progress = state.progress % 1;
+          } else {
+            state.progress = 1;
+            state.playing = false;
+            updatePlayButtonUI();
+          }
+        }
+      }
+
+      syncUI();
+      renderFrame(timestamp / 1000);
+      requestAnimationFrame(tick);
+    }
+
+    /* =========================================================================
+     * 7. INTERACTIVE CONTROLS & VECTOR SVG EXPORT
+     * ========================================================================= */
+    function updatePlayButtonUI() {
+      document.getElementById('icon-pause').classList.toggle('hidden', !state.playing);
+      document.getElementById('icon-play').classList.toggle('hidden', state.playing);
+    }
+
+    function togglePlay() {
+      if (!state.playing && state.progress >= 0.995) {
+        state.progress = 0;
+      }
+      state.playing = !state.playing;
+      updatePlayButtonUI();
+    }
+
+    function replayAnimation() {
+      state.progress = 0;
+      state.playing = true;
+      inkSparks.length = 0;
+      updatePlayButtonUI();
+    }
+
+    function setAnimMode(mode) {
+      state.mode = mode;
+      state.progress = 0;
+      state.playing = true;
+      inkSparks.length = 0;
+      updatePlayButtonUI();
+      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`btn-mode-${mode}`).classList.add('pill-active');
+    }
+
+    function setSpeed(spd) {
+      state.speed = spd;
+      document.querySelectorAll('.speed-btn').forEach((b) => {
+        b.classList.toggle('pill-active', parseFloat(b.dataset.speed) === spd);
+      });
+    }
+
+    function setTheme(themeName) {
+      state.theme = themeName;
+      document.body.classList.remove('theme-obsidian', 'theme-emerald', 'theme-oled', 'theme-parchment');
+      document.body.classList.add(`theme-${themeName}`);
+      document.querySelectorAll('.theme-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`btn-theme-${themeName}`).classList.add('pill-active');
+    }
+
+    function setDeviceFrame(frame) {
+      state.device = frame;
+      stageWrapper.classList.remove('frame-full', 'frame-watch', 'frame-phone');
+      stageWrapper.classList.add(`frame-${frame}`);
+
+      document.getElementById('watch-crown').classList.toggle('hidden', frame !== 'watch');
+      document.getElementById('watch-side-btn').classList.toggle('hidden', frame !== 'watch');
+      document.getElementById('phone-chrome').classList.toggle('hidden', frame !== 'phone');
+      document.getElementById('phone-chrome').classList.toggle('flex', frame === 'phone');
+      document.getElementById('stage-phase-badge').classList.toggle('hidden', frame !== 'full');
+
+      document.querySelectorAll('.frame-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`btn-frame-${frame}`).classList.add('pill-active');
+    }
+
+    function toggleTranslation() {
+      state.showTranslation = !state.showTranslation;
+      document.getElementById('btn-translation').classList.toggle('pill-active', state.showTranslation);
+    }
+
+    function toggleGuide() {
+      state.showGuide = !state.showGuide;
+      document.getElementById('btn-guide').classList.toggle('pill-active', state.showGuide);
+    }
+
+    function toggleLoop() {
+      state.loop = !state.loop;
+      document.getElementById('btn-loop').classList.toggle('pill-active', state.loop);
+    }
+
+    // Timeline Scrubber Bindings
+    scrubber.addEventListener('pointerdown', () => {
+      state.scrubbing = true;
+    });
+    window.addEventListener('pointerup', () => {
+      state.scrubbing = false;
+    });
+    scrubber.addEventListener('input', (e) => {
+      state.progress = parseInt(e.target.value, 10) / 1000;
+      syncUI();
+      renderFrame(performance.now() / 1000);
+    });
+
+    // Keyboard shortcut: Space to Play/Pause, R to Replay
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'r' || e.key === 'R') {
+        replayAnimation();
+      }
+    });
+
+    // Export current frame (Logo نٓ, mid-morph, or full Surah Al-Qalam lockup) as crisp SVG
+    function exportSVG() {
+      try {
+        const theme = THEMES[state.theme];
+        const ch = computeChoreography(state.progress, state.mode);
+        const lay = computeLayout(ch);
+
+        const svgW = Math.round(viewW || 980);
+        const svgH = Math.round(viewH || 520);
+        const curX = lerp(lay.cx, lay.nunAnchorX, ch.glideT);
+        const arcOffset = -ch.travelArc * Math.min(viewH * 0.065, 32);
+        const curY = lerp(lay.logoCenterY, lay.nunAnchorY, ch.glideT) + arcOffset;
+        const curScale = lerp(lay.logoScale, lay.nunScale, ch.glideT);
+        const curRot = Math.sin(ch.morphT * Math.PI) * -0.045;
+        const maddahFloatY = -ch.maddahFloat * curScale * 0.055;
+        const cosR = Math.cos(curRot);
+        const sinR = Math.sin(curRot);
+
+        const polyToPath = (polyA, polyB, yOff = 0) => {
+          const pts = polyA.map((a, i) => {
+            const lx = lerp(a.x, polyB[i].x, ch.morphT);
+            const ly = lerp(a.y, polyB[i].y, ch.morphT);
+            const x = curX + (lx * cosR - ly * sinR) * curScale;
+            const y = curY + (lx * sinR + ly * cosR) * curScale + yOff;
+            return `${x.toFixed(2)},${y.toFixed(2)}`;
+          });
+          return `M ${pts[0]} L ${pts.slice(1).join(' L ')} Z`;
+        };
+
+        const bowlD = polyToPath(LOGO_BOWL, QURAN_BOWL);
+        const dotD = polyToPath(LOGO_DOT, QURAN_DOT);
+        const maddahD = polyToPath(LOGO_MADDAH, QURAN_MADDAH, maddahFloatY);
+
+        const waqfSvg = ch.waqfAlpha > 0.05
+          ? `<text x="${lay.waqfX.toFixed(1)}" y="${lay.waqfY.toFixed(1)}" font-family="Amiri, serif" font-size="${(lay.verseFontSize * 0.78).toFixed(1)}" fill="url(#goldGrad)" text-anchor="middle" opacity="${ch.waqfAlpha.toFixed(3)}">${WAQF_MARK}</text>`
+          : '';
+
+        const verseSvg = ch.verseReveal > 0.05
+          ? `<text x="${lay.restRightX.toFixed(1)}" y="${lay.verseBaselineY.toFixed(1)}" font-family="Amiri, serif" font-size="${lay.verseFontSize.toFixed(1)}" fill="url(#goldGrad)" direction="rtl" text-anchor="start" opacity="${ch.verseReveal.toFixed(3)}">${VERSE_REST}</text>`
+          : '';
+
+        const transSvg = state.showTranslation && ch.transAlpha > 0.05
+          ? `<text x="${lay.cx.toFixed(1)}" y="${(lay.verseBaselineY + lay.verseFontSize * 0.76 + 26).toFixed(1)}" font-family="Amiri, Georgia, serif" font-style="italic" font-size="15" fill="${theme.translation}" text-anchor="middle" opacity="${ch.transAlpha.toFixed(3)}">“Nūn. By the pen and what they inscribe.”</text>
+  <text x="${lay.cx.toFixed(1)}" y="${(lay.verseBaselineY + lay.verseFontSize * 0.76 + 47).toFixed(1)}" font-family="Inter, sans-serif" font-size="10" letter-spacing="2" fill="${theme.citation}" text-anchor="middle" opacity="${ch.transAlpha.toFixed(3)}">SURAH AL-QALAM • 68:1</text>`
+          : '';
+
+        const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="${theme.bgCenter}" />
+      <stop offset="100%" stop-color="${theme.bgEdge}" />
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="18%" y1="12%" x2="84%" y2="88%">
+      <stop offset="0%" stop-color="${theme.goldLight}" />
+      <stop offset="52%" stop-color="${theme.goldMid}" />
+      <stop offset="100%" stop-color="${theme.goldDeep}" />
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bgGrad)" />
+  <path d="${maddahD}" fill="url(#goldGrad)" />
+  <path d="${dotD}" fill="url(#goldGrad)" />
+  <path d="${bowlD}" fill="url(#goldGrad)" />
+  ${waqfSvg}
+  ${verseSvg}
+  ${transSvg}
+</svg>`;
+
+        const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `noon-maddah-morph-${Math.round(state.progress * 100)}pct-${state.theme}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        const toast = document.getElementById('toast');
+        toast.textContent = 'Vector SVG exported';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      } catch (err) {
+        const toast = document.getElementById('toast');
+        toast.textContent = 'Unable to export SVG';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+    }
+
+    // Initialize stage & animation loop safely whether document is still loading or already ready
+    function startStudio() {
+      resizeCanvas();
+      requestAnimationFrame(tick);
+    }
+
+    if (document.readyState === 'complete') {
+      startStudio();
+    } else {
+      window.addEventListener('load', startStudio);
+    }
+  </script>
+</body>
+</html>

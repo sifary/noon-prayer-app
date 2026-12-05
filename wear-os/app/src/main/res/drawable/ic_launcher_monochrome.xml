@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Noon (ن) Adaptive Launcher Monochrome Layer (Android 13+ themed icons) -->
+<!-- Noon (نٓ) v1.1 Classic Qalam Adaptive Launcher Monochrome Layer -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="0.635"
-        android:scaleY="0.635"
-        android:translateX="21"
-        android:translateY="21">
+        android:scaleX="0.18"
+        android:scaleY="0.18"
+        android:translateX="7.92"
+        android:translateY="7.92">
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M12,45 C19,61 32,75 51,75 C72,75 88,57 92,31 C87,47 73,60 52,62 C35,64 22,57 12,45 Z" />
+            android:pathData="M126,136 C162,152 204,154 244,130 C286,105 340,99 383,134 C386,137 385,144 379,149 C376,152 372,152 368,150 C334,133 294,137 256,159 C212,185 158,177 126,136 Z" />
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M53,17 A7,7 0 1,0 53,31 A7,7 0 1,0 53,17 Z" />
+            android:pathData="M244.2,225.0 Q253.4,224.6 258.5,231.2 L281.7,254.0 Q285.9,262.7 279.7,268.2 L253.8,291.0 Q244.6,291.4 239.5,284.8 L216.3,262.0 Q212.1,253.3 218.3,247.8 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M124,248 C116,336 174,406 252,406 C336,406 396,336 386,220 C368,302 318,354 250,354 C184,354 138,310 124,248 Z" />
     </group>
 </vector>

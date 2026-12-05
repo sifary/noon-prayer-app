@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.util.Base64
 import android.util.Log
 import com.noon.wear.data.NoonDataStore
+import com.noon.wear.haptics.HapticProfile
 import com.noon.wear.haptics.NoonHapticsEngine
 import com.noon.wear.haptics.PrayerAlertPhase
 import kotlinx.coroutines.CoroutineScope
@@ -47,8 +48,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         if (action == ACTION_TEST_HAPTIC) {
             val phase = parsePhaseExtra(intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PHASE))
-            Log.i(TAG, "ADB TEST_HAPTIC triggered for phase=$phase (${phase.notation}, 970 ms)")
-            NoonHapticsEngine.vibrate(context, phase)
+            val profileRaw = intent.getStringExtra("profile")
+            val profile = if (profileRaw != null) HapticProfile.fromId(profileRaw) else HapticProfile.NOON_CLASSIC
+            Log.i(TAG, "ADB TEST_HAPTIC triggered for phase=$phase profile=${profile.id}")
+            NoonHapticsEngine.vibrate(context, phase, profile)
             return
         }
 
@@ -63,7 +66,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     PrayerAlarmScheduler.ACTION_PRAYER_ALARM -> {
                         val phase = parsePhaseExtra(intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PHASE))
                         if (state.preferences.masterHapticsEnabled) {
-                            NoonHapticsEngine.vibrate(context.applicationContext, phase)
+                            val profile = HapticProfile.fromId(state.preferences.hapticProfile)
+                            NoonHapticsEngine.vibrate(context.applicationContext, phase, profile)
                         }
                         // Chain-schedule the next upcoming event strictly after this trigger instant
                         PrayerAlarmScheduler.scheduleNextAlarm(

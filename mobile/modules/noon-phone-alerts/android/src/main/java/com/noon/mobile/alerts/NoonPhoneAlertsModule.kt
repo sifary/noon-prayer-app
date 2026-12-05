@@ -1,0 +1,116 @@
+package com.noon.mobile.alerts
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+/**
+ * Expo Local Android Module bridging Noon's React Native UI to:
+ * - Direct hardware custom vibration profiles (`NoonPhoneHapticsEngine`)
+ * - Duolingo-style live chronometer countdown notifications (`NoonCountdownNotificationManager`)
+ * - Single-event exact/inexact prayer alarm chaining (`PhonePrayerAlarmScheduler`)
+ */
+class NoonPhoneAlertsModule : Module() {
+
+    override fun definition() = ModuleDefinition {
+        Name("NoonPhoneAlerts")
+
+        AsyncFunction("syncScheduleAndPreferences") { scheduleJson: String, prefsJson: String ->
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            PhonePrayerAlarmScheduler.savePayloads(context, scheduleJson, prefsJson)
+            PhonePrayerAlarmScheduler.syncAlarmsAndCountdown(context)
+            true
+        }
+
+        AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String ->
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonPhoneHapticsEngine.vibrate(
+                context = context,
+                profile = PhoneHapticProfile.fromWire(profileId),
+                phase = PhoneHapticPhase.fromWire(phase),
+                usage = usage
+            )
+        }
+
+        AsyncFunction("playMicroTick") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonPhoneHapticsEngine.playMicroTick(context)
+        }
+
+        AsyncFunction("getPermissionsStatus") {
+            val context = appContext.reactContext
+            if (context == null) {
+                return@AsyncFunction mapOf(
+                    "notificationsGranted" to false,
+                    "canScheduleExactAlarms" to false,
+                    "hasVibrator" to false,
+                    "hasAmplitudeControl" to false,
+                    "supportsPrimitives" to false
+                )
+            }
+            val caps = NoonPhoneHapticsEngine.getCapabilities(context)
+            mapOf(
+                "notificationsGranted" to NoonCountdownNotificationManager.hasNotificationPermission(context),
+                "canScheduleExactAlarms" to PhonePrayerAlarmScheduler.canScheduleExactAlarms(context),
+                "hasVibrator" to caps.hasVibrator,
+                "hasAmplitudeControl" to caps.hasAmplitudeControl,
+                "supportsPrimitives" to caps.supportsPrimitives
+            )
+        }
+
+        AsyncFunction("requestNotificationPermission") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                return@AsyncFunction NoonCountdownNotificationManager.hasNotificationPermission(context)
+            }
+            if (NoonCountdownNotificationManager.hasNotificationPermission(context)) {
+                return@AsyncFunction true
+            }
+            val activity = appContext.currentActivity ?: return@AsyncFunction false
+            ActivityCompat.requestPermissions(
+                activity,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                6803
+            )
+            true
+        }
+
+        AsyncFunction("openExactAlarmSettings") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            context.startActivity(intent)
+            true
+        }
+
+        AsyncFunction("openNotificationSettings") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        }
+
+        AsyncFunction("cancelCountdownNotification") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonCountdownNotificationManager.cancelLiveCountdown(context)
+            true
+        }
+    }
+}

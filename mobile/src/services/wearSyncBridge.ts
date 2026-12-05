@@ -2,6 +2,7 @@ import { NativeModules, Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import type {
   HapticPhase,
+  HapticProfileId,
   MonthlyPrayerSchedule,
   NoonUserPreferences,
 } from "@shared/src/prayer-types";
@@ -108,15 +109,19 @@ export async function pushPreferencesToWatch(
 }
 
 export async function sendWatchHapticPreview(
-  phase: HapticPhase
+  phase: HapticPhase,
+  profileId?: HapticProfileId
 ): Promise<WearSyncResult> {
   const native = getNativeModule();
   const nowIso = new Date().toISOString();
+  const wirePayload = profileId
+    ? JSON.stringify({ phase, profile: profileId })
+    : phase;
 
   if (native) {
     const nodes = await native.sendMessage(
       WEAR_SYNC_PATHS.HAPTIC_PREVIEW,
-      phase
+      wirePayload
     );
     return {
       mode: "native_wearable",
@@ -124,7 +129,7 @@ export async function sendWatchHapticPreview(
       connectedNodes: nodes,
       detail:
         nodes > 0
-          ? `Played ${phase} 970 ms rhythm on connected watch`
+          ? `Played ${profileId ?? "active"} (${phase}) on connected watch`
           : "No paired watch reachable right now",
     };
   }
@@ -133,6 +138,6 @@ export async function sendWatchHapticPreview(
     mode: "preview_fallback",
     syncedAtIso: nowIso,
     connectedNodes: 0,
-    detail: `Watch preview message (${phase}) requires Android Dev Client + paired Wear OS`,
+    detail: `Watch preview (${profileId ?? "default"} · ${phase}) requires paired Wear OS`,
   };
 }
