@@ -27,6 +27,7 @@ export const DEFAULT_PHONE_PERMISSIONS: PhoneAlertsPermissionStatus = {
   hasVibrator: true,
   hasAmplitudeControl: true,
   supportsPrimitives: false,
+  notificationVibrationMuted: false,
 };
 
 export async function getPhoneAlertsPermissionStatus(): Promise<PhoneAlertsPermissionStatus> {

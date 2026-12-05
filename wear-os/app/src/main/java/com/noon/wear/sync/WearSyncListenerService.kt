@@ -149,13 +149,13 @@ class WearSyncListenerService : WearableListenerService() {
         if (profileRaw != null) {
             val profile = HapticProfile.fromId(profileRaw)
             Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id}")
-            NoonHapticsEngine.vibrate(applicationContext, phase, profile)
+            NoonHapticsEngine.vibrate(applicationContext, phase, profile, isPreview = true)
         } else {
             serviceScope.launch {
                 val stored = NoonDataStore(applicationContext).readState()
                 val profile = HapticProfile.fromId(stored.preferences.hapticProfile)
                 Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id}")
-                NoonHapticsEngine.vibrate(applicationContext, phase, profile)
+                NoonHapticsEngine.vibrate(applicationContext, phase, profile, isPreview = true)
             }
         }
     }

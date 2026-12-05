@@ -6,6 +6,7 @@ export interface PhoneAlertsPermissionStatus {
   hasVibrator: boolean;
   hasAmplitudeControl: boolean;
   supportsPrimitives: boolean;
+  notificationVibrationMuted: boolean;
 }
 
 export interface NoonPhoneAlertsNativeModule {

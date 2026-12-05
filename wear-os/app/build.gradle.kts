@@ -23,11 +23,13 @@ android {
         applicationId = "com.noon.prayer"
         minSdk = 30
         targetSdk = 35
-        versionCode = 200101
-        versionName = "1.1.0"
+        versionCode = 200102
+        versionName = "1.1.1"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            // Pixel Watch 1/2/3 & Galaxy Watch 4-7 run 32-bit armeabi-v7a userspace;
+            // arm64-v8a satisfies Google Play's Sept 2026+ 64-bit Wear OS requirement alongside 32-bit.
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
     }
 

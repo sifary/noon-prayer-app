@@ -37,6 +37,7 @@ interface QuickPrayerAlertSheetProps {
   config: PerPrayerReminderConfig | null;
   profileId?: HapticProfileId;
   usingGlobalOffsets: boolean;
+  previewFeedback?: string | null;
   palette: NoonPalette;
   onChange: (prayer: PrayerKey, updated: PerPrayerReminderConfig) => void;
   onPreviewPhone: (phase: HapticPhase) => void;
@@ -60,6 +61,7 @@ export function QuickPrayerAlertSheet({
   config,
   profileId = DEFAULT_HAPTIC_PROFILE_ID,
   usingGlobalOffsets,
+  previewFeedback,
   palette,
   onChange,
   onPreviewPhone,
@@ -116,6 +118,23 @@ export function QuickPrayerAlertSheet({
               <NoonIcon name="close" size={18} color={palette.text} />
             </Pressable>
           </View>
+
+          {previewFeedback ? (
+            <View
+              style={[
+                styles.infoNote,
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: palette.gold,
+                },
+              ]}
+            >
+              <NoonIcon name="info" size={15} color={palette.gold} />
+              <Text style={[styles.infoText, { color: palette.text }]}>
+                {previewFeedback}
+              </Text>
+            </View>
+          ) : null}
 
           {usingGlobalOffsets && (
             <View
@@ -284,9 +303,13 @@ export function QuickPrayerAlertSheet({
                 <View style={styles.previewButtons}>
                   <Pressable
                     onPress={() => onPreviewPhone("pre")}
-                    style={[
+                    style={({ pressed }) => [
                       styles.smallBtn,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
                     ]}
                   >
                     <NoonIcon name="play" size={12} color={palette.gold} />
@@ -296,9 +319,13 @@ export function QuickPrayerAlertSheet({
                   </Pressable>
                   <Pressable
                     onPress={() => onPreviewWatch("pre")}
-                    style={[
+                    style={({ pressed }) => [
                       styles.smallBtn,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
                     ]}
                   >
                     <NoonIcon name="watch" size={12} color={palette.gold} />
@@ -352,9 +379,13 @@ export function QuickPrayerAlertSheet({
                 <View style={styles.previewButtons}>
                   <Pressable
                     onPress={() => onPreviewPhone("waktu")}
-                    style={[
+                    style={({ pressed }) => [
                       styles.smallBtn,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
                     ]}
                   >
                     <NoonIcon name="play" size={12} color={palette.gold} />
@@ -364,9 +395,13 @@ export function QuickPrayerAlertSheet({
                   </Pressable>
                   <Pressable
                     onPress={() => onPreviewWatch("waktu")}
-                    style={[
+                    style={({ pressed }) => [
                       styles.smallBtn,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
                     ]}
                   >
                     <NoonIcon name="watch" size={12} color={palette.gold} />
@@ -491,9 +526,13 @@ export function QuickPrayerAlertSheet({
                 <View style={styles.previewButtons}>
                   <Pressable
                     onPress={() => onPreviewPhone("post")}
-                    style={[
+                    style={({ pressed }) => [
                       styles.smallBtn,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
                     ]}
                   >
                     <NoonIcon name="play" size={12} color={palette.gold} />
@@ -503,9 +542,13 @@ export function QuickPrayerAlertSheet({
                   </Pressable>
                   <Pressable
                     onPress={() => onPreviewWatch("post")}
-                    style={[
+                    style={({ pressed }) => [
                       styles.smallBtn,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
                     ]}
                   >
                     <NoonIcon name="watch" size={12} color={palette.gold} />

@@ -124,7 +124,7 @@ object PhonePrayerAlarmScheduler {
             phoneHapticProfile = PhoneHapticProfile.fromWire(obj.optString("phoneHapticProfile", "zenith_chime")),
             liveCountdownEnabled = obj.optBoolean("liveCountdownNotificationEnabled", true),
             liveCountdownPinned = obj.optBoolean("liveCountdownPinned", false),
-            vibrationUsage = obj.optString("hapticVibrationUsage", "notification"),
+            vibrationUsage = obj.optString("hapticVibrationUsage", "alarm"),
             namingPreset = obj.optString("namingPreset", "malaysia"),
             customNames = customMap,
             useGlobalOffsets = obj.optBoolean("useGlobalOffsets", false),

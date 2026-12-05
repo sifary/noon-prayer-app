@@ -229,6 +229,7 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
     assert.equal(defaultPrefs.phoneAlertsEnabled, true);
     assert.equal(defaultPrefs.liveCountdownNotificationEnabled, true);
     assert.equal(defaultPrefs.liveCountdownPinned, false);
+    assert.equal(defaultPrefs.hapticVibrationUsage, "alarm");
 
     const prefsPayload = toWatchPreferencesPayload(defaultPrefs);
     assert.equal(prefsPayload.namingPreset, "malaysia");

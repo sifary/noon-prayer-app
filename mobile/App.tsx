@@ -16,6 +16,7 @@ import {
   SafeAreaView,
 } from "react-native-safe-area-context";
 import {
+  NOON_HAPTIC_PROFILES,
   resolveEffectiveWatchHapticProfile,
   type HapticPhase,
   type HapticProfileId,
@@ -39,7 +40,11 @@ import {
   ScheduleRepository,
   type StoredLocationMeta,
 } from "./src/services/scheduleRepository";
-import { playNoonPhoneHaptic, playUiMicroTick } from "./src/services/haptics";
+import {
+  playNoonPhoneHaptic,
+  playUiMicroTick,
+  type PhoneHapticUsageMode,
+} from "./src/services/haptics";
 import {
   DEFAULT_PHONE_PERMISSIONS,
   getPhoneAlertsPermissionStatus,
@@ -101,8 +106,29 @@ function NoonMobileShell() {
   const [wearSyncDetail, setWearSyncDetail] = useState(
     "Ready to sync with Wear OS"
   );
+  const [previewFeedback, setPreviewFeedback] = useState<string | null>(null);
   const [phonePermissions, setPhonePermissions] =
     useState<PhoneAlertsPermissionStatus>(DEFAULT_PHONE_PERMISSIONS);
+
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const phonePermissionsRef = useRef(phonePermissions);
+  phonePermissionsRef.current = phonePermissions;
+
+  const showPreviewFeedback = useCallback((message: string) => {
+    setPreviewFeedback(message);
+    if (previewTimerRef.current) {
+      clearTimeout(previewTimerRef.current);
+    }
+    previewTimerRef.current = setTimeout(() => {
+      setPreviewFeedback(null);
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    };
+  }, []);
 
   // Quick Per-Prayer Alert Bottom Sheet state
   const [sheetPrayerKey, setSheetPrayerKey] = useState<PrayerKey | null>(null);
@@ -249,6 +275,7 @@ function NoonMobileShell() {
     (transform: (prev: NoonUserPreferences) => NoonUserPreferences) => {
       setPreferences((prev) => {
         const next = transform(prev);
+        prefsRef.current = next;
         void repo.savePreferences(next);
         void syncPhoneAlertsAndCountdown(scheduleRef.current, next);
         void pushPreferencesToWatch(next).then((res) =>
@@ -358,26 +385,51 @@ function NoonMobileShell() {
   }, [repo, handleSelectZone]);
 
   const handlePreviewPhone = useCallback(
-    (phase: HapticPhase, profileOverride?: HapticProfileId) => {
-      const profile = profileOverride ?? prefsRef.current.phoneHapticProfile;
-      void playNoonPhoneHaptic(
-        phase,
-        profile,
-        prefsRef.current.hapticVibrationUsage
-      );
+    (
+      phase: HapticPhase,
+      profileOverride?: HapticProfileId,
+      usageOverride: PhoneHapticUsageMode = "preview"
+    ) => {
+      const profileId = profileOverride ?? prefsRef.current.phoneHapticProfile;
+      const profileName =
+        NOON_HAPTIC_PROFILES[profileId]?.name ?? "Zenith Chime";
+      const stageLabel =
+        phase === "pre"
+          ? "Pre-prayer"
+          : phase === "post"
+          ? "Post-prayer"
+          : "Waktu";
+
+      void playNoonPhoneHaptic(phase, profileId, usageOverride).then((ok) => {
+        if (
+          usageOverride === "notification" &&
+          phonePermissionsRef.current.notificationVibrationMuted
+        ) {
+          showPreviewFeedback(
+            "Phone notifications are muted — switch to Pocket strong so prayer nudges vibrate"
+          );
+          return;
+        }
+        if (ok) {
+          showPreviewFeedback(`Playing ${profileName} · ${stageLabel} on phone`);
+        } else {
+          showPreviewFeedback("Phone vibration hardware unavailable");
+        }
+      });
     },
-    []
+    [showPreviewFeedback]
   );
 
   const handlePreviewWatch = useCallback(
     (phase: HapticPhase, profileOverride?: HapticProfileId) => {
       const profile =
         profileOverride ?? resolveEffectiveWatchHapticProfile(prefsRef.current);
-      void sendWatchHapticPreview(phase, profile).then((res) =>
-        setWearSyncDetail(res.detail)
-      );
+      void sendWatchHapticPreview(phase, profile).then((res) => {
+        setWearSyncDetail(res.detail);
+        showPreviewFeedback(res.detail);
+      });
     },
-    []
+    [showPreviewFeedback]
   );
 
   const handleSyncWatchNow = useCallback(async () => {
@@ -458,6 +510,7 @@ function NoonMobileShell() {
             preferences={preferences}
             palette={palette}
             wearSyncDetail={wearSyncDetail}
+            previewFeedback={previewFeedback}
             phonePermissions={phonePermissions}
             onUpdatePreferences={handleUpdatePreferences}
             onOpenPrayerSheet={(key) => setSheetPrayerKey(key)}
@@ -540,9 +593,10 @@ function NoonMobileShell() {
         }
         profileId={preferences.phoneHapticProfile}
         usingGlobalOffsets={preferences.useGlobalOffsets}
+        previewFeedback={previewFeedback}
         palette={palette}
         onChange={handleEditSinglePrayer}
-        onPreviewPhone={handlePreviewPhone}
+        onPreviewPhone={(phase) => handlePreviewPhone(phase, undefined, "preview")}
         onPreviewWatch={handlePreviewWatch}
         onClose={() => setSheetPrayerKey(null)}
       />

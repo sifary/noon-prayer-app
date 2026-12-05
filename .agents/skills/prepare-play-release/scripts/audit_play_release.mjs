@@ -144,14 +144,25 @@ if (appJsonRaw && wearGradleRaw) {
     fail(`Wear OS targetSdk must be >= 35 (got ${wearTargetSdk})`);
   }
 
-  // 64-bit ABIs & 16 KB page-size alignment
+  // ABIs & 16 KB page-size alignment:
+  // - Phone: 64-bit (arm64-v8a, x86_64)
+  // - Wear OS: MUST include BOTH 32-bit armeabi-v7a (Pixel Watch 1/2/3, Galaxy Watch 4-7)
+  //   AND 64-bit arm64-v8a (+ x86_64) so Play Console Device Catalog serves all Wear OS watches.
   const phoneArchs = phoneAndroidProps.buildArchs ?? [];
   const phoneHas64Bit = phoneArchs.includes("arm64-v8a") && phoneArchs.includes("x86_64");
-  const wearHas64Bit = wearGradleRaw.includes('"arm64-v8a"') && wearGradleRaw.includes('"x86_64"');
-  if (phoneHas64Bit && wearHas64Bit && phoneAndroidProps.useLegacyPackaging === false && wearGradleRaw.includes("useLegacyPackaging = false")) {
-    pass("64-bit ABIs (arm64-v8a, x86_64) and 16 KB alignment (useLegacyPackaging=false) configured on Phone & Wear OS");
+  const wearHas32And64Bit =
+    wearGradleRaw.includes('"armeabi-v7a"') &&
+    wearGradleRaw.includes('"arm64-v8a"') &&
+    wearGradleRaw.includes('"x86_64"');
+  if (
+    phoneHas64Bit &&
+    wearHas32And64Bit &&
+    phoneAndroidProps.useLegacyPackaging === false &&
+    wearGradleRaw.includes("useLegacyPackaging = false")
+  ) {
+    pass("Phone 64-bit ABIs (arm64-v8a, x86_64), Wear OS 32+64-bit ABIs (armeabi-v7a, arm64-v8a, x86_64), and 16 KB alignment (useLegacyPackaging=false) verified");
   } else {
-    fail("Missing 64-bit ABI filters or useLegacyPackaging=false across mobile/app.json and wear-os/app/build.gradle.kts");
+    fail("Missing required ABIs (Phone: arm64-v8a/x86_64; Wear OS: armeabi-v7a + arm64-v8a + x86_64) or useLegacyPackaging=false");
   }
 
   // R8 Release Shrinking & ProGuard

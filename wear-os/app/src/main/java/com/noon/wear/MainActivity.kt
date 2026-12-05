@@ -287,7 +287,7 @@ private fun NoonWearRoot() {
                     onClick = {
                         val nextProfile = activeProfile.next()
                         updatePreference { it.copy(hapticProfile = nextProfile.id) }
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, nextProfile)
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, nextProfile, isPreview = true)
                     },
                     label = {
                         Text(
@@ -317,13 +317,13 @@ private fun NoonWearRoot() {
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
                 ) {
                     HapticPreviewButton("Pre") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.PRE_PRAYER, activeProfile)
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.PRE_PRAYER, activeProfile, isPreview = true)
                     }
                     HapticPreviewButton("Waktu") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, activeProfile)
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, activeProfile, isPreview = true)
                     }
                     HapticPreviewButton("Post") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.POST_PRAYER, activeProfile)
+                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.POST_PRAYER, activeProfile, isPreview = true)
                     }
                 }
             }

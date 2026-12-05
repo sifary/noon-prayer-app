@@ -82,7 +82,7 @@ export function createDefaultUserPreferences(): NoonUserPreferences {
     watchHapticProfile: "match_phone",
     liveCountdownNotificationEnabled: true,
     liveCountdownPinned: false,
-    hapticVibrationUsage: "notification",
+    hapticVibrationUsage: "alarm",
     useGlobalOffsets: false,
     globalPreEnabled: true,
     globalPreMinutes: 15,

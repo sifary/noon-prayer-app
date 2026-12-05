@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Advertises Noon Wear OS app presence to the companion phone via CapabilityClient -->
+    <string-array name="android_wear_capabilities">
+        <item>noon_wear_app</item>
+    </string-array>
+</resources>

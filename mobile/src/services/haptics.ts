@@ -17,18 +17,22 @@ function getNativeAlertsModule(): NoonPhoneAlertsNativeModule | null {
   return mod && typeof mod.playHaptic === "function" ? mod : null;
 }
 
+export type PhoneHapticUsageMode = "preview" | "alarm" | "notification";
+
 /**
  * Plays the selected Noon tactile signature directly on the phone's hardware motor:
  * - Android native build: uses `NoonPhoneAlertsModule` (`VibratorManager` + Android 11/12+
  *   LRA composed primitives + amplitude waveforms + explicit `VibrationAttributes`).
+ *   Interactive in-app previews default to `"preview"` (`USAGE_ALARM`) so auditioning styles
+ *   always vibrates reliably even in Silent Mode or while Pixel Watch mutes phone notifications.
  * - Expo Go / fallback Android: uses React Native `Vibration.vibrate(timings, false)`.
  * - iOS / Web: uses `expo-haptics` / `navigator.vibrate` fallback.
  */
 export async function playNoonPhoneHaptic(
   phase: HapticPhase,
   profileId: HapticProfileId = DEFAULT_HAPTIC_PROFILE_ID,
-  usage: "notification" | "alarm" = "notification"
-): Promise<void> {
+  usage: PhoneHapticUsageMode = "preview"
+): Promise<boolean> {
   const profile =
     NOON_HAPTIC_PROFILES[profileId] ??
     NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
@@ -38,14 +42,15 @@ export async function playNoonPhoneHaptic(
     const native = getNativeAlertsModule();
     if (native) {
       try {
-        await native.playHaptic(profile.id, phase, usage);
-        return;
+        const played = await native.playHaptic(profile.id, phase, usage);
+        if (played) return true;
       } catch {
         // Fall through to standard Vibration API
       }
     }
+    Vibration.cancel();
     Vibration.vibrate([...spec.timingsMs], false);
-    return;
+    return true;
   }
 
   if (Platform.OS === "ios") {
@@ -54,7 +59,7 @@ export async function playNoonPhoneHaptic(
         ? Haptics.ImpactFeedbackStyle.Heavy
         : Haptics.ImpactFeedbackStyle.Medium;
     await Haptics.impactAsync(style);
-    return;
+    return true;
   }
 
   if (
@@ -62,7 +67,9 @@ export async function playNoonPhoneHaptic(
     typeof navigator.vibrate === "function"
   ) {
     navigator.vibrate([...spec.timingsMs.slice(1)]);
+    return true;
   }
+  return false;
 }
 
 /**

@@ -27,7 +27,10 @@ import {
   resolvePrayerLabel,
   summarizeAlertRule,
 } from "../engine/prayerEngine";
-import { playUiMicroTick } from "../services/haptics";
+import {
+  playUiMicroTick,
+  type PhoneHapticUsageMode,
+} from "../services/haptics";
 import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
 import {
   NOON_RADIUS,
@@ -43,12 +46,17 @@ interface AlertsScreenProps {
   preferences: NoonUserPreferences;
   palette: NoonPalette;
   wearSyncDetail: string;
+  previewFeedback?: string | null;
   phonePermissions: PhoneAlertsPermissionStatus;
   onUpdatePreferences: (
     transform: (prev: NoonUserPreferences) => NoonUserPreferences
   ) => void;
   onOpenPrayerSheet: (prayer: PrayerKey) => void;
-  onPreviewPhone: (phase: HapticPhase, profileOverride?: HapticProfileId) => void;
+  onPreviewPhone: (
+    phase: HapticPhase,
+    profileOverride?: HapticProfileId,
+    usageOverride?: PhoneHapticUsageMode
+  ) => void;
   onPreviewWatch: (phase: HapticPhase, profileOverride?: HapticProfileId) => void;
   onRequestNotificationPermission: () => void;
   onOpenExactAlarmSettings: () => void;
@@ -65,6 +73,7 @@ export function AlertsScreen({
   preferences,
   palette,
   wearSyncDetail,
+  previewFeedback,
   phonePermissions,
   onUpdatePreferences,
   onOpenPrayerSheet,
@@ -93,7 +102,7 @@ export function AlertsScreen({
 
   const handleSelectProfile = (id: HapticProfileId) => {
     onUpdatePreferences((p) => ({ ...p, phoneHapticProfile: id }));
-    onPreviewPhone("waktu", id);
+    onPreviewPhone("waktu", id, "preview");
   };
 
   const renderPrayerListRow = (key: PrayerKey, isLast: boolean) => {
@@ -236,7 +245,7 @@ export function AlertsScreen({
           </View>
         )}
 
-        {/* Vibration channel mode: Notification vs Alarm strength */}
+        {/* Vibration channel mode: Alarm (always vibrate) vs Notification (follows phone mute) */}
         <View style={styles.usageRow}>
           <Text style={[styles.usageLabel, { color: palette.subtle }]}>
             Vibration channel
@@ -244,8 +253,8 @@ export function AlertsScreen({
           <View style={styles.usagePills}>
             {(
               [
-                { id: "notification", label: "Quiet nudge" },
                 { id: "alarm", label: "Pocket strong" },
+                { id: "notification", label: "Quiet (follows mute)" },
               ] as const
             ).map((opt) => {
               const selected = preferences.hapticVibrationUsage === opt.id;
@@ -257,15 +266,16 @@ export function AlertsScreen({
                       ...p,
                       hapticVibrationUsage: opt.id,
                     }));
-                    onPreviewPhone("pre");
+                    onPreviewPhone("pre", undefined, opt.id);
                   }}
-                  style={[
+                  style={({ pressed }) => [
                     styles.miniPill,
                     {
                       backgroundColor: selected
                         ? palette.gold
                         : palette.raised,
                       borderColor: selected ? palette.gold : palette.border,
+                      opacity: pressed ? 0.78 : 1,
                     },
                   ]}
                 >
@@ -282,6 +292,35 @@ export function AlertsScreen({
             })}
           </View>
         </View>
+
+        {Platform.OS === "android" &&
+          preferences.hapticVibrationUsage === "notification" &&
+          phonePermissions.notificationVibrationMuted && (
+            <Pressable
+              onPress={() => {
+                onUpdatePreferences((p) => ({
+                  ...p,
+                  hapticVibrationUsage: "alarm",
+                }));
+                onPreviewPhone("pre", undefined, "alarm");
+              }}
+              style={[
+                styles.permBanner,
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: palette.warning,
+                },
+              ]}
+            >
+              <NoonIcon name="warning" size={15} color={palette.warning} />
+              <Text style={[styles.permText, { color: palette.text }]}>
+                Phone notifications are muted (Silent, DND, or watch phone-mute). Switch to Pocket strong so prayer nudges still vibrate.
+              </Text>
+              <Text style={[styles.permAction, { color: palette.gold }]}>
+                Switch
+              </Text>
+            </Pressable>
+          )}
 
         {/* Android Permission Readiness Prompts */}
         {Platform.OS === "android" &&
@@ -555,6 +594,23 @@ export function AlertsScreen({
 
       {/* 3 Stage Cards reflecting the active tactile signature */}
       <View style={styles.stageStack}>
+        {previewFeedback ? (
+          <View
+            style={[
+              styles.feedbackPill,
+              {
+                backgroundColor: palette.raised,
+                borderColor: palette.gold,
+              },
+            ]}
+          >
+            <NoonIcon name="info" size={14} color={palette.gold} />
+            <Text style={[styles.feedbackText, { color: palette.text }]}>
+              {previewFeedback}
+            </Text>
+          </View>
+        ) : null}
+
         {/* Pre-Prayer Stage */}
         <View
           style={[
@@ -672,10 +728,14 @@ export function AlertsScreen({
 
           <View style={styles.actionRow}>
             <Pressable
-              onPress={() => onPreviewPhone("pre")}
-              style={[
+              onPress={() => onPreviewPhone("pre", undefined, "preview")}
+              style={({ pressed }) => [
                 styles.actionBtn,
-                { backgroundColor: palette.raised, borderColor: palette.border },
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: pressed ? palette.gold : palette.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
               ]}
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
@@ -685,9 +745,13 @@ export function AlertsScreen({
             </Pressable>
             <Pressable
               onPress={() => onPreviewWatch("pre")}
-              style={[
+              style={({ pressed }) => [
                 styles.actionBtn,
-                { backgroundColor: palette.raised, borderColor: palette.border },
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: pressed ? palette.gold : palette.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
               ]}
             >
               <NoonIcon name="watch" size={14} color={palette.gold} />
@@ -741,10 +805,14 @@ export function AlertsScreen({
 
           <View style={styles.actionRow}>
             <Pressable
-              onPress={() => onPreviewPhone("waktu")}
-              style={[
+              onPress={() => onPreviewPhone("waktu", undefined, "preview")}
+              style={({ pressed }) => [
                 styles.actionBtn,
-                { backgroundColor: palette.raised, borderColor: palette.border },
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: pressed ? palette.gold : palette.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
               ]}
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
@@ -754,9 +822,13 @@ export function AlertsScreen({
             </Pressable>
             <Pressable
               onPress={() => onPreviewWatch("waktu")}
-              style={[
+              style={({ pressed }) => [
                 styles.actionBtn,
-                { backgroundColor: palette.raised, borderColor: palette.border },
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: pressed ? palette.gold : palette.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
               ]}
             >
               <NoonIcon name="watch" size={14} color={palette.gold} />
@@ -884,10 +956,14 @@ export function AlertsScreen({
 
           <View style={styles.actionRow}>
             <Pressable
-              onPress={() => onPreviewPhone("post")}
-              style={[
+              onPress={() => onPreviewPhone("post", undefined, "preview")}
+              style={({ pressed }) => [
                 styles.actionBtn,
-                { backgroundColor: palette.raised, borderColor: palette.border },
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: pressed ? palette.gold : palette.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
               ]}
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
@@ -897,9 +973,13 @@ export function AlertsScreen({
             </Pressable>
             <Pressable
               onPress={() => onPreviewWatch("post")}
-              style={[
+              style={({ pressed }) => [
                 styles.actionBtn,
-                { backgroundColor: palette.raised, borderColor: palette.border },
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: pressed ? palette.gold : palette.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
               ]}
             >
               <NoonIcon name="watch" size={14} color={palette.gold} />
@@ -1143,6 +1223,21 @@ const styles = StyleSheet.create({
   },
   stageStack: {
     gap: 12,
+  },
+  feedbackPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: NOON_RADIUS.small,
+    borderWidth: 1,
+  },
+  feedbackText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: "500",
+    lineHeight: 16,
   },
   stageCard: {
     borderRadius: NOON_RADIUS.card,

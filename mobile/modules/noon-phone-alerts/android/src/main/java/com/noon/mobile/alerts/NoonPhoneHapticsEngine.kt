@@ -1,12 +1,15 @@
 package com.noon.mobile.alerts
 
+import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import java.util.Locale
 
 enum class PhoneHapticPhase(val wireId: String) {
@@ -118,17 +121,48 @@ object NoonPhoneHapticsEngine {
         return true
     }
 
+    /**
+     * Returns true when Android currently suppresses USAGE_NOTIFICATION vibrations
+     * (Silent Mode, strict Do Not Disturb, or Notification vibration intensity == 0).
+     */
+    fun isNotificationVibrationMuted(context: Context): Boolean {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (audio?.ringerMode == AudioManager.RINGER_MODE_SILENT) return true
+
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val filter = runCatching { nm?.currentInterruptionFilter }.getOrNull()
+        if (filter == NotificationManager.INTERRUPTION_FILTER_NONE ||
+            filter == NotificationManager.INTERRUPTION_FILTER_ALARMS
+        ) {
+            return true
+        }
+
+        val notifVibIntensity = runCatching {
+            Settings.System.getInt(context.contentResolver, "notification_vibration_intensity", 1)
+        }.getOrDefault(1)
+        if (notifVibIntensity == 0) return true
+
+        val masterVib = runCatching {
+            Settings.System.getInt(context.contentResolver, "vibrate_on", 1)
+        }.getOrDefault(1)
+        if (masterVib == 0) return true
+
+        return false
+    }
+
     fun vibrate(
         context: Context,
         profile: PhoneHapticProfile,
         phase: PhoneHapticPhase,
-        usage: String = "notification"
+        usage: String = "alarm"
     ): Boolean {
         val vibrator = getVibrator(context)
         if (!vibrator.hasVibrator()) return false
 
-        val composed = buildPrimitiveEffectOrNull(vibrator, profile, phase)
-        val effect = composed ?: run {
+        // Cancel any in-flight vibration so consecutive taps never collide or get swallowed
+        runCatching { vibrator.cancel() }
+
+        val waveformEffect = run {
             val wf = waveformFor(profile, phase)
             if (vibrator.hasAmplitudeControl()) {
                 VibrationEffect.createWaveform(wf.timings, wf.amplitudes, -1)
@@ -136,16 +170,24 @@ object NoonPhoneHapticsEngine {
                 VibrationEffect.createWaveform(wf.timings, -1)
             }
         }
+        val primaryEffect = buildPrimitiveEffectOrNull(vibrator, profile, phase) ?: waveformEffect
 
-        dispatchEffect(vibrator, effect, usage)
-        return true
+        val playedPrimary = runCatching {
+            dispatchEffect(vibrator, primaryEffect, usage)
+        }.isSuccess
+        if (!playedPrimary && primaryEffect !== waveformEffect) {
+            return runCatching {
+                dispatchEffect(vibrator, waveformEffect, usage)
+            }.isSuccess
+        }
+        return playedPrimary
     }
 
     private fun dispatchEffect(vibrator: Vibrator, effect: VibrationEffect, usage: String) {
         val normalizedUsage = usage.trim().lowercase(Locale.ROOT)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val attrUsage = when (normalizedUsage) {
-                "alarm" -> VibrationAttributes.USAGE_ALARM
+                "alarm", "preview" -> VibrationAttributes.USAGE_ALARM
                 "touch" -> VibrationAttributes.USAGE_TOUCH
                 else -> VibrationAttributes.USAGE_NOTIFICATION
             }
@@ -155,7 +197,7 @@ object NoonPhoneHapticsEngine {
             vibrator.vibrate(effect, attrs)
         } else {
             val audioUsage = when (normalizedUsage) {
-                "alarm" -> AudioAttributes.USAGE_ALARM
+                "alarm", "preview" -> AudioAttributes.USAGE_ALARM
                 "touch" -> AudioAttributes.USAGE_ASSISTANCE_SONIFICATION
                 else -> AudioAttributes.USAGE_NOTIFICATION
             }

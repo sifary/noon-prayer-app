@@ -50,7 +50,8 @@ class NoonPhoneAlertsModule : Module() {
                     "canScheduleExactAlarms" to false,
                     "hasVibrator" to false,
                     "hasAmplitudeControl" to false,
-                    "supportsPrimitives" to false
+                    "supportsPrimitives" to false,
+                    "notificationVibrationMuted" to false
                 )
             }
             val caps = NoonPhoneHapticsEngine.getCapabilities(context)
@@ -59,7 +60,8 @@ class NoonPhoneAlertsModule : Module() {
                 "canScheduleExactAlarms" to PhonePrayerAlarmScheduler.canScheduleExactAlarms(context),
                 "hasVibrator" to caps.hasVibrator,
                 "hasAmplitudeControl" to caps.hasAmplitudeControl,
-                "supportsPrimitives" to caps.supportsPrimitives
+                "supportsPrimitives" to caps.supportsPrimitives,
+                "notificationVibrationMuted" to NoonPhoneHapticsEngine.isNotificationVibrationMuted(context)
             )
         }
 

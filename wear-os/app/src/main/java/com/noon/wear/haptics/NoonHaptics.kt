@@ -238,13 +238,22 @@ object NoonHapticsEngine {
         }
 
     fun vibrate(context: Context, phase: PrayerAlertPhase) {
-        vibrate(context, phase, HapticProfile.NOON_CLASSIC)
+        vibrate(context, phase, HapticProfile.NOON_CLASSIC, isPreview = false)
     }
 
     fun vibrate(
         context: Context,
         phase: PrayerAlertPhase,
         profile: HapticProfile
+    ) {
+        vibrate(context, phase, profile, isPreview = false)
+    }
+
+    fun vibrate(
+        context: Context,
+        phase: PrayerAlertPhase,
+        profile: HapticProfile,
+        isPreview: Boolean
     ) {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
@@ -256,7 +265,10 @@ object NoonHapticsEngine {
 
         if (!vibrator.hasVibrator()) return
 
-        val effect = buildPrimitiveEffectOrNull(vibrator, profile, phase) ?: run {
+        // Cancel any in-flight vibration so rapid preview taps never collide or get swallowed
+        runCatching { vibrator.cancel() }
+
+        val waveformEffect = run {
             val wf = waveformFor(profile, phase)
             if (vibrator.hasAmplitudeControl()) {
                 VibrationEffect.createWaveform(wf.timingsMs, wf.amplitudes, -1)
@@ -264,14 +276,27 @@ object NoonHapticsEngine {
                 VibrationEffect.createWaveform(wf.timingsMs, -1)
             }
         }
+        val primaryEffect = buildPrimitiveEffectOrNull(vibrator, profile, phase) ?: waveformEffect
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val attrs = VibrationAttributes.Builder()
-                .setUsage(VibrationAttributes.USAGE_NOTIFICATION)
-                .build()
-            vibrator.vibrate(effect, attrs)
-        } else {
-            vibrator.vibrate(effect)
+        fun dispatch(effect: VibrationEffect) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val usage = if (isPreview) {
+                    VibrationAttributes.USAGE_ALARM
+                } else {
+                    VibrationAttributes.USAGE_NOTIFICATION
+                }
+                val attrs = VibrationAttributes.Builder()
+                    .setUsage(usage)
+                    .build()
+                vibrator.vibrate(effect, attrs)
+            } else {
+                vibrator.vibrate(effect)
+            }
+        }
+
+        val played = runCatching { dispatch(primaryEffect) }.isSuccess
+        if (!played && primaryEffect !== waveformEffect) {
+            runCatching { dispatch(waveformEffect) }
         }
     }
 
