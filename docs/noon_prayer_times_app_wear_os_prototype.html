@@ -1,0 +1,3166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noon (نٓ) v1.1.1 — Android Phone &amp; Wear OS Interactive Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+     * NOON (نٓ) DESIGN SYSTEM 1.0 + v1.1.1 TOKENS
+     * ===================================================================== */
+    :root {
+      --bg: #0D1010;
+      --surface: #151A1A;
+      --raised: #1D2423;
+      --border: #384340;
+      --outline: #74847F;
+      --text: #F4F1E9;
+      --muted: #B3BDB7;
+      --subtle: #8D9B95;
+      --gold: #E8C680;
+      --on-gold: #241C0D;
+      --emerald: #10B981;
+      --on-emerald: #06271C;
+      --warning: #F3CE8B;
+      --error: #FFB4AB;
+      --track: #293531;
+      --active-row: #1A2321;
+      --night-top: #0A0F1F;
+      --night-bottom: #07090F;
+      --night-pearl: #DCE6F5;
+      --oled: #000000;
+      --watch-surface: #141818;
+      --watch-raised: #1D2423;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 60% 35% at 15% 0%, rgba(232, 198, 128, 0.08), transparent 60%),
+        radial-gradient(ellipse 50% 35% at 88% 8%, rgba(16, 185, 129, 0.07), transparent 60%);
+      color: var(--text);
+      font-family: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .arabic-font {
+      font-family: "Amiri", "Noto Naskh Arabic", Georgia, serif;
+      direction: rtl;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: inherit;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =====================================================================
+     * STUDIO TOP BAR & CONTROL RIBBON
+     * ===================================================================== */
+    .studio-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(13, 16, 16, 0.88);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(56, 67, 64, 0.7);
+    }
+
+    .studio-header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-tile {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 42%, #1A1C16, #0E100D);
+      border: 1px solid rgba(232, 198, 128, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+
+    .version-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(232, 198, 128, 0.12);
+      border: 1px solid rgba(232, 198, 128, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .abi-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--subtle);
+      margin-top: 1px;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      color: var(--muted);
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active {
+      background: var(--gold);
+      color: var(--on-gold);
+    }
+
+    .seg-btn.active-night {
+      background: #1B2748;
+      color: var(--night-pearl);
+      box-shadow: inset 0 0 0 1px rgba(220, 230, 245, 0.35);
+    }
+
+    /* Main Container */
+    .main-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    /* Motion & Simulation Control Bar */
+    .control-ribbon {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      margin-bottom: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ribbon-left, .ribbon-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cta-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 11px;
+      background: var(--gold);
+      color: var(--on-gold);
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .cta-gold:hover { filter: brightness(1.06); }
+    .cta-gold:active { transform: scale(0.97); }
+
+    .cta-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      background: var(--raised);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+
+    .cta-outline:hover { border-color: var(--gold); color: var(--gold); }
+    .cta-outline:active { transform: scale(0.97); }
+    .cta-outline.active {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    /* =====================================================================
+     * HERO DEVICE SHOWCASE GRID
+     * ===================================================================== */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 32px;
+      align-items: center;
+      justify-items: center;
+      margin-bottom: 36px;
+    }
+
+    .showcase-grid.mode-phone { grid-template-columns: 1fr; }
+    .showcase-grid.mode-watch { grid-template-columns: 1fr; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .showcase-grid { grid-template-columns: 1fr; }
+    }
+
+    .device-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .device-caption {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .dot-emerald {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+
+    .dot-gold {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--gold);
+      box-shadow: 0 0 8px rgba(232, 198, 128, 0.7);
+    }
+
+    /* =====================================================================
+     * PHONE SIMULATOR (ANDROID PIXEL FRAME + LIGHT/DARK THEME TOKENS)
+     * ===================================================================== */
+    .phone-frame {
+      position: relative;
+      width: 364px;
+      max-width: 100%;
+      border-radius: 46px;
+      padding: 10px;
+      background: linear-gradient(145deg, #272E2C, #141818 55%, #0B0D0D);
+      box-shadow:
+        0 28px 75px rgba(0, 0, 0, 0.85),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+      transition: transform 0.08s linear;
+    }
+
+    .phone-viewport {
+      --p-bg: #0D1010;
+      --p-surface: #151A1A;
+      --p-raised: #1D2423;
+      --p-border: #384340;
+      --p-text: #F4F1E9;
+      --p-muted: #B3BDB7;
+      --p-subtle: #8D9B95;
+      --p-gold: #E8C680;
+      --p-on-gold: #241C0D;
+      --p-emerald: #10B981;
+      --p-warning: #F3CE8B;
+      --p-track: #293531;
+      --p-active-row: #1A2321;
+
+      position: relative;
+      width: 100%;
+      height: 726px;
+      border-radius: 37px;
+      overflow: hidden;
+      background: var(--p-bg);
+      color: var(--p-text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-viewport.theme-light {
+      --p-bg: #F7F5EF;
+      --p-surface: #FFFFFF;
+      --p-raised: #EAEDE7;
+      --p-border: #D2D8D1;
+      --p-text: #15231E;
+      --p-muted: #495A53;
+      --p-subtle: #697972;
+      --p-gold: #795714;
+      --p-on-gold: #FFFFFF;
+      --p-emerald: #006B4F;
+      --p-warning: #92600A;
+      --p-track: #D6DDD7;
+      --p-active-row: #F2ECDD;
+    }
+
+    /* Punch-hole camera */
+    .phone-camera {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #050606;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 45;
+      pointer-events: none;
+    }
+
+    .phone-statusbar {
+      height: 36px;
+      padding: 10px 20px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--p-muted);
+      flex-shrink: 0;
+      z-index: 25;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-notif-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(232, 198, 128, 0.14);
+      color: var(--p-gold);
+      font-size: 10px;
+      font-weight: 700;
+      transition: opacity 0.15s;
+    }
+
+    .status-notif-trigger:hover { opacity: 0.85; }
+
+    /* Phone Body & Tabs */
+    .phone-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 15px 18px;
+      position: relative;
+    }
+
+    .phone-tabbar {
+      height: 62px;
+      background: var(--p-surface);
+      border-top: 1px solid var(--p-border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .phone-tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--p-muted);
+      font-size: 11px;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+
+    .phone-tab-btn.active {
+      color: var(--p-gold);
+      font-weight: 700;
+    }
+
+    /* Schedule Top Header */
+    .p-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 0 10px;
+    }
+
+    .p-logo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 4px 2px;
+      border-radius: 12px;
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .p-logo-btn:hover { background: rgba(232, 198, 128, 0.08); }
+    .p-logo-btn:active { transform: scale(0.96); }
+
+    .p-wordmark {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: var(--p-text);
+    }
+
+    .p-tap-hint {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--p-gold);
+      background: rgba(232, 198, 128, 0.12);
+      border: 1px solid rgba(232, 198, 128, 0.28);
+      border-radius: 999px;
+      padding: 1px 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .p-zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--p-surface);
+      border: 1px solid var(--p-border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--p-text);
+    }
+
+    .p-date-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+
+    .p-date-greg { font-weight: 600; color: var(--p-text); }
+    .p-date-hijri { color: var(--p-muted); font-weight: 500; }
+
+    /* Hero Next Prayer Card */
+    .p-hero {
+      position: relative;
+      border-radius: 20px;
+      padding: 16px;
+      background: var(--p-surface);
+      border: 1px solid var(--p-border);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .p-hero.night-sky {
+      background: linear-gradient(155deg, #101831 0%, #0A0F1F 60%, #121822 100%);
+      border-color: rgba(220, 230, 245, 0.22);
+      color: #F4F1E9;
+    }
+
+    .p-hero.night-sky .p-hero-sub,
+    .p-hero.night-sky .p-hero-foot { color: #B8C7E0; }
+
+    .p-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .p-overline {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--p-muted);
+    }
+
+    .p-polarity-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--p-gold);
+    }
+
+    .p-hero.night-sky .p-polarity-chip { color: var(--night-pearl); }
+
+    .p-hero-mid {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .p-hero-prayer {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .p-hero-countdown {
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--p-gold);
+      line-height: 1.05;
+      margin-top: 2px;
+    }
+
+    .p-hero-waktu-col { text-align: right; }
+    .p-hero-sub { font-size: 10.5px; color: var(--p-subtle); }
+    .p-hero-time { font-size: 20px; font-weight: 700; margin-top: 1px; }
+
+    .p-progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--p-track);
+      overflow: hidden;
+    }
+
+    .p-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--p-emerald), var(--p-gold));
+      transition: width 0.35s ease;
+    }
+
+    .p-hero-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--p-subtle);
+      margin-top: 7px;
+    }
+
+    /* Section Header */
+    .p-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
+    .p-sec-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--p-subtle);
+    }
+
+    .p-sec-hint {
+      font-size: 10.5px;
+      color: var(--p-subtle);
+    }
+
+    /* Timetable Card */
+    .p-card {
+      background: var(--p-surface);
+      border: 1px solid var(--p-border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .p-prayer-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 13px;
+      border-bottom: 1px solid rgba(56, 67, 64, 0.45);
+      text-align: left;
+      position: relative;
+      transition: background 0.14s;
+    }
+
+    .p-prayer-row:last-child { border-bottom: none; }
+    .p-prayer-row:hover { background: var(--p-raised); }
+    .p-prayer-row.is-next { background: var(--p-active-row); }
+    .p-prayer-row.is-next::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--p-gold);
+    }
+
+    .p-row-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--p-text);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .p-prayer-row.is-passed .p-row-name,
+    .p-prayer-row.is-passed .p-row-time { color: var(--p-subtle); }
+    .p-prayer-row.is-next .p-row-name,
+    .p-prayer-row.is-next .p-row-time { color: var(--p-gold); font-weight: 700; }
+
+    .p-next-chip {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--p-gold);
+      color: var(--p-on-gold);
+    }
+
+    .p-row-meta {
+      font-size: 10.5px;
+      color: var(--p-subtle);
+      margin-top: 1px;
+    }
+
+    .p-row-time {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--p-text);
+    }
+
+    /* =====================================================================
+     * ALERTS & SETTINGS COMPONENTS INSIDE PHONE
+     * ===================================================================== */
+    .p-screen-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--p-text);
+      margin-bottom: 3px;
+    }
+
+    .p-screen-sub {
+      font-size: 11.5px;
+      color: var(--p-muted);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .p-stack { display: flex; flex-direction: column; gap: 10px; }
+
+    .p-box {
+      background: var(--p-surface);
+      border: 1px solid var(--p-border);
+      border-radius: 16px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .p-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .p-toggle-title { font-size: 13px; font-weight: 600; color: var(--p-text); }
+    .p-toggle-sub { font-size: 10.5px; color: var(--p-muted); margin-top: 1px; }
+
+    /* Custom Switch */
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--p-border);
+      transition: background 0.18s;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--p-muted);
+      transition: transform 0.18s, background 0.18s;
+    }
+
+    .switch.on { background: var(--p-track); }
+    .switch.on::after {
+      transform: translateX(18px);
+      background: var(--p-gold);
+    }
+
+    .p-divider { height: 1px; background: rgba(56, 67, 64, 0.5); }
+
+    .p-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .p-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--p-border);
+      background: var(--p-raised);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--p-text);
+      transition: all 0.14s;
+    }
+
+    .p-pill.selected {
+      background: var(--p-gold);
+      border-color: var(--p-gold);
+      color: var(--p-on-gold);
+    }
+
+    .p-pill:active { opacity: 0.78; transform: scale(0.97); }
+
+    .p-profile-card {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 1px solid var(--p-border);
+      background: var(--p-surface);
+      transition: all 0.15s;
+    }
+
+    .p-profile-card.selected {
+      background: var(--p-active-row);
+      border-color: var(--p-gold);
+    }
+
+    .p-profile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .p-profile-name { font-size: 13px; font-weight: 700; color: var(--p-text); }
+    .p-profile-card.selected .p-profile-name { color: var(--p-gold); }
+
+    .p-profile-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--p-raised);
+      color: var(--p-muted);
+    }
+
+    .p-profile-card.selected .p-profile-badge {
+      background: var(--p-gold);
+      color: var(--p-on-gold);
+    }
+
+    .p-profile-tag { font-size: 10.5px; color: var(--p-muted); margin-top: 3px; }
+    .p-profile-best { font-size: 10px; color: var(--p-subtle); margin-top: 2px; }
+
+    /* Feedback / Warning Banners */
+    .p-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--p-raised);
+      border: 1px solid var(--p-gold);
+      font-size: 11px;
+      color: var(--p-text);
+      line-height: 1.35;
+    }
+
+    .p-banner.warn { border-color: var(--p-warning); }
+    .p-banner-action {
+      font-weight: 700;
+      color: var(--p-gold);
+      white-space: nowrap;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(232, 198, 128, 0.12);
+    }
+
+    /* Waveform Bars */
+    .wf-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 24px;
+      padding: 2px 0;
+    }
+
+    .wf-bar {
+      border-radius: 4px;
+      background: var(--p-border, var(--border));
+      transition: background 0.08s, transform 0.08s, box-shadow 0.08s;
+    }
+
+    .wf-bar.on { background: var(--p-gold, var(--gold)); }
+    .wf-bar.pulse {
+      background: #FFF3D1 !important;
+      transform: scaleY(1.22);
+      box-shadow: 0 0 10px rgba(232, 198, 128, 0.8);
+    }
+
+    .p-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .p-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--p-border);
+      background: var(--p-raised);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--p-text);
+      transition: all 0.12s;
+    }
+
+    .p-action-btn:hover { border-color: var(--p-gold); }
+    .p-action-btn:active { opacity: 0.76; border-color: var(--p-gold); transform: scale(0.98); }
+
+    /* =====================================================================
+     * PHONE OVERLAYS: DUOLINGO NOTIFICATION SHADE, QUICK ALERT SHEET,
+     * 1.35s MOUNTAIN->ZENITH SPLASH, & SEPARATE 68:1 VECTOR MORPH MODAL
+     * ===================================================================== */
+    .phone-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Duolingo-Style Live Countdown Notification Shade */
+    .notif-shade {
+      background: rgba(7, 9, 9, 0.88);
+      backdrop-filter: blur(14px);
+      padding: 44px 14px 18px;
+      justify-content: flex-start;
+      gap: 12px;
+    }
+
+    .notif-shade-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #8D9B95;
+      padding: 0 4px;
+    }
+
+    .duolingo-card {
+      background: #151A1A;
+      border: 1px solid #384340;
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      color: #F4F1E9;
+    }
+
+    .duolingo-top-app {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 10.5px;
+      color: #8D9B95;
+    }
+
+    .duolingo-app-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: #E8C680;
+    }
+
+    .duolingo-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .duolingo-timer-pill {
+      background: #1D2423;
+      border: 1px solid rgba(232, 198, 128, 0.45);
+      border-radius: 13px;
+      padding: 6px 11px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .duolingo-timer-in {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #8D9B95;
+    }
+
+    .duolingo-timer-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: #E8C680;
+      line-height: 1.1;
+    }
+
+    /* Quick Per-Prayer Alert Bottom Sheet */
+    .sheet-backdrop {
+      background: rgba(0, 0, 0, 0.65);
+      justify-content: flex-end;
+    }
+
+    .sheet-panel {
+      max-height: 85%;
+      background: var(--p-surface);
+      border-top: 1px solid var(--p-border);
+      border-radius: 24px 24px 0 0;
+      padding: 10px 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      animation: slideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideUpSheet {
+      from { transform: translateY(48px); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-grabber {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--p-border);
+      margin: 0 auto 4px;
+      flex-shrink: 0;
+    }
+
+    .sheet-range {
+      width: 100%;
+      accent-color: var(--p-gold);
+      cursor: pointer;
+    }
+
+    /* Splash & Quranic Morph Overlays */
+    .splash-overlay {
+      background: radial-gradient(circle at 50% 42%, #1A1C16, #0E100D 72%);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 42;
+    }
+
+    .splash-overlay.night-mode {
+      background: linear-gradient(180deg, #101422 0%, #07090F 100%);
+    }
+
+    .morph-overlay {
+      background: radial-gradient(circle at 50% 44%, #1A1C16, #0C0E0B 72%);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 44;
+    }
+
+    /* =====================================================================
+     * PIXEL WATCH 3 WEAR OS 5 SIMULATOR (PURE #000000 OLED)
+     * ===================================================================== */
+    .watch-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 26px;
+    }
+
+    .watch-ripples {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    @keyframes rippleOut {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      100% { transform: scale(1.26); opacity: 0; }
+    }
+
+    .watch-ripple-ring {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      border-radius: 999px;
+      border: 2px solid var(--gold);
+      animation: rippleOut 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes deviceShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-2.5px, 1.4px) rotate(-0.5deg); }
+      50% { transform: translate(2.5px, -1.4px) rotate(0.5deg); }
+      75% { transform: translate(-1.8px, -1px) rotate(-0.3deg); }
+    }
+
+    .vibrating { animation: deviceShake 0.095s linear infinite; }
+
+    .watch-bezel {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      border-radius: 999px;
+      padding: 12px;
+      background: linear-gradient(145deg, #2D3231, #141717 55%, #070808);
+      box-shadow:
+        0 24px 65px rgba(0, 0, 0, 0.92),
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.13);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Pixel Watch 3 Domed Crown & Side Button */
+    .watch-crown {
+      position: absolute;
+      right: -13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 11px;
+      height: 44px;
+      border-radius: 0 7px 7px 0;
+      background: linear-gradient(180deg, #545B59, #9AA3A0 45%, #3B4140);
+      box-shadow: 2px 0 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .watch-side-btn {
+      position: absolute;
+      right: -9px;
+      top: 25%;
+      width: 6px;
+      height: 24px;
+      border-radius: 0 4px 4px 0;
+      background: #474E4C;
+    }
+
+    .watch-oled {
+      position: relative;
+      width: 276px;
+      height: 276px;
+      border-radius: 999px;
+      background: #000000;
+      overflow: hidden;
+      color: #F4F1E9;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .watch-panel {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Watch App Fade (280ms OLED discipline) */
+    @keyframes watchFadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .watch-fade-in { animation: watchFadeIn 0.28s ease-out; }
+
+    .watch-scroll-app {
+      justify-content: flex-start;
+      overflow-y: auto;
+      padding: 18px 24px 28px;
+      gap: 7px;
+      text-align: center;
+    }
+
+    .watch-oled.ambient {
+      filter: saturate(0) brightness(0.75);
+    }
+
+    .watch-oled.ambient .w-ambient-hide { opacity: 0.25; }
+
+    .w-chip {
+      width: 100%;
+      border-radius: 999px;
+      background: #141818;
+      border: 1px solid #2A3230;
+      padding: 7px 11px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #E8C680;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.14s, border-color 0.14s;
+    }
+
+    .w-chip:hover { border-color: #E8C680; background: #1D2423; }
+    .w-chip:active { transform: scale(0.97); }
+
+    .w-mini-row {
+      display: flex;
+      gap: 5px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .w-mini-btn {
+      flex: 1;
+      padding: 6px 4px;
+      border-radius: 999px;
+      background: #1D2423;
+      border: 1px solid #384340;
+      font-size: 10px;
+      font-weight: 700;
+      color: #F4F1E9;
+    }
+
+    .w-mini-btn:hover { border-color: #E8C680; color: #E8C680; }
+    .w-mini-btn:active { transform: scale(0.95); }
+
+    .watch-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      margin-top: 6px;
+    }
+
+    .wmode-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 9px;
+      color: var(--muted);
+      transition: all 0.14s;
+    }
+
+    .wmode-btn:hover { color: var(--text); }
+    .wmode-btn.active {
+      background: var(--gold);
+      color: var(--on-gold);
+    }
+
+    .watch-extras {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* =====================================================================
+     * BOTTOM 5-PROFILE HAPTICS LAB (PHONE + WEAR OS)
+     * ===================================================================== */
+    .lab-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 24px;
+    }
+
+    .lab-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .lab-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .lab-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .lab-profile-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .lab-prof-btn {
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: var(--raised);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.14s;
+    }
+
+    .lab-prof-btn:hover { color: var(--text); border-color: var(--outline); }
+    .lab-prof-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--on-gold);
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+
+    .lab-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lab-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lab-stage-pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(232, 198, 128, 0.14);
+      color: var(--gold);
+    }
+
+    .lab-stage-pill.waktu {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--emerald);
+    }
+
+    .lab-notation {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .lab-card-title { font-size: 15px; font-weight: 700; margin-top: 6px; }
+    .lab-card-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .lab-primitives {
+      font-size: 10.5px;
+      color: var(--subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 4px;
+    }
+
+    .lab-wave-box {
+      background: var(--surface);
+      border: 1px solid rgba(56, 67, 64, 0.6);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 46px;
+    }
+
+    .lab-btn-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .lab-play-btn {
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: var(--raised);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.14s;
+    }
+
+    .lab-play-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .lab-play-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== STUDIO HEADER ==================== -->
+  <header class="studio-header">
+    <div class="studio-header-inner">
+      <div class="brand-lockup">
+        <div class="brand-tile" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 512 512">
+            <defs>
+              <linearGradient id="hdrGold" x1="18%" y1="12%" x2="84%" y2="88%">
+                <stop offset="0%" stop-color="#F2DA9C" />
+                <stop offset="52%" stop-color="#E6C67E" />
+                <stop offset="100%" stop-color="#C8A152" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#hdrGold)" d="M 126 136 C 162 152, 204 154, 244 130 C 286 105, 340 99, 383 134 C 386 137, 385 144, 379 149 C 376 152, 372 152, 368 150 C 334 133, 294 137, 256 159 C 212 185, 158 177, 126 136 Z" />
+            <path fill="url(#hdrGold)" d="M 244.2 225.0 Q 253.4 224.6 258.5 231.2 L 281.7 254.0 Q 285.9 262.7 279.7 268.2 L 253.8 291.0 Q 244.6 291.4 239.5 284.8 L 216.3 262.0 Q 212.1 253.3 218.3 247.8 Z" />
+            <path fill="url(#hdrGold)" d="M 124 248 C 116 336, 174 406, 252 406 C 336 406, 396 336, 386 220 C 368 302, 318 354, 250 354 C 184 354, 138 310, 124 248 Z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-title">NOON</span>
+            <span class="version-badge">v1.1.1 Prototype</span>
+            <span class="abi-badge">Phone + Wear OS 5</span>
+          </div>
+          <div class="brand-sub">Time, felt. Faith, remembered. · Classic Qalam <bdi>نٓ</bdi> · 5 Haptic Profiles · Live Countdown</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- View Mode -->
+        <div class="seg-group" role="group" aria-label="Layout view mode">
+          <button id="view-both" class="seg-btn active" onclick="setViewMode('both')">Side by Side</button>
+          <button id="view-phone" class="seg-btn" onclick="setViewMode('phone')">Phone</button>
+          <button id="view-watch" class="seg-btn" onclick="setViewMode('watch')">Wear OS</button>
+        </div>
+
+        <!-- Day / Night Sky Atmosphere -->
+        <div class="seg-group" role="group" aria-label="Celestial polarity">
+          <button id="pol-day" class="seg-btn active" onclick="setPolarity('day')">☀ Daylight</button>
+          <button id="pol-night" class="seg-btn" onclick="setPolarity('night')">☾ Night</button>
+        </div>
+
+        <!-- Phone Theme -->
+        <div class="seg-group" role="group" aria-label="Phone theme">
+          <button id="theme-dark" class="seg-btn active" onclick="setPhoneTheme('dark')">Obsidian</button>
+          <button id="theme-light" class="seg-btn" onclick="setPhoneTheme('light')">Warm Paper</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+
+    <!-- ==================== MOTION & NOTIFICATION CONTROL RIBBON ==================== -->
+    <section class="control-ribbon">
+      <div class="ribbon-left">
+        <button class="cta-gold" onclick="playColdSplash()">
+          <span>▶</span> Replay 1.35s Mountain→Zenith Splash
+        </button>
+        <button class="cta-outline" onclick="playQuranicMorph()">
+          <span>نٓ</span> Tap-Logo → Surah Al-Qalam (68:1) Morph
+        </button>
+        <button class="cta-outline" onclick="playLoadingCycle()">
+          <span>↻</span> Zenith Loading Cycle
+        </button>
+        <button id="shade-toggle-btn" class="cta-outline" onclick="toggleNotificationShade()">
+          <span>⏱</span> Live Countdown Notification
+        </button>
+      </div>
+
+      <div class="ribbon-right">
+        <div class="seg-group" role="group" aria-label="Animation speed">
+          <button class="seg-btn" data-speed="0.5" onclick="setAnimSpeed(0.5)">0.5×</button>
+          <button class="seg-btn active" data-speed="1" onclick="setAnimSpeed(1)">1×</button>
+          <button class="seg-btn" data-speed="1.5" onclick="setAnimSpeed(1.5)">1.5×</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HERO DEVICE SHOWCASE ==================== -->
+    <section id="showcase" class="showcase-grid">
+
+      <!-- ==================== ANDROID PHONE SIMULATOR ==================== -->
+      <div id="phone-col" class="device-col">
+        <div class="device-caption">
+          <span class="dot-emerald"></span>
+          <span>Android Companion App · 3-Tab Shell · Direct VibratorManager</span>
+        </div>
+
+        <div id="phone-frame" class="phone-frame">
+          <div class="phone-camera"></div>
+          <div id="phone-viewport" class="phone-viewport">
+
+            <!-- Android Status Bar -->
+            <div class="phone-statusbar">
+              <div class="status-left">
+                <span id="phone-clock" class="tabular">12:30</span>
+                <button id="status-notif-pill" class="status-notif-trigger" onclick="toggleNotificationShade()" title="Pull down live countdown notification">
+                  <span>نٓ</span>
+                  <span id="status-mini-timer" class="tabular">40:52</span>
+                </button>
+              </div>
+              <span class="tabular">5G · 94%</span>
+            </div>
+
+            <!-- Main Scrollable Screen Body -->
+            <div id="phone-body" class="phone-body no-scrollbar"></div>
+
+            <!-- Persistent 3-Tab Bottom Navigation Bar -->
+            <nav class="phone-tabbar" aria-label="Phone navigation">
+              <button class="phone-tab-btn active" data-tab="schedule" onclick="setPhoneTab('schedule')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+                <span>Schedule</span>
+              </button>
+              <button class="phone-tab-btn" data-tab="alerts" onclick="setPhoneTab('alerts')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M15 17H9m9-5a6 6 0 10-12 0c0 2.5-1 4-2 5h16c-1-1-2-2.5-2-5z" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 20a1.5 1.5 0 003 0"/></svg>
+                <span>Alerts</span>
+              </button>
+              <button class="phone-tab-btn" data-tab="settings" onclick="setPhoneTab('settings')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                <span>Settings</span>
+              </button>
+            </nav>
+
+            <!-- OVERLAY A: Duolingo-Style Live Countdown Notification Shade -->
+            <div id="notif-shade-overlay" class="phone-overlay notif-shade hidden">
+              <div class="notif-shade-header">
+                <span>ANDROID NOTIFICATION SHADE</span>
+                <button style="color:#E8C680;font-weight:700;font-size:11px" onclick="toggleNotificationShade(false)">Close ✕</button>
+              </div>
+              <div class="duolingo-card">
+                <div class="duolingo-top-app">
+                  <div class="duolingo-app-left">
+                    <svg width="14" height="14" viewBox="0 0 512 512">
+                      <path fill="#E8C680" d="M 126 136 C 162 152, 204 154, 244 130 C 286 105, 340 99, 383 134 C 386 137, 385 144, 379 149 C 376 152, 372 152, 368 150 C 334 133, 294 137, 256 159 C 212 185, 158 177, 126 136 Z" />
+                      <path fill="#E8C680" d="M 244.2 225.0 Q 253.4 224.6 258.5 231.2 L 281.7 254.0 Q 285.9 262.7 279.7 268.2 L 253.8 291.0 Q 244.6 291.4 239.5 284.8 L 216.3 262.0 Q 212.1 253.3 218.3 247.8 Z" />
+                      <path fill="#E8C680" d="M 124 248 C 116 336, 174 406, 252 406 C 336 406, 396 336, 386 220 C 368 302, 318 354, 250 354 C 184 354, 138 310, 124 248 Z" />
+                    </svg>
+                    <span>Noon · Live prayer countdown</span>
+                  </div>
+                  <span id="notif-pin-badge">Dismissible</span>
+                </div>
+
+                <div class="duolingo-body">
+                  <div style="min-width:0">
+                    <div style="font-size:9.5px;font-weight:700;letter-spacing:0.1em;color:#8D9B95">NEXT PRAYER</div>
+                    <div id="notif-title" style="font-size:16px;font-weight:700;margin-top:1px">Zohor · 13:11</div>
+                    <div id="notif-sub" style="font-size:11px;color:#B3BDB7;margin-top:2px">PNG01 · JAKIM · Zenith Chime</div>
+                  </div>
+                  <div class="duolingo-timer-pill">
+                    <div class="duolingo-timer-in">IN</div>
+                    <div id="notif-chrono" class="duolingo-timer-val tabular">00:40:52</div>
+                  </div>
+                </div>
+
+                <div class="p-progress-track">
+                  <div id="notif-prog" class="p-progress-fill" style="width:89%"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:#8D9B95;margin-top:6px">
+                  <span id="notif-prev">Syuruk 07:12</span>
+                  <span id="notif-pct" class="tabular">89% elapsed</span>
+                </div>
+              </div>
+              <div style="font-size:11px;color:#8D9B95;text-align:center;line-height:1.45;padding:0 10px">
+                Powered natively by Android SystemUI <code style="color:#E8C680">&lt;Chronometer android:countDown="true"/&gt;</code> on a silent channel — ticks every second with zero foreground service battery drain.
+              </div>
+            </div>
+
+            <!-- OVERLAY B: Quick Per-Prayer Alert Bottom Sheet -->
+            <div id="sheet-overlay" class="phone-overlay sheet-backdrop hidden" onclick="if(event.target===this) closePrayerSheet()">
+              <div id="sheet-panel" class="sheet-panel no-scrollbar"></div>
+            </div>
+
+            <!-- OVERLAY C: Repaired 1.35s Mountain -> Zenith -> نٓ Cold Splash (Zero Quranic Verse) -->
+            <div id="splash-overlay" class="phone-overlay splash-overlay hidden" onclick="dismissSplashEarly()">
+              <svg id="splash-svg" width="320" height="270" viewBox="0 0 360 300"></svg>
+              <div id="splash-wordmark" style="margin-top:4px;font-size:13px;font-weight:700;letter-spacing:0.32em;color:#E8C680;opacity:0">NOON</div>
+              <div id="splash-status" style="margin-top:10px;font-size:11px;color:#8D9B95;min-height:16px"></div>
+            </div>
+
+            <!-- OVERLAY D: Separate Tap-Logo Surah Al-Qalam (68:1) 3-Part Vector Morph -->
+            <div id="morph-overlay" class="phone-overlay morph-overlay hidden" onclick="accelerateMorphExit()">
+              <div id="morph-surah-ref" style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:rgba(232,198,128,0.75);margin-bottom:8px;opacity:0">SURAH AL-QALAM · 68:1</div>
+              <div style="position:relative;width:324px;height:210px;display:flex;align-items:center;justify-content:center">
+                <svg id="morph-svg" width="324" height="210" viewBox="0 0 324 210" style="position:absolute;inset:0"></svg>
+                <div id="morph-verse-text" class="arabic-font" style="position:absolute;right:82px;top:79px;font-size:24px;font-weight:700;color:#F4F1E9;white-space:nowrap;opacity:0;clip-path:inset(0 0 0 100%)">
+                  <span style="color:#E8C680">ۚ</span> وَالْقَلَمِ وَمَا يَسْطُرُونَ
+                </div>
+              </div>
+              <div id="morph-translation" style="font-size:12.5px;font-style:italic;color:#B3BDB7;max-width:280px;line-height:1.5;min-height:38px;opacity:0"></div>
+              <div style="position:absolute;bottom:22px;font-size:10px;color:#74847F">Tap anywhere to return to Schedule</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PIXEL WATCH 3 WEAR OS SIMULATOR ==================== -->
+      <div id="watch-col" class="device-col">
+        <div class="device-caption">
+          <span class="dot-gold"></span>
+          <span>Google Pixel Watch 3 · Wear OS 5 OLED (#000000) · armeabi-v7a + arm64-v8a</span>
+        </div>
+
+        <div class="watch-stage">
+          <div id="watch-ripples" class="watch-ripples"></div>
+          <div id="watch-bezel" class="watch-bezel">
+            <div class="watch-crown"></div>
+            <div class="watch-side-btn"></div>
+
+            <div id="watch-oled" class="watch-oled">
+              <!-- Mode 1: Watch App (280ms OLED fade, scrollable schedule + style chip) -->
+              <div id="watch-mode-app" class="watch-panel watch-scroll-app no-scrollbar"></div>
+
+              <!-- Mode 2: Next Prayer Curved-Arc Tile -->
+              <div id="watch-mode-next" class="watch-panel hidden" style="padding:18px;text-align:center"></div>
+
+              <!-- Mode 3: Full Schedule Tile (Display-only + 4-Row Fallback) -->
+              <div id="watch-mode-schedule" class="watch-panel hidden" style="padding:24px 34px"></div>
+
+              <!-- Mode 4: Watch Face Complications -->
+              <div id="watch-mode-complications" class="watch-panel hidden" style="padding:16px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wear OS Surface Switcher -->
+        <div class="watch-mode-bar" role="tablist" aria-label="Wear OS surfaces">
+          <button class="wmode-btn active" data-wmode="app" onclick="setWatchMode('app')">Watch App</button>
+          <button class="wmode-btn" data-wmode="next" onclick="setWatchMode('next')">Next Prayer Tile</button>
+          <button class="wmode-btn" data-wmode="schedule" onclick="setWatchMode('schedule')">Full Schedule Tile</button>
+          <button class="wmode-btn" data-wmode="complications" onclick="setWatchMode('complications')">Complications</button>
+        </div>
+
+        <!-- Watch Surface Modifiers -->
+        <div class="watch-extras">
+          <button id="watch-ambient-btn" class="cta-outline" style="padding:6px 11px;font-size:11px" onclick="toggleWatchAmbient()">
+            ☾ Ambient OLED Preview
+          </button>
+          <button id="watch-4row-btn" class="cta-outline" style="padding:6px 11px;font-size:11px" onclick="toggleWatchFourRow()">
+            ⊞ 4-Row Small-Screen Tile
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5-PROFILE HAPTICS LAB (PHONE + WEAR OS) ==================== -->
+    <section class="lab-section">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">
+            <span class="dot-gold"></span>
+            <span>5-Profile Tactile Haptics Lab (Phone &amp; Wear OS)</span>
+          </div>
+          <div class="lab-sub">
+            Zero disruptive adhan audio — direct hardware LRA primitives &amp; amplitude waveforms across Pre-prayer, Prayer time (Waktu), and Post-prayer reminder.
+          </div>
+        </div>
+
+        <button id="audio-btn" class="cta-outline active" onclick="toggleAudioSynth()">
+          🔊 Tactile Audio Synth: ON
+        </button>
+      </div>
+
+      <div id="lab-profile-tabs" class="lab-profile-tabs"></div>
+      <div id="lab-grid" class="lab-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================================
+     * 1. CANONICAL v1.1.1 DATA: CLASSIC QALAM نٓ, 5 HAPTIC PROFILES, ZONES
+     * ========================================================================= */
+    const NOON_LOGO_PATHS = {
+      maddah: "M 126 136 C 162 152, 204 154, 244 130 C 286 105, 340 99, 383 134 C 386 137, 385 144, 379 149 C 376 152, 372 152, 368 150 C 334 133, 294 137, 256 159 C 212 185, 158 177, 126 136 Z",
+      nuqta:  "M 244.2 225.0 Q 253.4 224.6 258.5 231.2 L 281.7 254.0 Q 285.9 262.7 279.7 268.2 L 253.8 291.0 Q 244.6 291.4 239.5 284.8 L 216.3 262.0 Q 212.1 253.3 218.3 247.8 Z",
+      bowl:   "M 124 248 C 116 336, 174 406, 252 406 C 336 406, 396 336, 386 220 C 368 302, 318 354, 250 354 C 184 354, 138 310, 124 248 Z",
+    };
+
+    function classicMarkSvg(size, uid, flatColor) {
+      if (flatColor) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 512 512" aria-hidden="true">
+          <path fill="${flatColor}" d="${NOON_LOGO_PATHS.maddah}"/>
+          <path fill="${flatColor}" d="${NOON_LOGO_PATHS.nuqta}"/>
+          <path fill="${flatColor}" d="${NOON_LOGO_PATHS.bowl}"/>
+        </svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <linearGradient id="${uid}" x1="18%" y1="12%" x2="84%" y2="88%">
+            <stop offset="0%" stop-color="#F2DA9C"/>
+            <stop offset="52%" stop-color="#E6C67E"/>
+            <stop offset="100%" stop-color="#C8A152"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#${uid})" d="${NOON_LOGO_PATHS.maddah}"/>
+        <path fill="url(#${uid})" d="${NOON_LOGO_PATHS.nuqta}"/>
+        <path fill="url(#${uid})" d="${NOON_LOGO_PATHS.bowl}"/>
+      </svg>`;
+    }
+
+    const HAPTIC_PROFILES = {
+      zenith_chime: {
+        id: "zenith_chime",
+        name: "Zenith Chime",
+        tagline: "Crisp, uplifting musical micro-taps crafted for linear haptic motors",
+        bestFor: "Default · Everyday phone & Pixel Watch",
+        synthFreq: 190,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "· ˙ ·",   timings: [0, 55, 85, 70, 140, 45], amps: [0, 125, 0, 175, 0, 110], duration: 395, prims: "LOW_TICK → TICK → LOW_TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· ↗ ● ·", timings: [0, 50, 70, 150, 55, 95, 90, 55], amps: [0, 145, 0, 215, 0, 255, 0, 130], duration: 565, prims: "TICK → QUICK_RISE → CLICK → LOW_TICK" },
+          post:  { label: "Post-prayer reminder", notation: "˙ · ↘",  timings: [0, 60, 95, 50, 95, 130], amps: [0, 165, 0, 125, 0, 145], duration: 430, prims: "TICK → LOW_TICK → QUICK_FALL" },
+        },
+      },
+      noon_classic: {
+        id: "noon_classic",
+        name: "Noon Classic",
+        tagline: "Canonical 970 ms signature — unmistakable long & short cadence",
+        bestFor: "Pocket & wrist clarity (Design System 1.0)",
+        synthFreq: 115,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "~~~ ~ ~", timings: [0, 450, 140, 120, 140, 120], amps: [0, 220, 0, 180, 0, 180], duration: 970, prims: "Waveform: [0,450,140,120,140,120]" },
+          waktu: { label: "Prayer time (Waktu)", notation: "~ ~~~ ~", timings: [0, 120, 140, 450, 140, 120], amps: [0, 190, 0, 255, 0, 190], duration: 970, prims: "Waveform: [0,120,140,450,140,120]" },
+          post:  { label: "Post-prayer reminder", notation: "~ ~ ~~~", timings: [0, 120, 140, 120, 140, 450], amps: [0, 180, 0, 180, 0, 230], duration: 970, prims: "Waveform: [0,120,140,120,140,450]" },
+        },
+      },
+      silk_breath: {
+        id: "silk_breath",
+        name: "Silk Breath",
+        tagline: "Smooth inhale-exhale wave with feathered soft edges",
+        bestFor: "Meditative · Zero harsh buzz",
+        synthFreq: 145,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "∿∿ · ·",   timings: [0, 60, 70, 90, 70, 60, 150, 65, 110, 65], amps: [0, 65, 120, 175, 125, 65, 0, 95, 0, 85], duration: 740, prims: "SLOW_RISE → LOW_TICK → LOW_TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· ∿∿∿ ·",  timings: [0, 65, 110, 65, 80, 110, 80, 65, 110, 65], amps: [0, 95, 0, 80, 165, 230, 165, 80, 0, 95], duration: 750, prims: "LOW_TICK → SLOW_RISE → THUD → LOW_TICK" },
+          post:  { label: "Post-prayer reminder", notation: "· · ∿∿",  timings: [0, 65, 110, 65, 150, 65, 85, 85, 65], amps: [0, 90, 0, 90, 0, 70, 145, 185, 85], duration: 690, prims: "LOW_TICK → LOW_TICK → SLOW_RISE" },
+        },
+      },
+      dewdrop_tap: {
+        id: "dewdrop_tap",
+        name: "Dewdrop Tap",
+        tagline: "Airy raindrop taps — silent on desks, crystal-clear on skin",
+        bestFor: "Offices, libraries & masjid",
+        synthFreq: 260,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "○ · ·",   timings: [0, 45, 110, 35, 110, 35], amps: [0, 120, 0, 95, 0, 80], duration: 335, prims: "THUD → LOW_TICK → LOW_TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· ○ · ·", timings: [0, 35, 80, 60, 80, 45, 110, 35], amps: [0, 110, 0, 200, 0, 155, 0, 90], duration: 445, prims: "LOW_TICK → THUD → TICK → LOW_TICK" },
+          post:  { label: "Post-prayer reminder", notation: "· · ○",  timings: [0, 35, 100, 35, 130, 55], amps: [0, 95, 0, 95, 0, 165], duration: 355, prims: "LOW_TICK → LOW_TICK → THUD" },
+        },
+      },
+      heartbeat_nudge: {
+        id: "heartbeat_nudge",
+        name: "Calm Pulse",
+        tagline: "Warm lub-dub cardiac cadence — never mistaken for a text",
+        bestFor: "Pocket carry & quiet focus",
+        synthFreq: 86,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "♡♥ ·",    timings: [0, 105, 70, 155, 220, 70], amps: [0, 145, 0, 190, 0, 115], duration: 620, prims: "THUD → THUD → LOW_TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "♡♥ ♡♥",   timings: [0, 100, 65, 185, 180, 100, 65, 195], amps: [0, 160, 0, 235, 0, 165, 0, 245], duration: 890, prims: "THUD → THUD → THUD → THUD" },
+          post:  { label: "Post-prayer reminder", notation: "· ♡♥",   timings: [0, 75, 200, 100, 65, 175], amps: [0, 115, 0, 150, 0, 210], duration: 615, prims: "LOW_TICK → THUD → THUD" },
+        },
+      },
+    };
+
+    const PROFILE_IDS = ["zenith_chime", "noon_classic", "silk_breath", "dewdrop_tap", "heartbeat_nudge"];
+    const PRAYER_KEYS = ["imsak", "fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+
+    const NAMING_PRESETS = {
+      malaysia:  { imsak: "Imsak", fajr: "Subuh", sunrise: "Syuruk",  dhuhr: "Zohor",  asr: "Asar",  maghrib: "Maghrib", isha: "Isyak" },
+      indonesia: { imsak: "Imsak", fajr: "Subuh", sunrise: "Terbit",  dhuhr: "Dzuhur", asr: "Ashar", maghrib: "Maghrib", isha: "Isya" },
+      arabic:    { imsak: "إمساك", fajr: "الفجر", sunrise: "الشروق", dhuhr: "الظهر",  asr: "العصر", maghrib: "المغرب",  isha: "العشاء" },
+      english:   { imsak: "Imsak", fajr: "Fajr",  sunrise: "Sunrise", dhuhr: "Dhuhr",  asr: "Asr",   maghrib: "Maghrib", isha: "Isha" },
+      custom:    { imsak: "Suhoor", fajr: "Subuh", sunrise: "Sunrise", dhuhr: "Midday", asr: "Asar",  maghrib: "Sunset",  isha: "Night" },
+    };
+
+    const ZONES = {
+      PNG01: {
+        code: "PNG01", authority: "JAKIM", name: "Pulau Pinang (Bayan Lepas)", tz: "Asia/Kuala_Lumpur",
+        times: { imsak: "05:50", fajr: "06:00", sunrise: "07:12", dhuhr: "13:11", asr: "16:32", maghrib: "19:05", isha: "20:19" },
+      },
+      WLY01: {
+        code: "WLY01", authority: "JAKIM", name: "Kuala Lumpur & Putrajaya", tz: "Asia/Kuala_Lumpur",
+        times: { imsak: "05:49", fajr: "05:59", sunrise: "07:09", dhuhr: "13:07", asr: "16:28", maghrib: "19:04", isha: "20:18" },
+      },
+      ID1301: {
+        code: "1301", authority: "Kemenag", name: "DKI Jakarta", tz: "Asia/Jakarta",
+        times: { imsak: "04:01", fajr: "04:11", sunrise: "05:30", dhuhr: "11:46", asr: "15:11", maghrib: "17:58", isha: "19:13" },
+      },
+      SG01: {
+        code: "SG", authority: "MUIS", name: "Singapore", tz: "Asia/Singapore",
+        times: { imsak: "05:38", fajr: "05:48", sunrise: "06:58", dhuhr: "12:57", asr: "16:20", maghrib: "18:56", isha: "20:10" },
+      },
+    };
+
+    /* =========================================================================
+     * 2. APPLICATION STATE (SYNCED LIVE BETWEEN PHONE, WATCH, AND LAB)
+     * ========================================================================= */
+    const state = {
+      viewMode: "both",
+      polarity: "day",
+      phoneTheme: "dark",
+      phoneTab: "schedule",
+      watchMode: "app",
+      watchAmbient: false,
+      watchFourRow: false,
+      animSpeed: 1,
+      audioSynth: true,
+      zoneKey: "PNG01",
+      namingPreset: "malaysia",
+      hijriTransition: "maghrib",
+      hijriOffset: 0,
+      phoneAlertsEnabled: true,
+      liveCountdownEnabled: true,
+      liveCountdownPinned: false,
+      vibrationUsage: "alarm", // v1.1.1 default: Pocket strong (Alarm channel)
+      simulatedPhoneMuted: true, // Reflects Pixel Watch "Mute phone notifications" reality
+      phoneProfile: "zenith_chime",
+      watchProfile: "match_phone",
+      useGlobalOffsets: false,
+      globalPreEnabled: true,
+      globalPreMinutes: 15,
+      globalWaktuEnabled: true,
+      globalPostEnabled: true,
+      globalPostMinutes: 20,
+      perPrayer: {
+        imsak:   { enabled: false, preEnabled: false, preMinutes: 10, waktuEnabled: false, postEnabled: false, postMinutes: 0 },
+        fajr:    { enabled: true,  preEnabled: true,  preMinutes: 15, waktuEnabled: true,  postEnabled: true,  postMinutes: 20 },
+        sunrise: { enabled: false, preEnabled: false, preMinutes: 10, waktuEnabled: false, postEnabled: false, postMinutes: 0 },
+        dhuhr:   { enabled: true,  preEnabled: true,  preMinutes: 15, waktuEnabled: true,  postEnabled: true,  postMinutes: 30 },
+        asr:     { enabled: true,  preEnabled: true,  preMinutes: 10, waktuEnabled: true,  postEnabled: true,  postMinutes: 20 },
+        maghrib: { enabled: true,  preEnabled: true,  preMinutes: 10, waktuEnabled: true,  postEnabled: true,  postMinutes: 15 },
+        isha:    { enabled: true,  preEnabled: true,  preMinutes: 15, waktuEnabled: true,  postEnabled: false, postMinutes: 20 },
+      },
+      openSheetPrayer: null,
+      previewFeedback: null,
+      remainingSec: 40 * 60 + 52,
+      watchConnectedName: "Google Pixel Watch 3",
+      watchSyncDetail: "Pixel Watch 3 · 30d & Zenith Chime synced",
+    };
+
+    let feedbackTimer = null;
+    function setFeedback(msg) {
+      state.previewFeedback = msg;
+      renderPhoneBody();
+      if (state.openSheetPrayer) renderPrayerSheet();
+      clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => {
+        state.previewFeedback = null;
+        renderPhoneBody();
+        if (state.openSheetPrayer) renderPrayerSheet();
+      }, 3000);
+    }
+
+    function effectiveWatchProfileId() {
+      return state.watchProfile === "match_phone" ? state.phoneProfile : state.watchProfile;
+    }
+
+    function prayerLabel(key) {
+      return NAMING_PRESETS[state.namingPreset][key] || key;
+    }
+
+    function activeNextKey() {
+      return state.polarity === "day" ? "dhuhr" : "isha";
+    }
+
+    function activePrevKey() {
+      return state.polarity === "day" ? "sunrise" : "maghrib";
+    }
+
+    function activeElapsedPct() {
+      return state.polarity === "day" ? 89 : 54;
+    }
+
+    function formattedHijri() {
+      const baseDay = 25 + (state.polarity === "night" && state.hijriTransition === "maghrib" ? 1 : 0) + state.hijriOffset;
+      const monthName = state.namingPreset === "english" ? "Jumada al-Akhirah" : state.namingPreset === "arabic" ? "جمادى الآخرة" : "Jamadilakhir";
+      const suffix = state.namingPreset === "english" ? "AH" : state.namingPreset === "arabic" ? "هـ" : "H";
+      return `${baseDay} ${monthName} 1448 ${suffix}`;
+    }
+
+    function summarizeRule(rule) {
+      if (!rule.enabled) return "Silent (display-only)";
+      const parts = [];
+      if (rule.preEnabled) parts.push(rule.preMinutes <= 1 && rule.waktuEnabled ? "-0m (→ Waktu)" : `-${rule.preMinutes}m`);
+      if (rule.waktuEnabled) parts.push("Waktu");
+      if (rule.postEnabled) parts.push(rule.postMinutes <= 1 && rule.waktuEnabled ? "+0m (→ Waktu)" : `+${rule.postMinutes}m`);
+      return parts.length ? parts.join(" · ") : "Enabled (all stages off)";
+    }
+
+    function formatChrono(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function formatShortCountdown(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.max(1, Math.ceil((sec % 3600) / 60));
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+
+    /* =========================================================================
+     * 3. REALISTIC WEB AUDIO TACTILE SYNTH + PHYSICAL DEVICE SHAKE
+     * ========================================================================= */
+    let audioCtx = null;
+    let activePlayTimers = [];
+
+    function ensureAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSynthBurst(freq, durationMs, amp) {
+      if (!state.audioSynth) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = freq > 180 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(45, freq * 0.72), now + durationMs / 1000);
+      const vol = Math.min(0.24, (amp / 255) * 0.22);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.035, durationMs / 1000));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + durationMs / 1000 + 0.02);
+    }
+
+    function spawnWatchRipple(isEmerald) {
+      const host = document.getElementById("watch-ripples");
+      if (!host) return;
+      const ring = document.createElement("div");
+      ring.className = "watch-ripple-ring";
+      ring.style.borderColor = isEmerald ? "#10B981" : "#E8C680";
+      host.appendChild(ring);
+      setTimeout(() => ring.remove(), 680);
+    }
+
+    function triggerHapticPreview(target, phase, profileOverride, usageOverride) {
+      const profileId = profileOverride || (target === "watch" ? effectiveWatchProfileId() : state.phoneProfile);
+      const prof = HAPTIC_PROFILES[profileId] || HAPTIC_PROFILES.zenith_chime;
+      const spec = prof.stages[phase] || prof.stages.waktu;
+      const stageShort = phase === "pre" ? "Pre-prayer" : phase === "post" ? "Post-prayer" : "Waktu";
+
+      // Clear any previous vibration timers
+      activePlayTimers.forEach(clearTimeout);
+      activePlayTimers = [];
+      document.getElementById("phone-frame").classList.remove("vibrating");
+      document.getElementById("watch-bezel").classList.remove("vibrating");
+
+      // Honor simulated Android USAGE_NOTIFICATION suppression ONLY when explicitly testing "notification" channel
+      if (target === "phone" && usageOverride === "notification" && state.simulatedPhoneMuted) {
+        setFeedback("Phone notifications are muted — switch to Pocket strong so prayer nudges vibrate");
+        return;
+      }
+
+      const targetEl = document.getElementById(target === "watch" ? "watch-bezel" : "phone-frame");
+      const waveBars = document.querySelectorAll(`[data-wf="${profileId}-${phase}"] .wf-bar`);
+
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        try { navigator.vibrate(spec.timings.slice(1)); } catch {}
+      }
+
+      let cursorMs = 0;
+      let pulseIdx = 0;
+      for (let i = 0; i < spec.timings.length; i++) {
+        const dur = spec.timings[i];
+        const amp = spec.amps[i];
+        if (dur > 0 && amp > 0) {
+          const barIndex = pulseIdx;
+          pulseIdx++;
+          activePlayTimers.push(setTimeout(() => {
+            targetEl.classList.add("vibrating");
+            playSynthBurst(prof.synthFreq + (phase === "waktu" ? 28 : 0), dur, amp);
+            if (target === "watch") spawnWatchRipple(phase === "waktu");
+            if (waveBars[barIndex]) waveBars[barIndex].classList.add("pulse");
+          }, cursorMs));
+          activePlayTimers.push(setTimeout(() => {
+            targetEl.classList.remove("vibrating");
+            if (waveBars[barIndex]) waveBars[barIndex].classList.remove("pulse");
+          }, cursorMs + dur));
+        }
+        cursorMs += dur;
+      }
+
+      if (target === "watch") {
+        state.watchSyncDetail = `Sent ${stageShort} (${prof.name}) to ${state.watchConnectedName}`;
+        setFeedback(`Sent ${stageShort} (${prof.name}) to ${state.watchConnectedName}`);
+      } else {
+        setFeedback(`Playing ${prof.name} · ${stageShort} on phone`);
+      }
+    }
+
+    function renderWaveformBars(profileId, phase, compact) {
+      const spec = HAPTIC_PROFILES[profileId].stages[phase];
+      const pulses = [];
+      for (let i = 0; i < spec.timings.length; i++) {
+        if (spec.timings[i] > 0 && spec.amps[i] > 0) {
+          pulses.push({ dur: spec.timings[i], amp: spec.amps[i] });
+        }
+      }
+      const maxH = compact ? 18 : 24;
+      const bars = pulses.map((p) => {
+        const w = Math.max(compact ? 7 : 10, Math.min(compact ? 26 : 44, Math.round(p.dur / (compact ? 15 : 10))));
+        const h = Math.max(6, Math.round((p.amp / 255) * maxH));
+        return `<span class="wf-bar on" style="width:${w}px;height:${h}px"></span>`;
+      }).join("");
+      return `<div class="wf-bars" data-wf="${profileId}-${phase}">${bars}</div>`;
+    }
+
+    /* =========================================================================
+     * 4. RENDER PHONE SCREENS (SCHEDULE / ALERTS / SETTINGS / QUICK SHEET)
+     * ========================================================================= */
+    function renderPhoneBody() {
+      const body = document.getElementById("phone-body");
+      const zone = ZONES[state.zoneKey];
+      const nextK = activeNextKey();
+      const prevK = activePrevKey();
+      const pct = activeElapsedPct();
+      const prof = HAPTIC_PROFILES[state.phoneProfile];
+
+      // Update status bar + notification shade live
+      const pill = document.getElementById("status-notif-pill");
+      pill.style.display = state.liveCountdownEnabled ? "inline-flex" : "none";
+      document.getElementById("phone-clock").textContent = state.polarity === "day" ? "12:30" : "19:45";
+      document.getElementById("notif-title").textContent = `${prayerLabel(nextK)} · ${zone.times[nextK]}`;
+      document.getElementById("notif-sub").textContent = `${zone.code} · ${zone.authority} · ${prof.name}`;
+      document.getElementById("notif-prev").textContent = `${prayerLabel(prevK)} ${zone.times[prevK]}`;
+      document.getElementById("notif-pct").textContent = `${pct}% elapsed`;
+      document.getElementById("notif-prog").style.width = `${pct}%`;
+      document.getElementById("notif-pin-badge").textContent = state.liveCountdownPinned ? "Pinned" : "Dismissible";
+
+      if (state.phoneTab === "schedule") {
+        const nextIdx = PRAYER_KEYS.indexOf(nextK);
+        const rowsHtml = PRAYER_KEYS.map((key, idx) => {
+          const isNext = key === nextK;
+          const isPassed = idx < nextIdx;
+          const rule = state.useGlobalOffsets
+            ? {
+                enabled: state.perPrayer[key].enabled,
+                preEnabled: state.globalPreEnabled,
+                preMinutes: state.globalPreMinutes,
+                waktuEnabled: state.globalWaktuEnabled,
+                postEnabled: state.globalPostEnabled,
+                postMinutes: state.globalPostMinutes,
+              }
+            : state.perPrayer[key];
+          const isAr = state.namingPreset === "arabic";
+          return `
+            <button class="p-prayer-row ${isNext ? "is-next" : ""} ${isPassed ? "is-passed" : ""}" onclick="openPrayerSheet('${key}')">
+              <div>
+                <div class="p-row-name ${isAr ? "arabic-font" : ""}">
+                  <span>${prayerLabel(key)}</span>
+                  ${isNext ? `<span class="p-next-chip">Next prayer</span>` : ""}
+                </div>
+                <div class="p-row-meta">${summarizeRule(rule)}</div>
+              </div>
+              <span class="p-row-time tabular">${zone.times[key]}</span>
+            </button>
+          `;
+        }).join("");
+
+        body.innerHTML = `
+          <div class="p-topbar">
+            <button class="p-logo-btn" onclick="playQuranicMorph()" title="Tap Noon emblem to morph into Surah Al-Qalam (68:1)">
+              ${classicMarkSvg(24, "topMark")}
+              <span class="p-wordmark">NOON</span>
+              <span class="p-tap-hint">68:1</span>
+            </button>
+            <button class="p-zone-pill" onclick="setPhoneTab('settings')">
+              <span class="dot-emerald" style="width:7px;height:7px"></span>
+              <span>${zone.code} · ${zone.authority}</span>
+            </button>
+          </div>
+
+          <div class="p-date-row">
+            <span class="p-date-greg">Sat, 5 Dec 2026</span>
+            <span class="p-date-hijri ${state.namingPreset === "arabic" ? "arabic-font" : ""}">${formattedHijri()}</span>
+          </div>
+
+          <div class="p-hero ${state.polarity === "night" ? "night-sky" : ""}">
+            <div class="p-hero-top">
+              <span class="p-overline">NEXT PRAYER</span>
+              <span class="p-polarity-chip">
+                ${state.polarity === "day" ? "☀ Daylight" : "☾ Night Sky"}
+              </span>
+            </div>
+            <div class="p-hero-mid">
+              <div>
+                <div class="p-hero-prayer ${state.namingPreset === "arabic" ? "arabic-font" : ""}">${prayerLabel(nextK)}</div>
+                <div id="phone-hero-countdown" class="p-hero-countdown tabular">${formatShortCountdown(state.remainingSec)}</div>
+              </div>
+              <div class="p-hero-waktu-col">
+                <div class="p-hero-sub">Waktu</div>
+                <div class="p-hero-time tabular">${zone.times[nextK]}</div>
+              </div>
+            </div>
+            <div class="p-progress-track">
+              <div class="p-progress-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="p-hero-foot">
+              <span>${prayerLabel(prevK)} ${zone.times[prevK]}</span>
+              <span class="tabular">${pct}% elapsed</span>
+              <span>${prayerLabel(nextK)} ${zone.times[nextK]}</span>
+            </div>
+          </div>
+
+          <div class="p-sec-head">
+            <span class="p-sec-title">TODAY'S TIMETABLE</span>
+            <span class="p-sec-hint">Tap any row for alerts</span>
+          </div>
+          <div class="p-card">${rowsHtml}</div>
+        `;
+      } else if (state.phoneTab === "alerts") {
+        const effWatchProf = HAPTIC_PROFILES[effectiveWatchProfileId()];
+        const profileCards = PROFILE_IDS.map((id) => {
+          const p = HAPTIC_PROFILES[id];
+          const sel = state.phoneProfile === id;
+          return `
+            <button class="p-profile-card ${sel ? "selected" : ""}" onclick="selectPhoneProfile('${id}')">
+              <div class="p-profile-top">
+                <span class="p-profile-name">${p.name}</span>
+                <span class="p-profile-badge">${sel ? "Active" : p.stages.waktu.notation}</span>
+              </div>
+              <div class="p-profile-tag">${p.tagline}</div>
+              <div class="p-profile-best">${p.bestFor}</div>
+            </button>
+          `;
+        }).join("");
+
+        const watchChips = `
+          <button class="p-pill ${state.watchProfile === "match_phone" ? "selected" : ""}" onclick="selectWatchProfile('match_phone')">Match phone</button>
+          ${PROFILE_IDS.map((id) => `
+            <button class="p-pill ${state.watchProfile === id ? "selected" : ""}" onclick="selectWatchProfile('${id}')">${HAPTIC_PROFILES[id].name}</button>
+          `).join("")}
+        `;
+
+        const stageCard = (phaseKey, title) => {
+          const st = prof.stages[phaseKey];
+          return `
+            <div class="p-box">
+              <div>
+                <div class="p-toggle-title">${title}</div>
+                <div class="p-toggle-sub">${prof.name} · ${st.notation} (${st.duration} ms)</div>
+              </div>
+              ${renderWaveformBars(state.phoneProfile, phaseKey, false)}
+              <div class="p-action-row">
+                <button class="p-action-btn" onclick="triggerHapticPreview('phone','${phaseKey}',undefined,'preview')">
+                  <span style="color:var(--p-gold)">▶</span> Feel on Phone
+                </button>
+                <button class="p-action-btn" onclick="triggerHapticPreview('watch','${phaseKey}')">
+                  <span style="color:var(--p-gold)">⌚</span> Feel on Watch
+                </button>
+              </div>
+            </div>
+          `;
+        };
+
+        body.innerHTML = `
+          <div class="p-screen-title">Tactile Nudges &amp; Timer</div>
+          <div class="p-screen-sub">Quiet, unmistakable vibrations on your phone and Wear OS watch — zero adhan audio.</div>
+
+          <div class="p-stack">
+            <div class="p-box">
+              <div class="p-toggle-row">
+                <div>
+                  <div class="p-toggle-title">Phone custom vibrations</div>
+                  <div class="p-toggle-sub">Direct hardware engine · bypasses OEM buzz</div>
+                </div>
+                <button class="switch ${state.phoneAlertsEnabled ? "on" : ""}" onclick="state.phoneAlertsEnabled=!state.phoneAlertsEnabled;renderAll()"></button>
+              </div>
+              <div class="p-divider"></div>
+              <div class="p-toggle-row">
+                <div>
+                  <div class="p-toggle-title">Live countdown notification</div>
+                  <div class="p-toggle-sub">Quiet ticking timer on lock screen &amp; shade</div>
+                </div>
+                <button class="switch ${state.liveCountdownEnabled ? "on" : ""}" onclick="state.liveCountdownEnabled=!state.liveCountdownEnabled;renderAll()"></button>
+              </div>
+              ${state.liveCountdownEnabled ? `
+                <div class="p-toggle-row" style="padding-left:10px">
+                  <span class="p-toggle-sub">Pin timer in shade (non-dismissible)</span>
+                  <button class="switch ${state.liveCountdownPinned ? "on" : ""}" onclick="state.liveCountdownPinned=!state.liveCountdownPinned;renderAll()"></button>
+                </div>
+              ` : ""}
+              <div class="p-divider"></div>
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <span style="font-size:11px;font-weight:600;color:var(--p-subtle)">Vibration channel</span>
+                  <button style="font-size:10px;color:var(--p-subtle);text-decoration:underline" onclick="state.simulatedPhoneMuted=!state.simulatedPhoneMuted;renderPhoneBody()">
+                    Sim phone mute: ${state.simulatedPhoneMuted ? "ON" : "OFF"}
+                  </button>
+                </div>
+                <div class="p-pill-row">
+                  <button class="p-pill ${state.vibrationUsage === "alarm" ? "selected" : ""}" onclick="selectUsage('alarm')">Pocket strong</button>
+                  <button class="p-pill ${state.vibrationUsage === "notification" ? "selected" : ""}" onclick="selectUsage('notification')">Quiet (follows mute)</button>
+                </div>
+              </div>
+              ${state.vibrationUsage === "notification" && state.simulatedPhoneMuted ? `
+                <div class="p-banner warn">
+                  <span style="color:var(--p-warning)">⚠</span>
+                  <span style="flex:1">Phone notifications are muted (Silent / Watch phone-mute). Switch to Pocket strong so prayer nudges still vibrate.</span>
+                  <button class="p-banner-action" onclick="selectUsage('alarm')">Switch</button>
+                </div>
+              ` : ""}
+            </div>
+
+            <div>
+              <div class="p-sec-head"><span class="p-sec-title">TACTILE SIGNATURE STYLE (TAP TO FEEL)</span></div>
+              <div class="p-stack">${profileCards}</div>
+            </div>
+
+            <div class="p-box">
+              <div class="p-toggle-title">⌚ Wear OS watch style: <span style="color:var(--p-gold)">${state.watchProfile === "match_phone" ? `Match phone (${prof.name})` : effWatchProf.name}</span></div>
+              <div class="p-pill-row">${watchChips}</div>
+            </div>
+
+            ${state.previewFeedback ? `
+              <div class="p-banner">
+                <span style="color:var(--p-gold)">✦</span>
+                <span>${state.previewFeedback}</span>
+              </div>
+            ` : ""}
+
+            ${stageCard("pre", "Pre-prayer reminder")}
+            ${stageCard("waktu", "Prayer time (Waktu)")}
+            ${stageCard("post", "Post-prayer reminder")}
+
+            <div style="font-size:10.5px;color:var(--p-subtle);text-align:center;padding:4px 0 8px">
+              Wear OS sync: ${state.watchSyncDetail}
+            </div>
+          </div>
+        `;
+      } else {
+        // SETTINGS TAB
+        const zonePills = Object.keys(ZONES).map((zk) => {
+          const z = ZONES[zk];
+          return `<button class="p-pill ${state.zoneKey === zk ? "selected" : ""}" onclick="selectZone('${zk}')">${z.code} · ${z.authority}</button>`;
+        }).join("");
+
+        const presetPills = [
+          ["malaysia", "Malaysia"],
+          ["indonesia", "Indonesia"],
+          ["arabic", "العربية"],
+          ["english", "English"],
+          ["custom", "Custom"],
+        ].map(([id, label]) => `
+          <button class="p-pill ${state.namingPreset === id ? "selected" : ""}" onclick="selectNamingPreset('${id}')">${label}</button>
+        `).join("");
+
+        const offsetPills = [-2, -1, 0, 1, 2].map((d) => `
+          <button class="p-pill ${state.hijriOffset === d ? "selected" : ""}" style="flex:1;text-align:center" onclick="state.hijriOffset=${d};renderAll()">${d > 0 ? "+" + d : d}</button>
+        `).join("");
+
+        body.innerHTML = `
+          <div class="p-screen-title">Settings</div>
+          <div class="p-stack" style="margin-top:8px">
+            <div class="p-box">
+              <span class="p-sec-title">LOCATION &amp; AUTHORITY</span>
+              <div>
+                <div class="p-toggle-title">${zone.name}</div>
+                <div class="p-toggle-sub">${zone.code} · ${zone.authority} · ${zone.tz}</div>
+              </div>
+              <div class="p-pill-row">${zonePills}</div>
+            </div>
+
+            <div class="p-box">
+              <span class="p-sec-title">PRAYER NAMING PRESET</span>
+              <div class="p-pill-row">${presetPills}</div>
+              <div class="p-toggle-sub ${state.namingPreset === "arabic" ? "arabic-font" : ""}">
+                ${PRAYER_KEYS.map((k) => prayerLabel(k)).join(" · ")}
+              </div>
+            </div>
+
+            <div class="p-box">
+              <span class="p-sec-title">HIJRI CALENDAR</span>
+              <div class="p-pill-row">
+                <button class="p-pill ${state.hijriTransition === "maghrib" ? "selected" : ""}" onclick="state.hijriTransition='maghrib';renderAll()">At Maghrib (Sunset)</button>
+                <button class="p-pill ${state.hijriTransition === "midnight" ? "selected" : ""}" onclick="state.hijriTransition='midnight';renderAll()">At Midnight</button>
+              </div>
+              <div class="p-pill-row">${offsetPills}</div>
+            </div>
+
+            <div class="p-box">
+              <span class="p-sec-title">WEAR OS COMPANION</span>
+              <div class="p-toggle-row">
+                <div>
+                  <div class="p-toggle-title">Watch Data Layer Sync</div>
+                  <div class="p-toggle-sub" style="color:var(--p-emerald)">● ${state.watchSyncDetail}</div>
+                </div>
+                <button class="p-pill selected" onclick="syncWatchNow()">Sync ↻</button>
+              </div>
+            </div>
+
+            <div class="p-box">
+              <span class="p-sec-title">ABOUT NOON (نٓ) · v1.1.1</span>
+              <div class="p-action-row">
+                <button class="p-action-btn" onclick="playQuranicMorph()">نٓ Surah 68:1 Morph</button>
+                <button class="p-action-btn" onclick="playColdSplash()">▶ 1.35s Splash</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* =========================================================================
+     * 5. QUICK PER-PRAYER ALERT BOTTOM SHEET (TAP ANY ROW ON SCHEDULE)
+     * ========================================================================= */
+    function openPrayerSheet(key) {
+      state.openSheetPrayer = key;
+      document.getElementById("sheet-overlay").classList.remove("hidden");
+      renderPrayerSheet();
+    }
+
+    function closePrayerSheet() {
+      state.openSheetPrayer = null;
+      document.getElementById("sheet-overlay").classList.add("hidden");
+    }
+
+    function updateSinglePrayer(key, patch) {
+      state.perPrayer[key] = { ...state.perPrayer[key], ...patch };
+      renderPrayerSheet();
+      renderPhoneBody();
+    }
+
+    function renderPrayerSheet() {
+      const key = state.openSheetPrayer;
+      if (!key) return;
+      const cfg = state.perPrayer[key];
+      const zone = ZONES[state.zoneKey];
+      const prof = HAPTIC_PROFILES[state.phoneProfile];
+      const preCollides = cfg.enabled && cfg.preEnabled && cfg.waktuEnabled && cfg.preMinutes <= 1;
+      const postCollides = cfg.enabled && cfg.postEnabled && cfg.waktuEnabled && cfg.postMinutes <= 1;
+
+      const panel = document.getElementById("sheet-panel");
+      panel.innerHTML = `
+        <div class="sheet-grabber"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="display:flex;align-items:baseline;gap:9px">
+            <span style="font-size:19px;font-weight:700" class="${state.namingPreset === "arabic" ? "arabic-font" : ""}">${prayerLabel(key)}</span>
+            <span class="tabular" style="font-size:16px;font-weight:700;color:var(--p-gold)">${zone.times[key]}</span>
+          </div>
+          <button style="width:32px;height:32px;border-radius:999px;background:var(--p-raised);color:var(--p-text);font-size:13px;font-weight:700" onclick="closePrayerSheet()">✕</button>
+        </div>
+
+        ${state.previewFeedback ? `
+          <div class="p-banner">
+            <span style="color:var(--p-gold)">✦</span>
+            <span>${state.previewFeedback}</span>
+          </div>
+        ` : ""}
+
+        <div class="p-box" style="background:var(--p-raised)">
+          <div class="p-toggle-row">
+            <div>
+              <div class="p-toggle-title">Tactile alerts for ${prayerLabel(key)}</div>
+              <div class="p-toggle-sub">${cfg.enabled ? `Active on phone & Wear OS · ${prof.name}` : "Display-only on schedule (silent)"}</div>
+            </div>
+            <button class="switch ${cfg.enabled ? "on" : ""}" onclick="updateSinglePrayer('${key}', { enabled: ${!cfg.enabled}, waktuEnabled: ${!cfg.enabled ? true : cfg.waktuEnabled} })"></button>
+          </div>
+        </div>
+
+        <!-- Pre-prayer -->
+        <div class="p-box" style="background:var(--p-raised);opacity:${cfg.enabled ? 1 : 0.45}">
+          <div class="p-toggle-row">
+            <div>
+              <div class="p-toggle-title">Pre-prayer reminder</div>
+              <div class="p-toggle-sub">${cfg.preEnabled ? `${cfg.preMinutes} min before · ${prof.name} (${prof.stages.pre.notation})` : "Off"}</div>
+            </div>
+            <button class="switch ${cfg.preEnabled ? "on" : ""}" onclick="if(${cfg.enabled}) updateSinglePrayer('${key}', { preEnabled: ${!cfg.preEnabled} })"></button>
+          </div>
+          ${cfg.enabled && cfg.preEnabled ? `
+            <div class="p-pill-row">
+              ${[5, 10, 15, 30].map((m) => `<button class="p-pill ${cfg.preMinutes === m ? "selected" : ""}" onclick="updateSinglePrayer('${key}', { preMinutes: ${m} })">${m}m</button>`).join("")}
+            </div>
+            <input class="sheet-range" type="range" min="0" max="60" value="${cfg.preMinutes}" oninput="updateSinglePrayer('${key}', { preMinutes: Number(this.value) })" />
+            ${preCollides ? `<div class="p-banner warn"><span style="color:var(--p-warning)">⚠</span><span>Within 1 min of Waktu — only the Waktu rhythm will play</span></div>` : ""}
+          ` : ""}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            ${renderWaveformBars(state.phoneProfile, "pre", true)}
+            <div style="display:flex;gap:6px">
+              <button class="p-pill" onclick="triggerHapticPreview('phone','pre',undefined,'preview')">▶ Phone</button>
+              <button class="p-pill" onclick="triggerHapticPreview('watch','pre')">⌚ Watch</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Waktu -->
+        <div class="p-box" style="background:var(--p-raised);opacity:${cfg.enabled ? 1 : 0.45}">
+          <div class="p-toggle-row">
+            <div>
+              <div class="p-toggle-title">Prayer time (Waktu)</div>
+              <div class="p-toggle-sub">${cfg.waktuEnabled ? `At ${zone.times[key]} · ${prof.name} (${prof.stages.waktu.notation})` : "Off"}</div>
+            </div>
+            <button class="switch ${cfg.waktuEnabled ? "on" : ""}" onclick="if(${cfg.enabled}) updateSinglePrayer('${key}', { waktuEnabled: ${!cfg.waktuEnabled} })"></button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            ${renderWaveformBars(state.phoneProfile, "waktu", true)}
+            <div style="display:flex;gap:6px">
+              <button class="p-pill" onclick="triggerHapticPreview('phone','waktu',undefined,'preview')">▶ Phone</button>
+              <button class="p-pill" onclick="triggerHapticPreview('watch','waktu')">⌚ Watch</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Post-prayer reminder -->
+        <div class="p-box" style="background:var(--p-raised);opacity:${cfg.enabled ? 1 : 0.45}">
+          <div class="p-toggle-row">
+            <div>
+              <div class="p-toggle-title">Post-prayer reminder</div>
+              <div class="p-toggle-sub">${cfg.postEnabled ? `${cfg.postMinutes} min after · ${prof.name} (${prof.stages.post.notation})` : "Off"}</div>
+            </div>
+            <button class="switch ${cfg.postEnabled ? "on" : ""}" onclick="if(${cfg.enabled}) updateSinglePrayer('${key}', { postEnabled: ${!cfg.postEnabled} })"></button>
+          </div>
+          ${cfg.enabled && cfg.postEnabled ? `
+            <div class="p-pill-row">
+              ${[5, 10, 15, 30].map((m) => `<button class="p-pill ${cfg.postMinutes === m ? "selected" : ""}" onclick="updateSinglePrayer('${key}', { postMinutes: ${m} })">${m}m</button>`).join("")}
+            </div>
+            <input class="sheet-range" type="range" min="0" max="60" value="${cfg.postMinutes}" oninput="updateSinglePrayer('${key}', { postMinutes: Number(this.value) })" />
+            ${postCollides ? `<div class="p-banner warn"><span style="color:var(--p-warning)">⚠</span><span>Within 1 min of Waktu — only the Waktu rhythm will play</span></div>` : ""}
+          ` : ""}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            ${renderWaveformBars(state.phoneProfile, "post", true)}
+            <div style="display:flex;gap:6px">
+              <button class="p-pill" onclick="triggerHapticPreview('phone','post',undefined,'preview')">▶ Phone</button>
+              <button class="p-pill" onclick="triggerHapticPreview('watch','post')">⌚ Watch</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+     * 6. RENDER PIXEL WATCH 3 WEAR OS SURFACES (PURE #000000 OLED)
+     * ========================================================================= */
+    function renderWatchSurfaces() {
+      const zone = ZONES[state.zoneKey];
+      const nextK = activeNextKey();
+      const nextIdx = PRAYER_KEYS.indexOf(nextK);
+      const pct = activeElapsedPct();
+      const wProf = HAPTIC_PROFILES[effectiveWatchProfileId()];
+      const shortCd = formatShortCountdown(state.remainingSec);
+      const isAr = state.namingPreset === "arabic";
+
+      // Mode 1: Watch App (280ms OLED fade, scrollable)
+      const appRows = PRAYER_KEYS.map((k, idx) => {
+        const isNext = k === nextK;
+        const isPassed = idx < nextIdx;
+        return `
+          <div style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:5px 10px;border-radius:10px;background:${isNext ? "#1D2423" : "#141818"};border:1px solid ${isNext ? "#E8C680" : "transparent"};font-size:11px">
+            <span class="${isAr ? "arabic-font" : ""}" style="font-weight:${isNext ? 700 : 500};color:${isNext ? "#E8C680" : isPassed ? "#74847F" : "#F4F1E9"}">${prayerLabel(k)}</span>
+            <span class="tabular" style="font-weight:600;color:${isNext ? "#E8C680" : isPassed ? "#74847F" : "#B3BDB7"}">${zone.times[k]}</span>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("watch-mode-app").innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:2px">
+          ${classicMarkSvg(22, "watchMark")}
+          <div style="font-size:9px;font-weight:700;letter-spacing:0.08em;color:#B3BDB7">
+            <span style="color:#10B981">●</span> ${zone.code} · ${zone.authority}
+          </div>
+        </div>
+        <div style="width:100%;background:#141818;border:1px solid #2A3230;border-radius:16px;padding:10px">
+          <div style="font-size:9px;font-weight:700;letter-spacing:0.1em;color:#8D9B95">NEXT PRAYER</div>
+          <div class="${isAr ? "arabic-font" : ""}" style="font-size:18px;font-weight:700;margin-top:1px">${prayerLabel(nextK)}</div>
+          <div class="tabular" style="font-size:24px;font-weight:700;color:#E8C680;line-height:1.1">${shortCd}</div>
+          <div class="tabular" style="font-size:11px;color:#B3BDB7;margin-top:2px">at ${zone.times[nextK]}</div>
+        </div>
+        <button class="w-chip w-ambient-hide" onclick="cycleWatchStyleOnWrist()">
+          Style: ${wProf.name} ↻
+        </button>
+        <div class="w-mini-row w-ambient-hide">
+          <button class="w-mini-btn" onclick="triggerHapticPreview('watch','pre')">Pre</button>
+          <button class="w-mini-btn" onclick="triggerHapticPreview('watch','waktu')">Waktu</button>
+          <button class="w-mini-btn" onclick="triggerHapticPreview('watch','post')">Post</button>
+        </div>
+        <div style="font-size:9px;font-weight:700;letter-spacing:0.1em;color:#8D9B95;margin-top:4px">TODAY'S SCHEDULE</div>
+        ${appRows}
+      `;
+
+      // Mode 2: Next Prayer Arc Tile
+      const radius = 128;
+      const circ = 2 * Math.PI * radius;
+      const dashOffset = circ * (1 - pct / 100);
+      document.getElementById("watch-mode-next").innerHTML = `
+        <svg width="276" height="276" viewBox="0 0 276 276" style="position:absolute;inset:0;transform:rotate(-90deg);pointer-events:none">
+          <defs>
+            <linearGradient id="tileArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#10B981"/>
+              <stop offset="100%" stop-color="#E8C680"/>
+            </linearGradient>
+          </defs>
+          <circle cx="138" cy="138" r="${radius}" fill="none" stroke="#1D2423" stroke-width="7"/>
+          <circle cx="138" cy="138" r="${radius}" fill="none" stroke="url(#tileArcGrad)" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"/>
+        </svg>
+        <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center">
+          ${classicMarkSvg(20, "tileMark")}
+          <div style="font-size:9.5px;font-weight:700;letter-spacing:0.12em;color:#10B981;margin-top:4px">${zone.code} · ${zone.authority}</div>
+          <div class="${isAr ? "arabic-font" : ""}" style="font-size:21px;font-weight:700;margin-top:3px">${prayerLabel(nextK)}</div>
+          <div id="watch-tile-cd" class="tabular" style="font-size:32px;font-weight:700;color:#E8C680;line-height:1.05;margin-top:2px">${shortCd}</div>
+          <div class="tabular" style="margin-top:5px;padding:3px 11px;border-radius:999px;background:#141818;border:1px solid #384340;font-size:11.5px;font-weight:600;color:#F4F1E9">${zone.times[nextK]}</div>
+          <div style="margin-top:8px;font-size:9.5px;color:#B3BDB7">${formattedHijri()}</div>
+          <div style="font-size:9px;color:#8D9B95">Sat, 5 Dec 2026</div>
+        </div>
+      `;
+
+      // Mode 3: Full Schedule Tile (display-only, 4-row fallback)
+      const tileKeys = state.watchFourRow
+        ? PRAYER_KEYS.slice(Math.max(0, nextIdx - 1), Math.max(0, nextIdx - 1) + 4)
+        : PRAYER_KEYS;
+      const tileRows = tileKeys.map((k) => {
+        const isNext = k === nextK;
+        const isPassed = PRAYER_KEYS.indexOf(k) < nextIdx;
+        return `
+          <div style="width:100%;display:flex;justify-content:space-between;padding:${state.watchFourRow ? "6px 12px" : "2.5px 10px"};border-radius:8px;background:${isNext ? "#1D2423" : "transparent"};border:1px solid ${isNext ? "rgba(232,198,128,0.55)" : "transparent"};font-size:${state.watchFourRow ? "12px" : "10px"}">
+            <span class="${isAr ? "arabic-font" : ""}" style="font-weight:${isNext ? 700 : 500};color:${isNext ? "#E8C680" : isPassed ? "#74847F" : "#F4F1E9"}">${prayerLabel(k)}</span>
+            <span class="tabular" style="font-weight:600;color:${isNext ? "#E8C680" : isPassed ? "#74847F" : "#B3BDB7"}">${zone.times[k]}</span>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("watch-mode-schedule").innerHTML = `
+        <div style="text-align:center;margin-bottom:6px">
+          <div style="font-size:9.5px;font-weight:700;letter-spacing:0.12em;color:#E8C680">${zone.code} · ${state.watchFourRow ? "4-ROW COMPACT" : "FULL SCHEDULE"}</div>
+          <div style="font-size:9px;color:#8D9B95">${formattedHijri()}</div>
+        </div>
+        <div style="width:100%;display:flex;flex-direction:column;gap:${state.watchFourRow ? "4px" : "1.5px"}">${tileRows}</div>
+      `;
+
+      // Mode 4: Watch Face Complications (SHORT_TEXT, RANGED_VALUE, LONG_TEXT)
+      document.getElementById("watch-mode-complications").innerHTML = `
+        <svg width="276" height="276" viewBox="0 0 276 276" style="position:absolute;inset:0;pointer-events:none">
+          <path d="M 60 44 A 124 124 0 0 1 216 44" fill="none" stroke="#1D2423" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 60 44 A 124 124 0 0 1 192 26" fill="none" stroke="#E8C680" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div style="position:relative;z-index:2;height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:34px 0 12px">
+          <div style="font-size:9.5px;font-weight:700;letter-spacing:0.06em;color:#E8C680">
+            LONG_TEXT · ${prayerLabel(nextK)} ${zone.times[nextK]}
+          </div>
+          <div style="text-align:center">
+            <div class="tabular" style="font-size:48px;font-weight:700;letter-spacing:-0.03em;line-height:1">${state.polarity === "day" ? "12:30" : "19:45"}</div>
+            <div style="font-size:10px;color:#B3BDB7;margin-top:4px">${formattedHijri()}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:54px;height:54px;border-radius:999px;background:#141818;border:1.5px solid #E8C680;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px">
+              ${classicMarkSvg(15, "compMark", "#E8C680")}
+              <span class="tabular" style="font-size:10px;font-weight:700;color:#F4F1E9">${shortCd}</span>
+            </div>
+            <div style="width:54px;height:54px;border-radius:999px;background:#141818;border:1px solid #384340;display:flex;flex-direction:column;align-items:center;justify-content:center">
+              <span style="font-size:8px;color:#8D9B95;font-weight:700">RANGED</span>
+              <span class="tabular" style="font-size:11px;font-weight:700;color:#10B981">${pct}%</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+     * 7. RENDER BOTTOM 5-PROFILE HAPTIC LAB
+     * ========================================================================= */
+    function renderHapticsLab() {
+      const tabsEl = document.getElementById("lab-profile-tabs");
+      tabsEl.innerHTML = PROFILE_IDS.map((id) => {
+        const p = HAPTIC_PROFILES[id];
+        return `<button class="lab-prof-btn ${state.phoneProfile === id ? "active" : ""}" onclick="selectPhoneProfile('${id}')">
+          ${p.name}${id === "zenith_chime" ? " ★" : ""}
+        </button>`;
+      }).join("");
+
+      const prof = HAPTIC_PROFILES[state.phoneProfile];
+      const grid = document.getElementById("lab-grid");
+      const stages = [
+        ["pre", "Pre-Prayer", "Approaching Reminder"],
+        ["waktu", "Waktu", "Prayer Time Entered"],
+        ["post", "Post-Prayer", "Post-Prayer Reminder"],
+      ];
+
+      grid.innerHTML = stages.map(([phaseKey, badge, heading]) => {
+        const st = prof.stages[phaseKey];
+        return `
+          <div class="lab-card">
+            <div>
+              <div class="lab-card-top">
+                <span class="lab-stage-pill ${phaseKey === "waktu" ? "waktu" : ""}">${badge}</span>
+                <span class="lab-notation">${st.notation}</span>
+              </div>
+              <div class="lab-card-title">${heading}</div>
+              <div class="lab-card-meta">${prof.name} · ${st.duration} ms total</div>
+              <div class="lab-primitives">${st.prims}</div>
+            </div>
+
+            <div class="lab-wave-box">
+              ${renderWaveformBars(state.phoneProfile, phaseKey, false)}
+            </div>
+
+            <div class="lab-btn-pair">
+              <button class="lab-play-btn" onclick="triggerHapticPreview('phone','${phaseKey}','${prof.id}','preview')">▶ Feel Phone</button>
+              <button class="lab-play-btn" onclick="triggerHapticPreview('watch','${phaseKey}','${prof.id}')">⌚ Feel Watch</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* =========================================================================
+     * 8. REAL 60FPS GEOMETRY ENGINES PORTED VERBATIM FROM shared/tokens/noonLogo.ts
+     *    A) 1.35s Calligraphic Mountain Horizon -> Zenith Nuqta/Hilal -> نٓ Splash
+     *    B) ~3.9s Separate 3-Part Logo <-> Surah Al-Qalam (68:1) Vector Morph
+     * ========================================================================= */
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+    const easeInOutQuart = (t) => { const x = clamp01(t); return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2; };
+
+    function evalCubic(p0, c1, c2, p3, t) {
+      const mt = 1 - t, mt2 = mt * mt, t2 = t * t;
+      return {
+        x: mt2 * mt * p0.x + 3 * mt2 * t * c1.x + 3 * mt * t2 * c2.x + t2 * t * p3.x,
+        y: mt2 * mt * p0.y + 3 * mt2 * t * c1.y + 3 * mt * t2 * c2.y + t2 * t * p3.y,
+      };
+    }
+    const toNorm = (x, y) => ({ x: (x - 256) / 256, y: (y - 256) / 256 });
+    const normSegs = (segs) => segs.map(([p0, c1, c2, p3]) => [toNorm(p0[0], p0[1]), toNorm(c1[0], c1[1]), toNorm(c2[0], c2[1]), toNorm(p3[0], p3[1])]);
+
+    function sampleBezierChain(segments, count) {
+      const dense = 28, raw = [];
+      segments.forEach(([p0, c1, c2, p3], s) => {
+        for (let i = 0; i < dense; i++) {
+          if (s > 0 && i === 0) continue;
+          raw.push(evalCubic(p0, c1, c2, p3, i / dense));
+        }
+      });
+      raw.push(segments[segments.length - 1][3]);
+      const cum = [0];
+      for (let i = 1; i < raw.length; i++) cum.push(cum[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y));
+      const total = cum[cum.length - 1] || 1;
+      const out = [];
+      let idx = 0;
+      for (let k = 0; k < count; k++) {
+        const target = (k / count) * total;
+        while (idx < cum.length - 2 && cum[idx + 1] < target) idx++;
+        const u = (target - cum[idx]) / (cum[idx + 1] - cum[idx] || 1e-6);
+        out.push({ x: lerp(raw[idx].x, raw[idx + 1].x, u), y: lerp(raw[idx].y, raw[idx + 1].y, u) });
+      }
+      return out;
+    }
+
+    function catmullRom(p0, p1, p2, p3, t) {
+      const t2 = t * t, t3 = t2 * t;
+      return {
+        x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+      };
+    }
+
+    function buildRidgeRibbon(ctrlPts, count, sStart, sEnd, isEast) {
+      const raw = [], segs = ctrlPts.length - 1;
+      for (let i = 0; i < segs; i++) {
+        const p0 = ctrlPts[Math.max(0, i - 1)], p1 = ctrlPts[i], p2 = ctrlPts[i + 1], p3 = ctrlPts[Math.min(segs, i + 2)];
+        for (let j = 0; j < 16; j++) { if (i > 0 && j === 0) continue; raw.push(catmullRom(p0, p1, p2, p3, j / 16)); }
+      }
+      raw.push(ctrlPts[segs]);
+      const cum = [0];
+      for (let i = 1; i < raw.length; i++) cum.push(cum[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y));
+      const total = cum[cum.length - 1] || 1;
+      const pts = []; let idx = 0;
+      for (let k = 0; k <= count; k++) {
+        const u = k / count, target = u * total;
+        while (idx < cum.length - 2 && cum[idx + 1] < target) idx++;
+        const lt = (target - cum[idx]) / (cum[idx + 1] - cum[idx] || 1e-6);
+        pts.push({ x: lerp(raw[idx].x, raw[idx + 1].x, lt), y: lerp(raw[idx].y, raw[idx + 1].y, lt), u });
+      }
+      return pts.map((pt, k) => {
+        const prev = pts[Math.max(0, k - 1)], next = pts[Math.min(count, k + 1)];
+        const tx = next.x - prev.x, ty = next.y - prev.y, len = Math.hypot(tx, ty) || 1;
+        const nx = -ty / len, ny = tx / len;
+        const taper = isEast ? Math.sin(Math.PI * Math.pow(pt.u, 0.85)) : Math.sin(Math.PI * Math.pow(1 - pt.u, 0.85));
+        const hw = 0.002 + 0.017 * taper;
+        return { s: sStart + pt.u * (sEnd - sStart), ix: pt.x + nx * hw, iy: pt.y + ny * hw, ox: pt.x - nx * hw, oy: pt.y - ny * hw };
+      });
+    }
+
+    const SKYLINE_SAMPLES = (() => {
+      const rightTip = toNorm(386, 220), leftTip = toNorm(124, 248);
+      const east = buildRidgeRibbon([{ x: 1.56, y: 0.28 }, { x: 1.28, y: 0.17 }, { x: 1.02, y: 0.05 }, { x: 0.76, y: -0.07 }, rightTip], 26, 0.0, 0.26, true);
+      const west = buildRidgeRibbon([leftTip, { x: -0.78, y: 0.03 }, { x: -1.04, y: 0.14 }, { x: -1.30, y: 0.22 }, { x: -1.56, y: 0.28 }], 26, 0.74, 1.0, false);
+      const outer = sampleBezierChain(normSegs([[[386, 220], [396, 336], [336, 406], [252, 406]], [[252, 406], [174, 406], [116, 336], [124, 248]]]), 56);
+      const inner = sampleBezierChain(normSegs([[[386, 220], [368, 302], [318, 354], [250, 354]], [[250, 354], [184, 354], [138, 310], [124, 248]]]), 56);
+      outer.push(leftTip); inner.push(leftTip);
+      const crescent = outer.map((o, k) => ({ s: 0.26 + (k / 56) * 0.48, ix: inner[k].x, iy: inner[k].y, ox: o.x, oy: o.y }));
+      return [...east.slice(0, -1), ...crescent, ...west.slice(1)];
+    })();
+
+    function buildSkylineSlice(startS, endS, cx, cy, scale) {
+      const slice = SKYLINE_SAMPLES.filter((p) => p.s >= startS && p.s <= endS);
+      if (slice.length < 2) return "";
+      const cmds = slice.map((p, i) => `${i === 0 ? "M" : "L"}${(cx + p.ox * scale).toFixed(1)} ${(cy + p.oy * scale).toFixed(1)}`);
+      for (let i = slice.length - 1; i >= 0; i--) cmds.push(`L${(cx + slice[i].ix * scale).toFixed(1)} ${(cy + slice[i].iy * scale).toFixed(1)}`);
+      cmds.push("Z");
+      return cmds.join(" ");
+    }
+
+    function buildNuqtaDiamond(cx, cy, r) {
+      const ang = (7.5 * Math.PI) / 180;
+      const verts = [0, 1, 2, 3].map((i) => ({ x: cx + Math.cos(-Math.PI / 2 + ang + i * Math.PI / 2) * r, y: cy + Math.sin(-Math.PI / 2 + ang + i * Math.PI / 2) * r }));
+      return verts.map((curr, i) => {
+        const prev = verts[(i + 3) % 4], next = verts[(i + 1) % 4];
+        const pIn = { x: lerp(curr.x, prev.x, 0.14), y: lerp(curr.y, prev.y, 0.14) };
+        const pOut = { x: lerp(curr.x, next.x, 0.14), y: lerp(curr.y, next.y, 0.14) };
+        return `${i === 0 ? "M" : "L"}${pIn.x.toFixed(1)} ${pIn.y.toFixed(1)} Q${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${pOut.x.toFixed(1)} ${pOut.y.toFixed(1)}`;
+      }).join(" ") + " Z";
+    }
+
+    function sampleDiamondContour(cx, cy, rx, ry, rotDeg, roundness, count) {
+      const rad = (rotDeg * Math.PI) / 180, cosR = Math.cos(rad), sinR = Math.sin(rad);
+      const raw = [{ x: 0, y: -ry }, { x: rx, y: 0 }, { x: 0, y: ry }, { x: -rx, y: 0 }]
+        .map((p) => toNorm(cx + p.x * cosR - p.y * sinR, cy + p.x * sinR + p.y * cosR));
+      const cp = raw.map((curr, i) => {
+        const prev = raw[(i + 3) % 4], next = raw[(i + 1) % 4];
+        return { curr, pIn: { x: lerp(curr.x, prev.x, roundness), y: lerp(curr.y, prev.y, roundness) }, pOut: { x: lerp(curr.x, next.x, roundness), y: lerp(curr.y, next.y, roundness) } };
+      });
+      const segs = [];
+      for (let i = 0; i < 4; i++) {
+        const { curr, pIn, pOut } = cp[i], nIn = cp[(i + 1) % 4].pIn;
+        segs.push([pIn, { x: lerp(pIn.x, curr.x, 2 / 3), y: lerp(pIn.y, curr.y, 2 / 3) }, { x: lerp(pOut.x, curr.x, 2 / 3), y: lerp(pOut.y, curr.y, 2 / 3) }, pOut]);
+        segs.push([pOut, { x: lerp(pOut.x, nIn.x, 1 / 3), y: lerp(pOut.y, nIn.y, 1 / 3) }, { x: lerp(pOut.x, nIn.x, 2 / 3), y: lerp(pOut.y, nIn.y, 2 / 3) }, nIn]);
+      }
+      return sampleBezierChain(segs, count);
+    }
+
+    const MORPH_CONTOURS = {
+      logoBowl: [
+        ...sampleBezierChain(normSegs([[[386, 220], [396, 336], [336, 406], [252, 406]], [[252, 406], [174, 406], [116, 336], [124, 248]]]), 32),
+        ...sampleBezierChain(normSegs([[[124, 248], [138, 310], [184, 354], [250, 354]], [[250, 354], [318, 354], [368, 302], [386, 220]]]), 32),
+      ],
+      quranBowl: [
+        ...sampleBezierChain(normSegs([[[374, 208], [392, 318], [334, 392], [254, 392]], [[254, 392], [172, 392], [124, 326], [138, 232]]]), 32),
+        ...sampleBezierChain(normSegs([[[138, 232], [148, 298], [192, 344], [254, 344]], [[254, 344], [316, 344], [358, 294], [374, 208]]]), 32),
+      ],
+      logoDot: sampleDiamondContour(249, 258, 36.2, 33.7, 7.5, 0.17, 28),
+      quranDot: sampleDiamondContour(256, 250, 30.5, 28.5, 8.5, 0.14, 28),
+      logoMaddah: [
+        ...sampleBezierChain(normSegs([[[126, 136], [162, 152], [204, 154], [244, 130]], [[244, 130], [286, 105], [340, 99], [383, 134]]]), 24),
+        ...sampleBezierChain(normSegs([[[383, 134], [386, 137], [385, 144], [379, 149]], [[379, 149], [376, 152], [372, 152], [368, 150]], [[368, 150], [334, 133], [294, 137], [256, 159]], [[256, 159], [212, 185], [158, 177], [126, 136]]]), 24),
+      ],
+      quranMaddah: [
+        ...sampleBezierChain(normSegs([[[146, 138], [178, 152], [214, 150], [250, 132]], [[250, 132], [288, 112], [334, 108], [368, 134]]]), 24),
+        ...sampleBezierChain(normSegs([[[368, 134], [371, 137], [370, 143], [365, 146]], [[365, 146], [362, 148], [358, 148], [354, 146]], [[354, 146], [326, 132], [290, 136], [258, 154]], [[258, 154], [218, 174], [174, 168], [146, 138]]]), 24),
+      ],
+    };
+
+    function buildMorphedPath(polyA, polyB, t, cx, cy, scale, rotRad = 0, yOff = 0) {
+      const cosR = Math.cos(rotRad), sinR = Math.sin(rotRad);
+      return polyA.map((a, i) => {
+        const b = polyB[i];
+        const lx = lerp(a.x, b.x, t), ly = lerp(a.y, b.y, t);
+        const rx = (lx * cosR - ly * sinR) * scale + cx;
+        const ry = (lx * sinR + ly * cosR) * scale + cy + yOff;
+        return `${i === 0 ? "M" : "L"}${rx.toFixed(1)} ${ry.toFixed(1)}`;
+      }).join(" ") + " Z";
+    }
+
+    // ---------- A) 1.35s Mountain -> Zenith -> نٓ Cold Splash Controller ----------
+    let splashRaf = 0;
+    let splashLoopMode = false;
+
+    function stopSplash() {
+      if (splashRaf) cancelAnimationFrame(splashRaf);
+      splashRaf = 0;
+      document.getElementById("splash-overlay").classList.add("hidden");
+    }
+
+    function dismissSplashEarly() {
+      stopSplash();
+    }
+
+    function playColdSplash(isLoadingLoop = false) {
+      stopMorph();
+      toggleNotificationShade(false);
+      closePrayerSheet();
+      if (splashRaf) cancelAnimationFrame(splashRaf);
+      splashLoopMode = isLoadingLoop;
+
+      const overlay = document.getElementById("splash-overlay");
+      const svg = document.getElementById("splash-svg");
+      const wm = document.getElementById("splash-wordmark");
+      const statusEl = document.getElementById("splash-status");
+      const isNight = state.polarity === "night";
+
+      overlay.classList.toggle("night-mode", isNight);
+      overlay.classList.remove("hidden");
+      overlay.style.opacity = "1";
+      statusEl.textContent = isLoadingLoop ? `Updating ${ZONES[state.zoneKey].code} · ${ZONES[state.zoneKey].authority}...` : "";
+
+      // Also replay Wear OS 280ms OLED fade if watch app visible
+      const wApp = document.getElementById("watch-mode-app");
+      wApp.classList.remove("watch-fade-in");
+      void wApp.offsetWidth;
+      wApp.classList.add("watch-fade-in");
+
+      const durMs = (isLoadingLoop ? 2600 : 1350) / state.animSpeed;
+      const start = performance.now();
+
+      function drawFrame(now) {
+        const elapsed = now - start;
+        const p = isLoadingLoop ? (elapsed % durMs) / durMs : clamp01(elapsed / durMs);
+
+        const drawProgress = easeOutCubic(clamp01(p / 0.44));
+        const ridgeDissolve = isLoadingLoop ? 0.35 : smoothstep(0.46, 0.72, p);
+        const startS = lerp(0.0, 0.26, ridgeDissolve);
+        const endS = Math.min(drawProgress, lerp(1.0, 0.74, ridgeDissolve));
+
+        const nuqtaRise = easeOutCubic(clamp01((p - 0.30) / 0.34));
+        const maddahAlpha = isLoadingLoop ? 0.35 + 0.55 * Math.sin(p * Math.PI) : smoothstep(0.56, 0.78, p);
+        const haloAlpha = Math.sin(clamp01((p - 0.28) / 0.56) * Math.PI) * 0.45;
+        const dockFade = isLoadingLoop ? 1 : 1 - smoothstep(0.84, 1.0, p);
+
+        const cx = 180, cy = 152, sc = 96;
+        const slicePath = buildSkylineSlice(startS, Math.max(startS + 0.01, endS), cx, cy, sc);
+        const nuqtaY = lerp(cy + sc * 0.30, cy + sc * 0.008, nuqtaRise);
+        const nuqtaR = lerp(8, 14.5, nuqtaRise);
+
+        const inkStops = isNight
+          ? `<stop offset="0%" stop-color="#F2F6FF"/><stop offset="55%" stop-color="#CBD8F2"/><stop offset="100%" stop-color="#7B8EB8"/>`
+          : `<stop offset="0%" stop-color="#F2DA9C"/><stop offset="52%" stop-color="#E6C67E"/><stop offset="100%" stop-color="#C8A152"/>`;
+
+        const celestialHtml = isNight
+          ? `<g opacity="${nuqtaRise.toFixed(2)}">
+               <mask id="hilalMask"><rect width="360" height="300" fill="black"/><circle cx="${cx}" cy="${nuqtaY.toFixed(1)}" r="${nuqtaR.toFixed(1)}" fill="white"/><circle cx="${(cx + nuqtaR * 0.44).toFixed(1)}" cy="${(nuqtaY - nuqtaR * 0.28).toFixed(1)}" r="${(nuqtaR * 0.84).toFixed(1)}" fill="black"/></mask>
+               <circle cx="${cx}" cy="${nuqtaY.toFixed(1)}" r="${nuqtaR.toFixed(1)}" fill="#F8FBFF" mask="url(#hilalMask)"/>
+             </g>`
+          : `<path d="${buildNuqtaDiamond(cx - 2.6, nuqtaY, nuqtaR)}" fill="url(#splInk)" opacity="${nuqtaRise.toFixed(2)}"/>`;
+
+        const starsHtml = isNight
+          ? [[62, 42, 1.4], [116, 26, 1.1], [254, 34, 1.5], [306, 54, 1.2], [86, 94, 1.1]]
+              .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#DCE6F5" opacity="${(0.55 * nuqtaRise).toFixed(2)}"/>`).join("")
+          : "";
+
+        // Transform exact Classic Qalam Maddah path from 512x512 into splash coordinate system
+        const mScale = (sc * 2) / 512;
+        const mTx = cx - 256 * mScale;
+        const mTy = cy - 256 * mScale - (1 - maddahAlpha) * 8;
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="splInk" x1="18%" y1="12%" x2="84%" y2="88%">${inkStops}</linearGradient>
+            <radialGradient id="splHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="${isNight ? "#DCE6F5" : "#E8C680"}" stop-opacity="${haloAlpha.toFixed(2)}"/>
+              <stop offset="100%" stop-color="${isNight ? "#DCE6F5" : "#E8C680"}" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          ${starsHtml}
+          <circle cx="${cx}" cy="${(cy - 4).toFixed(1)}" r="92" fill="url(#splHalo)"/>
+          ${slicePath ? `<path d="${slicePath}" fill="url(#splInk)"/>` : ""}
+          ${celestialHtml}
+          <g transform="translate(${mTx.toFixed(1)} ${mTy.toFixed(1)}) scale(${mScale.toFixed(4)})" opacity="${maddahAlpha.toFixed(2)}">
+            <path d="${NOON_LOGO_PATHS.maddah}" fill="url(#splInk)"/>
+          </g>
+        `;
+
+        wm.style.opacity = String(maddahAlpha * dockFade);
+        wm.style.color = isNight ? "#DCE6F5" : "#E8C680";
+        overlay.style.opacity = String(dockFade);
+
+        if (!isLoadingLoop && p >= 1) {
+          stopSplash();
+          return;
+        }
+        if (isLoadingLoop && elapsed >= durMs * 1.45) {
+          stopSplash();
+          return;
+        }
+        splashRaf = requestAnimationFrame(drawFrame);
+      }
+
+      splashRaf = requestAnimationFrame(drawFrame);
+    }
+
+    function playLoadingCycle() {
+      playColdSplash(true);
+    }
+
+    // ---------- B) Separate Tap-Logo -> Surah Al-Qalam (68:1) Vector Morph (~3.9s) ----------
+    let morphRaf = 0;
+    let morphAccel = false;
+
+    function stopMorph() {
+      if (morphRaf) cancelAnimationFrame(morphRaf);
+      morphRaf = 0;
+      document.getElementById("morph-overlay").classList.add("hidden");
+    }
+
+    function accelerateMorphExit() {
+      morphAccel = true;
+    }
+
+    function playQuranicMorph() {
+      stopSplash();
+      toggleNotificationShade(false);
+      closePrayerSheet();
+      if (morphRaf) cancelAnimationFrame(morphRaf);
+      morphAccel = false;
+
+      const overlay = document.getElementById("morph-overlay");
+      const svg = document.getElementById("morph-svg");
+      const surahRef = document.getElementById("morph-surah-ref");
+      const verseText = document.getElementById("morph-verse-text");
+      const transEl = document.getElementById("morph-translation");
+
+      const translations = {
+        malaysia: "“Nun. Demi pena dan apa yang mereka tulis.”",
+        indonesia: "“Nun. Demi pena dan apa yang mereka tuliskan.”",
+        english: "“Nūn. By the pen and what they inscribe.”",
+        custom: "“Nūn. By the pen and what they inscribe.”",
+        arabic: "",
+      };
+      transEl.textContent = translations[state.namingPreset] || "";
+
+      overlay.classList.remove("hidden");
+      overlay.style.opacity = "0";
+
+      const totalMs = 3900 / state.animSpeed;
+      let virtualMs = 0;
+      let lastTs = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(50, now - lastTs);
+        lastTs = now;
+        if (morphAccel && virtualMs < totalMs * 0.80) virtualMs = totalMs * 0.80;
+        virtualMs += morphAccel ? dt * 1.5 : dt;
+
+        const p = clamp01(virtualMs / totalMs);
+        const ovAlpha = smoothstep(0.0, 0.06, p) * (1 - smoothstep(0.93, 1.0, p));
+
+        const morphIn = easeInOutQuart(clamp01((p - 0.04) / 0.14));
+        const morphOut = easeInOutQuart(clamp01((p - 0.80) / 0.14));
+        const morphT = clamp01(morphIn - morphOut);
+
+        const wipeIn = smoothstep(0.11, 0.24, p);
+        const wipeOut = smoothstep(0.76, 0.85, p);
+        const wipeP = clamp01(wipeIn - wipeOut);
+
+        const transAlpha = smoothstep(0.16, 0.25, p) * (1 - smoothstep(0.74, 0.82, p));
+
+        const cx = lerp(162, 274, morphT);
+        const cy = lerp(104, 102, morphT) - Math.sin(morphT * Math.PI) * 14;
+        const scale = lerp(74, 34, morphT);
+
+        const bowlD = buildMorphedPath(MORPH_CONTOURS.logoBowl, MORPH_CONTOURS.quranBowl, morphT, cx, cy, scale);
+        const dotD = buildMorphedPath(MORPH_CONTOURS.logoDot, MORPH_CONTOURS.quranDot, morphT, cx, cy, scale);
+        const madD = buildMorphedPath(MORPH_CONTOURS.logoMaddah, MORPH_CONTOURS.quranMaddah, morphT, cx, cy, scale);
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="mGold" x1="18%" y1="12%" x2="84%" y2="88%">
+              <stop offset="0%" stop-color="#F2DA9C"/>
+              <stop offset="52%" stop-color="#E6C67E"/>
+              <stop offset="100%" stop-color="#C8A152"/>
+            </linearGradient>
+            <radialGradient id="mGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#E8C680" stop-opacity="${(0.28 * (1 - morphT * 0.4)).toFixed(2)}"/>
+              <stop offset="100%" stop-color="#E8C680" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(scale * 1.45).toFixed(1)}" fill="url(#mGlow)"/>
+          <path d="${bowlD}" fill="url(#mGold)"/>
+          <path d="${dotD}" fill="url(#mGold)"/>
+          <path d="${madD}" fill="url(#mGold)"/>
+        `;
+
+        overlay.style.opacity = String(ovAlpha);
+        surahRef.style.opacity = String(transAlpha);
+        verseText.style.opacity = String(wipeP);
+        verseText.style.clipPath = `inset(0 0 0 ${((1 - wipeP) * 100).toFixed(1)}%)`;
+        transEl.style.opacity = String(transAlpha);
+
+        if (p >= 1) {
+          stopMorph();
+          return;
+        }
+        morphRaf = requestAnimationFrame(tick);
+      }
+
+      morphRaf = requestAnimationFrame(tick);
+    }
+
+    /* =========================================================================
+     * 9. INTERACTIVE CONTROLS & LIVE 1-SECOND CHRONOMETER TICK
+     * ========================================================================= */
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const grid = document.getElementById("showcase");
+      const phone = document.getElementById("phone-col");
+      const watch = document.getElementById("watch-col");
+      grid.className = `showcase-grid ${mode === "phone" ? "mode-phone" : mode === "watch" ? "mode-watch" : ""}`;
+      phone.classList.toggle("hidden", mode === "watch");
+      watch.classList.toggle("hidden", mode === "phone");
+      ["both", "phone", "watch"].forEach((m) => document.getElementById(`view-${m}`).classList.toggle("active", m === mode));
+    }
+
+    function setPolarity(pol) {
+      state.polarity = pol;
+      document.getElementById("pol-day").className = `seg-btn ${pol === "day" ? "active" : ""}`;
+      document.getElementById("pol-night").className = `seg-btn ${pol === "night" ? "active-night" : ""}`;
+      renderAll();
+    }
+
+    function setPhoneTheme(theme) {
+      state.phoneTheme = theme;
+      document.getElementById("phone-viewport").classList.toggle("theme-light", theme === "light");
+      document.getElementById("theme-dark").classList.toggle("active", theme === "dark");
+      document.getElementById("theme-light").classList.toggle("active", theme === "light");
+    }
+
+    function setAnimSpeed(spd) {
+      state.animSpeed = spd;
+      document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === spd));
+    }
+
+    function setPhoneTab(tab) {
+      state.phoneTab = tab;
+      document.querySelectorAll(".phone-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      renderPhoneBody();
+    }
+
+    function setWatchMode(mode) {
+      state.watchMode = mode;
+      ["app", "next", "schedule", "complications"].forEach((m) => {
+        document.getElementById(`watch-mode-${m}`).classList.toggle("hidden", m !== mode);
+      });
+      document.querySelectorAll(".wmode-btn").forEach((b) => b.classList.toggle("active", b.dataset.wmode === mode));
+      renderWatchSurfaces();
+    }
+
+    function toggleWatchAmbient() {
+      state.watchAmbient = !state.watchAmbient;
+      document.getElementById("watch-oled").classList.toggle("ambient", state.watchAmbient);
+      document.getElementById("watch-ambient-btn").classList.toggle("active", state.watchAmbient);
+    }
+
+    function toggleWatchFourRow() {
+      state.watchFourRow = !state.watchFourRow;
+      document.getElementById("watch-4row-btn").classList.toggle("active", state.watchFourRow);
+      if (state.watchMode !== "schedule") setWatchMode("schedule");
+      else renderWatchSurfaces();
+    }
+
+    function toggleNotificationShade(forceState) {
+      const el = document.getElementById("notif-shade-overlay");
+      const btn = document.getElementById("shade-toggle-btn");
+      const show = typeof forceState === "boolean" ? forceState : el.classList.contains("hidden");
+      el.classList.toggle("hidden", !show);
+      btn.classList.toggle("active", show);
+    }
+
+    function toggleAudioSynth() {
+      state.audioSynth = !state.audioSynth;
+      const btn = document.getElementById("audio-btn");
+      btn.classList.toggle("active", state.audioSynth);
+      btn.textContent = state.audioSynth ? "🔊 Tactile Audio Synth: ON" : "🔇 Tactile Audio Synth: OFF";
+    }
+
+    function selectPhoneProfile(id) {
+      state.phoneProfile = id;
+      const effWatch = HAPTIC_PROFILES[effectiveWatchProfileId()].name;
+      state.watchSyncDetail = `Pixel Watch 3 · 30d & ${effWatch} synced`;
+      renderAll();
+      triggerHapticPreview("phone", "waktu", id, "preview");
+    }
+
+    function selectWatchProfile(val) {
+      state.watchProfile = val;
+      const effId = effectiveWatchProfileId();
+      state.watchSyncDetail = `Pixel Watch 3 · 30d & ${HAPTIC_PROFILES[effId].name} synced`;
+      renderAll();
+      if (val !== "match_phone") triggerHapticPreview("watch", "waktu", val);
+    }
+
+    function selectUsage(usage) {
+      state.vibrationUsage = usage;
+      renderPhoneBody();
+      triggerHapticPreview("phone", "pre", undefined, usage);
+    }
+
+    function cycleWatchStyleOnWrist() {
+      const cur = effectiveWatchProfileId();
+      const nextId = PROFILE_IDS[(PROFILE_IDS.indexOf(cur) + 1) % PROFILE_IDS.length];
+      state.watchProfile = nextId;
+      state.watchSyncDetail = `Pixel Watch 3 · 30d & ${HAPTIC_PROFILES[nextId].name} synced`;
+      renderAll();
+      triggerHapticPreview("watch", "waktu", nextId);
+    }
+
+    function selectZone(zk) {
+      state.zoneKey = zk;
+      state.watchSyncDetail = `Pixel Watch 3 · ${ZONES[zk].code} (30d) synced`;
+      renderAll();
+    }
+
+    function selectNamingPreset(preset) {
+      state.namingPreset = preset;
+      renderAll();
+    }
+
+    function syncWatchNow() {
+      const z = ZONES[state.zoneKey];
+      const wName = HAPTIC_PROFILES[effectiveWatchProfileId()].name;
+      state.watchSyncDetail = `Synced ${z.code} (30d) & ${wName} to Pixel Watch 3`;
+      spawnWatchRipple(true);
+      renderPhoneBody();
+    }
+
+    function renderAll() {
+      renderPhoneBody();
+      if (state.openSheetPrayer) renderPrayerSheet();
+      renderWatchSurfaces();
+      renderHapticsLab();
+    }
+
+    // 1-second live chronometer ticker across Notification Shade, Status Bar, Phone Hero, & Watch
+    setInterval(() => {
+      state.remainingSec = state.remainingSec > 1 ? state.remainingSec - 1 : 40 * 60 + 52;
+      const full = formatChrono(state.remainingSec);
+      const mini = full.slice(3);
+      const shortCd = formatShortCountdown(state.remainingSec);
+      const nEl = document.getElementById("notif-chrono");
+      if (nEl) nEl.textContent = full;
+      const sEl = document.getElementById("status-mini-timer");
+      if (sEl) sEl.textContent = mini;
+      const hEl = document.getElementById("phone-hero-countdown");
+      if (hEl) hEl.textContent = shortCd;
+      const wtEl = document.getElementById("watch-tile-cd");
+      if (wtEl) wtEl.textContent = shortCd;
+    }, 1000);
+
+    // Boot cleanly + support optional preview query params (?nosplash=1&tab=alerts&wmode=next&shade=1)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab")) setPhoneTab(params.get("tab"));
+    if (params.get("wmode")) setWatchMode(params.get("wmode"));
+    if (params.get("pol") === "night") setPolarity("night");
+    if (params.get("theme") === "light") setPhoneTheme("light");
+    renderAll();
+    if (params.get("shade") === "1") toggleNotificationShade(true);
+    if (params.get("nosplash") !== "1") {
+      setTimeout(() => playColdSplash(false), 180);
+    }
+  </script>
+</body>
+</html>
