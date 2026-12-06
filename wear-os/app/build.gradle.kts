@@ -23,8 +23,8 @@ android {
         applicationId = "com.noon.prayer"
         minSdk = 30
         targetSdk = 35
-        versionCode = 200102
-        versionName = "1.1.1"
+        versionCode = 200200
+        versionName = "1.2.0"
 
         ndk {
             // Pixel Watch 1/2/3 & Galaxy Watch 4-7 run 32-bit armeabi-v7a userspace;
@@ -113,6 +113,17 @@ dependencies {
     // Offline 30-day schedule & preference storage + Wearable Data Layer
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
+
+    // Explicitly upgrade transitive androidx.fragment:fragment:1.1.0 pulled by play-services-wearable
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    constraints {
+        implementation("androidx.fragment:fragment:1.8.5") {
+            because("Resolves Google Play Console outdated SDK warning for androidx.fragment:fragment:1.1.0")
+        }
+        implementation("androidx.fragment:fragment-ktx:1.8.5") {
+            because("Keeps fragment-ktx aligned with androidx.fragment:fragment:1.8.5")
+        }
+    }
 
     // Coroutines & JSON Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")

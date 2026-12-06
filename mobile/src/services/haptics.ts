@@ -3,9 +3,11 @@ import * as Haptics from "expo-haptics";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import {
   DEFAULT_HAPTIC_PROFILE_ID,
+  DEFAULT_HAPTIC_STRENGTH,
   NOON_HAPTIC_PROFILES,
   type HapticPhase,
   type HapticProfileId,
+  type HapticStrengthPreset,
 } from "@shared/src/prayer-types";
 import type { NoonPhoneAlertsNativeModule } from "../../modules/noon-phone-alerts";
 
@@ -19,19 +21,28 @@ function getNativeAlertsModule(): NoonPhoneAlertsNativeModule | null {
 
 export type PhoneHapticUsageMode = "preview" | "alarm" | "notification";
 
+export type ChoreographyHapticCue =
+  | "stroke_glide"
+  | "zenith_rise"
+  | "maddah_lock"
+  | "morph_anchor"
+  | "pen_write_soft"
+  | "pen_write_accent";
+
 /**
  * Plays the selected Noon tactile signature directly on the phone's hardware motor:
- * - Android native build: uses `NoonPhoneAlertsModule` (`VibratorManager` + Android 11/12+
- *   LRA composed primitives + amplitude waveforms + explicit `VibrationAttributes`).
- *   Interactive in-app previews default to `"preview"` (`USAGE_ALARM`) so auditioning styles
- *   always vibrates reliably even in Silent Mode or while Pixel Watch mutes phone notifications.
+ * - Android native build: uses `NoonPhoneAlertsModule` (locked Classic 970 ms,
+ *   Android 16 `BasicEnvelopeBuilder`, API 31+ LRA primitives, curved waveforms,
+ *   Tier C predefined fallback, soft-knee strength scaling, & reduced-sensory mode).
  * - Expo Go / fallback Android: uses React Native `Vibration.vibrate(timings, false)`.
- * - iOS / Web: uses `expo-haptics` / `navigator.vibrate` fallback.
+ * - iOS / Web: uses `expo-haptics` / `navigator.vibrate` fallback (zero double-triggering).
  */
 export async function playNoonPhoneHaptic(
   phase: HapticPhase,
   profileId: HapticProfileId = DEFAULT_HAPTIC_PROFILE_ID,
-  usage: PhoneHapticUsageMode = "preview"
+  usage: PhoneHapticUsageMode = "preview",
+  strength: HapticStrengthPreset = DEFAULT_HAPTIC_STRENGTH,
+  reducedSensory = false
 ): Promise<boolean> {
   const profile =
     NOON_HAPTIC_PROFILES[profileId] ??
@@ -42,7 +53,13 @@ export async function playNoonPhoneHaptic(
     const native = getNativeAlertsModule();
     if (native) {
       try {
-        const played = await native.playHaptic(profile.id, phase, usage);
+        const played = await native.playHaptic(
+          profile.id,
+          phase,
+          usage,
+          strength,
+          reducedSensory
+        );
         if (played) return true;
       } catch {
         // Fall through to standard Vibration API
@@ -54,8 +71,9 @@ export async function playNoonPhoneHaptic(
   }
 
   if (Platform.OS === "ios") {
-    const style =
-      phase === "waktu"
+    const style = reducedSensory
+      ? Haptics.ImpactFeedbackStyle.Light
+      : phase === "waktu"
         ? Haptics.ImpactFeedbackStyle.Heavy
         : Haptics.ImpactFeedbackStyle.Medium;
     await Haptics.impactAsync(style);
@@ -73,7 +91,79 @@ export async function playNoonPhoneHaptic(
 }
 
 /**
- * Subtle Duolingo-style micro-tick feedback for switches, minute chips, profile taps,
+ * Immediately cancels any in-flight hardware vibration (used when switching tabs,
+ * closing bottom sheets, or starting a new preview so sensations never overlap).
+ */
+export async function stopNoonPhoneHaptic(): Promise<void> {
+  if (Platform.OS === "android") {
+    const native = getNativeAlertsModule();
+    if (native && typeof native.stopHaptic === "function") {
+      try {
+        await native.stopHaptic();
+        return;
+      } catch {
+        // Fall back to RN Vibration.cancel()
+      }
+    }
+    Vibration.cancel();
+    return;
+  }
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.vibrate === "function"
+  ) {
+    navigator.vibrate(0);
+  }
+}
+
+/**
+ * Synchronized visual-haptic choreography micro-cues for:
+ * - Elongated first-open splash strokes (`stroke_glide`, `zenith_rise`, `maddah_lock`)
+ * - Surah Al-Qalam (68:1) emblem morph & R->L calligraphy writing (`morph_anchor`, `pen_write_soft`, `pen_write_accent`)
+ */
+export async function playChoreographyCue(
+  cue: ChoreographyHapticCue,
+  options?: { reducedMotion?: boolean; reducedSensory?: boolean }
+): Promise<void> {
+  if (options?.reducedMotion || options?.reducedSensory) return;
+
+  if (Platform.OS === "android") {
+    const native = getNativeAlertsModule();
+    if (native && typeof native.playChoreographyCue === "function") {
+      try {
+        await native.playChoreographyCue(cue, Boolean(options?.reducedSensory));
+        return;
+      } catch {
+        // Fall through gently
+      }
+    }
+    try {
+      if (cue === "maddah_lock") {
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } else {
+        await Haptics.selectionAsync();
+      }
+    } catch {
+      // Ignore on unsupported runtimes
+    }
+    return;
+  }
+
+  if (Platform.OS === "ios") {
+    try {
+      if (cue === "maddah_lock" || cue === "zenith_rise") {
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } else {
+        await Haptics.selectionAsync();
+      }
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+/**
+ * Subtle UI micro-tick feedback for switches, minute chips, profile taps,
  * and triggering the Schedule logo-to-Quranic-verse morph.
  */
 export async function playUiMicroTick(): Promise<void> {

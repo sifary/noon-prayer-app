@@ -1,63 +1,67 @@
-# Google Play Console Release Notes — Noon (نٓ) v1.1.1
+# Google Play Console Release Notes — Noon (نٓ) v1.2.0
 
 Paste the entire multi-language XML block below directly into the **Release notes** field in Google Play Console (all blocks strictly `<= 500` characters).
 
 ---
 
-## 1. Android Phone (`v1.1.1` · `versionCode 100102`)
+## 1. Android Phone (`v1.2.0` · `versionCode 100200`)
 ```xml
 <en-US>
-What's fixed in Noon 1.1.1:
-• Fixed all "Feel on Phone" and Schedule prayer-edit preview buttons so every tactile style vibrates immediately, even while Silent Mode or Pixel Watch phone-mute is active
-• Fixed Pocket strong vs Quiet channel switching and defaulted phone nudges to Pocket strong for reliable quiet vibrations
-• Added immediate inline status feedback for Phone & Watch previews plus automatic Wear OS app presence detection
+What's new in Noon 1.2.0:
+• Reliable background prayer vibrations on Android 13–16 (with Silent Mode & DND guidance) + Noon Classic (970 ms) set as default
+• Redesigned tactile profiles, brand-new Coin Spin feel, Soft/Balanced/Amplified strength & reduced-sensory mode
+• Seamless 3.1s first-open calligraphy splash with stroke haptics & first-open/update setup sheet (BM/ID/EN/AR)
+• Tap-to-hold Surah Al-Qalam (68:1) calligraphy with transliteration, BM/ID/EN translations & tafsiran
 </en-US>
 <ms-MY>
-Pembaikan dalam Noon 1.1.1:
-• Membaiki semua butang pratonton "Feel on Phone" dan suntingan solat supaya setiap gaya getaran dirasai serta-merta walaupun telefon dalam mod Senyap atau disenyapkan jam
-• Membaiki pertukaran saluran Pocket strong & Quiet serta menetapkan Pocket strong sebagai lalai untuk getaran konsisten
-• Menambah status maklum balas segera untuk pratonton Telefon & Jam serta pengesanan pemasangan aplikasi Wear OS
+Baharu dalam Noon 1.2.0:
+• Getaran solat latar belakang yang tepat pada Android 13–16 (dengan panduan Mod Senyap/DND) + Noon Classic (970 ms) sebagai lalai
+• Gaya getaran diperbaharui, profil baharu Coin Spin, kawalan kekuatan Lembut/Seimbang/Kuat & mod kurang sensori
+• Animasi pembuka kaligrafi 3.1s tanpa tindanan + skrin persediaan Bahasa (BM/ID/EN/AR) & kebenaran
+• Paparan Surah Al-Qalam (68:1) kekal sehingga disentuh dengan transliterasi, terjemahan & tafsiran
 </ms-MY>
 <id>
-Perbaikan di Noon 1.1.1:
-• Memperbaiki semua tombol pratinjau "Feel on Phone" dan edit salat agar setiap gaya getaran langsung terasa meski ponsel dalam mode Hening atau dibisukan jam
-• Memperbaiki perpindahan saluran Pocket strong & Quiet dan menjadikan Pocket strong bawaan agar getaran selalu andal
-• Menambahkan status umpan balik langsung untuk pratinjau Ponsel & Jam serta deteksi pemasangan aplikasi Wear OS
+Baru di Noon 1.2.0:
+• Getaran salat latar belakang andal di Android 13–16 (dengan panduan Mode Hening/DND) + Noon Classic (970 ms) sebagai bawaan
+• Profil getaran baru, gaya Coin Spin, kekuatan Lembut/Seimbang/Kuat & mode minim sensori
+• Animasi kaligrafi pembuka 3,1 dtk mulus dengan getaran goresan & panduan persiapan Bahasa (BM/ID/EN/AR)
+• Layar Surah Al-Qalam (68:1) bertahan hingga diketuk dengan transliterasi, terjemahan BM/ID/EN & tafsiran
 </id>
 <ar>
-إصلاحات في Noon 1.1.1:
-• إصلاح جميع أزرار معاينة الاهتزاز على الهاتف وتعديل الصلوات لتعمل فوراً حتى في الوضع الصامت أو أثناء كتم إشعارات الهاتف بالساعة
-• إصلاح التبديل بين قناتي Pocket strong وQuiet وجعل Pocket strong افتراضياً لضمان ثبات الاهتزازات
-• إضافة إشعار فوري لحالة معاينة الهاتف والساعة واكتشاف تثبيت تطبيق Wear OS تلقائياً
+الجديد في نون 1.2.0:
+• اهتزازات صلاة موثوقة في الخلفية على أندرويد 13–16 (مع توضيح الوضع الصامت وعدم الإزعاج) واعتماد Noon Classic افتراضياً
+• تحديث أنماط الاهتزاز وإضافة نمط Coin Spin الجديد وتحكم بالقوة ووضع تقليل الحساسية
+• افتتاحية خطية سلسة (3.1 ث) مع اهتزازات القلم وشاشة إعداد اللغة والأذونات (BM/ID/EN/AR)
+• شاشة سورة القلم (68:1) تبقى حتى اللمس مع النطق والترجمات والتفسير الموجز
 </ar>
 ```
 
 ---
 
-## 2. Wear OS (`v1.1.1` · `versionCode 200102`)
+## 2. Wear OS (`v1.2.0` · `versionCode 200200`)
 ```xml
 <en-US>
-What's fixed in Noon Wear OS 1.1.1:
-• Added 32-bit armeabi-v7a support alongside 64-bit arm64-v8a so Noon appears and installs cleanly on Pixel Watch 3, Pixel Watch 1/2, Galaxy Watch 4/5/6/7, and all Wear OS 3–6 watches
-• Added Wearable capability discovery so the companion phone app confirms instant watch connection
-• Improved wrist haptic preview reliability so "Feel on Watch" always vibrates cleanly
+What's new in Noon Wear OS 1.2.0:
+• Noon Classic (970 ms) set as default with wrist-tuned redesigned tactile profiles & brand-new Coin Spin feel
+• Added on-wrist Soft / Balanced / Amplified strength control, reduced-sensory mode & synced Phone→Watch preview fidelity
+• Upgraded AndroidX Fragment SDK to 1.8.5 for full Google Play SDK compliance while retaining 32-bit armeabi-v7a + 64-bit arm64-v8a support for Pixel Watch 3 & Galaxy Watch
 </en-US>
 <ms-MY>
-Pembaikan dalam Noon Wear OS 1.1.1:
-• Menambah sokongan 32-bit armeabi-v7a bersama 64-bit arm64-v8a supaya Noon muncul dan dipasang dengan lancar pada Pixel Watch 3, Pixel Watch 1/2, Galaxy Watch 4–7 & semua jam Wear OS
-• Menambah pengesanan keupayaan Wear OS untuk sambungan terus dengan aplikasi telefon
-• Meningkatkan kebolehpercayaan pratonton getaran pergelangan tangan "Feel on Watch"
+Baharu dalam Noon Wear OS 1.2.0:
+• Noon Classic (970 ms) ditetapkan sebagai lalai bersama gaya getaran pergelangan tangan diperbaharui & profil baharu Coin Spin
+• Menambah kawalan kekuatan Lembut / Seimbang / Kuat di jam, mod kurang sensori & penyelarasan pratonton Telefon→Jam
+• Menaik taraf SDK AndroidX Fragment ke 1.8.5 bagi pematuhan Google Play sambil mengekalkan sokongan 32-bit armeabi-v7a + 64-bit arm64-v8a
 </ms-MY>
 <id>
-Perbaikan di Noon Wear OS 1.1.1:
-• Menambahkan dukungan 32-bit armeabi-v7a bersama 64-bit arm64-v8a agar Noon muncul dan terpasang lancar di Pixel Watch 3, Pixel Watch 1/2, Galaxy Watch 4–7, dan semua jam Wear OS
-• Menambahkan deteksi kapabilitas Wear OS agar aplikasi ponsel mengenali koneksi jam secara langsung
-• Meningkatkan keandalan pratinjau getaran "Feel on Watch" di pergelangan tangan
+Baru di Noon Wear OS 1.2.0:
+• Noon Classic (970 ms) menjadi bawaan dengan profil getaran pergelangan tangan yang diperbarui & gaya baru Coin Spin
+• Menambahkan kontrol kekuatan Lembut / Seimbang / Kuat di jam, mode minim sensori & sinkronisasi pratinjau Ponsel→Jam
+• Memperbarui SDK AndroidX Fragment ke 1.8.5 untuk kepatuhan Google Play sambil menjaga dukungan 32-bit armeabi-v7a + 64-bit arm64-v8a
 </id>
 <ar>
-إصلاحات في Noon Wear OS 1.1.1:
-• إضافة دعم 32-بت armeabi-v7a إلى جانب 64-بت arm64-v8a ليظهر نون ويتثبت بسلاسة على Pixel Watch 3 وPixel Watch 1/2 وGalaxy Watch 4–7 وكافة ساعات Wear OS
-• إضافة تعريف اتصال Wear OS لتأكيد التزامن الفوري مع تطبيق الهاتف
-• تحسين موثوقية معاينة الاهتزازات على المعصم عند الضغط على "Feel on Watch"
+الجديد في نون Wear OS 1.2.0:
+• اعتماد Noon Classic (970 مللي ثانية) افتراضياً مع أنماط معصم مطوّرة ونمط Coin Spin الجديد
+• إضافة التحكم بقوة الاهتزاز على الساعة ووضع تقليل الحساسية ومزامنة المعاينة من الهاتف
+• ترقية حزمة AndroidX Fragment إلى 1.8.5 لامتثال Google Play الكامل مع الحفاظ على دعم 32-بت و64-بت لساعات Pixel Watch 3 وGalaxy Watch
 </ar>
 ```

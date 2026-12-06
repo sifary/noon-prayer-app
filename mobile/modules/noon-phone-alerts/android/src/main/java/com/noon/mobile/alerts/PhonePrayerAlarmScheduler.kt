@@ -65,6 +65,8 @@ object PhonePrayerAlarmScheduler {
     data class StoredPrefs(
         val phoneAlertsEnabled: Boolean,
         val phoneHapticProfile: PhoneHapticProfile,
+        val hapticStrength: PhoneHapticStrength,
+        val reducedSensoryHaptics: Boolean,
         val liveCountdownEnabled: Boolean,
         val liveCountdownPinned: Boolean,
         val vibrationUsage: String,
@@ -119,12 +121,24 @@ object PhonePrayerAlarmScheduler {
             }
         }
 
+        val phoneAlertsEnabled = obj.optBoolean("phoneAlertsEnabled", true)
+        val rawUsage = obj.optString("hapticVibrationUsage", "alarm")
+        val hasV12PromptedVersion = obj.optString("lastPromptedAppVersion", "").isNotBlank()
+        // Migrate stale v1.1.0 persisted "notification" usage to "alarm" when alerts are enabled
+        val effectiveUsage = if (phoneAlertsEnabled && rawUsage == "notification" && !hasV12PromptedVersion) {
+            "alarm"
+        } else {
+            rawUsage
+        }
+
         return StoredPrefs(
-            phoneAlertsEnabled = obj.optBoolean("phoneAlertsEnabled", true),
-            phoneHapticProfile = PhoneHapticProfile.fromWire(obj.optString("phoneHapticProfile", "zenith_chime")),
+            phoneAlertsEnabled = phoneAlertsEnabled,
+            phoneHapticProfile = PhoneHapticProfile.fromWire(obj.optString("phoneHapticProfile", "noon_classic")),
+            hapticStrength = PhoneHapticStrength.fromWire(obj.optString("hapticStrength", "balanced")),
+            reducedSensoryHaptics = obj.optBoolean("reducedSensoryHaptics", false),
             liveCountdownEnabled = obj.optBoolean("liveCountdownNotificationEnabled", true),
             liveCountdownPinned = obj.optBoolean("liveCountdownPinned", false),
-            vibrationUsage = obj.optString("hapticVibrationUsage", "alarm"),
+            vibrationUsage = effectiveUsage,
             namingPreset = obj.optString("namingPreset", "malaysia"),
             customNames = customMap,
             useGlobalOffsets = obj.optBoolean("useGlobalOffsets", false),

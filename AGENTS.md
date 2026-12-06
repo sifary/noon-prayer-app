@@ -27,27 +27,27 @@ You are assisting in building **Noon (ن)** — *Prayer, quietly present* (*"Tim
 
 ## Locked Tactile Haptics & Alert Collision Rules
 
-- **Curated 5-Profile Tactile Palette (Phone & Wear OS — Default: `zenith_chime`):**
-  - **Zenith Chime (`zenith_chime`, Default):** Crisp, uplifting musical micro-taps using Android 11/12+ LRA composed primitives (`PRIMITIVE_LOW_TICK`, `PRIMITIVE_TICK`, `PRIMITIVE_QUICK_RISE`, `PRIMITIVE_CLICK`, `PRIMITIVE_QUICK_FALL`) with smooth amplitude waveform fallback.
-  - **Noon Classic (`noon_classic`, Canonical 970 ms waveforms, `repeat = -1`, `VibrationEffect.createWaveform(timings, amplitudes, -1)`):**
+- **Curated 6-Profile Tactile Palette (Phone & Wear OS — Default: `noon_classic`):**
+  - **Noon Classic (`noon_classic`, DEFAULT & LOCKED — Canonical 970 ms waveforms, `repeat = -1`, `VibrationEffect.createWaveform(timings, amplitudes, -1)`, 100% byte-for-byte unchanged):**
     - **Pre-Prayer (`~~~ ~ ~`):** timings `[0, 450, 140, 120, 140, 120]` ms, amplitudes `[0, 220, 0, 180, 0, 180]` (`970 ms`).
     - **Prayer Time / Waktu (`~ ~~~ ~`):** timings `[0, 120, 140, 450, 140, 120]` ms, amplitudes `[0, 190, 0, 255, 0, 190]` (`970 ms`).
     - **Post-Prayer (`~ ~ ~~~`):** timings `[0, 120, 140, 120, 140, 450]` ms, amplitudes `[0, 180, 0, 180, 0, 230]` (`970 ms`).
-  - **Silk Breath (`silk_breath`), Dewdrop Tap (`dewdrop_tap`), Calm Pulse (`heartbeat_nudge`):** Soothing, distinctly staged Pre / Waktu / Post alternatives across Phone & Wear OS.
-- **Direct Hardware Phone Vibrations & Live Countdown Timer:** Android Phone prayer nudges silence channel vibration (`enableVibration(false)`) and invoke `VibratorManager` directly via `mobile/modules/noon-phone-alerts/` so phones never fall back to generic OEM notification buzzes, paired with a native `<Chronometer android:countDown="true" />` live countdown notification.
+  - **Redesigned Curved-Envelope & Coin Physics Profiles (3-tier Android 16 `BasicEnvelopeBuilder` → API 31+ LRA `VibrationEffect.Composition` → Curved Waveform → Predefined Effect, with `Soft / Balanced / Amplified` soft-knee scaling, Wear OS wrist tuning, & Reduced-Sensory mode):**
+    - **Zenith Chime (`zenith_chime`, Balanced)**, **Coin Spin (`coin_spin`, NEW — original launch / active spin / deceleration / soft settlement physics)**, **Silk Breath (`silk_breath`, Gentle)**, **Dewdrop Tap (`dewdrop_tap`, Expressive)**, and **Calm Pulse (`heartbeat_nudge`, Firm/Clear)**.
+- **Direct Hardware Phone Vibrations, `shortService` Background Delivery & Live Countdown Timer:** Android Phone prayer nudges silence visual channel buzz (`enableVibration(false)`), briefly promote via `PhonePrayerAlertForegroundService` (`android:foregroundServiceType="shortService"`, `< 2.4 s`) to play `USAGE_ALARM` custom haptics reliably on Android 13–16 even when screen-locked (with silent-sound custom-waveform channel fallback if FGS is blocked), and provide explicit Silent Mode / DND disclosure + one-tap `ACTION_CHANNEL_NOTIFICATION_SETTINGS` override (zero `ACCESS_NOTIFICATION_POLICY`), paired with a native `<Chronometer android:countDown="true" />` live countdown notification.
 - **Imsak & Syuruk Defaults:** Display-only schedule events by default (`imsak.enabled = false`, `sunrise.enabled = false`). Haptic alerts default to the five obligatory prayers (`fajr`, `dhuhr`, `asr`, `maghrib`, `isha`), while allowing per-event opt-in.
 - **Disabled vs. `0 min` & 60-Second Deduplication:** Turning an alert **Off** is distinct from setting its offset to `0 min`. If any pre- or post-prayer reminder lands at `0 min` or within **60 seconds** of `Waktu`, deduplicate and play **only** the primary `Waktu` waveform so the phone or wrist never double-buzzes.
 
 ---
 
-## Locked Launch Splash & Separate Surah Al-Qalam Morph (v1.1.0)
+## Locked Launch Splash & Separate Surah Al-Qalam Morph (v1.2.0)
 
-Hydrate the local 30-day schedule cache on frame 0 in parallel with launch motion:
+Hold the native OS splash via `SplashScreen.preventAutoHideAsync()` and hide at frame 0 (`t = 0`) of `LaunchOverlay` while hydrating the local 30-day schedule cache in parallel:
 
-1. **Cold Launch Splash (`1.35 s`, zero Quranic verse):** Fluid R→L reed-pen skyline sweep (Eastern Ridge → Classic Qalam `ن` Bowl → Western Slope) → Diamond Nuqta (Day) or Waxing Hilal Crescent (Night) rises to Zenith → outer slopes dissolve while the sweeping Maddah crest (`ٓ`) illuminates into the exact `نٓ` emblem → docks to Schedule (`450 ms` skip unlock).
+1. **First-Open Cold Launch Splash (`origin_reveal`, `3.1 s`, zero Quranic verse):** Elongated fluid R→L reed-pen skyline sweep (Eastern Ridge → Classic Qalam `ن` Bowl → Western Slope) → Diamond Nuqta (Day) or Waxing Hilal Crescent (Night) rises to Zenith → outer slopes dissolve while the sweeping Maddah crest (`ٓ`) locks into the exact `نٓ` emblem, paired with subtle synchronized stroke micro-haptics (`900 ms` skip unlock). Everyday cold launch (`zenith_breath`) stays snappy at `1.35 s`.
 2. **Zenith Loading Cycle (`2.6 s` adaptive loop):** Triggered only when real wait exceeds `400 ms` (zone change, GPS lock, expired cache refresh) with quiet status line (e.g., `"Updating PNG01 · JAKIM..."`). Docks smoothly when data resolves.
 3. **Express / Reduced Motion / Warm Resume (`< 200 ms`):** `180 ms` opacity cross-fade straight into Schedule.
-4. **Interactive Logo → Surah Al-Qalam (68:1) Morph (`~3.9 s` / `~3 s` verse display):** Triggered strictly when the user taps the `نٓ NOON` emblem on the Schedule header (or *Settings → About Noon*). Physically morphs the 3 Classic Qalam contours (`bowl`, `diamond nuqta`, `maddah`) into the RTL opening `نٓ` of `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ`, holds with locale-matched translation (Arabic-only for `ar`), and morphs back smoothly to Schedule.
+4. **Interactive Logo → Surah Al-Qalam (68:1) Morph (Hold-Until-Tap):** Triggered strictly when the user taps the `نٓ NOON` emblem on the Schedule header (or *Settings → About Noon*). Physically morphs the 3 Classic Qalam contours (`bowl`, `diamond nuqta`, `maddah`) into the RTL opening `نٓ` of `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` with progressive R→L reed-pen writing haptics, Romanized transliteration, Malay/Indonesian/English translations, and localized *tafsiran* (`ms`, `id`, `en`, `ar`), holding indefinitely until tapped anywhere to morph back to Schedule.
 5. **Wear OS Launch Discipline:** Zero splash on Tiles and Complications; full Watch App uses a `280 ms` `#000000` OLED fade with the gold `ن` settling at top anchor.
 
 ---

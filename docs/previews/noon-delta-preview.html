@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noon (ن) — Subphase 4A Delta Preview (Launch Motion &amp; Quick Alert Sheet)</title>
+  <title>Noon (نٓ) v1.2.0 — Delta Preview (Launch Motion, Hold-Until-Tap 68:1 &amp; Quick Alert Sheet)</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1053,15 +1053,15 @@
           </svg>
         </div>
         <div>
-          <div class="eyebrow">Subphase 4A · Delta Visual Check</div>
+          <div class="eyebrow">Noon v1.2.0 · Visual Delta Check</div>
           <div class="title-row">
-            <h1 style="font-size:20px;font-weight:600;">Noon (ن) Launch Motion &amp; Quick Row-Tap Alert Sheet</h1>
+            <h1 style="font-size:20px;font-weight:600;">Noon (نٓ) Launch Motion, Hold-Until-Tap 68:1 &amp; Quick Alert Sheet</h1>
           </div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <span class="badge good">Design System 1.0 Tokens</span>
-        <span class="badge gold">970 ms Haptics + 60 s Dedup</span>
+        <span class="badge gold">Noon Classic 970 ms Default + 60 s Dedup</span>
       </div>
     </header>
 
@@ -1158,8 +1158,10 @@
           <!-- 4-TIER LAUNCH OVERLAY -->
           <div class="launch-overlay" id="launch-overlay" data-polarity="day" aria-live="polite">
             <div class="verse-block" id="verse-block">
-              <div class="verse-arabic" dir="rtl" lang="ar">ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ</div>
-              <div class="verse-translation" id="verse-translation">Nun. Demi pena dan apa yang mereka tulis.</div>
+              <div class="verse-arabic" dir="rtl" lang="ar">نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ</div>
+              <div class="verse-translation" id="verse-translit" style="color:var(--text);font-weight:500;">Nūn. Wal-qalami wa mā yasṭurūn.</div>
+              <div class="verse-translation" id="verse-translation">“Nun. Demi pena dan apa yang mereka tulis.”</div>
+              <div class="verse-translation" id="verse-tafsiran" style="font-size:11px;line-height:1.45;color:var(--subtle);max-width:276px;"></div>
             </div>
 
             <div class="cleft-stage" id="cleft-stage">
@@ -1215,28 +1217,29 @@
 
           <div class="tier-grid">
             <button type="button" class="tier-btn active" id="tier-origin_reveal" onclick="playLaunch('origin_reveal')">
-              <strong><span>1. Origin Reveal</span><span class="badge gold">2.8 s</span></strong>
-              <small>First install &amp; About Noon replay. Surah Al-Qalam (68:1) + locale translation → cleft bloom → FLIP dock. Tap after 1.0 s fast-docks (220 ms).</small>
+              <strong><span>1. First-Open Splash</span><span class="badge gold">3.1 s</span></strong>
+              <small>Elongated first-open R→L calligraphy sweep with synchronized stroke haptics (zero native OS overlap). Tap after 0.9 s fast-docks.</small>
             </button>
             <button type="button" class="tier-btn" id="tier-zenith_breath" onclick="playLaunch('zenith_breath')">
-              <strong><span>2. Zenith Breath</span><span class="badge">0.75 s</span></strong>
-              <small>Everyday cold start when 30-day cache hydrates in &lt; 250 ms. Wordless R→L reed-pen stroke + Sun/Hilal rise → dock.</small>
+              <strong><span>2. Everyday Breath</span><span class="badge">1.35 s</span></strong>
+              <small>Everyday cold start when 30-day cache hydrates on frame 0. Crisp R→L reed-pen stroke + Sun/Hilal rise → dock.</small>
             </button>
             <button type="button" class="tier-btn" id="tier-zenith_loading_cycle" onclick="playLaunch('zenith_loading_cycle')">
-              <strong><span>3. Zenith Loading Cycle</span><span class="badge">3.0 s loop</span></strong>
-              <small>Real wait &gt; 400 ms (zone travel / cache refresh). Loops smoothly until data resolves, then finishes current stroke &amp; docks.</small>
+              <strong><span>3. Zenith Loading Cycle</span><span class="badge">2.6 s loop</span></strong>
+              <small>Real wait &gt; 400 ms (zone travel / cache refresh). Loops smoothly until data resolves, then docks cleanly.</small>
             </button>
             <button type="button" class="tier-btn" id="tier-express" onclick="playLaunch('express')">
-              <strong><span>4. Express / Reduced Motion</span><span class="badge good">&lt; 300 ms</span></strong>
-              <small>Express launch setting, OS reduced-motion, or warm resume. Clean 180 ms opacity cross-fade straight to Schedule.</small>
+              <strong><span>4. Hold-Until-Tap 68:1</span><span class="badge good">Tap to close</span></strong>
+              <small>Logo tap on Schedule opens Surah Al-Qalam (68:1) with transliteration, BM/ID/EN translations &amp; localized tafsiran until tapped.</small>
             </button>
           </div>
 
           <div class="row-controls">
-            <div class="segment" role="group" aria-label="Origin verse translation locale">
-              <button type="button" class="loc-btn" data-loc="ms" aria-pressed="true" onclick="setLocale('ms')">Verse: BM</button>
-              <button type="button" class="loc-btn" data-loc="en" aria-pressed="false" onclick="setLocale('en')">Verse: EN</button>
-              <button type="button" class="loc-btn" data-loc="ar" aria-pressed="false" onclick="setLocale('ar')">Verse: AR only</button>
+            <div class="segment" role="group" aria-label="App language for Ayah 68:1 tafsiran">
+              <button type="button" class="loc-btn" data-loc="ms" aria-pressed="true" onclick="setLocale('ms')">BM</button>
+              <button type="button" class="loc-btn" data-loc="id" aria-pressed="false" onclick="setLocale('id')">ID</button>
+              <button type="button" class="loc-btn" data-loc="en" aria-pressed="false" onclick="setLocale('en')">EN</button>
+              <button type="button" class="loc-btn" data-loc="ar" aria-pressed="false" onclick="setLocale('ar')">AR</button>
             </div>
             <button type="button" class="btn-gold" id="resolve-data-btn" style="display:none;" onclick="resolveLoadingCycle()">
               Resolve Data &amp; Dock
@@ -1309,9 +1312,17 @@
     };
 
     const VERSE_TRANSLATIONS = {
-      ms: "Nun. Demi pena dan apa yang mereka tulis.",
-      en: "Nūn. By the pen and what they inscribe.",
-      ar: ""
+      ms: "BM: “Nun. Demi pena dan apa yang mereka tulis.” · ID: “...mereka tuliskan.” · EN: “By the pen and what they inscribe.”",
+      id: "ID: “Nun. Demi pena dan apa yang mereka tuliskan.” · BM: “...mereka tulis.” · EN: “By the pen and what they inscribe.”",
+      en: "EN: “Nūn. By the pen and what they inscribe.” · BM: “Demi pena dan apa yang mereka tulis.” · ID: “...tuliskan.”",
+      ar: "BM / ID / EN translations available alongside Arabic calligraphy"
+    };
+
+    const VERSE_TAFSIRAN = {
+      ms: "Tafsiran: Sumpah demi Pena memuliakan ilmu, amanah catatan, dan ingatan yang tenang di setiap waktu.",
+      id: "Tafsiran: Sumpah demi Pena memuliakan ilmu, ketelitian catatan, dan zikir tenang di sepanjang waktu.",
+      en: "Tafsiran: An oath by the Pen honoring sacred knowledge, recorded truth, and calm remembrance across every hour.",
+      ar: "تفسير موجز: قسمٌ بالقلم وبما يسطره الكاتبون؛ إجلالاً للعلم والبيان وتذكيراً بطمأنينة الذكر."
     };
 
     const ICON_PATHS = {
@@ -1680,6 +1691,7 @@
       const overlay = document.getElementById("launch-overlay");
       const verseBlock = document.getElementById("verse-block");
       const verseTrans = document.getElementById("verse-translation");
+      const verseTaf = document.getElementById("verse-tafsiran");
       const path = document.getElementById("overlay-cleft-path");
       const daySun = document.getElementById("overlay-day-sun");
       const nightHilal = document.getElementById("overlay-night-hilal");
@@ -1694,8 +1706,9 @@
       nightHilal.style.display = isNight ? "block" : "none";
       const celestial = isNight ? nightHilal : daySun;
 
-      verseTrans.textContent = VERSE_TRANSLATIONS[state.locale];
-      verseTrans.style.display = state.locale === "ar" ? "none" : "block";
+      verseTrans.textContent = VERSE_TRANSLATIONS[state.locale] || VERSE_TRANSLATIONS.en;
+      verseTrans.style.display = "block";
+      if (verseTaf) verseTaf.textContent = VERSE_TAFSIRAN[state.locale] || VERSE_TAFSIRAN.en;
 
       // Reset styles
       overlay.classList.remove("docking");
@@ -1729,66 +1742,67 @@
       state.launchCancel = cancelAll;
 
       if (tier === "express") {
-        verseBlock.style.display = "none";
+        // Hold-until-tap Surah Al-Qalam (68:1) modal preview (zero auto-close)
+        verseBlock.style.display = "flex";
+        verseBlock.classList.remove("hidden-phase");
         path.style.strokeDashoffset = "0";
         celestial.style.opacity = "1";
         celestial.style.transform = "translateY(0)";
-        statusEl.textContent = "Express / Reduced Motion (< 300 ms)";
-        updateTelemetry("Tier 4: Express cross-fade (180 ms)");
-        timers.push(setTimeout(() => {
-          cancelAll();
-          finishDock();
-        }, 200));
+        canSkip = true;
+        skipCue.textContent = "Tap anywhere to return";
+        skipCue.classList.add("visible");
+        statusEl.textContent = "Surah Al-Qalam (68:1) · Holding until tapped";
+        updateTelemetry("Hold-Until-Tap Surah Al-Qalam (68:1) · Zero auto-close timer");
         return;
       }
 
       if (tier === "origin_reveal") {
-        verseBlock.style.display = "flex";
-        verseBlock.classList.remove("hidden-phase");
-        statusEl.textContent = "Surah Al-Qalam (68:1) · First install / About Noon";
-        updateTelemetry("Tier 1: Origin Reveal (2.8 s) · Skip unlocks at 1.0 s");
+        verseBlock.style.display = "none";
+        statusEl.textContent = "First-open elongated splash (3.1 s) · Reed-pen stroke haptics";
+        updateTelemetry("Tier 1: First-Open Origin Reveal (3.1 s, zero verse) · Skip unlocks at 0.9 s");
+        skipCue.textContent = "Tap anywhere to dock into Schedule";
+
+        timers.push(setTimeout(() => {
+          path.style.transition = "stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1)";
+          path.style.strokeDashoffset = "0";
+        }, 120));
 
         timers.push(setTimeout(() => {
           canSkip = true;
           skipCue.classList.add("visible");
-          verseBlock.classList.add("hidden-phase");
-          path.style.transition = "stroke-dashoffset 820ms cubic-bezier(0.22, 1, 0.36, 1)";
-          path.style.strokeDashoffset = "0";
-        }, 1000));
-
-        timers.push(setTimeout(() => {
-          celestial.style.transition = "opacity 560ms ease, transform 620ms cubic-bezier(0.22, 1, 0.36, 1)";
+          celestial.style.transition = "opacity 780ms ease, transform 840ms cubic-bezier(0.22, 1, 0.36, 1)";
           celestial.style.opacity = "1";
           celestial.style.transform = "translateY(0)";
           statusEl.textContent = isNight ? "Night Hilal rising over ن cleft..." : "Zenith Sun rising over ن cleft...";
-        }, 1450));
+        }, 900));
 
         timers.push(setTimeout(() => {
           cancelAll();
           finishDock();
-        }, 2800));
+        }, 3100));
         return;
       }
 
       if (tier === "zenith_breath") {
         verseBlock.style.display = "none";
         canSkip = true;
+        skipCue.textContent = "Tap anywhere to dock into Schedule";
         skipCue.classList.add("visible");
-        statusEl.textContent = "Local 30-day cache ready (< 250 ms)";
-        updateTelemetry("Tier 2: Zenith Breath (0.75 s) · Wordless R->L stroke");
+        statusEl.textContent = "Local 30-day cache ready (1.35 s everyday breath)";
+        updateTelemetry("Tier 2: Zenith Breath (1.35 s) · Wordless R->L stroke");
 
-        path.style.transition = "stroke-dashoffset 440ms cubic-bezier(0.22, 1, 0.36, 1)";
+        path.style.transition = "stroke-dashoffset 580ms cubic-bezier(0.22, 1, 0.36, 1)";
         path.style.strokeDashoffset = "0";
         timers.push(setTimeout(() => {
-          celestial.style.transition = "opacity 280ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1)";
+          celestial.style.transition = "opacity 420ms ease, transform 480ms cubic-bezier(0.22, 1, 0.36, 1)";
           celestial.style.opacity = "1";
           celestial.style.transform = "translateY(0)";
-        }, 180));
+        }, 320));
 
         timers.push(setTimeout(() => {
           cancelAll();
           finishDock();
-        }, 760));
+        }, 1350));
         return;
       }
 

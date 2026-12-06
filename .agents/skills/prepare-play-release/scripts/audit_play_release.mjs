@@ -194,15 +194,27 @@ if (appJsonRaw && wearGradleRaw) {
     fail("Missing debugSymbolLevel=SYMBOL_TABLE on Phone (withNoonAndroidRelease.js) or Wear OS (build.gradle.kts)");
   }
 
-  // Exact Alarm policy on mobile/app.json
+  // Exact Alarm & DND policy on mobile/app.json
   const phonePerms = android.permissions ?? [];
   const phoneBlocked = android.blockedPermissions ?? [];
   const hasPhoneUseExact = phonePerms.some((p) => String(p).includes("USE_EXACT_ALARM"));
   const blocksPhoneUseExact = phoneBlocked.includes("android.permission.USE_EXACT_ALARM");
-  if (!hasPhoneUseExact && blocksPhoneUseExact) {
-    pass("Phone Expo config forbids USE_EXACT_ALARM and blocks it via blockedPermissions");
+  const hasDndPolicyPerm = phonePerms.some((p) => String(p).includes("ACCESS_NOTIFICATION_POLICY"));
+  if (!hasPhoneUseExact && blocksPhoneUseExact && !hasDndPolicyPerm) {
+    pass("Phone Expo config forbids USE_EXACT_ALARM, blocks it via blockedPermissions, and declares zero ACCESS_NOTIFICATION_POLICY");
   } else {
-    fail("Phone Expo config must NOT grant USE_EXACT_ALARM and MUST block android.permission.USE_EXACT_ALARM");
+    fail("Phone Expo config must NOT grant USE_EXACT_ALARM or ACCESS_NOTIFICATION_POLICY and MUST block android.permission.USE_EXACT_ALARM");
+  }
+
+  // Play SDK freshness check: androidx.fragment:fragment >= 1.8.5 enforced in Wear OS & Phone
+  if (
+    wearGradleRaw.includes("androidx.fragment:fragment:1.8.5") &&
+    releasePlugin &&
+    releasePlugin.includes("androidx.fragment:fragment:1.8.5")
+  ) {
+    pass("androidx.fragment:fragment:1.8.5 constraint configured for both Phone & Wear OS (eliminates fragment:1.1.0 warning)");
+  } else {
+    fail("Missing androidx.fragment:fragment:1.8.5 dependency constraint in wear-os/app/build.gradle.kts or mobile/plugins/withNoonAndroidRelease.js");
   }
 }
 

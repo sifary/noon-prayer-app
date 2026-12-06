@@ -1,6 +1,7 @@
 import {
   resolveEffectiveWatchHapticProfile,
   type HapticProfileId,
+  type HapticStrengthPreset,
   type MonthlyPrayerSchedule,
   type NoonUserPreferences,
   type PerPrayerReminderConfig,
@@ -38,6 +39,8 @@ export interface WatchPreferencesPayload {
   quickPreAlertsEnabled: boolean;
   quickPostAlertsEnabled: boolean;
   hapticProfile: HapticProfileId;
+  hapticStrength: HapticStrengthPreset;
+  reducedSensoryHaptics: boolean;
   useGlobalOffsets: boolean;
   globalPreEnabled: boolean;
   globalPreMinutes: number;
@@ -90,6 +93,8 @@ export function toWatchPreferencesPayload(
     quickPreAlertsEnabled: true,
     quickPostAlertsEnabled: true,
     hapticProfile: resolveEffectiveWatchHapticProfile(prefs),
+    hapticStrength: prefs.hapticStrength ?? "balanced",
+    reducedSensoryHaptics: Boolean(prefs.reducedSensoryHaptics),
     useGlobalOffsets: prefs.useGlobalOffsets,
     globalPreEnabled: prefs.globalPreEnabled,
     globalPreMinutes: prefs.globalPreMinutes,

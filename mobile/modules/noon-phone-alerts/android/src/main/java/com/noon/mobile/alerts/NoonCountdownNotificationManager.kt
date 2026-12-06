@@ -1,6 +1,7 @@
 package com.noon.mobile.alerts
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -14,18 +15,21 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Manages Noon's two Android phone notification experiences:
- * 1. Duolingo-style Live Countdown Timer (`noon_live_countdown`): silent channel using
- *    native SystemUI `<Chronometer android:countDown="true" />` so the timer ticks every
- *    second on the lock screen & shade with ZERO battery-draining foreground services.
- * 2. Silent Tactile Prayer Nudge Banner (`noon_prayer_nudges`): channel vibration & sound
- *    are explicitly disabled (`enableVibration(false)`, `setSound(null, null)`) so Android
- *    NEVER plays a generic system buzz alongside `NoonPhoneHapticsEngine`.
+ * Manages Noon's Android phone notification experiences:
+ * 1. Live Countdown Timer (`noon_live_countdown_v1`): silent channel using native SystemUI
+ *    `<Chronometer android:countDown="true" />` so the timer ticks every second with zero
+ *    persistent battery-draining foreground services.
+ * 2. Silent Tactile Prayer Nudge Banner (`noon_prayer_nudges_silent_v1`): channel vibration
+ *    and sound disabled so Android never plays a generic OEM buzz alongside `NoonPhoneHapticsEngine`.
+ * 3. Silent-Sound Custom-Waveform Fallback Channel (`noon_prayer_nudges_fallback_v1`): used
+ *    ONLY if Android blocks `shortService` foreground promotion (e.g. exact alarm revoked)
+ *    so users still receive a silent custom-cadence vibration with zero OEM ringtone.
  */
 object NoonCountdownNotificationManager {
 
     const val CHANNEL_LIVE_COUNTDOWN = "noon_live_countdown_v1"
     const val CHANNEL_PRAYER_NUDGES = "noon_prayer_nudges_silent_v1"
+    const val CHANNEL_PRAYER_NUDGES_FALLBACK = "noon_prayer_nudges_fallback_v1"
 
     const val NOTIFICATION_ID_COUNTDOWN = 6801
     const val NOTIFICATION_ID_NUDGE = 6802
@@ -54,7 +58,7 @@ object NoonCountdownNotificationManager {
             enableVibration(false)
             setSound(null, null)
             setShowBadge(false)
-            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
 
         val nudgeChannel = NotificationChannel(
@@ -66,11 +70,25 @@ object NoonCountdownNotificationManager {
             enableVibration(false)
             setSound(null, null)
             setShowBadge(true)
-            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+
+        val fallbackChannel = NotificationChannel(
+            CHANNEL_PRAYER_NUDGES_FALLBACK,
+            "Prayer tactile nudges (backup vibration)",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Silent-sound custom-waveform backup vibration used only when exact alarm background execution is restricted"
+            enableVibration(true)
+            vibrationPattern = NoonHapticCatalog.CLASSIC_WAKTU.timings
+            setSound(null, null)
+            setShowBadge(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
 
         nm.createNotificationChannel(countdownChannel)
         nm.createNotificationChannel(nudgeChannel)
+        nm.createNotificationChannel(fallbackChannel)
     }
 
     fun showLiveCountdown(
@@ -157,15 +175,16 @@ object NoonCountdownNotificationManager {
         }
     }
 
-    fun showPrayerStageNudge(
+    fun buildPrayerStageNudgeNotification(
         context: Context,
+        channelId: String,
         prayerLabel: String,
         prayerDisplayTime: String,
         phase: PhoneHapticPhase,
         offsetMinutes: Int,
-        profileName: String
-    ) {
-        if (!hasNotificationPermission(context)) return
+        profileName: String,
+        allowChannelFallbackVibrate: Boolean
+    ): Notification {
         ensureChannels(context)
 
         val (title, body) = when (phase) {
@@ -192,22 +211,74 @@ object NoonCountdownNotificationManager {
             )
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_PRAYER_NUDGES)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_noon_notification)
             .setColor(0xFFE8C680.toInt())
             .setContentTitle(title)
             .setContentText(body)
             .setAutoCancel(true)
-            .setSilent(true)
-            .setVibrate(longArrayOf(0L))
+            .setSound(null)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .apply {
                 if (contentPendingIntent != null) setContentIntent(contentPendingIntent)
             }
-            .build()
 
+        if (allowChannelFallbackVibrate) {
+            val fallbackPattern = NoonHapticCatalog.classicWaveform(phase).timings
+            builder.setVibrate(fallbackPattern)
+        } else {
+            builder.setSilent(true)
+            builder.setVibrate(longArrayOf(0L))
+        }
+
+        return builder.build()
+    }
+
+    fun showPrayerStageNudge(
+        context: Context,
+        prayerLabel: String,
+        prayerDisplayTime: String,
+        phase: PhoneHapticPhase,
+        offsetMinutes: Int,
+        profileName: String
+    ) {
+        if (!hasNotificationPermission(context)) return
+        val notification = buildPrayerStageNudgeNotification(
+            context = context,
+            channelId = CHANNEL_PRAYER_NUDGES,
+            prayerLabel = prayerLabel,
+            prayerDisplayTime = prayerDisplayTime,
+            phase = phase,
+            offsetMinutes = offsetMinutes,
+            profileName = profileName,
+            allowChannelFallbackVibrate = false
+        )
+        runCatching {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_NUDGE, notification)
+        }
+    }
+
+    fun showPrayerStageNudgeFallback(
+        context: Context,
+        prayerLabel: String,
+        prayerDisplayTime: String,
+        phase: PhoneHapticPhase,
+        offsetMinutes: Int,
+        profileName: String
+    ) {
+        if (!hasNotificationPermission(context)) return
+        val notification = buildPrayerStageNudgeNotification(
+            context = context,
+            channelId = CHANNEL_PRAYER_NUDGES_FALLBACK,
+            prayerLabel = prayerLabel,
+            prayerDisplayTime = prayerDisplayTime,
+            phase = phase,
+            offsetMinutes = offsetMinutes,
+            profileName = profileName,
+            allowChannelFallbackVibrate = true
+        )
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_NUDGE, notification)
         }

@@ -78,6 +78,13 @@ if (hasNoonReleaseSigning) {
       "$1signingConfig hasNoonReleaseSigning ? signingConfigs.release : signingConfigs.debug\n            ndk {\n                debugSymbolLevel = 'SYMBOL_TABLE'\n            }"
     );
 
+    if (!contents.includes("androidx.fragment:fragment:1.8.5")) {
+      contents = contents.replace(
+        /dependencies\s*\{/,
+        `dependencies {\n    constraints {\n        implementation("androidx.fragment:fragment:1.8.5") {\n            because("Eliminates transitive androidx.fragment:fragment:1.1.0 from Google Play Services for Play SDK compliance")\n        }\n        implementation("androidx.fragment:fragment-ktx:1.8.5") {\n            because("Keeps fragment-ktx aligned with androidx.fragment:fragment:1.8.5")\n        }\n    }`
+      );
+    }
+
     cfg.modResults.contents = contents;
     return cfg;
   });

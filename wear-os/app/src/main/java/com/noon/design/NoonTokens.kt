@@ -61,6 +61,7 @@ object NoonTokens {
 }
 
 object NoonHaptics {
+    const val defaultProfileId = "noon_classic"
     val preTimings = longArrayOf(0, 450, 140, 120, 140, 120)
     val preAmplitudes = intArrayOf(0, 220, 0, 180, 0, 180)
     val waktuTimings = longArrayOf(0, 120, 140, 450, 140, 120)

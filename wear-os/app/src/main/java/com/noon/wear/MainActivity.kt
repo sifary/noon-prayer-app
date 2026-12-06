@@ -70,6 +70,7 @@ import com.noon.wear.data.ResolvedPrayerEvent
 import com.noon.wear.data.WatchState
 import com.noon.wear.data.WatchUserPreferences
 import com.noon.wear.haptics.HapticProfile
+import com.noon.wear.haptics.HapticStrength
 import com.noon.wear.haptics.NoonHapticsEngine
 import com.noon.wear.haptics.PrayerAlertPhase
 import kotlinx.coroutines.delay
@@ -282,12 +283,20 @@ private fun NoonWearRoot() {
 
             item {
                 val activeProfile = HapticProfile.fromId(state.preferences.hapticProfile)
+                val activeStrength = HapticStrength.fromId(state.preferences.hapticStrength)
                 CompactChip(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         val nextProfile = activeProfile.next()
                         updatePreference { it.copy(hapticProfile = nextProfile.id) }
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, nextProfile, isPreview = true)
+                        NoonHapticsEngine.vibrate(
+                            context = context,
+                            phase = PrayerAlertPhase.WAKTU,
+                            profile = nextProfile,
+                            isPreview = true,
+                            strength = activeStrength,
+                            reducedSensory = state.preferences.reducedSensoryHaptics
+                        )
                     },
                     label = {
                         Text(
@@ -307,23 +316,79 @@ private fun NoonWearRoot() {
             }
 
             item {
+                val activeProfile = HapticProfile.fromId(state.preferences.hapticProfile)
+                val activeStrength = HapticStrength.fromId(state.preferences.hapticStrength)
+                CompactChip(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val nextStrength = activeStrength.next()
+                        updatePreference { it.copy(hapticStrength = nextStrength.id) }
+                        NoonHapticsEngine.vibrate(
+                            context = context,
+                            phase = PrayerAlertPhase.WAKTU,
+                            profile = activeProfile,
+                            isPreview = true,
+                            strength = nextStrength,
+                            reducedSensory = state.preferences.reducedSensoryHaptics
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = "Strength: ${activeStrength.label}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = NoonTokens.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = WatchSurface,
+                        contentColor = NoonTokens.text
+                    )
+                )
+            }
+
+            item {
                 SectionLabel("Feel Haptics")
             }
 
             item {
                 val activeProfile = HapticProfile.fromId(state.preferences.hapticProfile)
+                val activeStrength = HapticStrength.fromId(state.preferences.hapticStrength)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
                 ) {
                     HapticPreviewButton("Pre") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.PRE_PRAYER, activeProfile, isPreview = true)
+                        NoonHapticsEngine.vibrate(
+                            context,
+                            PrayerAlertPhase.PRE_PRAYER,
+                            activeProfile,
+                            isPreview = true,
+                            strength = activeStrength,
+                            reducedSensory = state.preferences.reducedSensoryHaptics
+                        )
                     }
                     HapticPreviewButton("Waktu") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.WAKTU, activeProfile, isPreview = true)
+                        NoonHapticsEngine.vibrate(
+                            context,
+                            PrayerAlertPhase.WAKTU,
+                            activeProfile,
+                            isPreview = true,
+                            strength = activeStrength,
+                            reducedSensory = state.preferences.reducedSensoryHaptics
+                        )
                     }
                     HapticPreviewButton("Post") {
-                        NoonHapticsEngine.vibrate(context, PrayerAlertPhase.POST_PRAYER, activeProfile, isPreview = true)
+                        NoonHapticsEngine.vibrate(
+                            context,
+                            PrayerAlertPhase.POST_PRAYER,
+                            activeProfile,
+                            isPreview = true,
+                            strength = activeStrength,
+                            reducedSensory = state.preferences.reducedSensoryHaptics
+                        )
                     }
                 }
             }

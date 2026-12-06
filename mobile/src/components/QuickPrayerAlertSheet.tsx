@@ -11,9 +11,11 @@ import {
 import Slider from "@react-native-community/slider";
 import {
   DEFAULT_HAPTIC_PROFILE_ID,
+  DEFAULT_HAPTIC_STRENGTH,
   NOON_HAPTIC_PROFILES,
   type HapticPhase,
   type HapticProfileId,
+  type HapticStrengthPreset,
   type PerPrayerReminderConfig,
   type PrayerKey,
 } from "@shared/src/prayer-types";
@@ -36,6 +38,7 @@ interface QuickPrayerAlertSheetProps {
   prayerTime: string;
   config: PerPrayerReminderConfig | null;
   profileId?: HapticProfileId;
+  strength?: HapticStrengthPreset;
   usingGlobalOffsets: boolean;
   previewFeedback?: string | null;
   palette: NoonPalette;
@@ -60,6 +63,7 @@ export function QuickPrayerAlertSheet({
   prayerTime,
   config,
   profileId = DEFAULT_HAPTIC_PROFILE_ID,
+  strength = DEFAULT_HAPTIC_STRENGTH,
   usingGlobalOffsets,
   previewFeedback,
   palette,
@@ -296,6 +300,7 @@ export function QuickPrayerAlertSheet({
                 <WaveformVisualizer
                   phase="pre"
                   profileId={profileId}
+                  strength={strength}
                   palette={palette}
                   active={config.enabled && config.preEnabled}
                   compact
@@ -372,6 +377,7 @@ export function QuickPrayerAlertSheet({
                 <WaveformVisualizer
                   phase="waktu"
                   profileId={profileId}
+                  strength={strength}
                   palette={palette}
                   active={config.enabled && config.waktuEnabled}
                   compact
@@ -519,6 +525,7 @@ export function QuickPrayerAlertSheet({
                 <WaveformVisualizer
                   phase="post"
                   profileId={profileId}
+                  strength={strength}
                   palette={palette}
                   active={config.enabled && config.postEnabled}
                   compact

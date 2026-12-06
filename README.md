@@ -6,13 +6,13 @@ Workspace for **Noon (ن)** — a serene, battery-friendly, offline-first Islami
 
 ---
 
-## Implementation Status (Slices 6A–6C Complete)
+## Implementation Status (`v1.2.0` — Phone `100200` / Wear OS `200200`)
 
 | Slice | Module | Highlights | Verification |
 | --- | --- | --- | --- |
 | **6A** | `backend/` | `GET /v1/zones/detect` (60-zone Malaysia JAKIM + 29-city Indonesia + Singapore/Global), JAKIM e-Solat Malay date parser + `api.waktusolat.app` fallback + stale GCS `freshness: "expired"` resilience | **17/17** `node --test` passing; deployed live on Cloud Run `us-central1` (`min-instances=0`, `max-instances=2`, `256Mi`, `keepCount=2`) |
-| **6B** | `wear-os/` | Gradle 8.8 Kotlin Wear OS app (`targetSdk=34`, `minSdk=30`), single-event `AlarmManager` chaining + 60 s `Waktu` deduplication, `NextPrayerTileService` (`ArcLine` + `DynamicInstant`), `FullScheduleTileService` (7-row + `192dp`/large-font 4-row fallback), `NoonComplicationService`, `WearSyncListenerService`, OLED `MainActivity` | **9/9** JUnit tests passing; `app-debug.apk` verified live on Wear OS 5 emulator (`vibrator_manager` 970 ms waveforms, `dumpsys alarm`, Tiles & Complications) |
-| **6C** | `mobile/` | Expo SDK 52 Android companion app with 3-tab bottom bar (`Schedule`, `Alerts`, `Settings`), 4-tier Day/Night `LaunchOverlay`, direct row-tap `QuickPrayerAlertSheet`, 30-day offline cache + `adhan` fallback (`source: "calculated"`), Hijri Maghrib rollover & `-2..+2` offset, and native Kotlin `NoonWearSyncModule` | Strict `tsc --noEmit` (**0 errors**); **10/10** `node --test` passing; Android Hermes `.hbc` (`741` modules) & Web (`412` modules) bundles verified |
+| **6B** | `wear-os/` | Gradle 8.8 Kotlin Wear OS app (`targetSdk=35`, `minSdk=30`, `armeabi-v7a + arm64-v8a + x86 + x86_64`), **`Noon Classic` (970 ms) default** + 5 wrist-tuned tactile profiles including **`Coin Spin`**, `Soft/Balanced/Amplified` strength, single-event `AlarmManager` chaining + 60 s `Waktu` deduplication, `NextPrayerTileService`, `FullScheduleTileService`, `NoonComplicationService`, `WearSyncListenerService`, OLED `MainActivity`, & `androidx.fragment:fragment:1.8.5` | JUnit tests passing; signed `200200` `.aab` verified with matching SHA-256 upload cert and zero `fragment:1.1.0` |
+| **6C** | `mobile/` | Expo SDK 52 Android companion app (`targetSdk=36`, 64-bit `arm64-v8a + x86_64`), 3-tab shell (`Schedule`, `Alerts`, `Settings`), **`Noon Classic` (970 ms) default** + Android 16 `BasicEnvelopeBuilder` / LRA Composition / 3-tier fallback + **`Coin Spin`**, `shortService` background vibration reliability + explicit Silent/DND disclosure & channel override, seamless `3.1 s` elongated first-open splash with stroke haptics, first-open/per-update onboarding & 4-language UI (`ms`/`id`/`en`/`ar`), hold-until-tap Surah Al-Qalam (`68:1`) with transliteration, BM/ID/EN translations & localized *tafsiran*, and 30-day offline cache + `adhan` fallback | Strict `tsc --noEmit` (**0 errors**); unit tests & Play compliance audit 100% passing; signed `100200` `.aab` verified |
 
 ---
 

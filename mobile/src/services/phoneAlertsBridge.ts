@@ -27,6 +27,9 @@ export const DEFAULT_PHONE_PERMISSIONS: PhoneAlertsPermissionStatus = {
   hasVibrator: true,
   hasAmplitudeControl: true,
   supportsPrimitives: false,
+  supportsEnvelopes: false,
+  fidelityTier: "tier_a_primitives",
+  osReducedMotion: false,
   notificationVibrationMuted: false,
 };
 
@@ -34,7 +37,11 @@ export async function getPhoneAlertsPermissionStatus(): Promise<PhoneAlertsPermi
   const mod = getNativeAlertsModule();
   if (!mod) return DEFAULT_PHONE_PERMISSIONS;
   try {
-    return await mod.getPermissionsStatus();
+    const raw = await mod.getPermissionsStatus();
+    return {
+      ...DEFAULT_PHONE_PERMISSIONS,
+      ...raw,
+    };
   } catch {
     return DEFAULT_PHONE_PERMISSIONS;
   }
@@ -64,6 +71,19 @@ export async function openPhoneNotificationSettings(): Promise<boolean> {
   const mod = getNativeAlertsModule();
   if (!mod) return false;
   try {
+    return await mod.openNotificationSettings();
+  } catch {
+    return false;
+  }
+}
+
+export async function openPhonePrayerChannelSettings(): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod) return false;
+  try {
+    if (typeof mod.openPrayerChannelSettings === "function") {
+      return await mod.openPrayerChannelSettings();
+    }
     return await mod.openNotificationSettings();
   } catch {
     return false;

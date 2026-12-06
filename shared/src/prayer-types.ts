@@ -1,3 +1,49 @@
+import {
+  DEFAULT_HAPTIC_STRENGTH,
+  HAPTIC_STRENGTH_MULTIPLIERS,
+  REDESIGNED_HAPTIC_TOKENS,
+  resolveFallbackTier,
+  sampleEnvelopeToWaveform,
+  scaleHapticIntensity,
+  type HapticActuatorClass,
+  type HapticDiagramMapping,
+  type HapticEnvelopePoint,
+  type HapticFallbackTier,
+  type HapticHardwareCapabilities,
+  type HapticPhase,
+  type HapticPrimitiveName,
+  type HapticPrimitiveStep,
+  type HapticProfileId,
+  type HapticStageDesignTokens,
+  type HapticStrengthPreset,
+  type SampledWaveform,
+} from "./haptic-tokens";
+
+export {
+  DEFAULT_HAPTIC_STRENGTH,
+  HAPTIC_STRENGTH_MULTIPLIERS,
+  REDESIGNED_HAPTIC_TOKENS,
+  resolveFallbackTier,
+  sampleEnvelopeToWaveform,
+  scaleHapticIntensity,
+};
+export type {
+  HapticActuatorClass,
+  HapticDiagramMapping,
+  HapticEnvelopePoint,
+  HapticFallbackTier,
+  HapticHardwareCapabilities,
+  HapticPhase,
+  HapticPrimitiveName,
+  HapticPrimitiveStep,
+  HapticProfileId,
+  HapticStageDesignTokens,
+  HapticStrengthPreset,
+  SampledWaveform,
+};
+
+export type AppLanguageId = "ms" | "id" | "en" | "ar";
+
 export type PrayerKey =
   | "imsak"
   | "fajr"
@@ -48,39 +94,16 @@ export type LaunchTier =
   | "zenith_loading_cycle"
   | "express";
 
-export type HapticPhase = "pre" | "waktu" | "post";
-
-export type HapticProfileId =
-  | "zenith_chime"
-  | "noon_classic"
-  | "silk_breath"
-  | "dewdrop_tap"
-  | "heartbeat_nudge";
-
-export const DEFAULT_HAPTIC_PROFILE_ID: HapticProfileId = "zenith_chime";
+export const DEFAULT_HAPTIC_PROFILE_ID: HapticProfileId = "noon_classic";
 
 export const ORDERED_HAPTIC_PROFILE_IDS: readonly HapticProfileId[] = [
-  "zenith_chime",
   "noon_classic",
+  "zenith_chime",
+  "coin_spin",
   "silk_breath",
   "dewdrop_tap",
   "heartbeat_nudge",
 ] as const;
-
-export type HapticPrimitiveName =
-  | "low_tick"
-  | "tick"
-  | "click"
-  | "quick_rise"
-  | "slow_rise"
-  | "quick_fall"
-  | "thud";
-
-export interface HapticPrimitiveStep {
-  readonly primitive: HapticPrimitiveName;
-  readonly scale: number; // 0.0..1.0
-  readonly delayMs: number;
-}
 
 export interface HapticProfileStageSpec {
   readonly phase: HapticPhase;
@@ -93,13 +116,18 @@ export interface HapticProfileStageSpec {
   readonly repeat: -1;
   /** Optional Android 11+ (API 30+) VibrationEffect.Composition sequence for LRA motors. */
   readonly primitives?: readonly HapticPrimitiveStep[];
+  /** Named v1.2.0 normalized envelope & tactile tokens (absent on locked `noon_classic`). */
+  readonly tokens?: HapticStageDesignTokens;
 }
 
 export interface HapticProfileSpec {
   readonly id: HapticProfileId;
   readonly name: string;
+  readonly category: string;
   readonly tagline: string;
   readonly bestFor: string;
+  readonly lockedClassic?: boolean;
+  readonly isNew?: boolean;
   readonly stages: Record<HapticPhase, HapticProfileStageSpec>;
 }
 
@@ -144,224 +172,155 @@ export const NOON_HAPTIC_WAVEFORMS: Record<HapticPhase, HapticWaveformSpec> = {
   },
 };
 
+function buildRedesignedStage(
+  profileId: Exclude<HapticProfileId, "noon_classic">,
+  phase: HapticPhase,
+  label: string,
+  notation: string
+): HapticProfileStageSpec {
+  const tokens = REDESIGNED_HAPTIC_TOKENS[profileId][phase];
+  const sampled = sampleEnvelopeToWaveform(
+    tokens.envelopePoints,
+    "balanced",
+    "phone_high_fidelity"
+  );
+  return {
+    phase,
+    label,
+    notation,
+    timingsMs: sampled.timingsMs,
+    amplitudes: sampled.amplitudes,
+    durationMs: tokens.durationMs,
+    repeat: -1,
+    primitives: tokens.primitives,
+    tokens,
+  };
+}
+
 /**
- * Curated v1.1.0 tactile palette shared across Android Phone & Wear OS.
- * Every profile preserves unmistakable 3-stage Pre / Waktu / Post distinction.
+ * Curated v1.2.0 tactile palette shared across Android Phone & Wear OS:
+ * - `noon_classic` (Default): 100% byte-for-byte unchanged canonical 970 ms waveforms.
+ * - 4 redesigned curved-envelope profiles (`zenith_chime`, `silk_breath`, `dewdrop_tap`, `heartbeat_nudge`).
+ * - New `coin_spin` profile with original launch / active spin / deceleration / soft settlement physics.
  */
 export const NOON_HAPTIC_PROFILES: Record<HapticProfileId, HapticProfileSpec> = {
-  zenith_chime: {
-    id: "zenith_chime",
-    name: "Zenith Chime",
-    tagline: "Crisp, uplifting musical taps — inspired by modern reward haptics",
-    bestFor: "Default · Everyday phone & watch",
-    stages: {
-      pre: {
-        phase: "pre",
-        label: "Pre-prayer",
-        notation: "· ˙ ·",
-        timingsMs: [0, 55, 85, 70, 140, 45],
-        amplitudes: [0, 125, 0, 175, 0, 110],
-        durationMs: 395,
-        repeat: -1,
-        primitives: [
-          { primitive: "low_tick", scale: 0.5, delayMs: 0 },
-          { primitive: "tick", scale: 0.72, delayMs: 85 },
-          { primitive: "low_tick", scale: 0.42, delayMs: 140 },
-        ],
-      },
-      waktu: {
-        phase: "waktu",
-        label: "Prayer time (Waktu)",
-        notation: "· ↗ ● ·",
-        timingsMs: [0, 50, 70, 150, 55, 95, 90, 55],
-        amplitudes: [0, 145, 0, 215, 0, 255, 0, 130],
-        durationMs: 565,
-        repeat: -1,
-        primitives: [
-          { primitive: "tick", scale: 0.62, delayMs: 0 },
-          { primitive: "quick_rise", scale: 0.9, delayMs: 70 },
-          { primitive: "click", scale: 1.0, delayMs: 55 },
-          { primitive: "low_tick", scale: 0.52, delayMs: 90 },
-        ],
-      },
-      post: {
-        phase: "post",
-        label: "Post-prayer",
-        notation: "˙ · ↘",
-        timingsMs: [0, 60, 95, 50, 95, 130],
-        amplitudes: [0, 165, 0, 125, 0, 145],
-        durationMs: 430,
-        repeat: -1,
-        primitives: [
-          { primitive: "tick", scale: 0.68, delayMs: 0 },
-          { primitive: "low_tick", scale: 0.5, delayMs: 95 },
-          { primitive: "quick_fall", scale: 0.65, delayMs: 95 },
-        ],
-      },
-    },
-  },
   noon_classic: {
     id: "noon_classic",
     name: "Noon Classic",
+    category: "Classic · Default",
     tagline: "Canonical 970 ms signature — unmistakable long & short cadence",
-    bestFor: "Pocket & wrist clarity",
+    bestFor: "Default · Pocket & wrist clarity",
+    lockedClassic: true,
     stages: {
       pre: { ...NOON_HAPTIC_WAVEFORMS.pre },
       waktu: { ...NOON_HAPTIC_WAVEFORMS.waktu },
       post: { ...NOON_HAPTIC_WAVEFORMS.post },
     },
   },
+  zenith_chime: {
+    id: "zenith_chime",
+    name: "Zenith Chime",
+    category: "Balanced",
+    tagline: "Crisp onset, warm convex swell, and polished closing taps",
+    bestFor: "Everyday refined balance",
+    stages: {
+      pre: buildRedesignedStage("zenith_chime", "pre", "Pre-prayer", "⌒ · ·"),
+      waktu: buildRedesignedStage(
+        "zenith_chime",
+        "waktu",
+        "Prayer time (Waktu)",
+        "· · ⌒ · ·"
+      ),
+      post: buildRedesignedStage(
+        "zenith_chime",
+        "post",
+        "Post-prayer",
+        "· · ↘"
+      ),
+    },
+  },
+  coin_spin: {
+    id: "coin_spin",
+    name: "Coin Spin",
+    category: "Expressive · New",
+    tagline: "Crisp flick, organic spin cadence, smooth deceleration, soft settle",
+    bestFor: "Playful precision without noise",
+    isNew: true,
+    stages: {
+      pre: buildRedesignedStage("coin_spin", "pre", "Pre-prayer", "◉ ⋮"),
+      waktu: buildRedesignedStage(
+        "coin_spin",
+        "waktu",
+        "Prayer time (Waktu)",
+        "◉ ⋮ ⁖ ·"
+      ),
+      post: buildRedesignedStage("coin_spin", "post", "Post-prayer", "⁖ · ○"),
+    },
+  },
   silk_breath: {
     id: "silk_breath",
     name: "Silk Breath",
-    tagline: "Smooth inhale-exhale wave with feathered soft edges",
-    bestFor: "Meditative · Zero harsh buzz",
+    category: "Gentle",
+    tagline: "Soft low-sharpness rounded swells with feathered quiet release",
+    bestFor: "Frequent daily comfort & masjid",
     stages: {
-      pre: {
-        phase: "pre",
-        label: "Pre-prayer",
-        notation: "∿∿ · ·",
-        timingsMs: [0, 60, 70, 90, 70, 60, 150, 65, 110, 65],
-        amplitudes: [0, 65, 120, 175, 125, 65, 0, 95, 0, 85],
-        durationMs: 740,
-        repeat: -1,
-        primitives: [
-          { primitive: "slow_rise", scale: 0.72, delayMs: 0 },
-          { primitive: "low_tick", scale: 0.42, delayMs: 140 },
-          { primitive: "low_tick", scale: 0.36, delayMs: 110 },
-        ],
-      },
-      waktu: {
-        phase: "waktu",
-        label: "Prayer time (Waktu)",
-        notation: "· ∿∿∿ ·",
-        timingsMs: [0, 65, 110, 65, 80, 110, 80, 65, 110, 65],
-        amplitudes: [0, 95, 0, 80, 165, 230, 165, 80, 0, 95],
-        durationMs: 750,
-        repeat: -1,
-        primitives: [
-          { primitive: "low_tick", scale: 0.5, delayMs: 0 },
-          { primitive: "slow_rise", scale: 0.95, delayMs: 95 },
-          { primitive: "thud", scale: 0.75, delayMs: 60 },
-          { primitive: "low_tick", scale: 0.48, delayMs: 110 },
-        ],
-      },
-      post: {
-        phase: "post",
-        label: "Post-prayer",
-        notation: "· · ∿∿",
-        timingsMs: [0, 65, 110, 65, 150, 65, 85, 85, 65],
-        amplitudes: [0, 90, 0, 90, 0, 70, 145, 185, 85],
-        durationMs: 690,
-        repeat: -1,
-        primitives: [
-          { primitive: "low_tick", scale: 0.42, delayMs: 0 },
-          { primitive: "low_tick", scale: 0.42, delayMs: 110 },
-          { primitive: "slow_rise", scale: 0.78, delayMs: 140 },
-        ],
-      },
+      pre: buildRedesignedStage("silk_breath", "pre", "Pre-prayer", "∿ ·"),
+      waktu: buildRedesignedStage(
+        "silk_breath",
+        "waktu",
+        "Prayer time (Waktu)",
+        "· ∿∿ ·"
+      ),
+      post: buildRedesignedStage("silk_breath", "post", "Post-prayer", "· ↘"),
     },
   },
   dewdrop_tap: {
     id: "dewdrop_tap",
     name: "Dewdrop Tap",
-    tagline: "Airy raindrop taps — silent on desks, crystal-clear on skin",
-    bestFor: "Offices, libraries & masjid",
+    category: "Expressive",
+    tagline: "Airy crystalline droplet ripples — silent on desks, crisp on skin",
+    bestFor: "Offices, study & libraries",
     stages: {
-      pre: {
-        phase: "pre",
-        label: "Pre-prayer",
-        notation: "○ · ·",
-        timingsMs: [0, 45, 110, 35, 110, 35],
-        amplitudes: [0, 120, 0, 95, 0, 80],
-        durationMs: 335,
-        repeat: -1,
-        primitives: [
-          { primitive: "thud", scale: 0.48, delayMs: 0 },
-          { primitive: "low_tick", scale: 0.52, delayMs: 110 },
-          { primitive: "low_tick", scale: 0.38, delayMs: 110 },
-        ],
-      },
-      waktu: {
-        phase: "waktu",
-        label: "Prayer time (Waktu)",
-        notation: "· ○ · ·",
-        timingsMs: [0, 35, 80, 60, 80, 45, 110, 35],
-        amplitudes: [0, 110, 0, 200, 0, 155, 0, 90],
-        durationMs: 445,
-        repeat: -1,
-        primitives: [
-          { primitive: "low_tick", scale: 0.55, delayMs: 0 },
-          { primitive: "thud", scale: 0.85, delayMs: 80 },
-          { primitive: "tick", scale: 0.75, delayMs: 80 },
-          { primitive: "low_tick", scale: 0.45, delayMs: 110 },
-        ],
-      },
-      post: {
-        phase: "post",
-        label: "Post-prayer",
-        notation: "· · ○",
-        timingsMs: [0, 35, 100, 35, 130, 55],
-        amplitudes: [0, 95, 0, 95, 0, 165],
-        durationMs: 355,
-        repeat: -1,
-        primitives: [
-          { primitive: "low_tick", scale: 0.48, delayMs: 0 },
-          { primitive: "low_tick", scale: 0.48, delayMs: 100 },
-          { primitive: "thud", scale: 0.72, delayMs: 130 },
-        ],
-      },
+      pre: buildRedesignedStage("dewdrop_tap", "pre", "Pre-prayer", "○ · ·"),
+      waktu: buildRedesignedStage(
+        "dewdrop_tap",
+        "waktu",
+        "Prayer time (Waktu)",
+        "· · ○ · ·"
+      ),
+      post: buildRedesignedStage(
+        "dewdrop_tap",
+        "post",
+        "Post-prayer",
+        "· · ↘"
+      ),
     },
   },
   heartbeat_nudge: {
     id: "heartbeat_nudge",
     name: "Calm Pulse",
-    tagline: "Warm lub-dub cardiac cadence — never mistaken for a text",
-    bestFor: "Pocket carry & quiet focus",
+    category: "Firm · Clear",
+    tagline: "High-contrast warm pulse for pocket clarity without harsh buzz",
+    bestFor: "Active pocket carry",
     stages: {
-      pre: {
-        phase: "pre",
-        label: "Pre-prayer",
-        notation: "♡ ·",
-        timingsMs: [0, 105, 70, 155, 220, 70],
-        amplitudes: [0, 145, 0, 190, 0, 115],
-        durationMs: 620,
-        repeat: -1,
-        primitives: [
-          { primitive: "thud", scale: 0.65, delayMs: 0 },
-          { primitive: "thud", scale: 0.82, delayMs: 90 },
-          { primitive: "low_tick", scale: 0.45, delayMs: 220 },
-        ],
-      },
-      waktu: {
-        phase: "waktu",
-        label: "Prayer time (Waktu)",
-        notation: "♡  ♥",
-        timingsMs: [0, 100, 65, 185, 180, 100, 65, 195],
-        amplitudes: [0, 160, 0, 235, 0, 165, 0, 245],
-        durationMs: 890,
-        repeat: -1,
-        primitives: [
-          { primitive: "thud", scale: 0.72, delayMs: 0 },
-          { primitive: "thud", scale: 0.95, delayMs: 85 },
-          { primitive: "thud", scale: 0.76, delayMs: 210 },
-          { primitive: "thud", scale: 1.0, delayMs: 85 },
-        ],
-      },
-      post: {
-        phase: "post",
-        label: "Post-prayer",
-        notation: "· ♡",
-        timingsMs: [0, 75, 200, 100, 65, 175],
-        amplitudes: [0, 115, 0, 150, 0, 210],
-        durationMs: 615,
-        repeat: -1,
-        primitives: [
-          { primitive: "low_tick", scale: 0.48, delayMs: 0 },
-          { primitive: "thud", scale: 0.65, delayMs: 200 },
-          { primitive: "thud", scale: 0.88, delayMs: 85 },
-        ],
-      },
+      pre: buildRedesignedStage(
+        "heartbeat_nudge",
+        "pre",
+        "Pre-prayer",
+        "▲ · ·"
+      ),
+      waktu: buildRedesignedStage(
+        "heartbeat_nudge",
+        "waktu",
+        "Prayer time (Waktu)",
+        "· · ▲ · ·"
+      ),
+      post: buildRedesignedStage(
+        "heartbeat_nudge",
+        "post",
+        "Post-prayer",
+        "· · ▾"
+      ),
     },
   },
 };
@@ -554,6 +513,8 @@ export const DEFAULT_PER_PRAYER_REMINDERS: Record<
 };
 
 export interface NoonUserPreferences {
+  appLanguage: AppLanguageId;
+  lastPromptedAppVersion?: string;
   namingPreset: NamingPresetId;
   customNames?: Partial<PrayerNamesMap>;
   hijriOffsetDays: -2 | -1 | 0 | 1 | 2;
@@ -561,10 +522,12 @@ export interface NoonUserPreferences {
   theme: "dark" | "light" | "system";
   expressLaunch: boolean;
   watchTileDefault: "next_prayer_arc" | "full_schedule";
-  /** v1.1.0 Phone-native custom vibration nudges & Duolingo-style live countdown timer */
+  /** Phone-native custom vibration nudges & live countdown timer */
   phoneAlertsEnabled: boolean;
   phoneHapticProfile: HapticProfileId;
   watchHapticProfile: HapticProfileId | "match_phone";
+  hapticStrength: HapticStrengthPreset;
+  reducedSensoryHaptics: boolean;
   liveCountdownNotificationEnabled: boolean;
   liveCountdownPinned: boolean;
   hapticVibrationUsage: "notification" | "alarm";

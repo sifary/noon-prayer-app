@@ -11,9 +11,11 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
  * Expo Local Android Module bridging Noon's React Native UI to:
- * - Direct hardware custom vibration profiles (`NoonPhoneHapticsEngine`)
- * - Duolingo-style live chronometer countdown notifications (`NoonCountdownNotificationManager`)
+ * - Multi-tier hardware vibration engine (`NoonPhoneHapticsEngine` + `NoonHapticCatalog`)
+ * - Synchronized splash & Surah Al-Qalam choreography cues (`playChoreographyCue`)
+ * - Live chronometer countdown notifications & silent-sound fallback channel
  * - Single-event exact/inexact prayer alarm chaining (`PhonePrayerAlarmScheduler`)
+ * - One-tap Prayer Channel DND override shortcut (`openPrayerChannelSettings`)
  */
 class NoonPhoneAlertsModule : Module() {
 
@@ -27,19 +29,35 @@ class NoonPhoneAlertsModule : Module() {
             true
         }
 
-        AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String ->
+        AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String, strength: String, reducedSensory: Boolean ->
             val context = appContext.reactContext ?: return@AsyncFunction false
             NoonPhoneHapticsEngine.vibrate(
                 context = context,
                 profile = PhoneHapticProfile.fromWire(profileId),
                 phase = PhoneHapticPhase.fromWire(phase),
-                usage = usage
+                usage = usage,
+                strength = PhoneHapticStrength.fromWire(strength),
+                reducedSensory = reducedSensory
             )
+        }
+
+        AsyncFunction("stopHaptic") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonPhoneHapticsEngine.stop(context)
         }
 
         AsyncFunction("playMicroTick") {
             val context = appContext.reactContext ?: return@AsyncFunction false
             NoonPhoneHapticsEngine.playMicroTick(context)
+        }
+
+        AsyncFunction("playChoreographyCue") { cueId: String, reducedSensory: Boolean ->
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonPhoneHapticsEngine.playChoreographyCue(
+                context = context,
+                cueId = cueId,
+                reducedSensory = reducedSensory
+            )
         }
 
         AsyncFunction("getPermissionsStatus") {
@@ -51,6 +69,9 @@ class NoonPhoneAlertsModule : Module() {
                     "hasVibrator" to false,
                     "hasAmplitudeControl" to false,
                     "supportsPrimitives" to false,
+                    "supportsEnvelopes" to false,
+                    "fidelityTier" to "unavailable",
+                    "osReducedMotion" to false,
                     "notificationVibrationMuted" to false
                 )
             }
@@ -61,6 +82,9 @@ class NoonPhoneAlertsModule : Module() {
                 "hasVibrator" to caps.hasVibrator,
                 "hasAmplitudeControl" to caps.hasAmplitudeControl,
                 "supportsPrimitives" to caps.supportsPrimitives,
+                "supportsEnvelopes" to caps.supportsEnvelopes,
+                "fidelityTier" to caps.fidelityTier,
+                "osReducedMotion" to caps.osReducedMotion,
                 "notificationVibrationMuted" to NoonPhoneHapticsEngine.isNotificationVibrationMuted(context)
             )
         }
@@ -104,6 +128,25 @@ class NoonPhoneAlertsModule : Module() {
             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        }
+
+        AsyncFunction("openPrayerChannelSettings") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonCountdownNotificationManager.ensureChannels(context)
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, NoonCountdownNotificationManager.CHANNEL_PRAYER_NUDGES)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            } else {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
             }
             context.startActivity(intent)
             true

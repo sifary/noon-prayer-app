@@ -1,8 +1,12 @@
-import type {
-  MonthlyPrayerSchedule,
-  NoonUserPreferences,
-  PrayerAuthority,
-  ScheduleFreshness,
+import {
+  DEFAULT_HAPTIC_PROFILE_ID,
+  DEFAULT_HAPTIC_STRENGTH,
+  NOON_HAPTIC_PROFILES,
+  type AppLanguageId,
+  type MonthlyPrayerSchedule,
+  type NoonUserPreferences,
+  type PrayerAuthority,
+  type ScheduleFreshness,
 } from "@shared/src/prayer-types";
 import {
   createDefaultUserPreferences,
@@ -99,10 +103,67 @@ export function evaluateCachedFreshness(
   };
 }
 
+/**
+ * Normalizes and migrates persisted preferences safely across app versions:
+ * - Preserves `noon_classic` default for fresh installs.
+ * - Migrates stale v1.1.0 persisted `"notification"` vibration usage to `"alarm"`
+ *   when phone alerts are enabled and v1.2.0 readiness has not yet run.
+ */
+export function migratePersistedPreferences(
+  parsed: Partial<NoonUserPreferences> | null | undefined,
+  fallbackAppLanguage: AppLanguageId = "en"
+): NoonUserPreferences {
+  const base = createDefaultUserPreferences(fallbackAppLanguage);
+  if (!parsed) return base;
+
+  const merged: NoonUserPreferences = {
+    ...base,
+    ...parsed,
+    appLanguage:
+      parsed.appLanguage === "ms" ||
+      parsed.appLanguage === "id" ||
+      parsed.appLanguage === "en" ||
+      parsed.appLanguage === "ar"
+        ? parsed.appLanguage
+        : fallbackAppLanguage,
+    phoneHapticProfile:
+      parsed.phoneHapticProfile &&
+      parsed.phoneHapticProfile in NOON_HAPTIC_PROFILES
+        ? parsed.phoneHapticProfile
+        : DEFAULT_HAPTIC_PROFILE_ID,
+    hapticStrength:
+      parsed.hapticStrength === "soft" ||
+      parsed.hapticStrength === "balanced" ||
+      parsed.hapticStrength === "amplified"
+        ? parsed.hapticStrength
+        : DEFAULT_HAPTIC_STRENGTH,
+    reducedSensoryHaptics: Boolean(parsed.reducedSensoryHaptics),
+    perPrayer: {
+      ...base.perPrayer,
+      ...(parsed.perPrayer ?? {}),
+    },
+  };
+
+  // Migrate stale v1.1.0 persisted "notification" usage -> "alarm" so background
+  // alerts vibrate cleanly in Silent Mode / standard Do Not Disturb.
+  if (
+    merged.phoneAlertsEnabled &&
+    merged.hapticVibrationUsage === "notification" &&
+    !merged.lastPromptedAppVersion
+  ) {
+    merged.hapticVibrationUsage = "alarm";
+  }
+
+  return merged;
+}
+
 export class ScheduleRepository {
   constructor(private readonly store: KeyValueStore = createAsyncStorageAdapter()) {}
 
-  async hydrateOnFrameZero(now: Date = new Date()): Promise<HydratedMobileState> {
+  async hydrateOnFrameZero(
+    now: Date = new Date(),
+    fallbackAppLanguage: AppLanguageId = "en"
+  ): Promise<HydratedMobileState> {
     const t0 = Date.now();
     const [rawSchedule, rawPrefs, rawLocation, firstDone] = await Promise.all([
       this.store.getItem(STORAGE_KEYS.SCHEDULE),
@@ -125,18 +186,20 @@ export class ScheduleRepository {
       }
     }
 
-    let preferences = createDefaultUserPreferences();
+    let preferences = createDefaultUserPreferences(fallbackAppLanguage);
     if (rawPrefs) {
       try {
         const parsed = JSON.parse(rawPrefs) as Partial<NoonUserPreferences>;
-        preferences = {
-          ...preferences,
-          ...parsed,
-          perPrayer: {
-            ...preferences.perPrayer,
-            ...(parsed.perPrayer ?? {}),
-          },
-        };
+        const hadLegacyNotificationUsage =
+          parsed.hapticVibrationUsage === "notification" &&
+          !parsed.lastPromptedAppVersion;
+        preferences = migratePersistedPreferences(parsed, fallbackAppLanguage);
+        if (
+          hadLegacyNotificationUsage &&
+          preferences.hapticVibrationUsage === "alarm"
+        ) {
+          void this.savePreferences(preferences);
+        }
       } catch {
         // Keep clean defaults
       }

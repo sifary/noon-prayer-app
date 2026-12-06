@@ -10,6 +10,7 @@ import com.noon.wear.alarm.PrayerAlarmReceiver
 import com.noon.wear.alarm.PrayerAlarmScheduler
 import com.noon.wear.data.NoonDataStore
 import com.noon.wear.haptics.HapticProfile
+import com.noon.wear.haptics.HapticStrength
 import com.noon.wear.haptics.NoonHapticsEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,24 @@ class WearSyncListenerService : WearableListenerService() {
             if (trimmed.startsWith("{") && trimmed.contains("profile")) {
                 val match = Regex("\"profile\"\\s*:\\s*\"([^\"]+)\"").find(trimmed)
                 if (match != null) return match.groupValues[1]
+            }
+            return null
+        }
+
+        fun extractPreviewStrengthRaw(rawPayload: String): String? {
+            val trimmed = rawPayload.trim()
+            if (trimmed.startsWith("{") && trimmed.contains("strength")) {
+                val match = Regex("\"strength\"\\s*:\\s*\"([^\"]+)\"").find(trimmed)
+                if (match != null) return match.groupValues[1]
+            }
+            return null
+        }
+
+        fun extractPreviewReducedSensory(rawPayload: String): Boolean? {
+            val trimmed = rawPayload.trim()
+            if (trimmed.startsWith("{") && trimmed.contains("reducedSensory")) {
+                val match = Regex("\"reducedSensory\"\\s*:\\s*(true|false)").find(trimmed)
+                if (match != null) return match.groupValues[1] == "true"
             }
             return null
         }
@@ -144,18 +163,37 @@ class WearSyncListenerService : WearableListenerService() {
         val rawPayload = messageEvent.data.toString(Charsets.UTF_8)
         val phaseRaw = extractPreviewPhaseRaw(rawPayload)
         val profileRaw = extractPreviewProfileRaw(rawPayload)
+        val strengthRaw = extractPreviewStrengthRaw(rawPayload)
+        val reducedSensoryRaw = extractPreviewReducedSensory(rawPayload)
         val phase = PrayerAlarmReceiver.parsePhaseExtra(phaseRaw)
 
-        if (profileRaw != null) {
+        if (profileRaw != null && strengthRaw != null && reducedSensoryRaw != null) {
             val profile = HapticProfile.fromId(profileRaw)
-            Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id}")
-            NoonHapticsEngine.vibrate(applicationContext, phase, profile, isPreview = true)
+            val strength = HapticStrength.fromId(strengthRaw)
+            Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id} strength=${strength.id}")
+            NoonHapticsEngine.vibrate(
+                context = applicationContext,
+                phase = phase,
+                profile = profile,
+                isPreview = true,
+                strength = strength,
+                reducedSensory = reducedSensoryRaw
+            )
         } else {
             serviceScope.launch {
                 val stored = NoonDataStore(applicationContext).readState()
-                val profile = HapticProfile.fromId(stored.preferences.hapticProfile)
-                Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id}")
-                NoonHapticsEngine.vibrate(applicationContext, phase, profile, isPreview = true)
+                val profile = HapticProfile.fromId(profileRaw ?: stored.preferences.hapticProfile)
+                val strength = HapticStrength.fromId(strengthRaw ?: stored.preferences.hapticStrength)
+                val reduced = reducedSensoryRaw ?: stored.preferences.reducedSensoryHaptics
+                Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id} strength=${strength.id}")
+                NoonHapticsEngine.vibrate(
+                    context = applicationContext,
+                    phase = phase,
+                    profile = profile,
+                    isPreview = true,
+                    strength = strength,
+                    reducedSensory = reduced
+                )
             }
         }
     }

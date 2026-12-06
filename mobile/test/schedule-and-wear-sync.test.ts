@@ -8,9 +8,14 @@ import {
   resolveMobileScheduleSnapshot,
   shouldTriggerQuietTravelRefresh,
 } from "../src/engine/prayerEngine";
+import {
+  CURRENT_NOON_APP_VERSION,
+  shouldShowOnboardingReadiness,
+} from "../src/engine/onboardingReadiness";
 import { buildOfflineCalculatedSchedule } from "../src/services/offlineFallback";
 import {
   DEFAULT_LOCATION_META,
+  migratePersistedPreferences,
   ScheduleRepository,
   type KeyValueStore,
 } from "../src/services/scheduleRepository";
@@ -146,7 +151,7 @@ describe("Mobile Schedule Snapshot, Polarity & 60-Second Waktu Deduplication", (
   });
 });
 
-describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloads", () => {
+describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear OS Payloads", () => {
   it("tags offline adhan calculation strictly as calculated + expired (never official_authority)", () => {
     const calc = buildOfflineCalculatedSchedule({
       lat: 5.2946,
@@ -172,7 +177,6 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
       throw new Error("Network offline");
     }) as unknown as typeof fetch;
 
-    // 1. With existing valid official schedule -> preserves official source with freshness: "expired"
     const stale = await repo.refreshThirtyDaySchedule({
       location: DEFAULT_LOCATION_META,
       existingSchedule: makeSampleSchedule(),
@@ -182,7 +186,6 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
     assert.equal(stale.source, "official_authority");
     assert.equal(stale.freshness, "expired");
 
-    // 2. With zero existing cache -> computes offline adhan fallback badged "calculated"
     const emergency = await repo.refreshThirtyDaySchedule({
       location: DEFAULT_LOCATION_META,
       existingSchedule: null,
@@ -194,8 +197,90 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
     assert.equal(emergency.days.length, 30);
   });
 
+  it("enforces once-per-update onboarding trigger and migrates stale notification usage to alarm", () => {
+    const defaultPrefs = createDefaultUserPreferences("ms");
+    assert.equal(defaultPrefs.appLanguage, "ms");
+    assert.equal(defaultPrefs.phoneHapticProfile, "noon_classic");
+    assert.equal(defaultPrefs.hapticStrength, "balanced");
+    assert.equal(defaultPrefs.reducedSensoryHaptics, false);
+    assert.equal(defaultPrefs.hapticVibrationUsage, "alarm");
+
+    // 1. First install always prompts
+    assert.equal(
+      shouldShowOnboardingReadiness({
+        currentAppVersion: CURRENT_NOON_APP_VERSION,
+        isFirstInstall: true,
+        preferences: defaultPrefs,
+        permissions: { notificationsGranted: true, canScheduleExactAlarms: true },
+      }),
+      true
+    );
+
+    // 2. Once prompted for current version, never prompts again on same version
+    assert.equal(
+      shouldShowOnboardingReadiness({
+        currentAppVersion: CURRENT_NOON_APP_VERSION,
+        isFirstInstall: false,
+        preferences: {
+          ...defaultPrefs,
+          lastPromptedAppVersion: CURRENT_NOON_APP_VERSION,
+        },
+        permissions: { notificationsGranted: false, canScheduleExactAlarms: false },
+      }),
+      false
+    );
+
+    // 3. After version update, prompts once if any core alert/permission is disabled
+    assert.equal(
+      shouldShowOnboardingReadiness({
+        currentAppVersion: "1.3.0",
+        isFirstInstall: false,
+        preferences: {
+          ...defaultPrefs,
+          lastPromptedAppVersion: CURRENT_NOON_APP_VERSION,
+        },
+        permissions: { notificationsGranted: true, canScheduleExactAlarms: false },
+      }),
+      true
+    );
+
+    // 4. After version update, stays quiet when all core alerts & permissions are already enabled
+    assert.equal(
+      shouldShowOnboardingReadiness({
+        currentAppVersion: "1.3.0",
+        isFirstInstall: false,
+        preferences: {
+          ...defaultPrefs,
+          lastPromptedAppVersion: CURRENT_NOON_APP_VERSION,
+        },
+        permissions: { notificationsGranted: true, canScheduleExactAlarms: true },
+      }),
+      false
+    );
+
+    // 5. Migrates stale v1.1.0 persisted "notification" usage -> "alarm" when alerts enabled
+    const migrated = migratePersistedPreferences(
+      {
+        phoneAlertsEnabled: true,
+        hapticVibrationUsage: "notification",
+      },
+      "ms"
+    );
+    assert.equal(migrated.hapticVibrationUsage, "alarm");
+
+    // 6. Preserves explicit user choice of "notification" once v1.2.0 readiness was saved
+    const explicitQuiet = migratePersistedPreferences(
+      {
+        phoneAlertsEnabled: true,
+        hapticVibrationUsage: "notification",
+        lastPromptedAppVersion: CURRENT_NOON_APP_VERSION,
+      },
+      "ms"
+    );
+    assert.equal(explicitQuiet.hapticVibrationUsage, "notification");
+  });
+
   it("enforces >= 10 km quiet travel threshold and matches wear-os Kotlin Data Layer JSON contracts", () => {
-    // 2 km move inside Bayan Lepas -> do NOT re-fetch
     assert.equal(
       shouldTriggerQuietTravelRefresh(
         { lat: 5.2946, lng: 100.2593 },
@@ -204,7 +289,6 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
       ),
       false
     );
-    // Bayan Lepas -> Ipoh (~125 km) -> trigger quiet zone update
     assert.equal(
       shouldTriggerQuietTravelRefresh(
         { lat: 5.2946, lng: 100.2593 },
@@ -214,7 +298,6 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
       true
     );
 
-    // Wear OS path & schema parity with WearSyncListenerService.kt & PrayerModels.kt
     assert.equal(WEAR_SYNC_PATHS.SCHEDULE, "/noon/schedule");
     assert.equal(WEAR_SYNC_PATHS.PREFERENCES, "/noon/preferences");
     assert.equal(WEAR_SYNC_PATHS.HAPTIC_PREVIEW, "/noon/haptic/preview");
@@ -224,7 +307,7 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
     assert.equal(schedPayload.days.length, 2);
 
     const defaultPrefs = createDefaultUserPreferences();
-    assert.equal(defaultPrefs.phoneHapticProfile, "zenith_chime");
+    assert.equal(defaultPrefs.phoneHapticProfile, "noon_classic");
     assert.equal(defaultPrefs.watchHapticProfile, "match_phone");
     assert.equal(defaultPrefs.phoneAlertsEnabled, true);
     assert.equal(defaultPrefs.liveCountdownNotificationEnabled, true);
@@ -234,15 +317,22 @@ describe("Offline Fallback, Repository Resilience, Quiet Travel & Wear OS Payloa
     const prefsPayload = toWatchPreferencesPayload(defaultPrefs);
     assert.equal(prefsPayload.namingPreset, "malaysia");
     assert.equal(prefsPayload.masterHapticsEnabled, true);
-    assert.equal(prefsPayload.hapticProfile, "zenith_chime");
+    assert.equal(prefsPayload.hapticProfile, "noon_classic");
+    assert.equal(prefsPayload.hapticStrength, "balanced");
+    assert.equal(prefsPayload.reducedSensoryHaptics, false);
     assert.equal(prefsPayload.perPrayer.imsak.enabled, false);
     assert.equal(prefsPayload.perPrayer.dhuhr.enabled, true);
 
     const customWatchPrefs = {
       ...defaultPrefs,
       phoneHapticProfile: "silk_breath" as const,
-      watchHapticProfile: "dewdrop_tap" as const,
+      watchHapticProfile: "coin_spin" as const,
+      hapticStrength: "amplified" as const,
+      reducedSensoryHaptics: true,
     };
-    assert.equal(toWatchPreferencesPayload(customWatchPrefs).hapticProfile, "dewdrop_tap");
+    const customPayload = toWatchPreferencesPayload(customWatchPrefs);
+    assert.equal(customPayload.hapticProfile, "coin_spin");
+    assert.equal(customPayload.hapticStrength, "amplified");
+    assert.equal(customPayload.reducedSensoryHaptics, true);
   });
 });

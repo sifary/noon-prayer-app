@@ -14,15 +14,16 @@ description: "Apply whenever designing, animating, or modifying Noon branding, v
    - Restrict Nighttime (`Maghrib → Syuruk`) **Twilight Indigo (`#0A0F1F`) + Pearl Silver (`#DCE6F5`) + Hilal Crescent** strictly to the splash choreography and subtle hero-card sky atmosphere.
    - Day (`Syuruk → Maghrib`) uses Obsidian (`#0D1010`) + Zenith Gold (`#E8C680`) reed-pen cleft and rising Zenith Sun.
 3. **Sacred-Content Safeguards (Surah Al-Qalam 68:1):**
-   - Display `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` ONLY on explicit user intent — tapping the top-left `نٓ NOON` emblem on the **Schedule** screen (which morphs the 3-part Classic Qalam `نٓ` into Surah Al-Qalam for ~3 seconds before returning to Schedule) or from *Settings → About Noon*.
+   - Display `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` ONLY on explicit user intent — tapping the top-left `نٓ NOON` emblem on the **Schedule** screen (which morphs the 3-part Classic Qalam `نٓ` into Surah Al-Qalam and holds indefinitely until tapped anywhere to return) or from *Settings → About Noon*.
    - NEVER flash the verse on cold launch splash screens, warm resumes, wallpapers, notification badges, or decorative chrome.
-   - Render Arabic in crisp, uncropped `dir="rtl"` text with a single locale-matched translation line (Bahasa Melayu for `ms`, Bahasa Indonesia for `id`, English for `en`, Arabic-only when device locale is `ar`), never overlapping moving vectors.
-4. **Separated Splash & Interactive Morph Choreography (v1.1.0):**
-   - Hydrate the local 30-day schedule cache on frame 0 in parallel.
-   - **Cold Launch Splash (`1.35 s` — zero Quranic verse):** Fluid R→L reed-pen stroke drawing Eastern Ridge → Deep Classic Qalam `ن` Bowl → Western Slope → Diamond Nuqta (Day) or Waxing Hilal Crescent (Night) rises from the valley cleft → outer ridges dissolve while the sweeping Maddah crest (`ٓ`) illuminates into the exact `نٓ` emblem → docks cleanly into Schedule. Tap-skippable after `450 ms`.
+   - Render Arabic in crisp, uncropped `dir="rtl"` text with progressive R→L reed-pen reveal + pen-writing micro-haptics, Romanized transliteration (`Nūn. Wal-qalami wa mā yasṭurūn.`), Malay/Indonesian/English translations (highlighting active App UI language first), and concise non-judgmental *tafsiran* in the chosen App UI language (`ms`, `id`, `en`, or `ar`), never overlapping moving vectors.
+4. **Separated Splash & Interactive Morph Choreography (v1.2.0):**
+   - Hold native OS splash via `SplashScreen.preventAutoHideAsync()` and hide on `LaunchOverlay` frame 0 (`t = 0`); hydrate the local 30-day schedule cache on frame 0 in parallel.
+   - **First-Open Cold Launch Splash (`origin_reveal`, `3.1 s` — zero Quranic verse):** Elongated fluid R→L reed-pen stroke drawing Eastern Ridge → Deep Classic Qalam `ن` Bowl → Western Slope → Diamond Nuqta (Day) or Waxing Hilal Crescent (Night) rises from the valley cleft → outer ridges dissolve while the sweeping Maddah crest (`ٓ`) locks into the exact `نٓ` emblem, accompanied by subtle synchronized stroke micro-haptics. Tap-skippable after `900 ms`.
+   - **Everyday Cold Launch (`zenith_breath`, `1.35 s`):** Snappy mountain-to-zenith sweep (`450 ms` skip unlock).
    - **Loading Cycle (`2.6 s` adaptive loop):** Triggered only if real wait exceeds `400 ms` (zone change, GPS lock, expired cache fetch) with quiet status line (e.g., `"Updating PNG01 · JAKIM..."`). Docks as soon as data resolves.
-   - **Express / Reduced Motion / Warm Resume (`< 200 ms`):** `180 ms` opacity cross-fade directly into Schedule.
-   - **Schedule Logo Tap → Surah Al-Qalam Morph (`~3.9 s` / `~3 s` verse hold):** Morphs the 3 Classic Qalam contours (`bowl`, `diamond nuqta`, `maddah`) into the RTL opening `نٓ` of `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` and smoothly returns to Schedule.
+   - **Express / Reduced Motion / Warm Resume (`< 200 ms`):** `180 ms` opacity cross-fade directly into Schedule (zero stroke haptics).
+   - **Schedule Logo Tap → Surah Al-Qalam Morph (Hold-Until-Tap):** Morphs the 3 Classic Qalam contours (`bowl`, `diamond nuqta`, `maddah`) into `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ`, holds indefinitely until tapped anywhere, and smoothly returns to Schedule.
    - **Wear OS Launch:** Zero splash on Tiles/Complications; `280 ms` `#000000` OLED fade on full Watch App.
 5. **Logo & Adaptive Icon Integrity:**
    - Minimum mark `24dp`, horizontal lockup `100dp`, clearspace `1×` dot diameter.

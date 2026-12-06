@@ -19,6 +19,7 @@ mobile/android/
 *.p12
 *.aab
 *.apk
+release/bundles/
 keystore.properties
 infra/keystore.properties
 local.properties

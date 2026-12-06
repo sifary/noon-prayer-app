@@ -1,5 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
     <application>
+        <service
+            android:name="com.noon.mobile.alerts.PhonePrayerAlertForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
         <receiver
             android:name="com.noon.mobile.alerts.PhonePrayerAlarmReceiver"
             android:enabled="true"

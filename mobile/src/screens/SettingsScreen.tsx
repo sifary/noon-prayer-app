@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import type {
+  AppLanguageId,
   NamingPresetId,
   NoonUserPreferences,
   PrayerKey,
@@ -17,6 +18,11 @@ import {
   ORDERED_PRAYER_KEYS,
   resolvePrayerLabel,
 } from "../engine/prayerEngine";
+import {
+  APP_LANGUAGE_OPTIONS,
+  getNoonCopy,
+  mapLanguageToNamingPreset,
+} from "../i18n/noonLocale";
 import type { StoredLocationMeta } from "../services/scheduleRepository";
 import {
   NOON_RADIUS,
@@ -88,6 +94,7 @@ interface SettingsScreenProps {
   onSelectQuickZone: (meta: StoredLocationMeta) => void;
   onSyncWatchNow: () => void;
   onReplayOriginReveal: () => void;
+  onOpenReadinessGuide: () => void;
 }
 
 export function SettingsScreen({
@@ -101,19 +108,77 @@ export function SettingsScreen({
   onSelectQuickZone,
   onSyncWatchNow,
   onReplayOriginReveal,
+  onOpenReadinessGuide,
 }: SettingsScreenProps) {
+  const copy = getNoonCopy(preferences.appLanguage);
+
+  const handleSelectAppLanguage = (lang: AppLanguageId) => {
+    const matchedNaming = mapLanguageToNamingPreset(lang);
+    onUpdatePreferences((prev) => ({
+      ...prev,
+      appLanguage: lang,
+      namingPreset: prev.namingPreset === "custom" ? "custom" : matchedNaming,
+    }));
+  };
+
   return (
     <ScrollView
       style={[styles.screen, { backgroundColor: palette.background }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.screenTitle, { color: palette.text }]}>Settings</Text>
+      <Text style={[styles.screenTitle, { color: palette.text }]}>
+        {copy.settings.screenTitle}
+      </Text>
+
+      {/* App Language Selector */}
+      <View style={styles.section}>
+        <Text style={[styles.sectionHeading, { color: palette.muted }]}>
+          {copy.settings.languageHeading}
+        </Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.pillGrid}>
+            {APP_LANGUAGE_OPTIONS.map((opt) => {
+              const selected = preferences.appLanguage === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => handleSelectAppLanguage(opt.id)}
+                  style={[
+                    styles.pillOption,
+                    {
+                      backgroundColor: selected ? palette.gold : palette.raised,
+                      borderColor: selected ? palette.gold : palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.pillText,
+                      { color: selected ? palette.onGold : palette.text },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={[styles.microLabel, { color: palette.subtle }]}>
+            {copy.settings.languageSub}
+          </Text>
+        </View>
+      </View>
 
       {/* Location & Prayer Authority */}
       <View style={styles.section}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          LOCATION & AUTHORITY
+          {copy.settings.locationHeading}
         </Text>
         <View
           style={[
@@ -506,7 +571,19 @@ export function SettingsScreen({
           >
             <NoonIcon name="play" size={14} color={palette.gold} />
             <Text style={[styles.secondaryButtonText, { color: palette.text }]}>
-              View Surah Al-Qalam (68:1) Emblem Morph
+              {copy.settings.viewMorphBtn}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={onOpenReadinessGuide}
+            style={[
+              styles.secondaryButton,
+              { backgroundColor: palette.raised, borderColor: palette.border },
+            ]}
+          >
+            <NoonIcon name="info" size={14} color={palette.gold} />
+            <Text style={[styles.secondaryButtonText, { color: palette.text }]}>
+              {copy.settings.reopenSetupBtn}
             </Text>
           </Pressable>
         </View>

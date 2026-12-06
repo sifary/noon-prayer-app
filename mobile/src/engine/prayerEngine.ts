@@ -2,9 +2,11 @@ import {
   computePrayerIntervalProgress,
   deduplicatePrayerAlerts,
   DEFAULT_HAPTIC_PROFILE_ID,
+  DEFAULT_HAPTIC_STRENGTH,
   DEFAULT_PER_PRAYER_REMINDERS,
   PRAYER_NAMING_PRESETS,
   WAKTU_COLLISION_WINDOW_SECONDS,
+  type AppLanguageId,
   type CelestialPolarity,
   type DailyPrayerTimes,
   type MonthlyPrayerSchedule,
@@ -68,8 +70,11 @@ export interface MobileScheduleSnapshot {
   todayRows: ResolvedPrayerRow[];
 }
 
-export function createDefaultUserPreferences(): NoonUserPreferences {
+export function createDefaultUserPreferences(
+  appLanguage: AppLanguageId = "en"
+): NoonUserPreferences {
   return {
+    appLanguage,
     namingPreset: "malaysia",
     customNames: {},
     hijriOffsetDays: 0,
@@ -80,6 +85,8 @@ export function createDefaultUserPreferences(): NoonUserPreferences {
     phoneAlertsEnabled: true,
     phoneHapticProfile: DEFAULT_HAPTIC_PROFILE_ID,
     watchHapticProfile: "match_phone",
+    hapticStrength: DEFAULT_HAPTIC_STRENGTH,
+    reducedSensoryHaptics: false,
     liveCountdownNotificationEnabled: true,
     liveCountdownPinned: false,
     hapticVibrationUsage: "alarm",

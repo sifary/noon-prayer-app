@@ -11,60 +11,32 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
 import java.util.Locale
-
-enum class PhoneHapticPhase(val wireId: String) {
-    PRE("pre"),
-    WAKTU("waktu"),
-    POST("post");
-
-    companion object {
-        fun fromWire(raw: String?): PhoneHapticPhase = when (raw?.trim()?.lowercase(Locale.ROOT)) {
-            "pre", "pre_prayer" -> PRE
-            "post", "post_prayer" -> POST
-            else -> WAKTU
-        }
-    }
-}
-
-enum class PhoneHapticProfile(val wireId: String, val displayName: String) {
-    ZENITH_CHIME("zenith_chime", "Zenith Chime"),
-    NOON_CLASSIC("noon_classic", "Noon Classic"),
-    SILK_BREATH("silk_breath", "Silk Breath"),
-    DEWDROP_TAP("dewdrop_tap", "Dewdrop Tap"),
-    HEARTBEAT_NUDGE("heartbeat_nudge", "Calm Pulse");
-
-    companion object {
-        fun fromWire(raw: String?): PhoneHapticProfile =
-            entries.firstOrNull { it.wireId == raw?.trim()?.lowercase(Locale.ROOT) }
-                ?: ZENITH_CHIME
-    }
-}
+import java.util.concurrent.atomic.AtomicLong
 
 data class HapticHardwareCapabilities(
     val hasVibrator: Boolean,
     val hasAmplitudeControl: Boolean,
-    val supportsPrimitives: Boolean
+    val supportsPrimitives: Boolean,
+    val supportsEnvelopes: Boolean,
+    val fidelityTier: String,
+    val osReducedMotion: Boolean
 )
 
 /**
- * Direct Android phone hardware vibration engine for Noon (نٓ).
+ * Direct Android phone hardware vibration engine for Noon (نٓ) v1.2.0.
  *
- * Plays custom amplitude-modulated waveforms and Android 11/12+ LRA composed primitives
- * directly via VibratorManager / Vibrator so the phone ALWAYS delivers Noon's signature
- * soothing tactile nudges instead of falling back to generic OEM notification buzzes.
+ * Hierarchy:
+ * - `NOON_CLASSIC` (Default): 100% byte-for-byte locked canonical 970 ms `createWaveform`.
+ * - Non-Classic profiles (`ZENITH_CHIME`, `COIN_SPIN`, `SILK_BREATH`, `DEWDROP_TAP`, `HEARTBEAT_NUDGE`):
+ *   - Tier A1: Android 16 (API 36) `VibrationEffect.BasicEnvelopeBuilder` (`areEnvelopeEffectsSupported()`)
+ *   - Tier A2: Android 12+ (API 31+) LRA `VibrationEffect.Composition` (`areAllPrimitivesSupported()`)
+ *   - Tier B: Smooth curved amplitude waveform (`PHONE_HIGH_FIDELITY` / `PHONE_BASIC_MOTOR`)
+ *   - Tier C: Android 10+ (API 29+) semantic predefined effect (`EFFECT_TICK` / `DOUBLE_CLICK` / `CLICK`)
+ *     or short bounded one-shot fallback.
  */
 object NoonPhoneHapticsEngine {
 
-    private data class WaveformFallback(
-        val timings: LongArray,
-        val amplitudes: IntArray
-    )
-
-    private data class PrimitiveStep(
-        val primitiveId: Int,
-        val scale: Float,
-        val delayMs: Int
-    )
+    private val playbackToken = AtomicLong(0L)
 
     fun getVibrator(context: Context): Vibrator {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -76,29 +48,66 @@ object NoonPhoneHapticsEngine {
         }
     }
 
+    fun isOsReducedMotion(context: Context): Boolean {
+        val scale = runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+        return scale == 0f
+    }
+
     fun getCapabilities(context: Context): HapticHardwareCapabilities {
         val vibrator = getVibrator(context)
         val hasVib = vibrator.hasVibrator()
         val hasAmp = hasVib && vibrator.hasAmplitudeControl()
         val supportsPrim = if (hasVib && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            vibrator.areAllPrimitivesSupported(
-                VibrationEffect.Composition.PRIMITIVE_TICK,
-                VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
-                VibrationEffect.Composition.PRIMITIVE_CLICK
-            )
+            runCatching {
+                vibrator.areAllPrimitivesSupported(
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_CLICK
+                )
+            }.getOrDefault(false)
         } else if (hasVib && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            vibrator.areAllPrimitivesSupported(
-                VibrationEffect.Composition.PRIMITIVE_TICK,
-                VibrationEffect.Composition.PRIMITIVE_CLICK
-            )
+            runCatching {
+                vibrator.areAllPrimitivesSupported(
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_CLICK
+                )
+            }.getOrDefault(false)
         } else {
             false
         }
+
+        val supportsEnv = hasVib && Build.VERSION.SDK_INT >= 36 && runCatching {
+            vibrator.areEnvelopeEffectsSupported()
+        }.getOrDefault(false)
+
+        val tier = when {
+            !hasVib -> "unavailable"
+            supportsEnv -> "tier_a_envelope"
+            supportsPrim -> "tier_a_primitives"
+            hasAmp -> "tier_b_amplitude"
+            else -> "tier_c_basic"
+        }
+
         return HapticHardwareCapabilities(
             hasVibrator = hasVib,
             hasAmplitudeControl = hasAmp,
-            supportsPrimitives = supportsPrim
+            supportsPrimitives = supportsPrim,
+            supportsEnvelopes = supportsEnv,
+            fidelityTier = tier,
+            osReducedMotion = isOsReducedMotion(context)
         )
+    }
+
+    fun stop(context: Context): Boolean {
+        playbackToken.incrementAndGet()
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator()) return false
+        return runCatching {
+            vibrator.cancel()
+            true
+        }.getOrDefault(false)
     }
 
     fun playMicroTick(context: Context): Boolean {
@@ -106,19 +115,117 @@ object NoonPhoneHapticsEngine {
         if (!vibrator.hasVibrator()) return false
 
         val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)
+            runCatching {
+                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)
+            }.getOrDefault(false)
         ) {
             VibrationEffect.startComposition()
-                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.38f, 0)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.36f, 0)
                 .compose()
         } else if (vibrator.hasAmplitudeControl()) {
-            VibrationEffect.createOneShot(18L, 95)
+            VibrationEffect.createOneShot(16L, 88)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
         } else {
-            VibrationEffect.createOneShot(18L, VibrationEffect.DEFAULT_AMPLITUDE)
+            VibrationEffect.createOneShot(16L, VibrationEffect.DEFAULT_AMPLITUDE)
         }
 
-        dispatchEffect(vibrator, effect, usage = "touch")
-        return true
+        return runCatching {
+            dispatchEffect(vibrator, effect, usage = "touch")
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Synchronized visual-haptic choreography micro-cues for:
+     * - Splash reed-pen skyline sweep (`stroke_glide`), Zenith celestial rise (`zenith_rise`),
+     *   and Maddah emblem lock (`maddah_lock`).
+     * - Surah Al-Qalam (68:1) emblem morph (`morph_anchor`) & R->L calligraphic reed-pen writing
+     *   (`pen_write_soft`, `pen_write_accent`).
+     */
+    fun playChoreographyCue(
+        context: Context,
+        cueId: String,
+        reducedSensory: Boolean = false
+    ): Boolean {
+        if (reducedSensory || isOsReducedMotion(context)) return false
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator()) return false
+
+        val cue = cueId.trim().lowercase(Locale.ROOT)
+        val effect: VibrationEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val lowTick = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+            val tick = VibrationEffect.Composition.PRIMITIVE_TICK
+            val click = VibrationEffect.Composition.PRIMITIVE_CLICK
+            val quickRise = VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+            val hasPrims = runCatching {
+                vibrator.areAllPrimitivesSupported(lowTick, tick, click, quickRise)
+            }.getOrDefault(false)
+
+            if (hasPrims) {
+                when (cue) {
+                    "stroke_glide" -> VibrationEffect.startComposition()
+                        .addPrimitive(lowTick, 0.28f, 0)
+                        .compose()
+                    "zenith_rise" -> VibrationEffect.startComposition()
+                        .addPrimitive(quickRise, 0.44f, 0)
+                        .compose()
+                    "maddah_lock" -> VibrationEffect.startComposition()
+                        .addPrimitive(tick, 0.46f, 0)
+                        .addPrimitive(click, 0.54f, 38)
+                        .compose()
+                    "morph_anchor" -> VibrationEffect.startComposition()
+                        .addPrimitive(lowTick, 0.34f, 0)
+                        .addPrimitive(tick, 0.42f, 52)
+                        .compose()
+                    "pen_write_accent" -> VibrationEffect.startComposition()
+                        .addPrimitive(tick, 0.36f, 0)
+                        .compose()
+                    else -> VibrationEffect.startComposition()
+                        .addPrimitive(lowTick, 0.24f, 0)
+                        .compose()
+                }
+            } else {
+                fallbackChoreographyEffect(vibrator, cue)
+            }
+        } else {
+            fallbackChoreographyEffect(vibrator, cue)
+        }
+
+        return runCatching {
+            dispatchEffect(vibrator, effect, usage = "touch")
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun fallbackChoreographyEffect(vibrator: Vibrator, cue: String): VibrationEffect {
+        if (vibrator.hasAmplitudeControl()) {
+            return when (cue) {
+                "zenith_rise" -> VibrationEffect.createWaveform(
+                    longArrayOf(0L, 26L, 28L, 24L),
+                    intArrayOf(0, 56, 108, 72),
+                    -1
+                )
+                "maddah_lock" -> VibrationEffect.createWaveform(
+                    longArrayOf(0L, 18L, 36L, 22L),
+                    intArrayOf(0, 96, 0, 140),
+                    -1
+                )
+                "morph_anchor" -> VibrationEffect.createWaveform(
+                    longArrayOf(0L, 20L, 42L, 20L),
+                    intArrayOf(0, 74, 0, 104),
+                    -1
+                )
+                "pen_write_accent" -> VibrationEffect.createOneShot(18L, 88)
+                else -> VibrationEffect.createOneShot(14L, 62)
+            }
+        }
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val id = if (cue == "maddah_lock") VibrationEffect.EFFECT_CLICK else VibrationEffect.EFFECT_TICK
+            VibrationEffect.createPredefined(id)
+        } else {
+            VibrationEffect.createOneShot(16L, VibrationEffect.DEFAULT_AMPLITUDE)
+        }
     }
 
     /**
@@ -154,33 +261,193 @@ object NoonPhoneHapticsEngine {
         context: Context,
         profile: PhoneHapticProfile,
         phase: PhoneHapticPhase,
-        usage: String = "alarm"
+        usage: String = "alarm",
+        strength: PhoneHapticStrength = PhoneHapticStrength.BALANCED,
+        reducedSensory: Boolean = false
     ): Boolean {
+        val token = playbackToken.incrementAndGet()
         val vibrator = getVibrator(context)
         if (!vibrator.hasVibrator()) return false
 
-        // Cancel any in-flight vibration so consecutive taps never collide or get swallowed
+        // Atomic cancel guard so consecutive triggers never collide or overlap
         runCatching { vibrator.cancel() }
+        if (playbackToken.get() != token) return false
 
-        val waveformEffect = run {
-            val wf = waveformFor(profile, phase)
-            if (vibrator.hasAmplitudeControl()) {
-                VibrationEffect.createWaveform(wf.timings, wf.amplitudes, -1)
+        // 1. LOCKED NOON CLASSIC PATH — 100% byte-for-byte unchanged canonical 970 ms waveforms!
+        if (profile == PhoneHapticProfile.NOON_CLASSIC) {
+            val classic = NoonHapticCatalog.classicWaveform(phase)
+            val classicEffect = if (vibrator.hasAmplitudeControl()) {
+                VibrationEffect.createWaveform(classic.timings, classic.amplitudes, -1)
             } else {
-                VibrationEffect.createWaveform(wf.timings, -1)
+                VibrationEffect.createWaveform(classic.timings, -1)
             }
-        }
-        val primaryEffect = buildPrimitiveEffectOrNull(vibrator, profile, phase) ?: waveformEffect
-
-        val playedPrimary = runCatching {
-            dispatchEffect(vibrator, primaryEffect, usage)
-        }.isSuccess
-        if (!playedPrimary && primaryEffect !== waveformEffect) {
             return runCatching {
-                dispatchEffect(vibrator, waveformEffect, usage)
-            }.isSuccess
+                dispatchEffect(vibrator, classicEffect, usage)
+                true
+            }.getOrDefault(false)
         }
-        return playedPrimary
+
+        // 2. REDUCED-SENSORY ACCESSIBILITY PATH — calm, brief, low-intensity, zero rapid spin
+        if (reducedSensory) {
+            val gentle = buildReducedSensoryEffect(vibrator, phase)
+            return runCatching {
+                dispatchEffect(vibrator, gentle, usage)
+                true
+            }.getOrDefault(false)
+        }
+
+        // 3. STRICT 3-TIER PLAYBACK HIERARCHY (Tier A Envelope/Primitives -> Tier B Curved Waveform -> Tier C Predefined)
+        val preferPrimitives = NoonHapticCatalog.prefersPrimitivesTierA(profile)
+        val tierAEffect: VibrationEffect? = if (preferPrimitives) {
+            buildPrimitiveEffectOrNull(vibrator, profile, phase, strength)
+                ?: buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
+        } else {
+            buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
+                ?: buildPrimitiveEffectOrNull(vibrator, profile, phase, strength)
+        }
+
+        if (tierAEffect != null) {
+            val ok = runCatching {
+                dispatchEffect(vibrator, tierAEffect, usage)
+                true
+            }.getOrDefault(false)
+            if (ok) return true
+        }
+
+        // Tier B: Curved amplitude waveform tuned for LRA vs basic ERM motor
+        if (vibrator.hasAmplitudeControl()) {
+            val hasLra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && runCatching {
+                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)
+            }.getOrDefault(false)
+            val tuning = if (hasLra) {
+                PhoneActuatorTuning.PHONE_HIGH_FIDELITY
+            } else {
+                PhoneActuatorTuning.PHONE_BASIC_MOTOR
+            }
+            val wf = NoonHapticCatalog.sampleEnvelopeToWaveform(profile, phase, strength, tuning)
+            val tierBEffect = VibrationEffect.createWaveform(wf.timings, wf.amplitudes, -1)
+            val ok = runCatching {
+                dispatchEffect(vibrator, tierBEffect, usage)
+                true
+            }.getOrDefault(false)
+            if (ok) return true
+        }
+
+        // Tier C: Semantic predefined effect (API 29+) or short bounded one-shot fallback
+        val tierCEffect = buildTierCEffect(phase)
+        return runCatching {
+            dispatchEffect(vibrator, tierCEffect, usage)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun buildReducedSensoryEffect(
+        vibrator: Vibrator,
+        phase: PhoneHapticPhase
+    ): VibrationEffect {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            runCatching {
+                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK)
+            }.getOrDefault(false)
+        ) {
+            val comp = VibrationEffect.startComposition()
+            if (phase == PhoneHapticPhase.WAKTU) {
+                comp.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.44f, 0)
+                comp.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.44f, 96)
+            } else {
+                comp.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.38f, 0)
+            }
+            return comp.compose()
+        }
+        val wf = NoonHapticCatalog.reducedSensoryWaveform(phase)
+        return if (vibrator.hasAmplitudeControl()) {
+            VibrationEffect.createWaveform(wf.timings, wf.amplitudes, -1)
+        } else {
+            buildTierCEffect(phase)
+        }
+    }
+
+    private fun buildEnvelopeEffectOrNull(
+        vibrator: Vibrator,
+        profile: PhoneHapticProfile,
+        phase: PhoneHapticPhase,
+        strength: PhoneHapticStrength
+    ): VibrationEffect? {
+        if (Build.VERSION.SDK_INT < 36) return null
+        val supported = runCatching { vibrator.areEnvelopeEffectsSupported() }.getOrDefault(false)
+        if (!supported) return null
+
+        val points = NoonHapticCatalog.envelopeFor(profile, phase)
+        if (points.size < 2) return null
+
+        return runCatching {
+            val info = vibrator.envelopeEffectInfo
+            val maxPts = info.maxSize
+            if (points.size - 1 > maxPts) return null
+            val minSegMs = info.minControlPointDurationMillis.coerceAtLeast(1L)
+            val maxSegMs = info.maxControlPointDurationMillis.coerceAtLeast(minSegMs)
+
+            val builder = VibrationEffect.BasicEnvelopeBuilder()
+                .setInitialSharpness(points.first().sharpness.coerceIn(0f, 1f))
+
+            for (i in 1 until points.size) {
+                val prev = points[i - 1]
+                val curr = points[i]
+                val segMs = (curr.timeMs - prev.timeMs).coerceIn(minSegMs, maxSegMs)
+                val scaledIntensity = if (i == points.lastIndex) {
+                    0f
+                } else {
+                    NoonHapticCatalog.scaleIntensity(curr.intensity, strength).coerceIn(0f, 1f)
+                }
+                builder.addControlPoint(
+                    scaledIntensity,
+                    curr.sharpness.coerceIn(0f, 1f),
+                    segMs
+                )
+            }
+            builder.build()
+        }.getOrNull()
+    }
+
+    private fun buildPrimitiveEffectOrNull(
+        vibrator: Vibrator,
+        profile: PhoneHapticProfile,
+        phase: PhoneHapticPhase,
+        strength: PhoneHapticStrength
+    ): VibrationEffect? {
+        if (profile == PhoneHapticProfile.NOON_CLASSIC) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+
+        val steps = NoonHapticCatalog.primitiveStepsForApi31(profile, phase, strength) ?: return null
+        val uniqueIds = steps.map { it.primitiveId }.distinct().toIntArray()
+        val supported = runCatching { vibrator.areAllPrimitivesSupported(*uniqueIds) }.getOrDefault(false)
+        if (!supported) return null
+
+        return runCatching {
+            val comp = VibrationEffect.startComposition()
+            for (step in steps) {
+                comp.addPrimitive(step.primitiveId, step.scale, step.delayMs)
+            }
+            comp.compose()
+        }.getOrNull()
+    }
+
+    private fun buildTierCEffect(phase: PhoneHapticPhase): VibrationEffect {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val effectId = when (phase) {
+                PhoneHapticPhase.PRE -> VibrationEffect.EFFECT_TICK
+                PhoneHapticPhase.WAKTU -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                PhoneHapticPhase.POST -> VibrationEffect.EFFECT_CLICK
+            }
+            VibrationEffect.createPredefined(effectId)
+        } else {
+            val ms = when (phase) {
+                PhoneHapticPhase.PRE -> 24L
+                PhoneHapticPhase.WAKTU -> 42L
+                PhoneHapticPhase.POST -> 28L
+            }
+            VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)
+        }
     }
 
     private fun dispatchEffect(vibrator: Vibrator, effect: VibrationEffect, usage: String) {
@@ -207,199 +474,6 @@ object NoonPhoneHapticsEngine {
                 .build()
             @Suppress("DEPRECATION")
             vibrator.vibrate(effect, attrs)
-        }
-    }
-
-    private fun buildPrimitiveEffectOrNull(
-        vibrator: Vibrator,
-        profile: PhoneHapticProfile,
-        phase: PhoneHapticPhase
-    ): VibrationEffect? {
-        if (profile == PhoneHapticProfile.NOON_CLASSIC) return null
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-
-        val steps = primitiveStepsForApi31(profile, phase) ?: return null
-        val uniqueIds = steps.map { it.primitiveId }.distinct().toIntArray()
-        if (!vibrator.areAllPrimitivesSupported(*uniqueIds)) return null
-
-        val comp = VibrationEffect.startComposition()
-        for (step in steps) {
-            comp.addPrimitive(step.primitiveId, step.scale, step.delayMs)
-        }
-        return comp.compose()
-    }
-
-    private fun primitiveStepsForApi31(
-        profile: PhoneHapticProfile,
-        phase: PhoneHapticPhase
-    ): List<PrimitiveStep>? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-        val lowTick = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
-        val tick = VibrationEffect.Composition.PRIMITIVE_TICK
-        val click = VibrationEffect.Composition.PRIMITIVE_CLICK
-        val quickRise = VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
-        val slowRise = VibrationEffect.Composition.PRIMITIVE_SLOW_RISE
-        val quickFall = VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
-        val thud = VibrationEffect.Composition.PRIMITIVE_THUD
-
-        return when (profile) {
-            PhoneHapticProfile.ZENITH_CHIME -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(lowTick, 0.50f, 0),
-                    PrimitiveStep(tick, 0.72f, 85),
-                    PrimitiveStep(lowTick, 0.42f, 140)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(tick, 0.62f, 0),
-                    PrimitiveStep(quickRise, 0.90f, 70),
-                    PrimitiveStep(click, 1.00f, 55),
-                    PrimitiveStep(lowTick, 0.52f, 90)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(tick, 0.68f, 0),
-                    PrimitiveStep(lowTick, 0.50f, 95),
-                    PrimitiveStep(quickFall, 0.65f, 95)
-                )
-            }
-
-            PhoneHapticProfile.SILK_BREATH -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(slowRise, 0.72f, 0),
-                    PrimitiveStep(lowTick, 0.42f, 140),
-                    PrimitiveStep(lowTick, 0.36f, 110)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(lowTick, 0.50f, 0),
-                    PrimitiveStep(slowRise, 0.95f, 95),
-                    PrimitiveStep(thud, 0.75f, 60),
-                    PrimitiveStep(lowTick, 0.48f, 110)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(lowTick, 0.42f, 0),
-                    PrimitiveStep(lowTick, 0.42f, 110),
-                    PrimitiveStep(slowRise, 0.78f, 140)
-                )
-            }
-
-            PhoneHapticProfile.DEWDROP_TAP -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(thud, 0.48f, 0),
-                    PrimitiveStep(lowTick, 0.52f, 110),
-                    PrimitiveStep(lowTick, 0.38f, 110)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(lowTick, 0.55f, 0),
-                    PrimitiveStep(thud, 0.85f, 80),
-                    PrimitiveStep(tick, 0.75f, 80),
-                    PrimitiveStep(lowTick, 0.45f, 110)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(lowTick, 0.48f, 0),
-                    PrimitiveStep(lowTick, 0.48f, 100),
-                    PrimitiveStep(thud, 0.72f, 130)
-                )
-            }
-
-            PhoneHapticProfile.HEARTBEAT_NUDGE -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(thud, 0.65f, 0),
-                    PrimitiveStep(thud, 0.82f, 90),
-                    PrimitiveStep(lowTick, 0.45f, 220)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(thud, 0.72f, 0),
-                    PrimitiveStep(thud, 0.95f, 85),
-                    PrimitiveStep(thud, 0.76f, 210),
-                    PrimitiveStep(thud, 1.00f, 85)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(lowTick, 0.48f, 0),
-                    PrimitiveStep(thud, 0.65f, 200),
-                    PrimitiveStep(thud, 0.88f, 85)
-                )
-            }
-
-            PhoneHapticProfile.NOON_CLASSIC -> null
-        }
-    }
-
-    private fun waveformFor(
-        profile: PhoneHapticProfile,
-        phase: PhoneHapticPhase
-    ): WaveformFallback = when (profile) {
-        PhoneHapticProfile.NOON_CLASSIC -> when (phase) {
-            PhoneHapticPhase.PRE -> WaveformFallback(
-                longArrayOf(0, 450, 140, 120, 140, 120),
-                intArrayOf(0, 220, 0, 180, 0, 180)
-            )
-            PhoneHapticPhase.WAKTU -> WaveformFallback(
-                longArrayOf(0, 120, 140, 450, 140, 120),
-                intArrayOf(0, 190, 0, 255, 0, 190)
-            )
-            PhoneHapticPhase.POST -> WaveformFallback(
-                longArrayOf(0, 120, 140, 120, 140, 450),
-                intArrayOf(0, 180, 0, 180, 0, 230)
-            )
-        }
-
-        PhoneHapticProfile.ZENITH_CHIME -> when (phase) {
-            PhoneHapticPhase.PRE -> WaveformFallback(
-                longArrayOf(0, 55, 85, 70, 140, 45),
-                intArrayOf(0, 125, 0, 175, 0, 110)
-            )
-            PhoneHapticPhase.WAKTU -> WaveformFallback(
-                longArrayOf(0, 50, 70, 150, 55, 95, 90, 55),
-                intArrayOf(0, 145, 0, 215, 0, 255, 0, 130)
-            )
-            PhoneHapticPhase.POST -> WaveformFallback(
-                longArrayOf(0, 60, 95, 50, 95, 130),
-                intArrayOf(0, 165, 0, 125, 0, 145)
-            )
-        }
-
-        PhoneHapticProfile.SILK_BREATH -> when (phase) {
-            PhoneHapticPhase.PRE -> WaveformFallback(
-                longArrayOf(0, 60, 70, 90, 70, 60, 150, 65, 110, 65),
-                intArrayOf(0, 65, 120, 175, 125, 65, 0, 95, 0, 85)
-            )
-            PhoneHapticPhase.WAKTU -> WaveformFallback(
-                longArrayOf(0, 65, 110, 65, 80, 110, 80, 65, 110, 65),
-                intArrayOf(0, 95, 0, 80, 165, 230, 165, 80, 0, 95)
-            )
-            PhoneHapticPhase.POST -> WaveformFallback(
-                longArrayOf(0, 65, 110, 65, 150, 65, 85, 85, 65),
-                intArrayOf(0, 90, 0, 90, 0, 70, 145, 185, 85)
-            )
-        }
-
-        PhoneHapticProfile.DEWDROP_TAP -> when (phase) {
-            PhoneHapticPhase.PRE -> WaveformFallback(
-                longArrayOf(0, 45, 110, 35, 110, 35),
-                intArrayOf(0, 120, 0, 95, 0, 80)
-            )
-            PhoneHapticPhase.WAKTU -> WaveformFallback(
-                longArrayOf(0, 35, 80, 60, 80, 45, 110, 35),
-                intArrayOf(0, 110, 0, 200, 0, 155, 0, 90)
-            )
-            PhoneHapticPhase.POST -> WaveformFallback(
-                longArrayOf(0, 35, 100, 35, 130, 55),
-                intArrayOf(0, 95, 0, 95, 0, 165)
-            )
-        }
-
-        PhoneHapticProfile.HEARTBEAT_NUDGE -> when (phase) {
-            PhoneHapticPhase.PRE -> WaveformFallback(
-                longArrayOf(0, 105, 70, 155, 220, 70),
-                intArrayOf(0, 145, 0, 190, 0, 115)
-            )
-            PhoneHapticPhase.WAKTU -> WaveformFallback(
-                longArrayOf(0, 100, 65, 185, 180, 100, 65, 195),
-                intArrayOf(0, 160, 0, 235, 0, 165, 0, 245)
-            )
-            PhoneHapticPhase.POST -> WaveformFallback(
-                longArrayOf(0, 75, 200, 100, 65, 175),
-                intArrayOf(0, 115, 0, 150, 0, 210)
-            )
         }
     }
 }

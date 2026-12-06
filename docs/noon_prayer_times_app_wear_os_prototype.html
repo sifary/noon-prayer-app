@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noon (نٓ) v1.1.1 — Android Phone &amp; Wear OS Interactive Prototype</title>
+  <title>Noon (نٓ) v1.2.0 — Android Phone &amp; Wear OS Interactive Prototype</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -1424,10 +1424,10 @@
         <div>
           <div class="brand-title-row">
             <span class="brand-title">NOON</span>
-            <span class="version-badge">v1.1.1 Prototype</span>
+            <span class="version-badge">v1.2.0 Prototype</span>
             <span class="abi-badge">Phone + Wear OS 5</span>
           </div>
-          <div class="brand-sub">Time, felt. Faith, remembered. · Classic Qalam <bdi>نٓ</bdi> · 5 Haptic Profiles · Live Countdown</div>
+          <div class="brand-sub">Time, felt. Faith, remembered. · Classic Qalam <bdi>نٓ</bdi> · 6 Haptic Profiles (Noon Classic Default + Coin Spin) · Hold-Until-Tap 68:1</div>
         </div>
       </div>
 
@@ -1460,10 +1460,10 @@
     <section class="control-ribbon">
       <div class="ribbon-left">
         <button class="cta-gold" onclick="playColdSplash()">
-          <span>▶</span> Replay 1.35s Mountain→Zenith Splash
+          <span>▶</span> Replay 3.1s First-Open Splash + Stroke Haptics
         </button>
         <button class="cta-outline" onclick="playQuranicMorph()">
-          <span>نٓ</span> Tap-Logo → Surah Al-Qalam (68:1) Morph
+          <span>نٓ</span> Hold-Until-Tap Surah Al-Qalam (68:1)
         </button>
         <button class="cta-outline" onclick="playLoadingCycle()">
           <span>↻</span> Zenith Loading Cycle
@@ -1583,17 +1583,19 @@
               <div id="splash-status" style="margin-top:10px;font-size:11px;color:#8D9B95;min-height:16px"></div>
             </div>
 
-            <!-- OVERLAY D: Separate Tap-Logo Surah Al-Qalam (68:1) 3-Part Vector Morph -->
+            <!-- OVERLAY D: Hold-Until-Tap Surah Al-Qalam (68:1) Morph + Transliteration + Translations + Tafsiran -->
             <div id="morph-overlay" class="phone-overlay morph-overlay hidden" onclick="accelerateMorphExit()">
-              <div id="morph-surah-ref" style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:rgba(232,198,128,0.75);margin-bottom:8px;opacity:0">SURAH AL-QALAM · 68:1</div>
-              <div style="position:relative;width:324px;height:210px;display:flex;align-items:center;justify-content:center">
-                <svg id="morph-svg" width="324" height="210" viewBox="0 0 324 210" style="position:absolute;inset:0"></svg>
-                <div id="morph-verse-text" class="arabic-font" style="position:absolute;right:82px;top:79px;font-size:24px;font-weight:700;color:#F4F1E9;white-space:nowrap;opacity:0;clip-path:inset(0 0 0 100%)">
+              <div id="morph-surah-ref" style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:rgba(232,198,128,0.78);margin-bottom:4px;opacity:0">SURAH AL-QALAM · 68:1</div>
+              <div style="position:relative;width:324px;height:156px;display:flex;align-items:center;justify-content:center">
+                <svg id="morph-svg" width="324" height="156" viewBox="0 0 324 156" style="position:absolute;inset:0"></svg>
+                <div id="morph-verse-text" class="arabic-font" style="position:absolute;right:82px;top:52px;font-size:23px;font-weight:700;color:#F4F1E9;white-space:nowrap;opacity:0;clip-path:inset(0 0 0 100%)">
                   <span style="color:#E8C680">ۚ</span> وَالْقَلَمِ وَمَا يَسْطُرُونَ
                 </div>
               </div>
-              <div id="morph-translation" style="font-size:12.5px;font-style:italic;color:#B3BDB7;max-width:280px;line-height:1.5;min-height:38px;opacity:0"></div>
-              <div style="position:absolute;bottom:22px;font-size:10px;color:#74847F">Tap anywhere to return to Schedule</div>
+              <div id="morph-translit" style="font-size:12.5px;font-weight:600;color:#F4F1E9;opacity:0;margin-bottom:6px">Nūn. Wal-qalami wa mā yasṭurūn.</div>
+              <div id="morph-translation" style="font-size:11px;color:#B3BDB7;max-width:296px;line-height:1.45;opacity:0;background:rgba(21,26,26,0.92);border:1px solid rgba(56,67,64,0.85);border-radius:12px;padding:8px 10px;text-align:left"></div>
+              <div id="morph-tafsiran" style="font-size:10.5px;color:#B3BDB7;max-width:296px;line-height:1.45;opacity:0;margin-top:6px;background:rgba(29,36,35,0.78);border:1px solid rgba(232,198,128,0.25);border-radius:12px;padding:8px 10px;text-align:left"></div>
+              <div id="morph-hint" style="position:absolute;bottom:16px;font-size:10.5px;color:#B3BDB7">Tap anywhere to return</div>
             </div>
 
           </div>
@@ -1649,22 +1651,29 @@
       </div>
     </section>
 
-    <!-- ==================== 5-PROFILE HAPTICS LAB (PHONE + WEAR OS) ==================== -->
+    <!-- ==================== 6-PROFILE HAPTICS LAB (PHONE + WEAR OS) ==================== -->
     <section class="lab-section">
       <div class="lab-header">
         <div>
           <div class="lab-title">
             <span class="dot-gold"></span>
-            <span>5-Profile Tactile Haptics Lab (Phone &amp; Wear OS)</span>
+            <span>6-Profile Tactile Haptics Lab (Noon Classic Default + Coin Spin)</span>
           </div>
           <div class="lab-sub">
-            Zero disruptive adhan audio — direct hardware LRA primitives &amp; amplitude waveforms across Pre-prayer, Prayer time (Waktu), and Post-prayer reminder.
+            Android 16 BasicEnvelopeBuilder + LRA Composition + 3-tier fallback · Wear OS wrist tuning · Soft / Balanced / Amplified strength scaling (Noon Classic 970 ms locked).
           </div>
         </div>
 
-        <button id="audio-btn" class="cta-outline active" onclick="toggleAudioSynth()">
-          🔊 Tactile Audio Synth: ON
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="seg-group" role="group" aria-label="Haptic strength">
+            <button id="str-soft" class="seg-btn" onclick="setHapticStrength('soft')">Soft 0.72×</button>
+            <button id="str-balanced" class="seg-btn active" onclick="setHapticStrength('balanced')">Balanced</button>
+            <button id="str-amplified" class="seg-btn" onclick="setHapticStrength('amplified')">Amplified 1.28×</button>
+          </div>
+          <button id="audio-btn" class="cta-outline active" onclick="toggleAudioSynth()">
+            🔊 Tactile Audio Synth: ON
+          </button>
+        </div>
       </div>
 
       <div id="lab-profile-tabs" class="lab-profile-tabs"></div>
@@ -1705,69 +1714,82 @@
     }
 
     const HAPTIC_PROFILES = {
-      zenith_chime: {
-        id: "zenith_chime",
-        name: "Zenith Chime",
-        tagline: "Crisp, uplifting musical micro-taps crafted for linear haptic motors",
-        bestFor: "Default · Everyday phone & Pixel Watch",
-        synthFreq: 190,
-        stages: {
-          pre:   { label: "Pre-prayer reminder", notation: "· ˙ ·",   timings: [0, 55, 85, 70, 140, 45], amps: [0, 125, 0, 175, 0, 110], duration: 395, prims: "LOW_TICK → TICK → LOW_TICK" },
-          waktu: { label: "Prayer time (Waktu)", notation: "· ↗ ● ·", timings: [0, 50, 70, 150, 55, 95, 90, 55], amps: [0, 145, 0, 215, 0, 255, 0, 130], duration: 565, prims: "TICK → QUICK_RISE → CLICK → LOW_TICK" },
-          post:  { label: "Post-prayer reminder", notation: "˙ · ↘",  timings: [0, 60, 95, 50, 95, 130], amps: [0, 165, 0, 125, 0, 145], duration: 430, prims: "TICK → LOW_TICK → QUICK_FALL" },
-        },
-      },
       noon_classic: {
         id: "noon_classic",
         name: "Noon Classic",
-        tagline: "Canonical 970 ms signature — unmistakable long & short cadence",
-        bestFor: "Pocket & wrist clarity (Design System 1.0)",
+        tagline: "Canonical 970 ms signature — unmistakable long & short cadence (Default & Locked)",
+        bestFor: "Default · Pocket & wrist clarity (Design System 1.0)",
         synthFreq: 115,
+        lockedClassic: true,
         stages: {
-          pre:   { label: "Pre-prayer reminder", notation: "~~~ ~ ~", timings: [0, 450, 140, 120, 140, 120], amps: [0, 220, 0, 180, 0, 180], duration: 970, prims: "Waveform: [0,450,140,120,140,120]" },
-          waktu: { label: "Prayer time (Waktu)", notation: "~ ~~~ ~", timings: [0, 120, 140, 450, 140, 120], amps: [0, 190, 0, 255, 0, 190], duration: 970, prims: "Waveform: [0,120,140,450,140,120]" },
-          post:  { label: "Post-prayer reminder", notation: "~ ~ ~~~", timings: [0, 120, 140, 120, 140, 450], amps: [0, 180, 0, 180, 0, 230], duration: 970, prims: "Waveform: [0,120,140,120,140,450]" },
+          pre:   { label: "Pre-prayer reminder", notation: "~~~ ~ ~", timings: [0, 450, 140, 120, 140, 120], amps: [0, 220, 0, 180, 0, 180], duration: 970, prims: "LOCKED 970 ms · [0,450,140,120,140,120]" },
+          waktu: { label: "Prayer time (Waktu)", notation: "~ ~~~ ~", timings: [0, 120, 140, 450, 140, 120], amps: [0, 190, 0, 255, 0, 190], duration: 970, prims: "LOCKED 970 ms · [0,120,140,450,140,120]" },
+          post:  { label: "Post-prayer reminder", notation: "~ ~ ~~~", timings: [0, 120, 140, 120, 140, 450], amps: [0, 180, 0, 180, 0, 230], duration: 970, prims: "LOCKED 970 ms · [0,120,140,120,140,450]" },
+        },
+      },
+      zenith_chime: {
+        id: "zenith_chime",
+        name: "Zenith Chime",
+        tagline: "Balanced curved envelope — crisp onset, warm convex center, polished close",
+        bestFor: "Everyday refined balance (API 36 Envelope)",
+        synthFreq: 195,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "⌒ · ·",    timings: [0, 18, 56, 54, 46, 44, 18, 38, 44, 18], amps: [0, 194, 178, 118, 0, 0, 162, 0, 0, 132], duration: 420, prims: "Envelope D2 · QUICK_RISE → QUICK_FALL → TICK → LOW_TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· · ⌒ · ·", timings: [0, 18, 48, 18, 58, 26, 80, 78, 78, 30, 18, 60, 18], amps: [0, 188, 0, 198, 0, 209, 194, 132, 0, 0, 178, 0, 148], duration: 680, prims: "Envelope D3 · TICK → CLICK → QUICK_RISE → FALL → TICK" },
+          post:  { label: "Post-prayer reminder", notation: "· · ↘",   timings: [0, 18, 50, 20, 60, 24, 72, 68, 62], amps: [0, 148, 0, 162, 0, 184, 158, 108, 46], duration: 440, prims: "Envelope D1 · LOW_TICK → TICK → QUICK_FALL → THUD" },
+        },
+      },
+      coin_spin: {
+        id: "coin_spin",
+        name: "Coin Spin",
+        tagline: "Original coin physics — crisp flick, rotational spin, deceleration & soft settle",
+        bestFor: "New · Playful precision without noise",
+        synthFreq: 320,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "◉ ⋮",       timings: [0, 18, 48, 18, 44, 16, 40, 16], amps: [0, 194, 0, 148, 0, 132, 0, 120], duration: 340, prims: "Launch + Early Spin ONLY · CLICK → TICK → LOW_TICK → TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "◉ ⋮ ⁖ ·",   timings: [0, 18, 42, 18, 48, 16, 54, 16, 62, 18, 78, 18, 108, 46, 52, 16], amps: [0, 214, 0, 164, 0, 148, 0, 132, 0, 112, 0, 88, 0, 118, 0, 62], duration: 780, prims: "Full Lifecycle · CLICK → Spin → Decel → THUD → LOW_TICK" },
+          post:  { label: "Post-prayer reminder", notation: "⁖ · ○",    timings: [0, 24, 76, 22, 108, 22, 136, 44, 48, 18], amps: [0, 122, 0, 96, 0, 72, 0, 102, 0, 52], duration: 420, prims: "Deceleration + Settle ONLY · LOW_TICK×3 → THUD → LOW_TICK" },
         },
       },
       silk_breath: {
         id: "silk_breath",
         name: "Silk Breath",
-        tagline: "Smooth inhale-exhale wave with feathered soft edges",
-        bestFor: "Meditative · Zero harsh buzz",
+        tagline: "Gentle low-sharpness rounded swells with feathered quiet release",
+        bestFor: "Frequent daily comfort & masjid",
         synthFreq: 145,
         stages: {
-          pre:   { label: "Pre-prayer reminder", notation: "∿∿ · ·",   timings: [0, 60, 70, 90, 70, 60, 150, 65, 110, 65], amps: [0, 65, 120, 175, 125, 65, 0, 95, 0, 85], duration: 740, prims: "SLOW_RISE → LOW_TICK → LOW_TICK" },
-          waktu: { label: "Prayer time (Waktu)", notation: "· ∿∿∿ ·",  timings: [0, 65, 110, 65, 80, 110, 80, 65, 110, 65], amps: [0, 95, 0, 80, 165, 230, 165, 80, 0, 95], duration: 750, prims: "LOW_TICK → SLOW_RISE → THUD → LOW_TICK" },
-          post:  { label: "Post-prayer reminder", notation: "· · ∿∿",  timings: [0, 65, 110, 65, 150, 65, 85, 85, 65], amps: [0, 90, 0, 90, 0, 70, 145, 185, 85], duration: 690, prims: "LOW_TICK → LOW_TICK → SLOW_RISE" },
+          pre:   { label: "Pre-prayer reminder", notation: "∿ ·",     timings: [0, 48, 76, 72, 52, 58, 32], amps: [0, 148, 132, 76, 0, 0, 92], duration: 430, prims: "Envelope D2 Gentle · SLOW_RISE → LOW_TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· ∿∿ ·",  timings: [0, 30, 58, 40, 46, 94, 90, 72, 48, 34], amps: [0, 118, 0, 0, 174, 158, 96, 0, 0, 112], duration: 640, prims: "Envelope D3 Gentle · LOW_TICK → SLOW_RISE → THUD" },
+          post:  { label: "Post-prayer reminder", notation: "· ↘",    timings: [0, 28, 54, 40, 82, 80, 72], amps: [0, 96, 0, 148, 118, 62, 0], duration: 380, prims: "Envelope D1 Gentle · LOW_TICK → QUICK_FALL" },
         },
       },
       dewdrop_tap: {
         id: "dewdrop_tap",
         name: "Dewdrop Tap",
-        tagline: "Airy raindrop taps — silent on desks, crystal-clear on skin",
-        bestFor: "Offices, libraries & masjid",
-        synthFreq: 260,
+        tagline: "Airy crystalline droplet ripples — silent on desks, crisp on skin",
+        bestFor: "Offices, study & libraries",
+        synthFreq: 265,
         stages: {
-          pre:   { label: "Pre-prayer reminder", notation: "○ · ·",   timings: [0, 45, 110, 35, 110, 35], amps: [0, 120, 0, 95, 0, 80], duration: 335, prims: "THUD → LOW_TICK → LOW_TICK" },
-          waktu: { label: "Prayer time (Waktu)", notation: "· ○ · ·", timings: [0, 35, 80, 60, 80, 45, 110, 35], amps: [0, 110, 0, 200, 0, 155, 0, 90], duration: 445, prims: "LOW_TICK → THUD → TICK → LOW_TICK" },
-          post:  { label: "Post-prayer reminder", notation: "· · ○",  timings: [0, 35, 100, 35, 130, 55], amps: [0, 95, 0, 95, 0, 165], duration: 355, prims: "LOW_TICK → LOW_TICK → THUD" },
+          pre:   { label: "Pre-prayer reminder", notation: "○ · ·",     timings: [0, 16, 54, 44, 52, 16, 40, 52, 16], amps: [0, 178, 96, 0, 0, 138, 0, 0, 102], duration: 370, prims: "Envelope D2 Crisp · CLICK → TICK → LOW_TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· · ○ · ·", timings: [0, 16, 46, 16, 56, 30, 78, 74, 68, 40, 16, 54, 18], amps: [0, 184, 0, 194, 0, 204, 174, 102, 0, 0, 162, 0, 132], duration: 650, prims: "Envelope D3 Crisp · TICK → CLICK → THUD → TICK" },
+          post:  { label: "Post-prayer reminder", notation: "· · ↘",    timings: [0, 16, 46, 18, 54, 26, 70, 68, 62], amps: [0, 142, 0, 152, 0, 168, 128, 66, 0], duration: 390, prims: "Envelope D1 Crisp · TICK → LOW_TICK → THUD" },
         },
       },
       heartbeat_nudge: {
         id: "heartbeat_nudge",
         name: "Calm Pulse",
-        tagline: "Warm lub-dub cardiac cadence — never mistaken for a text",
-        bestFor: "Pocket carry & quiet focus",
-        synthFreq: 86,
+        tagline: "Firm high-contrast warm pulse for pocket clarity without harsh buzz",
+        bestFor: "Active pocket carry",
+        synthFreq: 92,
         stages: {
-          pre:   { label: "Pre-prayer reminder", notation: "♡♥ ·",    timings: [0, 105, 70, 155, 220, 70], amps: [0, 145, 0, 190, 0, 115], duration: 620, prims: "THUD → THUD → LOW_TICK" },
-          waktu: { label: "Prayer time (Waktu)", notation: "♡♥ ♡♥",   timings: [0, 100, 65, 185, 180, 100, 65, 195], amps: [0, 160, 0, 235, 0, 165, 0, 245], duration: 890, prims: "THUD → THUD → THUD → THUD" },
-          post:  { label: "Post-prayer reminder", notation: "· ♡♥",   timings: [0, 75, 200, 100, 65, 175], amps: [0, 115, 0, 150, 0, 210], duration: 615, prims: "LOW_TICK → THUD → THUD" },
+          pre:   { label: "Pre-prayer reminder", notation: "▲ · ·",     timings: [0, 16, 66, 60, 50, 46, 18, 44, 44, 18], amps: [0, 214, 198, 132, 0, 0, 184, 0, 0, 158], duration: 450, prims: "Envelope D2 Firm · THUD → QUICK_FALL → CLICK → TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· · ▲ · ·", timings: [0, 16, 52, 18, 60, 28, 84, 80, 78, 32, 18, 62, 18], amps: [0, 209, 0, 214, 0, 224, 209, 148, 0, 0, 198, 0, 174], duration: 690, prims: "Envelope D3 Firm · CLICK → THUD → QUICK_RISE → THUD" },
+          post:  { label: "Post-prayer reminder", notation: "· · ▾",    timings: [0, 18, 50, 20, 58, 24, 72, 68, 64], amps: [0, 174, 0, 184, 0, 204, 174, 118, 56], duration: 430, prims: "Envelope D1 Firm · TICK → CLICK → THUD → QUICK_FALL" },
         },
       },
     };
 
-    const PROFILE_IDS = ["zenith_chime", "noon_classic", "silk_breath", "dewdrop_tap", "heartbeat_nudge"];
+    const PROFILE_IDS = ["noon_classic", "zenith_chime", "coin_spin", "silk_breath", "dewdrop_tap", "heartbeat_nudge"];
     const PRAYER_KEYS = ["imsak", "fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
 
     const NAMING_PRESETS = {
@@ -1817,10 +1839,11 @@
       phoneAlertsEnabled: true,
       liveCountdownEnabled: true,
       liveCountdownPinned: false,
-      vibrationUsage: "alarm", // v1.1.1 default: Pocket strong (Alarm channel)
-      simulatedPhoneMuted: true, // Reflects Pixel Watch "Mute phone notifications" reality
-      phoneProfile: "zenith_chime",
+      vibrationUsage: "alarm", // v1.2.0 default: Pocket strong (shortService + USAGE_ALARM)
+      simulatedPhoneMuted: true,
+      phoneProfile: "noon_classic",
       watchProfile: "match_phone",
+      hapticStrength: "balanced",
       useGlobalOffsets: false,
       globalPreEnabled: true,
       globalPreMinutes: 15,
@@ -1840,7 +1863,7 @@
       previewFeedback: null,
       remainingSec: 40 * 60 + 52,
       watchConnectedName: "Google Pixel Watch 3",
-      watchSyncDetail: "Pixel Watch 3 · 30d & Zenith Chime synced",
+      watchSyncDetail: "Pixel Watch 3 · 30d & Noon Classic synced",
     };
 
     let feedbackTimer = null;
@@ -2579,7 +2602,7 @@
       tabsEl.innerHTML = PROFILE_IDS.map((id) => {
         const p = HAPTIC_PROFILES[id];
         return `<button class="lab-prof-btn ${state.phoneProfile === id ? "active" : ""}" onclick="selectPhoneProfile('${id}')">
-          ${p.name}${id === "zenith_chime" ? " ★" : ""}
+          ${p.name}${id === "noon_classic" ? " ★" : id === "coin_spin" ? " · NEW" : ""}
         </button>`;
       }).join("");
 
@@ -2815,12 +2838,22 @@
       void wApp.offsetWidth;
       wApp.classList.add("watch-fade-in");
 
-      const durMs = (isLoadingLoop ? 2600 : 1350) / state.animSpeed;
+      const durMs = (isLoadingLoop ? 2600 : 3100) / state.animSpeed;
       const start = performance.now();
+      const firedCues = new Set();
 
       function drawFrame(now) {
         const elapsed = now - start;
         const p = isLoadingLoop ? (elapsed % durMs) / durMs : clamp01(elapsed / durMs);
+
+        // Synchronized visual-haptic splash cues (reed-pen sweep -> zenith rise -> Maddah lock)
+        if (!isLoadingLoop) {
+          if (p >= 0.05 && !firedCues.has("g1")) { firedCues.add("g1"); playSynthBurst(170, 22, 72); }
+          if (p >= 0.16 && !firedCues.has("g2")) { firedCues.add("g2"); playSynthBurst(190, 22, 82); }
+          if (p >= 0.28 && !firedCues.has("g3")) { firedCues.add("g3"); playSynthBurst(215, 22, 92); }
+          if (p >= 0.42 && !firedCues.has("zr")) { firedCues.add("zr"); playSynthBurst(260, 58, 128); }
+          if (p >= 0.68 && !firedCues.has("ml")) { firedCues.add("ml"); playSynthBurst(310, 32, 165); }
+        }
 
         const drawProgress = easeOutCubic(clamp01(p / 0.44));
         const ridgeDissolve = isLoadingLoop ? 0.35 : smoothstep(0.46, 0.72, p);
@@ -2897,9 +2930,10 @@
       playColdSplash(true);
     }
 
-    // ---------- B) Separate Tap-Logo -> Surah Al-Qalam (68:1) Vector Morph (~3.9s) ----------
+    // ---------- B) Hold-Until-Tap Surah Al-Qalam (68:1) Vector Morph + Transliteration + Translations + Tafsiran ----------
     let morphRaf = 0;
-    let morphAccel = false;
+    let morphPhase = "entering";
+    let morphExitStart = 0;
 
     function stopMorph() {
       if (morphRaf) cancelAnimationFrame(morphRaf);
@@ -2908,7 +2942,10 @@
     }
 
     function accelerateMorphExit() {
-      morphAccel = true;
+      if (morphPhase === "exiting") return;
+      morphPhase = "exiting";
+      morphExitStart = performance.now();
+      playSynthBurst(180, 24, 82);
     }
 
     function playQuranicMorph() {
@@ -2916,52 +2953,72 @@
       toggleNotificationShade(false);
       closePrayerSheet();
       if (morphRaf) cancelAnimationFrame(morphRaf);
-      morphAccel = false;
+      morphPhase = "entering";
 
       const overlay = document.getElementById("morph-overlay");
       const svg = document.getElementById("morph-svg");
       const surahRef = document.getElementById("morph-surah-ref");
       const verseText = document.getElementById("morph-verse-text");
+      const translitEl = document.getElementById("morph-translit");
       const transEl = document.getElementById("morph-translation");
+      const tafEl = document.getElementById("morph-tafsiran");
 
-      const translations = {
-        malaysia: "“Nun. Demi pena dan apa yang mereka tulis.”",
-        indonesia: "“Nun. Demi pena dan apa yang mereka tuliskan.”",
-        english: "“Nūn. By the pen and what they inscribe.”",
-        custom: "“Nūn. By the pen and what they inscribe.”",
-        arabic: "",
+      const langKey = state.namingPreset === "indonesia" ? "id" : state.namingPreset === "english" ? "en" : state.namingPreset === "arabic" ? "ar" : "ms";
+      const allTrans = [
+        { k: "ms", l: "BM", t: "“Nun. Demi pena dan apa yang mereka tulis.”" },
+        { k: "id", l: "ID", t: "“Nun. Demi pena dan apa yang mereka tuliskan.”" },
+        { k: "en", l: "EN", t: "“Nūn. By the pen and what they inscribe.”" },
+      ].sort((a, b) => (a.k === langKey ? -1 : b.k === langKey ? 1 : 0));
+
+      transEl.innerHTML = allTrans.map((row) =>
+        `<div style="margin-bottom:3px;color:${row.k === langKey ? "#F4F1E9" : "#8D9B95"};font-weight:${row.k === langKey ? "600" : "400"}"><span style="color:#E8C680;font-size:9.5px;margin-right:5px">${row.l}</span>${row.t}</div>`
+      ).join("");
+
+      const tafs = {
+        ms: "<strong style='color:#E8C680'>Tafsiran Ringkas:</strong> Sumpah demi Pena dan catatan memuliakan ilmu, amanah, dan ingatan yang tenang pada setiap peredaran waktu.",
+        id: "<strong style='color:#E8C680'>Tafsiran Singkat:</strong> Sumpah demi Pena dan tulisan memuliakan ilmu, ketelitian catatan, dan zikir tenang di sepanjang pergantian waktu.",
+        en: "<strong style='color:#E8C680'>Tafsiran & Reflection:</strong> An oath by the Pen and what is inscribed, honoring sacred knowledge, recorded truth, and calm remembrance across every hour.",
+        ar: "<div dir='rtl' style='text-align:right'><strong style='color:#E8C680'>تفسير موجز:</strong> قسمٌ بالقلم وبما يسطره الكاتبون؛ إجلالاً لقيمة العلم والبيان وصدق التدوين، وتذكيراً بطمأنينة الذكر.</div>",
       };
-      transEl.textContent = translations[state.namingPreset] || "";
+      tafEl.innerHTML = tafs[langKey] || tafs.en;
 
       overlay.classList.remove("hidden");
       overlay.style.opacity = "0";
 
-      const totalMs = 3900 / state.animSpeed;
-      let virtualMs = 0;
-      let lastTs = performance.now();
+      const enterMs = 2150 / state.animSpeed;
+      const exitMs = 680 / state.animSpeed;
+      const enterStart = performance.now();
+      const fired = new Set();
 
       function tick(now) {
-        const dt = Math.min(50, now - lastTs);
-        lastTs = now;
-        if (morphAccel && virtualMs < totalMs * 0.80) virtualMs = totalMs * 0.80;
-        virtualMs += morphAccel ? dt * 1.5 : dt;
+        let enterP = 1;
+        let exitP = 0;
 
-        const p = clamp01(virtualMs / totalMs);
-        const ovAlpha = smoothstep(0.0, 0.06, p) * (1 - smoothstep(0.93, 1.0, p));
+        if (morphPhase === "entering") {
+          enterP = clamp01((now - enterStart) / enterMs);
+          if (enterP >= 0.10 && !fired.has("a")) { fired.add("a"); playSynthBurst(210, 26, 90); }
+          if (enterP >= 0.30 && !fired.has("w1")) { fired.add("w1"); playSynthBurst(240, 18, 74); }
+          if (enterP >= 0.48 && !fired.has("w2")) { fired.add("w2"); playSynthBurst(260, 20, 86); }
+          if (enterP >= 0.66 && !fired.has("w3")) { fired.add("w3"); playSynthBurst(250, 18, 78); }
+          if (enterP >= 1) morphPhase = "holding";
+        } else if (morphPhase === "exiting") {
+          exitP = clamp01((now - morphExitStart) / exitMs);
+        }
 
-        const morphIn = easeInOutQuart(clamp01((p - 0.04) / 0.14));
-        const morphOut = easeInOutQuart(clamp01((p - 0.80) / 0.14));
-        const morphT = clamp01(morphIn - morphOut);
+        const ovAlpha = morphPhase === "exiting" ? 1 - smoothstep(0.68, 1.0, exitP) : smoothstep(0.0, 0.12, enterP);
+        const morphIn = easeInOutQuart(clamp01((enterP - 0.02) / 0.26));
+        const morphOut = morphPhase === "exiting" ? easeInOutQuart(clamp01((exitP - 0.12) / 0.74)) : 0;
+        const morphT = clamp01(morphIn * (1 - morphOut));
 
-        const wipeIn = smoothstep(0.11, 0.24, p);
-        const wipeOut = smoothstep(0.76, 0.85, p);
-        const wipeP = clamp01(wipeIn - wipeOut);
+        const wipeIn = smoothstep(0.24, 0.78, enterP);
+        const wipeOut = morphPhase === "exiting" ? smoothstep(0.0, 0.42, exitP) : 0;
+        const wipeP = clamp01(wipeIn * (1 - wipeOut));
 
-        const transAlpha = smoothstep(0.16, 0.25, p) * (1 - smoothstep(0.74, 0.82, p));
+        const infoAlpha = smoothstep(0.66, 0.94, enterP) * (morphPhase === "exiting" ? 1 - smoothstep(0.0, 0.34, exitP) : 1);
 
         const cx = lerp(162, 274, morphT);
-        const cy = lerp(104, 102, morphT) - Math.sin(morphT * Math.PI) * 14;
-        const scale = lerp(74, 34, morphT);
+        const cy = lerp(78, 76, morphT) - Math.sin(morphT * Math.PI) * 12;
+        const scale = lerp(64, 32, morphT);
 
         const bowlD = buildMorphedPath(MORPH_CONTOURS.logoBowl, MORPH_CONTOURS.quranBowl, morphT, cx, cy, scale);
         const dotD = buildMorphedPath(MORPH_CONTOURS.logoDot, MORPH_CONTOURS.quranDot, morphT, cx, cy, scale);
@@ -2975,7 +3032,7 @@
               <stop offset="100%" stop-color="#C8A152"/>
             </linearGradient>
             <radialGradient id="mGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#E8C680" stop-opacity="${(0.28 * (1 - morphT * 0.4)).toFixed(2)}"/>
+              <stop offset="0%" stop-color="#E8C680" stop-opacity="${(0.26 * (1 - morphT * 0.35)).toFixed(2)}"/>
               <stop offset="100%" stop-color="#E8C680" stop-opacity="0"/>
             </radialGradient>
           </defs>
@@ -2986,12 +3043,14 @@
         `;
 
         overlay.style.opacity = String(ovAlpha);
-        surahRef.style.opacity = String(transAlpha);
+        surahRef.style.opacity = String(infoAlpha);
         verseText.style.opacity = String(wipeP);
         verseText.style.clipPath = `inset(0 0 0 ${((1 - wipeP) * 100).toFixed(1)}%)`;
-        transEl.style.opacity = String(transAlpha);
+        translitEl.style.opacity = String(infoAlpha);
+        transEl.style.opacity = String(infoAlpha);
+        tafEl.style.opacity = String(infoAlpha);
 
-        if (p >= 1) {
+        if (morphPhase === "exiting" && exitP >= 1) {
           stopMorph();
           return;
         }
@@ -3075,6 +3134,19 @@
       const btn = document.getElementById("audio-btn");
       btn.classList.toggle("active", state.audioSynth);
       btn.textContent = state.audioSynth ? "🔊 Tactile Audio Synth: ON" : "🔇 Tactile Audio Synth: OFF";
+    }
+
+    function setHapticStrength(level) {
+      state.hapticStrength = level;
+      ["soft", "balanced", "amplified"].forEach((s) => {
+        const el = document.getElementById(`str-${s}`);
+        if (el) el.classList.toggle("active", s === level);
+      });
+      if (!HAPTIC_PROFILES[state.phoneProfile].lockedClassic) {
+        triggerHapticPreview("phone", "waktu", state.phoneProfile, "preview");
+      } else {
+        setFeedback("Noon Classic uses its locked 970 ms waveform timing");
+      }
     }
 
     function selectPhoneProfile(id) {

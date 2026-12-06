@@ -9,6 +9,7 @@ import android.util.Base64
 import android.util.Log
 import com.noon.wear.data.NoonDataStore
 import com.noon.wear.haptics.HapticProfile
+import com.noon.wear.haptics.HapticStrength
 import com.noon.wear.haptics.NoonHapticsEngine
 import com.noon.wear.haptics.PrayerAlertPhase
 import kotlinx.coroutines.CoroutineScope
@@ -49,9 +50,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         if (action == ACTION_TEST_HAPTIC) {
             val phase = parsePhaseExtra(intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PHASE))
             val profileRaw = intent.getStringExtra("profile")
+            val strengthRaw = intent.getStringExtra("strength")
             val profile = if (profileRaw != null) HapticProfile.fromId(profileRaw) else HapticProfile.NOON_CLASSIC
-            Log.i(TAG, "ADB TEST_HAPTIC triggered for phase=$phase profile=${profile.id}")
-            NoonHapticsEngine.vibrate(context, phase, profile)
+            val strength = HapticStrength.fromId(strengthRaw)
+            Log.i(TAG, "ADB TEST_HAPTIC triggered for phase=$phase profile=${profile.id} strength=${strength.id}")
+            NoonHapticsEngine.vibrate(context, phase, profile, isPreview = true, strength = strength, reducedSensory = false)
             return
         }
 
@@ -67,7 +70,15 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                         val phase = parsePhaseExtra(intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PHASE))
                         if (state.preferences.masterHapticsEnabled) {
                             val profile = HapticProfile.fromId(state.preferences.hapticProfile)
-                            NoonHapticsEngine.vibrate(context.applicationContext, phase, profile)
+                            val strength = HapticStrength.fromId(state.preferences.hapticStrength)
+                            NoonHapticsEngine.vibrate(
+                                context = context.applicationContext,
+                                phase = phase,
+                                profile = profile,
+                                isPreview = false,
+                                strength = strength,
+                                reducedSensory = state.preferences.reducedSensoryHaptics
+                            )
                         }
                         // Chain-schedule the next upcoming event strictly after this trigger instant
                         PrayerAlarmScheduler.scheduleNextAlarm(

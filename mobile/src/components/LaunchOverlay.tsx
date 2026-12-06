@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 import Svg, {
   Circle,
   Defs,
@@ -20,12 +21,15 @@ import {
   NOON_LOGO_PATHS,
 } from "@shared/tokens/noonLogo";
 import { LAUNCH_TIER_SPECS } from "../engine/launchChoreography";
+import { playChoreographyCue } from "../services/haptics";
 
 interface LaunchOverlayProps {
   visible: boolean;
   tier: LaunchTier;
   polarity: CelestialPolarity;
   isDataReady: boolean;
+  reducedMotion?: boolean;
+  reducedSensory?: boolean;
   statusText?: string;
   onComplete: () => void;
 }
@@ -47,43 +51,86 @@ const NIGHT_STARS: readonly { x: number; y: number; r: number; o: number }[] = [
   { x: 88, y: 96, r: 1.1, o: 0.44 },
 ];
 
+let nativeSplashDismissed = false;
+
+function dismissNativeSplashOnce() {
+  if (nativeSplashDismissed) return;
+  nativeSplashDismissed = true;
+  void SplashScreen.hideAsync().catch(() => {
+    // Ignore on web or runtimes where splash screen is already dismissed.
+  });
+}
+
 /**
- * Repaired v1.1.0 Calligraphic Mountain -> Zenith Sun (Day) / Hilal Crescent (Night) -> نٓ Splash.
+ * v1.2.0 Calligraphic Mountain -> Zenith Sun (Day) / Hilal Crescent (Night) -> نٓ Splash.
  *
- * Strictly separated from the Quranic verse morph:
- * - Cold start (`zenith_breath`): 1.35 s fluid R->L reed-pen skyline draw ->
- *   Diamond Nuqta / Waxing Hilal rises from the crescent cleft -> outer ridges dissolve ->
- *   sweeping Maddah crest (ٓ) locks into the exact Classic Qalam `نٓ` emblem -> docks to Schedule.
+ * - Hides native Android OS splash precisely as frame 0 mounts (`onLayout`) so Android's
+ *   launcher splash never overlaps the calligraphy sweep.
+ * - First-open cold launch (`origin_reveal`): elongated 3.1 s R->L sweep with synchronized
+ *   visual-haptic micro-strokes (reed-pen sweep -> zenith rise pulse -> Maddah lock tick).
+ * - Everyday cold launch (`zenith_breath`): snappy 1.35 s sweep.
  * - Loading wait (`zenith_loading_cycle`): smooth R->L Zenith loop until 30-day data resolves.
  * - Express / Warm Resume / Reduced Motion (`express`): crisp 180 ms fade.
+ * - Zero Quranic verse on splash (Surah Al-Qalam 68:1 lives strictly in `QuranicVerseMorphModal`).
  */
 export function LaunchOverlay({
   visible,
   tier,
   polarity,
   isDataReady,
+  reducedMotion = false,
+  reducedSensory = false,
   statusText,
   onComplete,
 }: LaunchOverlayProps) {
   const spec = LAUNCH_TIER_SPECS[tier];
   const samples = useMemo(() => getMountainSkylineSamples(), []);
 
+  const [frameZeroMounted, setFrameZeroMounted] = useState(nativeSplashDismissed);
   const [progress, setProgress] = useState(0);
   const [overlayOpacity, setOverlayOpacity] = useState(1);
   const completedRef = useRef(false);
   const fastFinishRef = useRef(false);
   const readyRef = useRef(isDataReady);
   readyRef.current = isDataReady;
+  const firedCuesRef = useRef<Set<string>>(new Set());
 
+  // Safety guard so animation starts even on runtimes where onLayout is delayed
   useEffect(() => {
     if (!visible) return;
+    if (frameZeroMounted) return;
+    const guard = setTimeout(() => {
+      dismissNativeSplashOnce();
+      setFrameZeroMounted(true);
+    }, 180);
+    return () => clearTimeout(guard);
+  }, [visible, frameZeroMounted]);
+
+  useEffect(() => {
+    if (!visible || !frameZeroMounted) return;
     completedRef.current = false;
     fastFinishRef.current = false;
+    firedCuesRef.current = new Set();
     setProgress(0);
     setOverlayOpacity(1);
 
     let rafId = 0;
     const startMs = Date.now();
+    const shouldPlayStrokeHaptics =
+      !reducedMotion &&
+      !reducedSensory &&
+      tier !== "express" &&
+      tier !== "zenith_loading_cycle";
+
+    const fireCueOnce = (
+      key: string,
+      cue: "stroke_glide" | "zenith_rise" | "maddah_lock"
+    ) => {
+      if (!shouldPlayStrokeHaptics) return;
+      if (firedCuesRef.current.has(key)) return;
+      firedCuesRef.current.add(key);
+      void playChoreographyCue(cue, { reducedMotion, reducedSensory });
+    };
 
     const finishOnce = () => {
       if (completedRef.current) return;
@@ -127,12 +174,24 @@ export function LaunchOverlay({
         return;
       }
 
-      // Cold-start 1.35 s Mountain -> Zenith -> Pure نٓ Lockup -> Dock
+      // Cold-start Mountain -> Zenith -> Pure نٓ Lockup -> Dock
+      // (3.1 s on first-open origin_reveal; 1.35 s on everyday zenith_breath)
       const p = clamp01(elapsed / spec.durationMs);
       setProgress(p);
 
-      // Smooth dock fade during final 16% (1,135 ms -> 1,350 ms)
-      const dockFade = 1 - smoothstep(0.84, 1.0, p);
+      // Synchronized Duolingo-style reed-pen visual-haptic strokes:
+      // 1. Soft gliding reed-pen ticks along R->L Eastern Ridge -> ن Bowl -> Western Slope
+      if (p >= 0.04) fireCueOnce("glide_1", "stroke_glide");
+      if (p >= 0.14) fireCueOnce("glide_2", "stroke_glide");
+      if (p >= 0.24) fireCueOnce("glide_3", "stroke_glide");
+      if (p >= 0.34) fireCueOnce("glide_4", "stroke_glide");
+      // 2. Gentle rising pulse as Diamond Nuqta (Day) / Hilal Crescent (Night) rises to Zenith
+      if (p >= 0.42) fireCueOnce("zenith_rise", "zenith_rise");
+      // 3. Crisp settle tick when Maddah crest (ٓ) locks into the pure نٓ emblem
+      if (p >= 0.68) fireCueOnce("maddah_lock", "maddah_lock");
+
+      // Smooth dock fade during final 14%
+      const dockFade = 1 - smoothstep(0.86, 1.0, p);
       setOverlayOpacity(dockFade);
 
       if (p >= 1) {
@@ -146,7 +205,15 @@ export function LaunchOverlay({
     return () => {
       cancelAnimationFrame(rafId);
     };
-  }, [visible, tier, spec.durationMs, onComplete]);
+  }, [
+    visible,
+    frameZeroMounted,
+    tier,
+    spec.durationMs,
+    reducedMotion,
+    reducedSensory,
+    onComplete,
+  ]);
 
   if (!visible) return null;
 
@@ -163,28 +230,28 @@ export function LaunchOverlay({
   // Choreography channels matching noon_calligraphic_mountain_zenith_sun_studio.html
   const drawHead = isCycle
     ? easeOutCubic(progress / 0.4)
-    : easeOutCubic(progress / 0.38);
+    : easeOutCubic(progress / 0.4);
   const eraseHead =
     isCycle && progress > 0.64 ? ((progress - 0.64) / 0.28) * 1.1 - 0.05 : -0.1;
 
-  const celestialRise = smoothstep(0.22, 0.56, progress);
+  const celestialRise = smoothstep(0.24, 0.58, progress);
   const celestialAlpha = isCycle
     ? smoothstep(0.22, 0.46, progress) * (1 - smoothstep(0.68, 0.9, progress))
-    : smoothstep(0.22, 0.48, progress);
+    : smoothstep(0.24, 0.5, progress);
 
-  // Outer mountain slopes dissolve cleanly into the pure نٓ emblem between 0.52..0.76
+  // Outer mountain slopes dissolve cleanly into the pure نٓ emblem between 0.54..0.76
   const outerSlopeOpacity = isCycle
     ? 1
-    : 1 - smoothstep(0.52, 0.76, progress);
+    : 1 - smoothstep(0.54, 0.76, progress);
 
   // Sweeping Maddah crest (ٓ) gently illuminates above the risen Zenith Nuqta as ridges dissolve
-  const maddahOpacity = isCycle ? 0 : smoothstep(0.56, 0.8, progress);
+  const maddahOpacity = isCycle ? 0 : smoothstep(0.58, 0.8, progress);
   const maddahLift = (1 - easeOutCubic(maddahOpacity)) * 8;
 
   // Wordmark reveal & gentle upward dock motion
-  const wordmarkOpacity = isCycle ? 0.85 : smoothstep(0.58, 0.82, progress);
-  const dockShiftY = isCycle ? 0 : -smoothstep(0.84, 1.0, progress) * 28;
-  const dockScale = isCycle ? 1 : 1 - smoothstep(0.84, 1.0, progress) * 0.1;
+  const wordmarkOpacity = isCycle ? 0.85 : smoothstep(0.6, 0.82, progress);
+  const dockShiftY = isCycle ? 0 : -smoothstep(0.86, 1.0, progress) * 28;
+  const dockScale = isCycle ? 1 : 1 - smoothstep(0.86, 1.0, progress) * 0.1;
 
   // Compute R->L ribbon slices: outer east (0..0.26), core ن bowl (0.26..0.74), outer west (0.74..1.0)
   const eastStart = Math.max(0, eraseHead);
@@ -209,7 +276,6 @@ export function LaunchOverlay({
       : "";
 
   // Classic Qalam Diamond Nuqta zenith anchor in 360x260 stage:
-  // Studio 512x512 center (249, 258) -> normalized (-0.027, +0.008)
   const zenithX = cx + ((249 - 256) / 256) * scale;
   const zenithY = cy + ((258 - 256) / 256) * scale;
   const valleyStartY = cy + 0.32 * scale;
@@ -228,25 +294,44 @@ export function LaunchOverlay({
       ? buildNuqtaDiamondSvgPath(sunX, sunY, nuqtaR, nuqtaAngle, 0.16)
       : "";
 
-  // Map 512x512 Maddah path cleanly onto the same (cx, cy, scale) frame
   const logoScaleFactor = scale / 256;
   const logoOriginX = cx - 256 * logoScaleFactor;
   const logoOriginY = cy - 256 * logoScaleFactor;
 
-  const bgColor = isNight ? NOON_LOGO_COLORS.nightBgBottom : NOON_LOGO_COLORS.obsidianBgEdge;
-  const inkLight = isNight ? NOON_LOGO_COLORS.nightInkStart : NOON_LOGO_COLORS.goldLight;
-  const inkMid = isNight ? NOON_LOGO_COLORS.nightInkMid : NOON_LOGO_COLORS.goldMid;
-  const inkDeep = isNight ? NOON_LOGO_COLORS.nightInkEnd : NOON_LOGO_COLORS.goldDeep;
+  const bgColor = isNight
+    ? NOON_LOGO_COLORS.nightBgBottom
+    : NOON_LOGO_COLORS.obsidianBgEdge;
+  const inkLight = isNight
+    ? NOON_LOGO_COLORS.nightInkStart
+    : NOON_LOGO_COLORS.goldLight;
+  const inkMid = isNight
+    ? NOON_LOGO_COLORS.nightInkMid
+    : NOON_LOGO_COLORS.goldMid;
+  const inkDeep = isNight
+    ? NOON_LOGO_COLORS.nightInkEnd
+    : NOON_LOGO_COLORS.goldDeep;
+
+  const skipRatio =
+    spec.durationMs > 0 ? spec.skipUnlockedAfterMs / spec.durationMs : 0.34;
 
   return (
     <View
-      style={[styles.overlay, { backgroundColor: bgColor, opacity: overlayOpacity }]}
+      onLayout={() => {
+        dismissNativeSplashOnce();
+        if (!frameZeroMounted) {
+          setFrameZeroMounted(true);
+        }
+      }}
+      style={[
+        styles.overlay,
+        { backgroundColor: bgColor, opacity: overlayOpacity },
+      ]}
       pointerEvents="auto"
     >
       <Pressable
         style={styles.pressTarget}
         onPress={() => {
-          if (progress >= 0.34 && !isCycle) {
+          if (progress >= skipRatio && !isCycle) {
             fastFinishRef.current = true;
           }
         }}
@@ -272,7 +357,13 @@ export function LaunchOverlay({
                 <Stop offset="55%" stopColor={inkMid} stopOpacity="0.06" />
                 <Stop offset="100%" stopColor={inkMid} stopOpacity="0" />
               </RadialGradient>
-              <LinearGradient id="splashInk" x1="18%" y1="12%" x2="84%" y2="88%">
+              <LinearGradient
+                id="splashInk"
+                x1="18%"
+                y1="12%"
+                x2="84%"
+                y2="88%"
+              >
                 <Stop offset="0%" stopColor={inkLight} />
                 <Stop offset="52%" stopColor={inkMid} />
                 <Stop offset="100%" stopColor={inkDeep} />
@@ -291,7 +382,6 @@ export function LaunchOverlay({
               )}
             </Defs>
 
-            {/* Night starfield (strictly scoped to Nighttime splash polarity) */}
             {isNight && (
               <G fill={NOON_LOGO_COLORS.nightMoonCore}>
                 {NIGHT_STARS.map((st, idx) => (
@@ -306,7 +396,6 @@ export function LaunchOverlay({
               </G>
             )}
 
-            {/* Soft celestial radiance kissing the crescent valley */}
             {celestialAlpha > 0.01 && (
               <Circle
                 cx={sunX}
@@ -317,7 +406,6 @@ export function LaunchOverlay({
               />
             )}
 
-            {/* 1. Outer Mountain Ridges (East & West) — dissolve into pure نٓ emblem */}
             {eastPath !== "" && (
               <Path
                 d={eastPath}
@@ -333,10 +421,8 @@ export function LaunchOverlay({
               />
             )}
 
-            {/* 2. Core Deep Calligraphic Crescent Bowl (ن) drawn R->L */}
             {bowlPath !== "" && <Path d={bowlPath} fill="url(#splashInk)" />}
 
-            {/* 3. Rising Zenith Celestial: Diamond Nuqta (Day) or Waxing Hilal (Night) */}
             {celestialAlpha > 0.01 &&
               (isNight ? (
                 <G opacity={celestialAlpha}>
@@ -348,7 +434,6 @@ export function LaunchOverlay({
                     fill={NOON_LOGO_COLORS.nightMoonCore}
                     mask="url(#splashHilalMask)"
                   />
-                  {/* Subtle 4-point star companion beside Hilal */}
                   <Path
                     fill="#FFEBB8"
                     opacity={0.9}
@@ -363,7 +448,6 @@ export function LaunchOverlay({
                 />
               ))}
 
-            {/* 4. Sweeping Maddah Crest (ٓ) — illuminates into full Classic Qalam نٓ logo lockup */}
             {maddahOpacity > 0.01 && (
               <G
                 opacity={maddahOpacity}

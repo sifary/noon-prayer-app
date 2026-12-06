@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import type {
+  AppLanguageId,
   MonthlyPrayerSchedule,
   PrayerKey,
 } from "@shared/src/prayer-types";
@@ -15,6 +16,7 @@ import type {
   MobileScheduleSnapshot,
   ResolvedPrayerRow,
 } from "../engine/prayerEngine";
+import { getNoonCopy } from "../i18n/noonLocale";
 import type { StoredLocationMeta } from "../services/scheduleRepository";
 import {
   NOON_NIGHT_SKY,
@@ -29,6 +31,7 @@ interface ScheduleScreenProps {
   snapshot: MobileScheduleSnapshot | null;
   location: StoredLocationMeta;
   palette: NoonPalette;
+  appLanguage: AppLanguageId;
   isArabicPreset: boolean;
   refreshing: boolean;
   travelBanner: string | null;
@@ -44,6 +47,7 @@ export function ScheduleScreen({
   snapshot,
   location,
   palette,
+  appLanguage,
   isArabicPreset,
   refreshing,
   travelBanner,
@@ -53,6 +57,7 @@ export function ScheduleScreen({
   onPressLocationPill,
   onPressBrandLogo,
 }: ScheduleScreenProps) {
+  const copy = getNoonCopy(appLanguage);
   const isOfficial =
     schedule?.source === "official_authority" &&
     schedule.freshness !== "expired";
@@ -228,7 +233,7 @@ export function ScheduleScreen({
         >
           <View style={styles.heroHeaderRow}>
             <Text style={[styles.heroOverline, { color: palette.muted }]}>
-              NEXT PRAYER
+              {copy.schedule.nextPrayer}
             </Text>
             <View style={styles.polarityTag}>
               <NoonIcon
@@ -250,7 +255,9 @@ export function ScheduleScreen({
                   },
                 ]}
               >
-                {snapshot.polarity === "night" ? "Night sky" : "Daylight"}
+                {snapshot.polarity === "night"
+                  ? copy.schedule.nightSky
+                  : copy.schedule.daylight}
               </Text>
             </View>
           </View>
@@ -267,7 +274,7 @@ export function ScheduleScreen({
 
             <View style={styles.heroTimeCol}>
               <Text style={[styles.heroExactLabel, { color: palette.muted }]}>
-                Waktu
+                {copy.schedule.waktu}
               </Text>
               <Text style={[styles.heroExactTime, { color: palette.text }]}>
                 {snapshot.next.displayTime}
@@ -295,7 +302,7 @@ export function ScheduleScreen({
                 {snapshot.previous.label} {snapshot.previous.displayTime}
               </Text>
               <Text style={[styles.progressMeta, { color: palette.muted }]}>
-                {progressPct}% elapsed
+                {progressPct}% {copy.schedule.elapsedSuffix}
               </Text>
               <Text style={[styles.progressMeta, { color: palette.muted }]}>
                 {snapshot.next.label} {snapshot.next.displayTime}
@@ -311,7 +318,7 @@ export function ScheduleScreen({
           ]}
         >
           <Text style={[styles.heroPrayerName, { color: palette.text }]}>
-            Schedule unavailable
+            {copy.schedule.unavailableTitle}
           </Text>
           <Text style={[styles.emptyHint, { color: palette.muted }]}>
             Pull down to fetch {location.zone} ({location.authority.toUpperCase()})
@@ -325,10 +332,10 @@ export function ScheduleScreen({
         <View style={styles.timelineSection}>
           <View style={styles.timelineHeader}>
             <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-              TODAY'S TIMETABLE
+              {copy.schedule.todaysTimetable}
             </Text>
             <Text style={[styles.tapHint, { color: palette.subtle }]}>
-              Tap any row for alerts
+              {copy.schedule.tapAnyRow}
             </Text>
           </View>
 
@@ -346,6 +353,7 @@ export function ScheduleScreen({
                 key={row.key}
                 row={row}
                 palette={palette}
+                nextBadgeLabel={copy.schedule.nextBadge}
                 isArabicPreset={isArabicPreset}
                 isLast={index === snapshot.todayRows.length - 1}
                 onPress={() => onPressPrayerRow(row)}
@@ -361,6 +369,7 @@ export function ScheduleScreen({
 interface PrayerTimelineRowProps {
   row: ResolvedPrayerRow;
   palette: NoonPalette;
+  nextBadgeLabel: string;
   isArabicPreset: boolean;
   isLast: boolean;
   onPress: () => void;
@@ -369,6 +378,7 @@ interface PrayerTimelineRowProps {
 function PrayerTimelineRow({
   row,
   palette,
+  nextBadgeLabel,
   isArabicPreset,
   isLast,
   onPress,
@@ -443,7 +453,7 @@ function PrayerTimelineRow({
               ]}
             >
               <Text style={[styles.nextPillText, { color: palette.onGold }]}>
-                Next prayer
+                {nextBadgeLabel}
               </Text>
             </View>
           )}

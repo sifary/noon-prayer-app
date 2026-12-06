@@ -135,6 +135,7 @@ export const noon = {
     "expressTargetMs": 400
   },
   "haptics": {
+    "defaultProfile": "noon_classic",
     "pre": {
       "label": "Pre-prayer",
       "timings": [

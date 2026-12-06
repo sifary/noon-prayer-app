@@ -188,6 +188,18 @@ class PrayerScheduleAndTileLogicTest {
 
         assertEquals("pre", WearSyncListenerService.extractPreviewPhaseRaw("""{"phase":"pre"}"""))
         assertEquals("waktu", WearSyncListenerService.extractPreviewPhaseRaw("waktu"))
+        assertEquals(
+            "coin_spin",
+            WearSyncListenerService.extractPreviewProfileRaw("""{"phase":"waktu","profile":"coin_spin","strength":"amplified","reducedSensory":true}""")
+        )
+        assertEquals(
+            "amplified",
+            WearSyncListenerService.extractPreviewStrengthRaw("""{"phase":"waktu","profile":"coin_spin","strength":"amplified","reducedSensory":true}""")
+        )
+        assertEquals(
+            true,
+            WearSyncListenerService.extractPreviewReducedSensory("""{"phase":"waktu","profile":"coin_spin","strength":"amplified","reducedSensory":true}""")
+        )
         assertEquals("""{"zone":"PNG01"}""", WearSyncListenerService.extractJsonPayload(null, """{"zone":"PNG01"}""".toByteArray()))
     }
 }

@@ -9,12 +9,14 @@ Personal Google Play developer accounts created after November 2023 must run a *
 - [ ] Host `docs/legal/privacy-policy.html` via GitHub Pages (**Repo Settings → Pages → Deploy from branch `main` → `/docs`**) and verify the HTTPS URL loads cleanly.
 - [ ] Generate ONE shared Upload Keystore outside Git and configure both Expo EAS (`mobile/eas.json`) and `infra/keystore.properties` (`wear-os/`).
 - [ ] Build signed `.aab` bundles:
-  - Phone (`com.noon.prayer`, `versionCode 100100`, `targetSdk 36`)
-  - Wear OS (`com.noon.prayer`, `versionCode 200100`, `targetSdk 35`)
+  - Phone (`com.noon.prayer`, `versionCode 100200`, `targetSdk 36`)
+  - Wear OS (`com.noon.prayer`, `versionCode 200200`, `targetSdk 35`)
 - [ ] Enable **Wear OS** form factor in Play Console (**Setup → Advanced settings → Form factors → Add Wear OS**).
+- [ ] *(Android 14+ Phone `shortService` declaration)* If Play Console **App Content → Foreground service permissions** asks about `shortService`, paste:
+  > *"Noon uses a short-lived `shortService` foreground service (< 2.4 seconds) triggered strictly by user-configured `SCHEDULE_EXACT_ALARM` prayer alerts so Android 13–16 delivers Noon's custom silent tactile vibration reliably while the device is locked, then immediately detaches the reminder banner and stops itself."*
 - [ ] Upload all graphics from `release/play-store/assets/` (`app-icon-512.png`, `feature-graphic-1024x500.png`, 4 `phone/*.png`, 3 `wear-os/*.png`) and paste `en-US` / `ms-MY` / `id` / `ar` copy from `release/play-store/store-listing.md`.
 - [ ] Complete Data Safety, App Content, and Content Rating using `release/play-store/data-safety-answers.md`.
-- [ ] Upload BOTH `.aab` bundles (`100100` Phone + `200100` Wear OS) to your **Closed Testing** track and submit for review.
+- [ ] Upload BOTH `.aab` bundles (`100200` Phone + `200200` Wear OS) to your **Closed Testing** track and submit for review.
 
 ---
 

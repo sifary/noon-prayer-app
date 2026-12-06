@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import type {
   HapticPhase,
   HapticProfileId,
+  HapticStrengthPreset,
   MonthlyPrayerSchedule,
   NoonUserPreferences,
 } from "@shared/src/prayer-types";
@@ -140,13 +141,21 @@ export async function pushPreferencesToWatch(
 
 export async function sendWatchHapticPreview(
   phase: HapticPhase,
-  profileId?: HapticProfileId
+  profileId?: HapticProfileId,
+  strength?: HapticStrengthPreset,
+  reducedSensory?: boolean
 ): Promise<WearSyncResult> {
   const native = getNativeModule();
   const nowIso = new Date().toISOString();
-  const wirePayload = profileId
-    ? JSON.stringify({ phase, profile: profileId })
-    : phase;
+  const wirePayload =
+    profileId || strength !== undefined || reducedSensory !== undefined
+      ? JSON.stringify({
+          phase,
+          ...(profileId ? { profile: profileId } : {}),
+          ...(strength ? { strength } : {}),
+          ...(reducedSensory !== undefined ? { reducedSensory } : {}),
+        })
+      : phase;
   const stageLabel =
     phase === "pre" ? "Pre-prayer" : phase === "post" ? "Post-prayer" : "Waktu";
 
