@@ -1,0 +1,2 @@
+User notified on 2026-12-07T23:51:00+08:00:
+Please check the OpenAlex terms of service at https://help.openalex.org/ and always check the individual licence of any papers retrieved via the literature-search-openalex skill for reuse or distribution restrictions.

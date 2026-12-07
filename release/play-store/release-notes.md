@@ -1,71 +1,71 @@
-# Google Play Console Release Notes — Noon (نٓ) v1.3.0
+# Google Play Console Release Notes — Noon (نٓ) v1.4.0
 
 Paste the entire multi-language XML block below directly into the **Release notes** field in Google Play Console (all blocks strictly `<= 500` characters).
 
 ---
 
-## 1. Android Phone (`v1.3.0` · `versionCode 100300`)
+## 1. Android Phone (`v1.4.0` · `versionCode 100400`)
 ```xml
 <en-US>
-What's new in Noon 1.3.0:
-• New Honest Qibla tab: True-North compass with magnetic interference guard, zero-key Satellite Rooftop Map & offline Sun/Shadow verification
-• 5 new Musical Studio haptic motifs (Noor, Sakinah, Mizan, Safar, Falak — 11 total) & crisp percussive phone playback (Noon Classic 970 ms untouched)
-• Fixed language reset bug & completed 100% EN/BM/ID/AR localization
-• Expandable Surah Al-Qalam (68:1) full Ma'ariful Qur'an tafsir + quiet travel & schedule expiry alerts
+What's new in Noon 1.4.0:
+• Streamlined to 6 distinct tactile profiles (Noon Classic 970 ms untouched, Calm Pulse, Mizan, Sakinah, Falak, plus badged Quiet Desk specialist Dewdrop Tap) with automatic migration
+• Fixed Pre-prayer buildup & Post-prayer settle polarity on Calm Pulse & Dewdrop Tap
+• Improved Sakinah Android 12–15 Post exhale & trimmed Waktu duration; opened Falak centre spacing (>= 80 ms) to eliminate mid-range motor buzz
+• Honest discrete tap-pin visualiser & Soft startup floor
 </en-US>
 <ms-MY>
-Baharu dalam Noon 1.3.0:
-• Tab Kiblat baharu: kompas Utara Sebenar dengan amaran magnet, Peta Bumbung Satelit & pengesahan Matahari/Bayang luar talian
-• 5 motif getaran baharu (Noor, Sakinah, Mizan, Safar, Falak — 11 gaya) & rentak telefon lebih jelas (Noon Classic 970 ms dikekalkan)
-• Membaiki ralat tetapan bahasa & melengkapkan terjemahan BM/ID/EN/AR 100%
-• Tafsir penuh Surah Al-Qalam (68:1) boleh kembang + notifikasi perubahan zon & jadual tamat tempoh
+Baharu dalam Noon 1.4.0:
+• Dirapikan kepada 6 profil getaran unik (Noon Classic 970 ms kekal, Calm Pulse, Mizan, Sakinah, Falak, serta pakar meja senyap Dewdrop Tap) dengan migrasi automatik
+• Membaiki arah Pra-solat menaik & Pasca-solat tenang pada Calm Pulse & Dewdrop Tap
+• Hembusan Pasca Sakinah Android 12–15 lebih semula jadi & jarak puncak Falak (>= 80 ms) bebas dengung
+• Visualisasi pin ketukan jujur & had minimum mod Lembut agar setiap getaran terasa
 </ms-MY>
 <id>
-Baru di Noon 1.3.0:
-• Tab Kiblat baru: kompas Utara Sejati dengan deteksi magnet, Peta Atap Satelit & verifikasi Matahari/Bayangan luring
-• 5 motif getaran baru (Noor, Sakinah, Mizan, Safar, Falak — 11 profil) & ritme ponsel jauh lebih khas (Noon Classic 970 ms tetap)
-• Perbaikan bug reset bahasa & lokalisasi ID/BM/EN/AR 100% lengkap
-• Tafsir lengkap Surah Al-Qalam (68:1) dapat diperluas + pengingat perpindahan zona & jadwal kedaluwarsa
+Baru di Noon 1.4.0:
+• Diringkas menjadi 6 profil getaran khas (Noon Classic 970 ms tetap, Calm Pulse, Mizan, Sakinah, Falak, plus spesialis meja hening Dewdrop Tap) dengan migrasi otomatis
+• Memperbaiki arah Pra-salat menaik & Pasca-salat mereda pada Calm Pulse & Dewdrop Tap
+• Hembusan Pasca Sakinah Android 12–15 lebih halus & jarak puncak Falak (>= 80 ms) bebas dengung
+• Visualisasi pin ketukan jujur & batas minimum mode Lembut agar tiap ketukan terasa
 </id>
 <ar>
-الجديد في نون 1.3.0:
-• تبويب القبلة الجديد: بوصلة صادقة مع كشف التداخل المغناطيسي، خريطة أقمار صناعية، وتحقق شمسي دون اتصال
-• 5 أنماط اهتزاز إيقاعية جديدة (نور، سكينة، ميزان، سفر، فلك — 11 نمطاً) مع وضوح فائق للهاتف (مع إبقاء Noon Classic)
-• إصلاح رجوع اللغة واستكمال تعريب الواجهة بالكامل (AR/BM/ID/EN)
-• تفسير سورة القلم (68:1) القابل للتوسيع + تنبيهات تغيّر المنطقة وتحديث الجدول
+الجديد في نون 1.4.0:
+• تنقيح الأنماط إلى 6 أنماط متميزة (Noon Classic كما هو، Calm Pulse، ميزان، سكينة، فلك، وDewdrop Tap للمكتب الهادئ) مع ترحيل تلقائي
+• إصلاح تصاعد ما قبل الصلاة وهدوء ما بعدها في Calm Pulse وDewdrop Tap
+• تحسين زفير «سكينة» على أندرويد 12–15 وتوسيع فواصل «فلك» (>= 80 مللي ثانية) لمنع الطنين
+• مخطط نبضات صادق وحد أدنى للوضع اللطيف لضمان وضوح كل نقرة
 </ar>
 ```
 
 ---
 
-## 2. Wear OS (`v1.3.0` · `versionCode 200300`)
+## 2. Wear OS (`v1.4.0` · `versionCode 200400`)
 ```xml
 <en-US>
-What's new in Noon Wear OS 1.3.0:
-• Dual Watch Face Complications: "Noon Prayer Time" (Circle: exact time 13:11 + compact label, zero truncation) & "Noon Timer & Time" (Edge: 41m · 13:11)
-• Authentic circular OLED Tile previews in your watch widget picker
-• New OLED Qibla screen with Magnetic Strap Rescue µT meter, offline Sun/Shadow dial, 114-zone picker & 1-tap Phone Satellite Map handoff
-• Added 5 Musical Studio wrist haptic motifs (11 total; Noon Classic 970 ms default untouched)
+What's new in Noon Wear OS 1.4.0:
+• Streamlined to 6 distinct wrist haptic profiles (Noon Classic 970 ms untouched, Calm Pulse, Mizan, Sakinah, Falak, Dewdrop Tap) with automatic migration from older styles
+• Restored paired lub-dub heartbeat rhythm on Calm Pulse Pre & Post and fixed Dewdrop Tap Pre vs Post distinction
+• Trimmed Sakinah & Falak Waktu under 850 ms for daily wrist comfort with clearer centre summit contrast
+• Added Soft startup floor so subtle wrist cues stay perceptible
 </en-US>
 <ms-MY>
-Baharu dalam Noon Wear OS 1.3.0:
-• Dua Komplikasi Muka Jam: "Noon Prayer Time" (Bulatan: masa tepat 13:11 tanpa terpotong) & "Noon Timer & Time" (Sisi: 41m · 13:11)
-• Pratonton sebenar UI Tile OLED pada pemilih widget jam
-• Skrin Kiblat OLED baharu dengan meter gangguan tali magnet µT, dial Matahari luar talian, 114 zon & buka Peta Satelit di telefon
-• 5 motif getaran studio baharu di pergelangan tangan (11 gaya; Noon Classic 970 ms kekal lalai)
+Baharu dalam Noon Wear OS 1.4.0:
+• Dirapikan kepada 6 gaya getaran jam tangan yang jelas berbeza (Noon Classic 970 ms kekal, Calm Pulse, Mizan, Sakinah, Falak, Dewdrop Tap) dengan migrasi automatik
+• Memulihkan rentak degupan berpasangan pada Pra & Pasca Calm Pulse serta memisahkan Pra dan Pasca Dewdrop Tap
+• Memendekkan Waktu Sakinah & Falak di bawah 850 ms untuk keselesaan harian dengan puncak tengah lebih jelas
+• Had minimum mod Lembut agar sentuhan halus kekal terasa
 </ms-MY>
 <id>
-Baru di Noon Wear OS 1.3.0:
-• Dua Komplikasi Tampilan Jam: "Noon Prayer Time" (Lingkaran: jam tepat 13:11 tanpa terpotong) & "Noon Timer & Time" (Tepi: 41m · 13:11)
-• Pratinjau UI Tile OLED asli di pemilih widget jam
-• Layar Kiblat OLED baru dengan meter gangguan tali magnet µT, dial Matahari luring, 114 zona & buka Peta Satelit di ponsel
-• 5 motif getaran studio baru di pergelangan tangan (11 profil; Noon Classic 970 ms tetap bawaan)
+Baru di Noon Wear OS 1.4.0:
+• Diringkas menjadi 6 profil getaran jam yang berbeda jelas (Noon Classic 970 ms tetap, Calm Pulse, Mizan, Sakinah, Falak, Dewdrop Tap) dengan migrasi otomatis
+• Memulihkan ritme detak berpasangan pada Pra & Pasca Calm Pulse serta memisahkan Pra dan Pasca Dewdrop Tap
+• Mempersingkat Waktu Sakinah & Falak di bawah 850 ms untuk kenyamanan harian dengan puncak tengah lebih tegas
+• Batas minimum mode Lembut agar sentuhan halus tetap terasa
 </id>
 <ar>
-الجديد في نون Wear OS 1.3.0:
-• إضافتان لمينا الساعة: «Noon Prayer Time» للدائرة (وقت الصلاة 13:11 دون اقتطاع) و«Noon Timer & Time» للحافة (41m · 13:11)
-• معاينات حقيقية لواجهة البطاقات داخل قائمة عناصر الساعة
-• شاشة قبلة OLED جديدة مع مقياس تداخل السوار المغناطيسي ووضع الشمس و114 منطقة وفتح خريطة الهاتف بنقرة
-• 5 أنماط اهتزاز جديدة للمعصم (11 نمطاً مع إبقاء Noon Classic افتراضياً)
+الجديد في نون Wear OS 1.4.0:
+• تنقيح الأنماط إلى 6 أنماط متميزة للمعصم (Noon Classic كما هو، Calm Pulse، ميزان، سكينة، فلك، Dewdrop Tap) مع ترحيل تلقائي
+• استعادة إيقاع النبض المزدوج في قبل وبعد Calm Pulse وفصل قبل وبعد Dewdrop Tap بوضوح
+• تقصير «سكينة» و«فلك» لأقل من 850 مللي ثانية لراحة المعصم اليومية مع إبراز الذروة الوسطى
+• حد أدنى للوضع اللطيف لبقاء النبضات الهادئة محسوسة بوضوح
 </ar>
 ```

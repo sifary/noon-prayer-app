@@ -3,7 +3,7 @@
     "name": "Noon",
     "slug": "noon-prayer-times",
     "scheme": "com.noon.prayer",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.noon.prayer",
-      "versionCode": 100300,
+      "versionCode": 100400,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0D1010"

@@ -1,0 +1,2 @@
+User notified on 2026-12-07T23:51:00+08:00:
+Please check the arXiv API terms of use at https://info.arxiv.org/help/api/index.html and always check the individual licence of any papers or preprints retrieved via the literature-search-arxiv skill for reuse or distribution restrictions.

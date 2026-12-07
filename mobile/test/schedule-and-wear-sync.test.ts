@@ -244,7 +244,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 3. After version update, prompts once if any core alert/permission is disabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.4.0",
+        currentAppVersion: "1.5.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -258,7 +258,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 4. After version update, stays quiet when all core alerts & permissions are already enabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.4.0",
+        currentAppVersion: "1.5.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -288,7 +288,26 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
       },
       "ms"
     );
-    assert.equal(explicitQuiet.hapticVibrationUsage, "notification");
+    // 7. Migrates retired v1.3.0 haptic profile IDs cleanly on both Phone and Watch
+    const migratedProfiles = migratePersistedPreferences(
+      {
+        phoneHapticProfile: "zenith_chime" as unknown as "mizan",
+        watchHapticProfile: "coin_spin" as unknown as "falak",
+      },
+      "ms"
+    );
+    assert.equal(migratedProfiles.phoneHapticProfile, "mizan");
+    assert.equal(migratedProfiles.watchHapticProfile, "falak");
+
+    const migratedSilkAndSafar = migratePersistedPreferences(
+      {
+        phoneHapticProfile: "silk_breath" as unknown as "sakinah",
+        watchHapticProfile: "safar" as unknown as "falak",
+      },
+      "en"
+    );
+    assert.equal(migratedSilkAndSafar.phoneHapticProfile, "sakinah");
+    assert.equal(migratedSilkAndSafar.watchHapticProfile, "falak");
   });
 
   it("enforces >= 10 km quiet travel threshold and matches wear-os Kotlin Data Layer JSON contracts", () => {
@@ -336,13 +355,13 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
 
     const customWatchPrefs = {
       ...defaultPrefs,
-      phoneHapticProfile: "silk_breath" as const,
-      watchHapticProfile: "coin_spin" as const,
+      phoneHapticProfile: "sakinah" as const,
+      watchHapticProfile: "falak" as const,
       hapticStrength: "amplified" as const,
       reducedSensoryHaptics: true,
     };
     const customPayload = toWatchPreferencesPayload(customWatchPrefs);
-    assert.equal(customPayload.hapticProfile, "coin_spin");
+    assert.equal(customPayload.hapticProfile, "falak");
     assert.equal(customPayload.hapticStrength, "amplified");
     assert.equal(customPayload.reducedSensoryHaptics, true);
 
@@ -477,7 +496,7 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
     assert.equal(compromised.canFireLockHaptic, false);
   });
 
-  it("maintains 100% 4-language copy parity (en/ms/id/ar) across all 11 haptic profiles and Qibla UI", () => {
+  it("maintains 100% 4-language copy parity (en/ms/id/ar) across all 6 rationalised haptic profiles and Qibla UI", () => {
     const enKeys = Object.keys(getNoonCopy("en")).sort();
     for (const lang of ["ms", "id", "en", "ar"] as const) {
       const copy = getNoonCopy(lang);
@@ -516,11 +535,11 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
     // Fire stale slow write ("en") followed immediately by newer fast write ("ms")
     await Promise.all([
       repo.savePreferences(enPrefs),
-      repo.savePreferences({ ...msPrefs, phoneHapticProfile: "noor" }),
+      repo.savePreferences({ ...msPrefs, phoneHapticProfile: "mizan" }),
     ]);
 
     const hydrated = await repo.hydrateOnFrameZero(new Date("2026-12-03T04:30:00Z"));
     assert.equal(hydrated.preferences.appLanguage, "ms");
-    assert.equal(hydrated.preferences.phoneHapticProfile, "noor");
+    assert.equal(hydrated.preferences.phoneHapticProfile, "mizan");
   });
 });

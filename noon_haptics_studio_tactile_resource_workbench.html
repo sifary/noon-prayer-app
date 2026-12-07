@@ -374,7 +374,7 @@
           <div class="mt-3 text-[11px] font-mono-code opacity-50">github.com/android/haptics-tools</div>
         </a>
 
-        <!-- 3. Android 16 VibrationEffect.Builder & PWLE APIs -->
+        <!-- 3. Android 16 BasicEnvelopeBuilder & API 31+ Composition APIs -->
         <a href="https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects" target="_blank" rel="noopener" class="group flex flex-col justify-between rounded-2xl border border-[var(--panel-border)] bg-black/25 p-4 hover:border-[var(--accent)] transition">
           <div>
             <div class="flex items-center justify-between">
@@ -382,7 +382,7 @@
               <span class="text-xs opacity-40 group-hover:opacity-100 transition">&nearr;</span>
             </div>
             <h3 class="mt-2.5 text-sm font-semibold group-hover:text-[var(--accent)] transition">Android Custom Haptic Effects &amp; PWLEs</h3>
-            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Official reference for <code class="text-[var(--accent)]">VibrationEffect.Builder</code>, <code class="text-[var(--accent)]">BasicEnvelopeBuilder</code>, <code class="text-[var(--accent)]">WaveformEnvelopeBuilder</code>, active zero-end braking, and capability-aware fallbacks.</p>
+            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Official reference for <code class="text-[var(--accent)]">VibrationEffect.BasicEnvelopeBuilder</code>, <code class="text-[var(--accent)]">WaveformEnvelopeBuilder</code>, <code class="text-[var(--accent)]">VibrationEffect.Composition</code>, active zero-end braking, and capability-aware fallbacks.</p>
           </div>
           <div class="mt-3 text-[11px] font-mono-code opacity-50">developer.android.com/.../haptics</div>
         </a>
@@ -433,7 +433,7 @@
           <h4 class="text-xs font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">Capability-Aware Rendering Hierarchy</h4>
           <ol class="mt-2.5 space-y-1.5 text-xs opacity-80">
             <li><strong class="text-[var(--text-main)]">1. Rich LRA / iPhone Taptic:</strong> Full Pulsar discrete taps + continuous amplitude &amp; sharpness envelopes.</li>
-            <li><strong class="text-[var(--text-main)]">2. Android 16+ / Intermediate:</strong> <code class="text-[var(--accent)]">VibrationEffect.Builder</code> with <code class="text-[var(--accent)]">BasicEnvelopeBuilder</code> + <code class="text-[var(--accent)]">Preset</code> clicks (or Android 11+ Composition).</li>
+            <li><strong class="text-[var(--text-main)]">2. Android 16+ / API 31+ LRA:</strong> <code class="text-[var(--accent)]">BasicEnvelopeBuilder</code> for continuous legato swells and <code class="text-[var(--accent)]">VibrationEffect.startComposition()</code> (<code class="text-[var(--accent)]">PRIMITIVE_CLICK/TICK/LOW_TICK/THUD</code>) for crisp rhythmic notes.</li>
             <li><strong class="text-[var(--text-main)]">3. Basic Actuator Fallback:</strong> Distinct short pulses with genuine zero-amplitude valleys to prevent continuous buzzing.</li>
             <li><strong class="text-[var(--text-main)]">4. Watch Transcription:</strong> Dedicated fewer-note wrist patterns (never linearly time-scaled from phone).</li>
           </ol>
@@ -1290,45 +1290,63 @@
 
     function buildAndroid16Kotlin(pat) {
       const fnName = `${state.profileId}${state.device === 'watch' ? 'Watch' : 'Phone'}${state.phase.charAt(0).toUpperCase() + state.phase.slice(1)}`;
+      const isLegato = state.profileId === 'sakinah';
       const lines = [
-        `// Android 16+ (API 36+) VibrationEffect.Builder + BasicEnvelopeBuilder`,
+        `// Verified Android 16 (API 36) BasicEnvelopeBuilder & API 31+ VibrationEffect.Composition`,
         `// Profile: ${PROFILES[state.profileId].name} (${state.device} / ${state.phase}) — ${pat.duration} ms`,
         `fun build${fnName}Effect(vibrator: Vibrator): VibrationEffect {`,
-        `    if (!vibrator.areEnvelopeEffectsSupported()) {`,
-        `        return build${fnName}Fallback() // Capability-aware fallback`,
-        `    }`,
-        ``,
-        `    val builder = VibrationEffect.Builder()`,
       ];
 
-      if (pat.envelope.length >= 2) {
+      if (isLegato && pat.envelope.length >= 2) {
         const initShp = pat.envelope[0][2];
-        lines.push(`    val envelope = VibrationEffect.BasicEnvelopeBuilder()`);
-        lines.push(`        .setInitialSharpness(${initShp}f)`);
+        lines.push(`    // Tier A1: Android 16+ (API 36+) BasicEnvelopeBuilder for continuous legato waves`);
+        lines.push(`    if (Build.VERSION.SDK_INT >= 36 && vibrator.areEnvelopeEffectsSupported()) {`);
+        lines.push(`        val info = vibrator.envelopeEffectInfo`);
+        lines.push(`        val minSegMs = info.minControlPointDurationMillis.coerceAtLeast(20L)`);
+        lines.push(`        val envelope = VibrationEffect.BasicEnvelopeBuilder()`);
+        lines.push(`            .setInitialSharpness(${initShp}f)`);
         for (let i = 1; i < pat.envelope.length; i++) {
           const dt = Math.max(20, pat.envelope[i][0] - pat.envelope[i - 1][0]);
           const [, a, s] = pat.envelope[i];
-          lines.push(`        .addControlPoint(${a}f, ${s}f, ${dt}L)`);
+          lines.push(`            .addControlPoint(${a}f, ${s}f, ${dt}L.coerceAtLeast(minSegMs))`);
         }
-        // Ensure zero-amplitude ending for active braking
         const lastAmp = pat.envelope[pat.envelope.length - 1][1];
         if (lastAmp > 0) {
-          lines.push(`        .addControlPoint(0.0f, 0.20f, 25L) // Zero-end active brake`);
+          lines.push(`            .addControlPoint(0.0f, 0.20f, 25L.coerceAtLeast(minSegMs)) // Zero-end active brake`);
         }
-        lines.push(`        .build()`);
-        lines.push(`    builder.addEvent(VibrationEffect.Envelope.create(envelope), ${pat.envelope[0][0]}L)`);
+        lines.push(`            .build()`);
+        lines.push(`        return envelope`);
+        lines.push(`    }`);
         lines.push(``);
       }
 
       if (pat.taps.length > 0) {
-        lines.push(`    // Discrete tactile accents mapped to sharpness-appropriate Presets`);
-        pat.taps.forEach(([t, a, s]) => {
-          const preset = s >= 0.65 ? 'PRESET_CLICK' : s >= 0.44 ? 'PRESET_TICK' : 'PRESET_LOW_TICK';
-          lines.push(`    builder.addEvent(VibrationEffect.Preset.create(VibrationEffect.${preset}, ${a}f), ${t}L)`);
+        lines.push(`    // Tier A2: Android 12+ (API 31+) LRA Percussive Composition (start-to-start spacing)`);
+        lines.push(`    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&`);
+        lines.push(`        vibrator.areAllPrimitivesSupported(`);
+        lines.push(`            VibrationEffect.Composition.PRIMITIVE_CLICK,`);
+        lines.push(`            VibrationEffect.Composition.PRIMITIVE_TICK,`);
+        lines.push(`            VibrationEffect.Composition.PRIMITIVE_LOW_TICK`);
+        lines.push(`        )`);
+        lines.push(`    ) {`);
+        lines.push(`        val composition = VibrationEffect.startComposition()`);
+        let prevEnd = 0;
+        pat.taps.forEach(([t, a, s], idx) => {
+          const prim = s >= 0.65 ? 'PRIMITIVE_CLICK' : s >= 0.44 ? 'PRIMITIVE_TICK' : 'PRIMITIVE_LOW_TICK';
+          const ringMs = prim === 'PRIMITIVE_TICK' ? 14 : 18;
+          const delay = idx === 0 ? Math.max(0, t) : Math.max(12, t - prevEnd);
+          const actualStart = idx === 0 ? delay : prevEnd + delay;
+          prevEnd = actualStart + ringMs;
+          lines.push(`            .addPrimitive(VibrationEffect.Composition.${prim}, ${a}f, ${delay})`);
         });
+        lines.push(`            .compose()`);
+        lines.push(`        return composition`);
+        lines.push(`    }`);
+        lines.push(``);
       }
 
-      lines.push(`    return builder.build()`);
+      lines.push(`    // Tier B/C: Valley-preserving discrete waveform fallback`);
+      lines.push(`    return build${fnName}Fallback(vibrator)`);
       lines.push(`}`);
       return lines.join('\n');
     }

@@ -5,6 +5,7 @@ import {
   DEFAULT_HAPTIC_PROFILE_ID,
   DEFAULT_HAPTIC_STRENGTH,
   NOON_HAPTIC_PROFILES,
+  normalizeHapticProfileId,
   type HapticPhase,
   type HapticProfileId,
   type HapticStrengthPreset,
@@ -36,7 +37,7 @@ let activeArcCancelToken = 0;
  * Plays the selected Noon tactile signature directly on the phone's hardware motor:
  * - Android native build: uses `NoonPhoneAlertsModule` (locked Classic 970 ms,
  *   crisp LRA percussive compositions for rhythmic profiles, Android 16 legato
- *   `BasicEnvelopeBuilder` for Sakinah/Silk Breath, valley-preserving Tier B waveforms,
+ *   `BasicEnvelopeBuilder` for Sakinah, valley-preserving Tier B waveforms,
  *   soft-knee strength scaling, & reduced-sensory mode).
  * - Expo Go / fallback Android: uses React Native `Vibration.vibrate(timings, false)`.
  * - iOS / Web: uses `expo-haptics` / `navigator.vibrate` fallback (zero double-triggering).
@@ -48,8 +49,9 @@ export async function playNoonPhoneHaptic(
   strength: HapticStrengthPreset = DEFAULT_HAPTIC_STRENGTH,
   reducedSensory = false
 ): Promise<boolean> {
+  const safeId = normalizeHapticProfileId(profileId, DEFAULT_HAPTIC_PROFILE_ID);
   const profile =
-    NOON_HAPTIC_PROFILES[profileId] ??
+    NOON_HAPTIC_PROFILES[safeId] ??
     NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
   const spec = profile.stages[phase];
 
@@ -106,8 +108,9 @@ export function playFullHapticArc(
   onStage?: (stage: HapticPhase | null) => void
 ): () => void {
   const token = ++activeArcCancelToken;
+  const safeId = normalizeHapticProfileId(profileId, DEFAULT_HAPTIC_PROFILE_ID);
   const profile =
-    NOON_HAPTIC_PROFILES[profileId] ??
+    NOON_HAPTIC_PROFILES[safeId] ??
     NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
   const stages: readonly HapticPhase[] = ["pre", "waktu", "post"];
   const timers: ReturnType<typeof setTimeout>[] = [];

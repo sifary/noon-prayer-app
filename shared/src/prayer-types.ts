@@ -1,7 +1,10 @@
 import {
   DEFAULT_HAPTIC_STRENGTH,
   HAPTIC_STRENGTH_MULTIPLIERS,
+  LEGACY_HAPTIC_PROFILE_MIGRATION,
   REDESIGNED_HAPTIC_TOKENS,
+  SOFT_HAPTIC_STARTUP_FLOOR,
+  normalizeHapticProfileId,
   resolveFallbackTier,
   sampleDiscreteTapsToWaveform,
   sampleEnvelopeToWaveform,
@@ -19,13 +22,17 @@ import {
   type HapticStageDesignTokens,
   type HapticStrengthPreset,
   type HapticTapPoint,
+  type LegacyHapticProfileId,
   type SampledWaveform,
 } from "./haptic-tokens";
 
 export {
   DEFAULT_HAPTIC_STRENGTH,
   HAPTIC_STRENGTH_MULTIPLIERS,
+  LEGACY_HAPTIC_PROFILE_MIGRATION,
   REDESIGNED_HAPTIC_TOKENS,
+  SOFT_HAPTIC_STARTUP_FLOOR,
+  normalizeHapticProfileId,
   resolveFallbackTier,
   sampleDiscreteTapsToWaveform,
   sampleEnvelopeToWaveform,
@@ -45,6 +52,7 @@ export type {
   HapticStageDesignTokens,
   HapticStrengthPreset,
   HapticTapPoint,
+  LegacyHapticProfileId,
   SampledWaveform,
 };
 
@@ -104,18 +112,13 @@ export const DEFAULT_HAPTIC_PROFILE_ID: HapticProfileId = "noon_classic";
 
 export const CLASSIC_SIGNATURE_PROFILE_IDS: readonly HapticProfileId[] = [
   "noon_classic",
-  "zenith_chime",
-  "coin_spin",
-  "silk_breath",
-  "dewdrop_tap",
   "heartbeat_nudge",
+  "dewdrop_tap",
 ] as const;
 
 export const STUDIO_MOTIF_PROFILE_IDS: readonly HapticProfileId[] = [
-  "noor",
-  "sakinah",
   "mizan",
-  "safar",
+  "sakinah",
   "falak",
 ] as const;
 
@@ -221,10 +224,11 @@ function buildRedesignedStage(
 }
 
 /**
- * Curated v1.3.0 11-profile tactile palette shared across Android Phone & Wear OS:
- * - 6 Classic & Signature profiles (`noon_classic` ★ default locked 970 ms, plus rebuilt percussive
- *   `zenith_chime`, `coin_spin`, `silk_breath`, `dewdrop_tap`, `heartbeat_nudge`).
- * - 5 Musical Studio Motifs from Noon Haptics Studio (`noor`, `sakinah`, `mizan`, `safar`, `falak`).
+ * Rationalised 6-profile tactile palette shared across Android Phone & Wear OS:
+ * - 3 Classic & Signature profiles (`noon_classic` ★ default locked 970 ms,
+ *   `heartbeat_nudge` [Calm Pulse], and quiet desk/wrist specialist `dewdrop_tap`).
+ * - 3 Studio Musical Motifs (`mizan` [absorbs Noor & Zenith Chime], `sakinah` [absorbs Silk Breath],
+ *   and `falak` [absorbs Coin Spin settle physics & replaces Safar]).
  */
 export const NOON_HAPTIC_PROFILES: Record<HapticProfileId, HapticProfileSpec> = {
   noon_classic: {
@@ -241,154 +245,55 @@ export const NOON_HAPTIC_PROFILES: Record<HapticProfileId, HapticProfileSpec> = 
       post: { ...NOON_HAPTIC_WAVEFORMS.post },
     },
   },
-  zenith_chime: {
-    id: "zenith_chime",
+  heartbeat_nudge: {
+    id: "heartbeat_nudge",
     group: "signature",
-    name: "Zenith Chime",
-    category: "Balanced",
-    tagline: "Crisp double chime, radiant summit tap, and poised closing echo",
-    bestFor: "Everyday refined balance",
+    name: "Calm Pulse",
+    category: "Firm · Clear",
+    tagline: "Warm lub-dub pocket rhythm building gently before prayer and settling after",
+    bestFor: "Active pocket & wrist carry",
     stages: {
-      pre: buildRedesignedStage("zenith_chime", "pre", "Pre-prayer", "◆ · ·"),
+      pre: buildRedesignedStage(
+        "heartbeat_nudge",
+        "pre",
+        "Pre-prayer",
+        "· ▲ · ▲"
+      ),
       waktu: buildRedesignedStage(
-        "zenith_chime",
+        "heartbeat_nudge",
         "waktu",
         "Prayer time (Waktu)",
-        "· · ◆ · ·"
+        "· ▲ ★ ▲ ·"
       ),
       post: buildRedesignedStage(
-        "zenith_chime",
+        "heartbeat_nudge",
         "post",
         "Post-prayer",
-        "· · ↘"
+        "▲ · ▾ ·"
       ),
-    },
-  },
-  coin_spin: {
-    id: "coin_spin",
-    group: "signature",
-    name: "Coin Spin",
-    category: "Expressive",
-    tagline: "Crisp flick, spinning metallic cadence, deceleration & soft settle",
-    bestFor: "Playful precision without noise",
-    stages: {
-      pre: buildRedesignedStage("coin_spin", "pre", "Pre-prayer", "◉ ⋮"),
-      waktu: buildRedesignedStage(
-        "coin_spin",
-        "waktu",
-        "Prayer time (Waktu)",
-        "◉ ⋮ ⁖ ·"
-      ),
-      post: buildRedesignedStage("coin_spin", "post", "Post-prayer", "⁖ · ○"),
-    },
-  },
-  silk_breath: {
-    id: "silk_breath",
-    group: "signature",
-    name: "Silk Breath",
-    category: "Gentle",
-    tagline: "Soft low-sharpness cushioned swells with feathered quiet release",
-    bestFor: "Frequent daily comfort & masjid",
-    stages: {
-      pre: buildRedesignedStage("silk_breath", "pre", "Pre-prayer", "∿ ·"),
-      waktu: buildRedesignedStage(
-        "silk_breath",
-        "waktu",
-        "Prayer time (Waktu)",
-        "· ∿∿ ·"
-      ),
-      post: buildRedesignedStage("silk_breath", "post", "Post-prayer", "· ↘"),
     },
   },
   dewdrop_tap: {
     id: "dewdrop_tap",
     group: "signature",
     name: "Dewdrop Tap",
-    category: "Crisp · Airy",
-    tagline: "Glassy staccato droplet plinks — silent on desks, crisp in hand",
-    bestFor: "Offices, study & libraries",
+    category: "Quiet desk & wrist",
+    tagline: "Glassy staccato droplet plinks — silent on desks, crisp on the wrist",
+    bestFor: "Quiet desk & wrist · Lighter in pockets",
     stages: {
-      pre: buildRedesignedStage("dewdrop_tap", "pre", "Pre-prayer", "○ · ·"),
+      pre: buildRedesignedStage("dewdrop_tap", "pre", "Pre-prayer", "· ○ ◆"),
       waktu: buildRedesignedStage(
         "dewdrop_tap",
         "waktu",
         "Prayer time (Waktu)",
-        "· · ○ · ·"
+        "· · ◆ · ·"
       ),
       post: buildRedesignedStage(
         "dewdrop_tap",
         "post",
         "Post-prayer",
-        "· · ↘"
+        "◆ ○ ·"
       ),
-    },
-  },
-  heartbeat_nudge: {
-    id: "heartbeat_nudge",
-    group: "signature",
-    name: "Calm Pulse",
-    category: "Firm · Clear",
-    tagline: "Warm lub-dub pocket rhythm with crisp thud clarity, zero harsh buzz",
-    bestFor: "Active pocket carry",
-    stages: {
-      pre: buildRedesignedStage(
-        "heartbeat_nudge",
-        "pre",
-        "Pre-prayer",
-        "▲ · ·"
-      ),
-      waktu: buildRedesignedStage(
-        "heartbeat_nudge",
-        "waktu",
-        "Prayer time (Waktu)",
-        "· ▲ ▲ ·"
-      ),
-      post: buildRedesignedStage(
-        "heartbeat_nudge",
-        "post",
-        "Post-prayer",
-        "· · ▾"
-      ),
-    },
-  },
-  noor: {
-    id: "noor",
-    group: "studio",
-    name: "Noor",
-    arabicName: "نور",
-    category: "Studio · Gentle",
-    tagline: "Gentle rising light — soft three-note major arpeggio & mirror return",
-    bestFor: "Calm frequent daily reminders",
-    isNew: true,
-    stages: {
-      pre: buildRedesignedStage("noor", "pre", "Pre-prayer", "· ◔ ●"),
-      waktu: buildRedesignedStage(
-        "noor",
-        "waktu",
-        "Prayer time (Waktu)",
-        "· ◔ ● ◆ ● ◔ ·"
-      ),
-      post: buildRedesignedStage("noor", "post", "Post-prayer", "● ◔ ·"),
-    },
-  },
-  sakinah: {
-    id: "sakinah",
-    group: "studio",
-    name: "Sakinah",
-    arabicName: "سكينة",
-    category: "Studio · Meditative",
-    tagline: "Breathing wave — unhurried legato inhalation, crest & exhalation",
-    bestFor: "Meditative organic stillness",
-    isNew: true,
-    stages: {
-      pre: buildRedesignedStage("sakinah", "pre", "Pre-prayer", "∼ ∿"),
-      waktu: buildRedesignedStage(
-        "sakinah",
-        "waktu",
-        "Prayer time (Waktu)",
-        "∼ ∿ ⌒ ∿ ∼"
-      ),
-      post: buildRedesignedStage("sakinah", "post", "Post-prayer", "∿ ∼"),
     },
   },
   mizan: {
@@ -397,8 +302,8 @@ export const NOON_HAPTIC_PROFILES: Record<HapticProfileId, HapticProfileSpec> = 
     name: "Mizan",
     arabicName: "ميزان",
     category: "Studio · Balanced",
-    tagline: "Balanced bell phrase — three rising chimes, centre bell, three descending",
-    bestFor: "Architectural rhythmic poise",
+    tagline: "Balanced bell phrase — three rising chimes, framed centre bell, three settling",
+    bestFor: "Everyday refined poise",
     isNew: true,
     stages: {
       pre: buildRedesignedStage("mizan", "pre", "Pre-prayer", "◇ ◇ ◆"),
@@ -408,27 +313,27 @@ export const NOON_HAPTIC_PROFILES: Record<HapticProfileId, HapticProfileSpec> = 
         "Prayer time (Waktu)",
         "◇ ◇ ◆ ★ ◆ ◇ ◇"
       ),
-      post: buildRedesignedStage("mizan", "post", "Post-prayer", "◆ ◇ ◇"),
+      post: buildRedesignedStage("mizan", "post", "Post-prayer", "◆ ◇ ○"),
     },
   },
-  safar: {
-    id: "safar",
+  sakinah: {
+    id: "sakinah",
     group: "studio",
-    name: "Safar",
-    arabicName: "سفر",
-    category: "Studio · Expressive",
-    tagline: "Travelling ripple — rolling short-short-long grace-note triplets",
-    bestFor: "Animated tactile hill crests",
+    name: "Sakinah",
+    arabicName: "سكينة",
+    category: "Studio · Meditative",
+    tagline: "Breathing wave — unhurried legato inhalation, crest & calm exhalation",
+    bestFor: "Meditative stillness & masjid",
     isNew: true,
     stages: {
-      pre: buildRedesignedStage("safar", "pre", "Pre-prayer", "··● ··● ··◆"),
+      pre: buildRedesignedStage("sakinah", "pre", "Pre-prayer", "∼ ∿"),
       waktu: buildRedesignedStage(
-        "safar",
+        "sakinah",
         "waktu",
         "Prayer time (Waktu)",
-        "··● ··◆ ★ ◆·· ●··"
+        "∼ ∿ ⌒ ∿ ∼"
       ),
-      post: buildRedesignedStage("safar", "post", "Post-prayer", "◆·· ●·· ··○"),
+      post: buildRedesignedStage("sakinah", "post", "Post-prayer", "∿ ∼ ·"),
     },
   },
   falak: {
@@ -437,18 +342,18 @@ export const NOON_HAPTIC_PROFILES: Record<HapticProfileId, HapticProfileSpec> = 
     name: "Falak",
     arabicName: "فلك",
     category: "Studio · Orbital",
-    tagline: "Orbit and return — accelerating pulse ostinato to zenith & soft landing",
-    bestFor: "Distinctive orbital motion feel",
+    tagline: "Orbit and return — accelerating pulse to zenith alignment & decelerating landing",
+    bestFor: "Clear Pre vs Post motion feel",
     isNew: true,
     stages: {
-      pre: buildRedesignedStage("falak", "pre", "Pre-prayer", "·  · · ···◆"),
+      pre: buildRedesignedStage("falak", "pre", "Pre-prayer", "·  · · ·◆"),
       waktu: buildRedesignedStage(
         "falak",
         "waktu",
         "Prayer time (Waktu)",
-        "·  · ···★··· ·  ·"
+        "·  · · ★ · ·  ·"
       ),
-      post: buildRedesignedStage("falak", "post", "Post-prayer", "◆··· ·  · ○"),
+      post: buildRedesignedStage("falak", "post", "Post-prayer", "◆· ·  · ○"),
     },
   },
 };
@@ -457,14 +362,10 @@ export function resolveEffectiveWatchHapticProfile(
   prefs: Pick<NoonUserPreferences, "phoneHapticProfile" | "watchHapticProfile">
 ): HapticProfileId {
   const watchPref = prefs.watchHapticProfile;
-  if (watchPref && watchPref !== "match_phone" && watchPref in NOON_HAPTIC_PROFILES) {
-    return watchPref;
+  if (watchPref && watchPref !== "match_phone") {
+    return normalizeHapticProfileId(watchPref);
   }
-  const phonePref = prefs.phoneHapticProfile;
-  if (phonePref && phonePref in NOON_HAPTIC_PROFILES) {
-    return phonePref;
-  }
-  return DEFAULT_HAPTIC_PROFILE_ID;
+  return normalizeHapticProfileId(prefs.phoneHapticProfile, DEFAULT_HAPTIC_PROFILE_ID);
 }
 
 /** Pre/post alerts landing at 0 min or within 60 s of Waktu deduplicate to Waktu. */

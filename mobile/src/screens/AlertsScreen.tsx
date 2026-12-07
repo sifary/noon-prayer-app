@@ -17,6 +17,7 @@ import {
   OBLIGATORY_PRAYER_KEYS,
   ORDERED_HAPTIC_PROFILE_IDS,
   STUDIO_MOTIF_PROFILE_IDS,
+  normalizeHapticProfileId,
   resolveEffectiveWatchHapticProfile,
   type HapticPhase,
   type HapticProfileId,
@@ -77,10 +78,10 @@ interface AlertsScreenProps {
 }
 
 /**
- * Tab 3 — Alerts & Tactile Haptics (v1.3.0):
- * - 11 tactile profiles grouped into Classic & Signature (6) + Musical Studio Motifs (5)
- * - 1-tap "Play 3-Part Arc" (Pre -> Waktu -> Post) studio audition
- * - 100% localized across EN / BM / ID / AR
+ * Tab 3 — Alerts & Tactile Haptics:
+ * - Rationalised 6 tactile profiles grouped into Classic & Signature (3) + Studio Motifs (3)
+ * - 1-tap "Play 3-Part Arc" (Pre -> Waktu -> Post) audition
+ * - 100% localised across EN / BM / ID / AR
  */
 export function AlertsScreen({
   preferences,
@@ -115,10 +116,10 @@ export function AlertsScreen({
     setArcStage(null);
   };
 
-  const activePhoneProfileId: HapticProfileId =
-    preferences.phoneHapticProfile in NOON_HAPTIC_PROFILES
-      ? preferences.phoneHapticProfile
-      : DEFAULT_HAPTIC_PROFILE_ID;
+  const activePhoneProfileId: HapticProfileId = normalizeHapticProfileId(
+    preferences.phoneHapticProfile,
+    DEFAULT_HAPTIC_PROFILE_ID
+  );
   const activeProfile = NOON_HAPTIC_PROFILES[activePhoneProfileId];
   const isClassicProfile = Boolean(activeProfile.lockedClassic);
   const effectiveWatchProfileId = resolveEffectiveWatchHapticProfile(preferences);
@@ -207,7 +208,14 @@ export function AlertsScreen({
             <Text
               style={[
                 styles.profileCategory,
-                { color: prof.isNew ? palette.emerald : palette.subtle },
+                {
+                  color:
+                    id === "dewdrop_tap"
+                      ? palette.warning
+                      : prof.isNew
+                        ? palette.emerald
+                        : palette.subtle,
+                },
               ]}
             >
               {locProf.category}
@@ -621,7 +629,7 @@ export function AlertsScreen({
           )}
       </View>
 
-      {/* Curated 11-Profile Tactile Picker (Classic/Signature 6 + Musical Studio 5) */}
+      {/* Rationalised 6-Profile Tactile Picker (Classic/Signature 3 + Studio Motifs 3) */}
       <View style={styles.sectionBlock}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
           {copy.alerts.tactileStylesHeading}

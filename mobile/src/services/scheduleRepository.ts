@@ -1,7 +1,7 @@
 import {
   DEFAULT_HAPTIC_PROFILE_ID,
   DEFAULT_HAPTIC_STRENGTH,
-  NOON_HAPTIC_PROFILES,
+  normalizeHapticProfileId,
   type AppLanguageId,
   type MonthlyPrayerSchedule,
   type NoonUserPreferences,
@@ -126,11 +126,17 @@ export function migratePersistedPreferences(
       parsed.appLanguage === "ar"
         ? parsed.appLanguage
         : fallbackAppLanguage,
-    phoneHapticProfile:
-      parsed.phoneHapticProfile &&
-      parsed.phoneHapticProfile in NOON_HAPTIC_PROFILES
-        ? parsed.phoneHapticProfile
-        : DEFAULT_HAPTIC_PROFILE_ID,
+    phoneHapticProfile: normalizeHapticProfileId(
+      parsed.phoneHapticProfile,
+      DEFAULT_HAPTIC_PROFILE_ID
+    ),
+    watchHapticProfile:
+      !parsed.watchHapticProfile || parsed.watchHapticProfile === "match_phone"
+        ? "match_phone"
+        : normalizeHapticProfileId(
+            parsed.watchHapticProfile,
+            DEFAULT_HAPTIC_PROFILE_ID
+          ),
     hapticStrength:
       parsed.hapticStrength === "soft" ||
       parsed.hapticStrength === "balanced" ||
@@ -202,9 +208,16 @@ export class ScheduleRepository {
           parsed.hapticVibrationUsage === "notification" &&
           !parsed.lastPromptedAppVersion;
         preferences = migratePersistedPreferences(parsed, fallbackAppLanguage);
+        const migratedLegacyProfile =
+          (typeof parsed.phoneHapticProfile === "string" &&
+            parsed.phoneHapticProfile !== preferences.phoneHapticProfile) ||
+          (typeof parsed.watchHapticProfile === "string" &&
+            parsed.watchHapticProfile !== "match_phone" &&
+            parsed.watchHapticProfile !== preferences.watchHapticProfile);
         if (
-          hadLegacyNotificationUsage &&
-          preferences.hapticVibrationUsage === "alarm" &&
+          ((hadLegacyNotificationUsage &&
+            preferences.hapticVibrationUsage === "alarm") ||
+            migratedLegacyProfile) &&
           !this.latestSavedPrefs
         ) {
           await this.savePreferences(preferences);

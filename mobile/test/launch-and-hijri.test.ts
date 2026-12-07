@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import {
   CLASSIC_SIGNATURE_PROFILE_IDS,
   DEFAULT_HAPTIC_PROFILE_ID,
+  LEGACY_HAPTIC_PROFILE_MIGRATION,
   NOON_HAPTIC_PROFILES,
   NOON_HAPTIC_WAVEFORMS,
   ORDERED_HAPTIC_PROFILE_IDS,
   REDESIGNED_HAPTIC_TOKENS,
+  SOFT_HAPTIC_STARTUP_FLOOR,
   STUDIO_MOTIF_PROFILE_IDS,
+  normalizeHapticProfileId,
   resolveEffectiveWatchHapticProfile,
   resolveFallbackTier,
   scaleHapticIntensity,
@@ -172,29 +175,37 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
   });
 });
 
-describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Studio Motifs + Crisp Phone Overhaul)", () => {
-  it("defaults to noon_classic and keeps Noon Classic 970 ms waveforms 100% byte-for-byte unchanged", () => {
+describe("Rationalised 6-Profile Tactile Haptics System & Tier P0 Psychophysical Repairs", () => {
+  it("defaults to noon_classic, keeps Noon Classic 970 ms waveforms 100% byte-for-byte unchanged, and migrates all 5 retired IDs seamlessly", () => {
     assert.equal(DEFAULT_HAPTIC_PROFILE_ID, "noon_classic");
     assert.deepEqual(CLASSIC_SIGNATURE_PROFILE_IDS, [
       "noon_classic",
-      "zenith_chime",
-      "coin_spin",
-      "silk_breath",
-      "dewdrop_tap",
       "heartbeat_nudge",
+      "dewdrop_tap",
     ]);
     assert.deepEqual(STUDIO_MOTIF_PROFILE_IDS, [
-      "noor",
-      "sakinah",
       "mizan",
-      "safar",
+      "sakinah",
       "falak",
     ]);
-    assert.equal(ORDERED_HAPTIC_PROFILE_IDS.length, 11);
+    assert.equal(ORDERED_HAPTIC_PROFILE_IDS.length, 6);
     assert.deepEqual(ORDERED_HAPTIC_PROFILE_IDS, [
       ...CLASSIC_SIGNATURE_PROFILE_IDS,
       ...STUDIO_MOTIF_PROFILE_IDS,
     ]);
+
+    // Deterministic legacy profile ID migration
+    assert.equal(LEGACY_HAPTIC_PROFILE_MIGRATION.zenith_chime, "mizan");
+    assert.equal(LEGACY_HAPTIC_PROFILE_MIGRATION.noor, "mizan");
+    assert.equal(LEGACY_HAPTIC_PROFILE_MIGRATION.silk_breath, "sakinah");
+    assert.equal(LEGACY_HAPTIC_PROFILE_MIGRATION.coin_spin, "falak");
+    assert.equal(LEGACY_HAPTIC_PROFILE_MIGRATION.safar, "falak");
+    assert.equal(normalizeHapticProfileId("zenith_chime"), "mizan");
+    assert.equal(normalizeHapticProfileId("noor"), "mizan");
+    assert.equal(normalizeHapticProfileId("silk_breath"), "sakinah");
+    assert.equal(normalizeHapticProfileId("coin_spin"), "falak");
+    assert.equal(normalizeHapticProfileId("safar"), "falak");
+    assert.equal(normalizeHapticProfileId("unknown_profile"), "noon_classic");
 
     // Byte-for-byte locked Noon Classic waveforms
     assert.deepEqual(NOON_HAPTIC_PROFILES.noon_classic.stages.pre.timingsMs, [
@@ -222,25 +233,51 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
     assert.equal(NOON_HAPTIC_PROFILES.noon_classic.lockedClassic, true);
   });
 
-  it("validates all 10 non-Classic profiles (5 Signature + 5 Studio), crisp valley-preserving pulses, and Coin Spin lifecycle separation", () => {
+  it("enforces P0 semantic grammar (ascending Pre, resolving Post, minIOI >= 80 ms), trimmed Sakinah, simplified Falak, and valley-preserving pulses", () => {
     const redesignedIds = ORDERED_HAPTIC_PROFILE_IDS.filter(
       (id): id is Exclude<(typeof ORDERED_HAPTIC_PROFILE_IDS)[number], "noon_classic"> =>
         id !== "noon_classic"
     );
-    assert.equal(redesignedIds.length, 10);
+    assert.equal(redesignedIds.length, 5);
 
     for (const id of redesignedIds) {
+      // P0.1: Every non-Classic Pre strictly ascends; every Post strictly settles downward
+      const preTaps = REDESIGNED_HAPTIC_TOKENS[id].pre.discreteTaps;
+      const postTaps = REDESIGNED_HAPTIC_TOKENS[id].post.discreteTaps;
+      assert.ok(
+        preTaps[0]!.amplitude < preTaps[preTaps.length - 1]!.amplitude,
+        `Expected ${id}/pre to ascend (${preTaps[0]!.amplitude} -> ${preTaps[preTaps.length - 1]!.amplitude})`
+      );
+      assert.ok(
+        postTaps[0]!.amplitude > postTaps[postTaps.length - 1]!.amplitude,
+        `Expected ${id}/post to descend (${postTaps[0]!.amplitude} -> ${postTaps[postTaps.length - 1]!.amplitude})`
+      );
+
       for (const phase of ["pre", "waktu", "post"] as const) {
         const tok = REDESIGNED_HAPTIC_TOKENS[id][phase];
         assert.ok(
-          tok.durationMs >= 250 && tok.durationMs <= 1900,
+          tok.durationMs >= 250 && tok.durationMs <= 1300,
           `Unexpected duration ${tok.durationMs} for ${id}/${phase}`
+        );
+        assert.ok(
+          tok.wristDurationMs >= 200 && tok.wristDurationMs <= 900,
+          `Expected Wear OS duration <= 900 ms for ${id}/${phase}, got ${tok.wristDurationMs}`
         );
         assert.equal(tok.repetitionCount, 1);
         assert.ok(tok.intensity > 0 && tok.intensity <= 1);
         assert.ok(tok.sharpness > 0 && tok.sharpness <= 1);
-        assert.ok(tok.discreteTaps.length >= 2, `Expected >=2 discrete taps for ${id}/${phase}`);
-        assert.ok(tok.primitives.length >= 2, `Expected >=2 LRA primitives for ${id}/${phase}`);
+        assert.ok(tok.discreteTaps.length >= 3, `Expected >=3 discrete taps for ${id}/${phase}`);
+        assert.ok(tok.primitives.length >= 3, `Expected >=3 LRA primitives for ${id}/${phase}`);
+
+        // P0.3: Every consecutive inter-onset interval >= 80 ms (prevents buzz fusion across motors)
+        for (let t = 1; t < tok.discreteTaps.length; t++) {
+          const ioi = tok.discreteTaps[t]!.timeMs - tok.discreteTaps[t - 1]!.timeMs;
+          assert.ok(
+            ioi >= 80,
+            `Expected minIOI >= 80 ms for ${id}/${phase} tap ${t}, got ${ioi} ms`
+          );
+        }
+
         assert.ok(tok.envelopePoints.length >= 4);
         assert.equal(tok.envelopePoints[0]?.intensity, 0);
         assert.equal(
@@ -272,30 +309,17 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
       }
     }
 
-    // Coin Spin lifecycle guarantees:
-    // - Pre: launch + early spin ONLY (starts with crisp click, zero thud landing)
-    assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.primitives[0]?.primitive, "click");
-    assert.equal(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.primitives.some((s) => s.primitive === "thud"),
-      false
-    );
-    // - Waktu: full lifecycle (launch click -> rapid spin -> deceleration -> warm thud settle)
-    assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.primitives[0]?.primitive, "click");
-    assert.ok(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.primitives.some((s) => s.primitive === "thud")
-    );
-    assert.ok(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.durationMs >
-        REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.durationMs
-    );
-    // - Post: deceleration + settlement ONLY (zero sharp launch click, ends with warm thud settle)
-    assert.equal(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.post.primitives.some((s) => s.primitive === "click"),
-      false
-    );
-    assert.ok(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.post.primitives.some((s) => s.primitive === "thud")
-    );
+    // P0.2: Sakinah trimmed Waktu (<= 1250 ms) & 4-pulse decelerating API 31–35 Post sigh
+    assert.ok(REDESIGNED_HAPTIC_TOKENS.sakinah.waktu.durationMs <= 1250);
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.sakinah.post.discreteTaps.length, 4);
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.sakinah.post.primitives[0]?.primitive, "thud");
+
+    // P0.3: Falak simplified to 5/9/6 taps with accelerating Pre, framed Waktu + THUD, decelerating Post
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.falak.pre.discreteTaps.length, 5);
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.falak.waktu.discreteTaps.length, 9);
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.falak.post.discreteTaps.length, 6);
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.falak.waktu.primitives[8]?.primitive, "thud");
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.falak.post.primitives[5]?.primitive, "thud");
 
     // Studio motifs metadata integrity (Arabic subtitle + studio group + isNew flag)
     for (const studioId of STUDIO_MOTIF_PROFILE_IDS) {
@@ -306,7 +330,7 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
     }
   });
 
-  it("resolves 3-tier hardware fallback cleanly and preserves shape-preserving soft-knee strength ordering", () => {
+  it("resolves 3-tier hardware fallback cleanly and preserves Soft >= 0.24 startup floor + soft-knee ordering", () => {
     assert.equal(
       resolveFallbackTier(
         {
@@ -315,7 +339,7 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
           supportsPrimitives: true,
           supportsEnvelopes: true,
         },
-        "zenith_chime",
+        "sakinah",
         "envelope"
       ),
       "tier_a_envelope"
@@ -328,7 +352,7 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
           supportsPrimitives: true,
           supportsEnvelopes: true,
         },
-        "coin_spin",
+        "falak",
         "primitives"
       ),
       "tier_a_primitives"
@@ -341,7 +365,7 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
           supportsPrimitives: false,
           supportsEnvelopes: false,
         },
-        "zenith_chime",
+        "mizan",
         "envelope"
       ),
       "tier_b_amplitude"
@@ -354,7 +378,7 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
           supportsPrimitives: false,
           supportsEnvelopes: false,
         },
-        "coin_spin",
+        "heartbeat_nudge",
         "primitives"
       ),
       "tier_c_predefined"
@@ -372,16 +396,18 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
       "unavailable"
     );
 
-    // Soft-knee intensity scaling preserves 0 -> 0 and strict soft < balanced < amplified < 1.0
+    // Soft-knee intensity scaling preserves 0 -> 0, Soft >= 0.24 floor, and strict soft < balanced < amplified <= 0.98
     assert.equal(scaleHapticIntensity(0, "amplified"), 0);
+    assert.equal(scaleHapticIntensity(0.28, "soft"), SOFT_HAPTIC_STARTUP_FLOOR);
     for (const base of [0.35, 0.55, 0.72, 0.85]) {
       const s = scaleHapticIntensity(base, "soft");
       const b = scaleHapticIntensity(base, "balanced");
       const a = scaleHapticIntensity(base, "amplified");
+      assert.ok(s >= SOFT_HAPTIC_STARTUP_FLOOR, `Soft dropped below startup floor at ${base}: ${s}`);
       assert.ok(s < b && b < a && a <= 0.98, `Failed ordering at ${base}: ${s}/${b}/${a}`);
     }
 
-    // Watch profile resolution defaults to phone profile when "match_phone"
+    // Watch profile resolution defaults to phone profile when "match_phone" and migrates retired IDs
     assert.equal(
       resolveEffectiveWatchHapticProfile({
         phoneHapticProfile: "noon_classic",
@@ -392,9 +418,16 @@ describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Stu
     assert.equal(
       resolveEffectiveWatchHapticProfile({
         phoneHapticProfile: "noon_classic",
-        watchHapticProfile: "coin_spin",
+        watchHapticProfile: "falak",
       }),
-      "coin_spin"
+      "falak"
+    );
+    assert.equal(
+      resolveEffectiveWatchHapticProfile({
+        phoneHapticProfile: "noon_classic",
+        watchHapticProfile: "coin_spin" as unknown as "falak",
+      }),
+      "falak"
     );
   });
 });

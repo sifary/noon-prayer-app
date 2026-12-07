@@ -10,8 +10,10 @@ import {
   View,
 } from "react-native";
 import {
+  DEFAULT_HAPTIC_PROFILE_ID,
   NOON_HAPTIC_PROFILES,
   ORDERED_HAPTIC_PROFILE_IDS,
+  normalizeHapticProfileId,
   type AppLanguageId,
   type HapticPhase,
   type HapticProfileId,
@@ -83,7 +85,11 @@ export function OnboardingReadinessModal({
   if (!visible) return null;
 
   const copy = getNoonCopy(preferences.appLanguage);
-  const activeProfile = NOON_HAPTIC_PROFILES[preferences.phoneHapticProfile];
+  const safeProfileId = normalizeHapticProfileId(
+    preferences.phoneHapticProfile,
+    DEFAULT_HAPTIC_PROFILE_ID
+  );
+  const activeProfile = NOON_HAPTIC_PROFILES[safeProfileId];
   const isClassic = Boolean(activeProfile?.lockedClassic);
 
   const handleSelectLanguage = (lang: AppLanguageId) => {

@@ -23,14 +23,14 @@ data class HapticHardwareCapabilities(
 )
 
 /**
- * Direct Android phone hardware vibration engine for Noon (نٓ) v1.2.0.
+ * Direct Android phone hardware vibration engine for Noon (نٓ).
  *
  * Hierarchy:
  * - `NOON_CLASSIC` (Default): 100% byte-for-byte locked canonical 970 ms `createWaveform`.
- * - Non-Classic profiles (`ZENITH_CHIME`, `COIN_SPIN`, `SILK_BREATH`, `DEWDROP_TAP`, `HEARTBEAT_NUDGE`):
- *   - Tier A1: Android 16 (API 36) `VibrationEffect.BasicEnvelopeBuilder` (`areEnvelopeEffectsSupported()`)
- *   - Tier A2: Android 12+ (API 31+) LRA `VibrationEffect.Composition` (`areAllPrimitivesSupported()`)
- *   - Tier B: Smooth curved amplitude waveform (`PHONE_HIGH_FIDELITY` / `PHONE_BASIC_MOTOR`)
+ * - Non-Classic profiles (`HEARTBEAT_NUDGE`, `DEWDROP_TAP`, `MIZAN`, `SAKINAH`, `FALAK`):
+ *   - Tier A1: Android 16 (API 36) `VibrationEffect.BasicEnvelopeBuilder` (`SAKINAH` legato wave)
+ *   - Tier A2: Android 12+ (API 31+) LRA `VibrationEffect.Composition` (graceful `THUD -> LOW_TICK` fallback)
+ *   - Tier B: Valley-preserving discrete amplitude waveform (`PHONE_HIGH_FIDELITY` / `PHONE_BASIC_MOTOR`)
  *   - Tier C: Android 10+ (API 29+) semantic predefined effect (`EFFECT_TICK` / `DOUBLE_CLICK` / `CLICK`)
  *     or short bounded one-shot fallback.
  */
@@ -306,9 +306,9 @@ object NoonPhoneHapticsEngine {
         }
 
         // 3. STRICT 3-TIER PLAYBACK HIERARCHY:
-        //    - Rhythmic musical profiles (8 of 10) prefer crisp LRA percussive Compositions FIRST
+        //    - Rhythmic musical profiles (4 of 5) prefer crisp LRA percussive Compositions FIRST
         //      (never smeared by Android 16 continuous BasicEnvelopeBuilder ramps).
-        //    - Pure legato waves (Sakinah, Silk Breath) prefer Android 16 BasicEnvelopeBuilder FIRST.
+        //    - Pure legato wave (Sakinah) prefers Android 16 BasicEnvelopeBuilder FIRST.
         val preferEnvelope = NoonHapticCatalog.prefersEnvelopeTierA(profile)
         val tierAEffect: VibrationEffect? = if (preferEnvelope) {
             buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
@@ -431,14 +431,28 @@ object NoonPhoneHapticsEngine {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
 
         val steps = NoonHapticCatalog.primitiveStepsForApi31(profile, phase, strength) ?: return null
-        val uniqueIds = steps.map { it.primitiveId }.distinct().toIntArray()
-        val supported = runCatching { vibrator.areAllPrimitivesSupported(*uniqueIds) }.getOrDefault(false)
-        if (!supported) return null
+        val lowTick = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+        val tick = VibrationEffect.Composition.PRIMITIVE_TICK
+        val click = VibrationEffect.Composition.PRIMITIVE_CLICK
+        val thud = VibrationEffect.Composition.PRIMITIVE_THUD
+
+        val hasThud = runCatching { vibrator.areAllPrimitivesSupported(thud) }.getOrDefault(false)
+        val hasLowTick = runCatching { vibrator.areAllPrimitivesSupported(lowTick) }.getOrDefault(false)
+        val hasTick = runCatching { vibrator.areAllPrimitivesSupported(tick) }.getOrDefault(false)
+        val hasClick = runCatching { vibrator.areAllPrimitivesSupported(click) }.getOrDefault(false)
+        if (!hasClick && !hasTick) return null
 
         return runCatching {
             val comp = VibrationEffect.startComposition()
             for (step in steps) {
-                comp.addPrimitive(step.primitiveId, step.scale, step.delayMs)
+                val resolvedId = when (step.primitiveId) {
+                    thud -> if (hasThud) thud else if (hasLowTick) lowTick else if (hasTick) tick else click
+                    lowTick -> if (hasLowTick) lowTick else if (hasTick) tick else click
+                    tick -> if (hasTick) tick else click
+                    click -> if (hasClick) click else tick
+                    else -> if (hasTick) tick else click
+                }
+                comp.addPrimitive(resolvedId, step.scale, step.delayMs)
             }
             comp.compose()
         }.getOrNull()

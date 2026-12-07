@@ -465,8 +465,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Exact alarm permission off — reminders use battery-saving approximate timing.",
       enableActionBtn: "Enable",
       tactileStylesHeading: "TACTILE SIGNATURE STYLE (TAP TO FEEL)",
-      signatureGroupHeading: "CLASSIC & SIGNATURE (6)",
-      studioGroupHeading: "MUSICAL STUDIO MOTIFS (5 NEW)",
+      signatureGroupHeading: "CLASSIC & SIGNATURE (3)",
+      studioGroupHeading: "STUDIO MOTIFS (3)",
       activeBadge: "Active",
       playFullArcBtn: "Play 3-Part Arc",
       stopPreviewBtn: "Stop",
@@ -480,7 +480,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Amplified",
       },
       classicFixedStrengthHint:
-        "Noon Classic uses its locked 970 ms waveform timing.",
+        "Noon Classic keeps its locked 970 ms canonical waveform (unaffected by strength or Reduced-Sensory); Wear OS scheduled Classic alerts follow watch Do Not Disturb.",
       reducedSensoryTitle: "Reduced-sensory haptics",
       reducedSensorySub:
         "Replaces expressive curves & spin with a brief, gentle tap",
@@ -508,55 +508,30 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "Canonical 970 ms signature — unmistakable long & short cadence",
           bestFor: "Default · Pocket & wrist clarity",
         },
-        zenith_chime: {
-          category: "Balanced",
-          tagline: "Crisp double chime, radiant summit tap, and poised closing echo",
-          bestFor: "Everyday refined balance",
-        },
-        coin_spin: {
-          category: "Expressive",
-          tagline: "Crisp flick, spinning metallic cadence, deceleration & soft settle",
-          bestFor: "Playful precision without noise",
-        },
-        silk_breath: {
-          category: "Gentle",
-          tagline: "Soft low-sharpness cushioned swells with feathered quiet release",
-          bestFor: "Frequent daily comfort & masjid",
-        },
-        dewdrop_tap: {
-          category: "Crisp · Airy",
-          tagline: "Glassy staccato droplet plinks — silent on desks, crisp in hand",
-          bestFor: "Offices, study & libraries",
-        },
         heartbeat_nudge: {
           category: "Firm · Clear",
-          tagline: "Warm lub-dub pocket rhythm with crisp thud clarity, zero harsh buzz",
-          bestFor: "Active pocket carry",
+          tagline: "Warm lub-dub pocket rhythm building gently before prayer and settling after",
+          bestFor: "Active pocket & wrist carry",
         },
-        noor: {
-          category: "Studio · Gentle",
-          tagline: "Gentle rising light — soft three-note major arpeggio & mirror return",
-          bestFor: "Calm frequent daily reminders",
-        },
-        sakinah: {
-          category: "Studio · Meditative",
-          tagline: "Breathing wave — unhurried legato inhalation, crest & exhalation",
-          bestFor: "Meditative organic stillness",
+        dewdrop_tap: {
+          category: "Quiet desk & wrist",
+          tagline: "Glassy staccato droplet plinks — silent on desks, crisp on the wrist",
+          bestFor: "Quiet desk & wrist · Lighter in pockets",
         },
         mizan: {
           category: "Studio · Balanced",
-          tagline: "Balanced bell phrase — three rising chimes, centre bell, three descending",
-          bestFor: "Architectural rhythmic poise",
+          tagline: "Balanced bell phrase — three rising chimes, framed centre bell, three settling",
+          bestFor: "Everyday refined poise",
         },
-        safar: {
-          category: "Studio · Expressive",
-          tagline: "Travelling ripple — rolling short-short-long grace-note triplets",
-          bestFor: "Animated tactile hill crests",
+        sakinah: {
+          category: "Studio · Meditative",
+          tagline: "Breathing wave — unhurried legato inhalation, crest & calm exhalation",
+          bestFor: "Meditative stillness & masjid",
         },
         falak: {
           category: "Studio · Orbital",
-          tagline: "Orbit and return — accelerating pulse ostinato to zenith & soft landing",
-          bestFor: "Distinctive orbital motion feel",
+          tagline: "Orbit and return — accelerating pulse to zenith alignment & decelerating landing",
+          bestFor: "Clear Pre vs Post motion feel",
         },
       },
     },
@@ -635,7 +610,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepHapticSub:
         "Defaults to Noon Classic (970 ms). Tap any style to feel it right away.",
       skipNote:
-        "You can feel and customize all 11 tactile styles, strengths, and per-prayer offsets anytime in the Alerts tab.",
+        "You can feel and customize all 6 tactile styles, strengths, and per-prayer offsets anytime in the Alerts tab.",
       skipBtn: "Skip for now",
       doneBtn: "Save & continue",
     },
@@ -772,8 +747,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Kebenaran penggera tepat dimatikan — peringatan menggunakan masa anggaran jimat bateri.",
       enableActionBtn: "Aktifkan",
       tactileStylesHeading: "GAYA GETARAN KHAS (SENTUH UNTUK RASA)",
-      signatureGroupHeading: "KLASIK & TANDATANGAN (6)",
-      studioGroupHeading: "MOTIF STUDIO MUZIKAL (5 BAHARU)",
+      signatureGroupHeading: "KLASIK & TANDATANGAN (3)",
+      studioGroupHeading: "MOTIF STUDIO (3)",
       activeBadge: "Aktif",
       playFullArcBtn: "Mainkan 3 Peringkat",
       stopPreviewBtn: "Henti",
@@ -787,7 +762,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Kuat",
       },
       classicFixedStrengthHint:
-        "Noon Classic mengekalkan corak kanonik 970 ms yang tetap.",
+        "Noon Classic mengekalkan corak kanonik 970 ms yang tetap (tidak berubah dengan kekuatan atau mod kurang sensori); isyarat jam Wear OS mengikut Jangan Ganggu jam.",
       reducedSensoryTitle: "Mod getaran lembut (kurang sensori)",
       reducedSensorySub:
         "Menukar lengkung & putaran kepada ketukan ringkas yang tenang",
@@ -816,55 +791,30 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "Corak kanonik 970 ms — rentak panjang & pendek yang amat jelas",
           bestFor: "Lalai · Kejelasan poket & pergelangan tangan",
         },
-        zenith_chime: {
-          category: "Seimbang",
-          tagline: "Loceng berganda tajam, puncak terang dan gema penutup tenang",
-          bestFor: "Keseimbangan halus harian",
-        },
-        coin_spin: {
-          category: "Ekspresif",
-          tagline: "Jentikan kemas, irama putaran syiling, perlahan & henti lembut",
-          bestFor: "Ketepatan berirama tanpa bising",
-        },
-        silk_breath: {
-          category: "Lembut",
-          tagline: "Alunan beralas lembut dengan pelepasan halus yang tenang",
-          bestFor: "Keselesaan harian & di masjid",
-        },
-        dewdrop_tap: {
-          category: "Halus · Ringan",
-          tagline: "Ketukan titisan embun berkilau — senyap di meja, jelas di tangan",
-          bestFor: "Pejabat, belajar & perpustakaan",
-        },
         heartbeat_nudge: {
           category: "Tegas · Jelas",
-          tagline: "Rentak degupan hangat yang mantap di poket tanpa dengung kasar",
-          bestFor: "Aktiviti harian & dalam poket",
+          tagline: "Rentak degupan hangat yang menaik sebelum solat dan tenang selepasnya",
+          bestFor: "Aktiviti harian, poket & jam tangan",
         },
-        noor: {
-          category: "Studio · Lembut",
-          tagline: "Cahaya terbit — arpeggio tiga nota menaik dan pantulan pulang",
-          bestFor: "Peringatan harian yang damai",
+        dewdrop_tap: {
+          category: "Meja & jam senyap",
+          tagline: "Ketukan titisan embun berkilau — senyap di meja, jelas di pergelangan",
+          bestFor: "Meja & jam senyap · Lebih ringan di poket",
+        },
+        mizan: {
+          category: "Studio · Seimbang",
+          tagline: "Frasa loceng seimbang — tiga naik, puncak tengah jelas, tiga mendarat",
+          bestFor: "Keseimbangan halus harian",
         },
         sakinah: {
           category: "Studio · Tenang",
           tagline: "Ombak nafas — alunan legato perlahan, puncak dan hembusan tenang",
-          bestFor: "Ketenangan organik mendalam",
-        },
-        mizan: {
-          category: "Studio · Seimbang",
-          tagline: "Frasa loceng seimbang — tiga naik, puncak tengah, tiga turun",
-          bestFor: "Irama teratur dan harmoni",
-        },
-        safar: {
-          category: "Studio · Ekspresif",
-          tagline: "Riak perjalanan — triplet pendek-pendek-panjang yang beralun",
-          bestFor: "Rasa puncak berirama dinamik",
+          bestFor: "Ketenangan mendalam & di masjid",
         },
         falak: {
           category: "Studio · Orbit",
-          tagline: "Orbit dan pulang — denyutan semakin laju ke puncak & mendarat lembut",
-          bestFor: "Rasa pergerakan orbit yang unik",
+          tagline: "Orbit dan pulang — denyutan semakin laju ke puncak & perlahan mendarat",
+          bestFor: "Beza Pra & Pasca paling jelas",
         },
       },
     },
@@ -943,7 +893,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepHapticSub:
         "Lalai ialah Noon Classic (970 ms). Sentuh mana-mana gaya untuk merasainya.",
       skipNote:
-        "Anda boleh mencuba dan mengubah semua 11 gaya getaran pada bila-bila masa di tab Isyarat.",
+        "Anda boleh mencuba dan mengubah semua 6 gaya getaran pada bila-bila masa di tab Isyarat.",
       skipBtn: "Langkau buat masa ini",
       doneBtn: "Simpan & teruskan",
     },
@@ -1080,8 +1030,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Izin alarm tepat nonaktif — pengingat memakai waktu perkiraan hemat baterai.",
       enableActionBtn: "Aktifkan",
       tactileStylesHeading: "GAYA GETARAN KHAS (KETUK UNTUK RASAKAN)",
-      signatureGroupHeading: "KLASIK & TANDA KHAS (6)",
-      studioGroupHeading: "MOTIF STUDIO MUSIKAL (5 BARU)",
+      signatureGroupHeading: "KLASIK & TANDA KHAS (3)",
+      studioGroupHeading: "MOTIF STUDIO (3)",
       activeBadge: "Aktif",
       playFullArcBtn: "Putar 3 Tahap",
       stopPreviewBtn: "Henti",
@@ -1095,7 +1045,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Kuat",
       },
       classicFixedStrengthHint:
-        "Noon Classic mempertahankan pola kanonik 970 ms yang tetap.",
+        "Noon Classic mempertahankan pola kanonik 970 ms yang tetap (tidak terpengaruh kekuatan atau minim sensori); pengingat jam Wear OS mengikuti Jangan Ganggu jam.",
       reducedSensoryTitle: "Mode getaran lembut (minim sensori)",
       reducedSensorySub:
         "Mengganti kurva & putaran dengan ketukan singkat yang tenang",
@@ -1124,55 +1074,30 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "Pola kanonik 970 ms — irama panjang & pendek yang sangat jelas",
           bestFor: "Bawaan · Kejelasan saku & pergelangan",
         },
-        zenith_chime: {
-          category: "Seimbang",
-          tagline: "Dentingan ganda jernih, puncak terang, dan gema penutup tenang",
-          bestFor: "Keseimbangan harian yang halus",
-        },
-        coin_spin: {
-          category: "Ekspresif",
-          tagline: "Jentikan tajam, ritme koin berputar, melambat & berhenti lembut",
-          bestFor: "Presisi ceria tanpa berisik",
-        },
-        silk_breath: {
-          category: "Lembut",
-          tagline: "Alunan empuk lembut dengan pelepasan halus yang menenangkan",
-          bestFor: "Kenyamanan harian & di masjid",
-        },
-        dewdrop_tap: {
-          category: "Jernih · Ringan",
-          tagline: "Ketukan tetes embun bening — hening di meja, tegas di tangan",
-          bestFor: "Kantor, belajar & perpustakaan",
-        },
         heartbeat_nudge: {
           category: "Mantap · Jelas",
-          tagline: "Irama detak hangat yang terasa jelas di saku tanpa dengung kasar",
-          bestFor: "Mobilitas harian di saku",
+          tagline: "Irama detak hangat yang naik sebelum salat dan mereda sesudahnya",
+          bestFor: "Mobilitas harian di saku & jam",
         },
-        noor: {
-          category: "Studio · Lembut",
-          tagline: "Cahaya terbit — arpeggio tiga nada naik lalu kembali cermin",
-          bestFor: "Pengingat harian yang damai",
-        },
-        sakinah: {
-          category: "Studio · Meditatif",
-          tagline: "Gelombang napas — tarikan legato tenang, puncak & hembusan",
-          bestFor: "Ketenangan organik mendalam",
+        dewdrop_tap: {
+          category: "Meja & jam hening",
+          tagline: "Ketukan tetes embun bening — hening di meja, jernih di pergelangan",
+          bestFor: "Meja & jam hening · Lebih ringan di saku",
         },
         mizan: {
           category: "Studio · Seimbang",
-          tagline: "Frasa lonceng seimbang — tiga naik, lonceng pusat, tiga turun",
-          bestFor: "Ketenangan ritme yang presisi",
+          tagline: "Frasa lonceng seimbang — tiga naik, pusat tegas, tiga mereda",
+          bestFor: "Keseimbangan harian yang halus",
         },
-        safar: {
-          category: "Studio · Ekspresif",
-          tagline: "Riak perjalanan — triplet pendek-pendek-panjang yang mengalir",
-          bestFor: "Sensasi bukit taktil yang hidup",
+        sakinah: {
+          category: "Studio · Meditatif",
+          tagline: "Gelombang napas — tarikan legato tenang, puncak & hembusan lembut",
+          bestFor: "Ketenangan mendalam & di masjid",
         },
         falak: {
           category: "Studio · Orbital",
-          tagline: "Orbit dan kembali — denyut makin cepat ke puncak & mendarat lembut",
-          bestFor: "Sensasi gerak orbit yang khas",
+          tagline: "Orbit dan kembali — denyut makin cepat ke puncak & melambat lembut",
+          bestFor: "Perbedaan Pra & Pasca paling jelas",
         },
       },
     },
@@ -1251,7 +1176,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepHapticSub:
         "Bawaan adalah Noon Classic (970 ms). Ketuk gaya apa saja untuk merasakannya.",
       skipNote:
-        "Anda dapat merasakan dan mengubah semua 11 gaya getaran kapan saja di tab Pengingat.",
+        "Anda dapat merasakan dan mengubah semua 6 gaya getaran kapan saja di tab Pengingat.",
       skipBtn: "Lewati dulu",
       doneBtn: "Simpan & lanjutkan",
     },
@@ -1388,8 +1313,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "إذن المنبهات الدقيقة متوقف — تستخدم التنبيهات توقيتاً تقريبياً لتوفير البطارية.",
       enableActionBtn: "تفعيل",
       tactileStylesHeading: "أنماط الاهتزاز المميزة (اضغط للتجربة)",
-      signatureGroupHeading: "الأنماط الكلاسيكية والمميزة (6)",
-      studioGroupHeading: "أنماط الاستوديو الإيقاعية (5 جديدة)",
+      signatureGroupHeading: "الأنماط الكلاسيكية والمميزة (3)",
+      studioGroupHeading: "أنماط الاستوديو (3)",
       activeBadge: "نشط",
       playFullArcBtn: "تجربة المراحل الثلاث",
       stopPreviewBtn: "إيقاف",
@@ -1403,7 +1328,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "قوي",
       },
       classicFixedStrengthHint:
-        "يستخدم «Noon Classic» توقيته الأصلي الثابت (970 مللي ثانية).",
+        "يحافظ «Noon Classic» على موجته الأصلية الثابتة (970 مللي ثانية، دون تأثر بالقوة أو تقليل الحساسية)؛ وتتبع تنبيهات الساعة وضع عدم الإزعاج فيها.",
       reducedSensoryTitle: "وضع الاهتزاز اللطيف (تقليل الحساسية)",
       reducedSensorySub:
         "يستبدل المنحنيات والدوران بنقرة قصيرة وهادئة",
@@ -1432,55 +1357,30 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "التوقيع الأصلي (970 مللي ثانية) — إيقاع طويل وقصير لا يُخطأ",
           bestFor: "افتراضي · وضوح في الجيب والمعصم",
         },
-        zenith_chime: {
-          category: "متوازن",
-          tagline: "رنين مزدوج صافي وقمة متألقة وصدى ختامي متزن",
-          bestFor: "توازن يومي راقٍ",
-        },
-        coin_spin: {
-          category: "تعبيري",
-          tagline: "نقرة إطلاق، دوران معدني متباطئ واستقرار لطيف",
-          bestFor: "دقة حيوية بلا ضجيج",
-        },
-        silk_breath: {
-          category: "لطيف",
-          tagline: "موجات ناعمة مبطّنة بانسياب هادئ وخفيف",
-          bestFor: "الراحة اليومية والمسجد",
-        },
-        dewdrop_tap: {
-          category: "صافي · خفيف",
-          tagline: "نقرات ندى متقطعة — صامتة على المكتب وواضحة في اليد",
-          bestFor: "المكاتب والدراسة والمكتبات",
-        },
         heartbeat_nudge: {
           category: "ثابت · واضح",
-          tagline: "إيقاع نبض دافئ واضح في الجيب دون طنين مزعج",
-          bestFor: "الحركة اليومية وفي الجيب",
+          tagline: "إيقاع نبض دافئ يتصاعد قبل الصلاة ويهدأ بعدها دون طنين مزعج",
+          bestFor: "الحركة اليومية في الجيب والمعصم",
         },
-        noor: {
-          category: "استوديو · لطيف",
-          tagline: "نور صاعد — ثلاث نغمات متدرجة وارتداد هادئ متماثل",
-          bestFor: "تنبيهات يومية مطمئنة",
-        },
-        sakinah: {
-          category: "استوديو · تأملي",
-          tagline: "موجة تنفّس — شهيق متصل وذروة وزفير مريح",
-          bestFor: "سكينة طبيعية هادئة",
+        dewdrop_tap: {
+          category: "مكتب ومعصم هادئ",
+          tagline: "نقرات ندى متقطعة — صامتة على المكتب وواضحة على المعصم",
+          bestFor: "هادئ للمكتب والمعصم · أخف في الجيب",
         },
         mizan: {
           category: "استوديو · متوازن",
-          tagline: "جملة إيقاعية موزونة — ثلاث صاعدة، مركز، ثلاث هابطة",
-          bestFor: "توازن هندسي متقن",
+          tagline: "جملة إيقاعية موزونة — ثلاث صاعدة، مركز واضح، ثلاث هابطة",
+          bestFor: "توازن يومي راقٍ ومتقن",
         },
-        safar: {
-          category: "استوديو · تعبيري",
-          tagline: "تموّج مرتحل — ثلاثيات متتابعة متدرجة نحو الذروة",
-          bestFor: "إحساس حركي مميز",
+        sakinah: {
+          category: "استوديو · تأملي",
+          tagline: "موجة تنفّس — شهيق متصل وذروة وزفير مريح وهادئ",
+          bestFor: "السكينة العميقة وفي المسجد",
         },
         falak: {
           category: "استوديو · مداري",
-          tagline: "مدار وعودة — نبض متسارع نحو الذروة وهبوط ناعم",
-          bestFor: "إحساس مداري فريد",
+          tagline: "مدار وعودة — نبض متسارع نحو الذروة وهبوط متباطئ ناعم",
+          bestFor: "أوضح تمييز بين قبل وبعد الصلاة",
         },
       },
     },
@@ -1559,7 +1459,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepHapticSub:
         "الافتراضي هو Noon Classic (970 مللي ثانية). اضغط لتجربة أي نمط فوراً.",
       skipNote:
-        "يمكنك تجربة وتخصيص جميع أنماط الاهتزاز الـ 11 وقوتها في أي وقت من تبويب التنبيهات.",
+        "يمكنك تجربة وتخصيص جميع أنماط الاهتزاز الـ 6 وقوتها في أي وقت من تبويب التنبيهات.",
       skipBtn: "تخطي الآن",
       doneBtn: "حفظ ومتابعة",
     },
