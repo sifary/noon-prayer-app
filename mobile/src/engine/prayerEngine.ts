@@ -160,20 +160,33 @@ export function analyzeWaktuCollision(
   };
 }
 
-export function summarizeAlertRule(rule: PerPrayerReminderConfig): string {
-  if (!rule.enabled) return "Silent";
+export function summarizeAlertRule(
+  rule: PerPrayerReminderConfig,
+  lang: AppLanguageId = "en"
+): string {
+  const silentWord =
+    lang === "ms"
+      ? "Senyap"
+      : lang === "id"
+        ? "Hening"
+        : lang === "ar"
+          ? "صامت"
+          : "Silent";
+  const waktuWord = lang === "ar" ? "الوقت" : "Waktu";
+
+  if (!rule.enabled) return silentWord;
   const collision = analyzeWaktuCollision(rule);
   const parts: string[] = [];
   if (rule.preEnabled && !collision.preCollides) {
     parts.push(`-${rule.preMinutes}m`);
   }
   if (rule.waktuEnabled) {
-    parts.push("Waktu");
+    parts.push(waktuWord);
   }
   if (rule.postEnabled && !collision.postCollides) {
     parts.push(`+${rule.postMinutes}m`);
   }
-  return parts.length > 0 ? parts.join(" · ") : "Silent";
+  return parts.length > 0 ? parts.join(" · ") : silentWord;
 }
 
 /**
@@ -198,13 +211,22 @@ export function formatDateInTimeZone(date: Date, timeZone: string): string {
 
 export function formatGregorianHeadline(
   gregorianDate: string,
-  timeZone: string
+  timeZone: string,
+  lang: AppLanguageId = "en"
 ): string {
   const [y, m, d] = gregorianDate.split("-").map(Number);
   if (!y || !m || !d) return gregorianDate;
   const noonUtc = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const locale =
+    lang === "ms"
+      ? "ms-MY"
+      : lang === "id"
+        ? "id-ID"
+        : lang === "ar"
+          ? "ar-SA-u-nu-latn"
+          : "en-GB";
   try {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(locale, {
       timeZone,
       weekday: "short",
       day: "numeric",
@@ -436,7 +458,7 @@ export function resolveMobileScheduleSnapshot(
       isDisplayOnlyDefault: key === "imsak" || key === "sunrise",
       effectiveRule,
       collision,
-      alertSummary: summarizeAlertRule(effectiveRule),
+      alertSummary: summarizeAlertRule(effectiveRule, prefs.appLanguage),
     };
   });
 
@@ -453,7 +475,7 @@ export function resolveMobileScheduleSnapshot(
     countdownText: formatCountdownText(remainingMs),
     polarity,
     todayGregorian: todayIso,
-    gregorianDisplay: formatGregorianHeadline(todayIso, tz),
+    gregorianDisplay: formatGregorianHeadline(todayIso, tz, prefs.appLanguage),
     hijri,
     todayRows,
   };

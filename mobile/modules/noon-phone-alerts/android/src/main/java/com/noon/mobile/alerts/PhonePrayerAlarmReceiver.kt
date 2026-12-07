@@ -82,7 +82,8 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     prayerDisplayTime = prayerTime,
                                     phase = phase,
                                     offsetMinutes = offsetMin,
-                                    profileName = prefs.phoneHapticProfile.displayName
+                                    profileName = prefs.phoneHapticProfile.displayName,
+                                    appLanguage = prefs.appLanguage
                                 )
                             } else {
                                 NoonCountdownNotificationManager.showPrayerStageNudge(
@@ -91,16 +92,21 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     prayerDisplayTime = prayerTime,
                                     phase = phase,
                                     offsetMinutes = offsetMin,
-                                    profileName = prefs.phoneHapticProfile.displayName
+                                    profileName = prefs.phoneHapticProfile.displayName,
+                                    appLanguage = prefs.appLanguage
                                 )
                             }
                         }
                     }
 
-                    // Chain next alert & refresh live countdown strictly past current trigger
+                    // Chain next alert, refresh live countdown, & run passive travel/expiry health check
                     PhonePrayerAlarmScheduler.syncAlarmsAndCountdown(
                         context = appContext,
                         nowEpochMs = System.currentTimeMillis() + 1_500L
+                    )
+                    PhonePrayerAlarmScheduler.checkTravelAndExpiryHealth(
+                        context = appContext,
+                        triggeredByTimezoneBroadcast = false
                     )
                 } finally {
                     if (wakeLock?.isHeld == true) {
@@ -116,6 +122,10 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                 Log.i(TAG, "Refreshing phone countdown & chaining next prayer alarm for action=$action")
                 PhonePrayerAlarmScheduler.syncAlarmsAndCountdown(appContext)
+                PhonePrayerAlarmScheduler.checkTravelAndExpiryHealth(
+                    context = appContext,
+                    triggeredByTimezoneBroadcast = action == Intent.ACTION_TIMEZONE_CHANGED
+                )
             }
         }
     }

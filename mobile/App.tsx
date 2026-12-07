@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AccessibilityInfo,
   AppState,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -56,6 +57,7 @@ import {
   type PhoneHapticUsageMode,
 } from "./src/services/haptics";
 import {
+  consumeNativeSyncedSchedule,
   DEFAULT_PHONE_PERMISSIONS,
   getPhoneAlertsPermissionStatus,
   openPhoneExactAlarmSettings,
@@ -80,10 +82,11 @@ import { OnboardingReadinessModal } from "./src/components/OnboardingReadinessMo
 import { QuranicVerseMorphModal } from "./src/components/QuranicVerseMorphModal";
 import { QuickPrayerAlertSheet } from "./src/components/QuickPrayerAlertSheet";
 import { ScheduleScreen } from "./src/screens/ScheduleScreen";
+import { QiblaScreen, type QiblaSubMode } from "./src/screens/QiblaScreen";
 import { AlertsScreen } from "./src/screens/AlertsScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 
-type TabId = "schedule" | "alerts" | "settings";
+type TabId = "schedule" | "qibla" | "alerts" | "settings";
 
 export default function App() {
   return (
@@ -103,6 +106,8 @@ function NoonMobileShell() {
   }, []);
 
   const [activeTab, setActiveTab] = useState<TabId>("schedule");
+  const [qiblaInitialMode, setQiblaInitialMode] =
+    useState<QiblaSubMode>("compass");
   const [schedule, setSchedule] = useState<MonthlyPrayerSchedule | null>(null);
   const [preferences, setPreferences] = useState<NoonUserPreferences>(() =>
     createDefaultUserPreferences(deviceLanguage)
@@ -114,9 +119,9 @@ function NoonMobileShell() {
   const [refreshing, setRefreshing] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [travelBanner, setTravelBanner] = useState<string | null>(null);
-  const [wearSyncDetail, setWearSyncDetail] = useState(
-    "Ready to sync with Wear OS"
-  );
+  const [wearSyncDetailOverride, setWearSyncDetailOverride] = useState<
+    string | null
+  >(null);
   const [previewFeedback, setPreviewFeedback] = useState<string | null>(null);
   const [phonePermissions, setPhonePermissions] =
     useState<PhoneAlertsPermissionStatus>(DEFAULT_PHONE_PERMISSIONS);
@@ -124,6 +129,12 @@ function NoonMobileShell() {
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const phonePermissionsRef = useRef(phonePermissions);
   phonePermissionsRef.current = phonePermissions;
+
+  /**
+   * Prevents slow async storage hydration from ever overwriting an early
+   * user preference change (fixing the v1.2.0 language-reset race).
+   */
+  const hasUserEditedPrefsRef = useRef(false);
 
   const showPreviewFeedback = useCallback((message: string) => {
     setPreviewFeedback(message);
@@ -141,14 +152,10 @@ function NoonMobileShell() {
     };
   }, []);
 
-  // Quick Per-Prayer Alert Bottom Sheet state
   const [sheetPrayerKey, setSheetPrayerKey] = useState<PrayerKey | null>(null);
-
-  // First-open & once-per-update Onboarding / Readiness modal state
   const [onboardingVisible, setOnboardingVisible] = useState(false);
   const pendingOnboardingRef = useRef(false);
 
-  // Separated Splash (3.1 s first-open / 1.35 s everyday) vs Hold-Until-Tap 68:1 Morph
   const [launchVisible, setLaunchVisible] = useState(true);
   const [launchTier, setLaunchTier] = useState<LaunchTier>("origin_reveal");
   const [isDataReady, setIsDataReady] = useState(false);
@@ -171,9 +178,15 @@ function NoonMobileShell() {
     [preferences.appLanguage]
   );
 
-  const tabs = useMemo<readonly { id: TabId; label: string; icon: NoonIconName }[]>(
+  const wearSyncDetail =
+    wearSyncDetailOverride ?? copy.feedback.wearReadyDefault;
+
+  const tabs = useMemo<
+    readonly { id: TabId; label: string; icon: NoonIconName }[]
+  >(
     () => [
       { id: "schedule", label: copy.tabs.schedule, icon: "schedule" },
+      { id: "qibla", label: copy.tabs.qibla, icon: "qibla" },
       { id: "alerts", label: copy.tabs.alerts, icon: "alerts" },
       { id: "settings", label: copy.tabs.settings, icon: "settings" },
     ],
@@ -193,6 +206,185 @@ function NoonMobileShell() {
     setPhonePermissions(status);
   }, []);
 
+  const handleUpdatePreferences = useCallback(
+    (transform: (prev: NoonUserPreferences) => NoonUserPreferences) => {
+      hasUserEditedPrefsRef.current = true;
+      setPreferences((prev) => {
+        const next = transform(prev);
+        prefsRef.current = next;
+        void repo.savePreferences(next);
+        void syncPhoneAlertsAndCountdown(
+          scheduleRef.current,
+          next,
+          locationRef.current
+        );
+        void pushPreferencesToWatch(next).then((res) =>
+          setWearSyncDetailOverride(res.detail)
+        );
+        return next;
+      });
+    },
+    [repo]
+  );
+
+  const handleSelectZone = useCallback(
+    async (meta: StoredLocationMeta, isAutoTravel = false) => {
+      const previousZone = locationRef.current.zone;
+      setLocation(meta);
+      locationRef.current = meta;
+      await repo.saveLocation(meta);
+      setRefreshing(true);
+      try {
+        const fresh = await repo.refreshThirtyDaySchedule({
+          location: meta,
+          existingSchedule: null,
+        });
+        setSchedule(fresh);
+        setNow(new Date());
+        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current, meta);
+        const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+        if (meta.zone !== previousZone) {
+          setTravelBanner(
+            isAutoTravel
+              ? curCopy.feedback.travelAutoUpdated(
+                  meta.zone,
+                  meta.authority.toUpperCase()
+                )
+              : curCopy.feedback.zoneUpdated(
+                  meta.zone,
+                  meta.authority.toUpperCase()
+                )
+          );
+        }
+        const res = await pushScheduleToWatch(
+          fresh,
+          meta,
+          prefsRef.current.appLanguage
+        );
+        setWearSyncDetailOverride(res.detail);
+      } finally {
+        setRefreshing(false);
+      }
+    },
+    [repo]
+  );
+
+  const handleDetectGpsLocation = useCallback(async () => {
+    setDetectingLocation(true);
+    try {
+      const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== "granted") {
+        setTravelBanner(curCopy.feedback.gpsDeclined);
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const coords = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+      };
+      const movedSignificantly = shouldTriggerQuietTravelRefresh(
+        { lat: locationRef.current.lat, lng: locationRef.current.lng },
+        coords,
+        10
+      );
+      const detected = await repo.detectAndPersistLocation(
+        coords.lat,
+        coords.lng
+      );
+      if (movedSignificantly || detected.zone !== locationRef.current.zone) {
+        await handleSelectZone(detected, false);
+      } else {
+        setLocation(detected);
+        locationRef.current = detected;
+        setTravelBanner(
+          curCopy.feedback.zoneConfirmed(
+            detected.zone,
+            detected.authority.toUpperCase()
+          )
+        );
+      }
+    } catch {
+      const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+      setTravelBanner(curCopy.feedback.gpsFailed);
+    } finally {
+      setDetectingLocation(false);
+    }
+  }, [repo, handleSelectZone]);
+
+  /**
+   * Zero-cost passive last-known GPS travel check on app wake:
+   * Only runs when foreground location permission is already granted (zero prompts,
+   * zero ACCESS_BACKGROUND_LOCATION). If moved >= 10 km, refreshes zone silently.
+   */
+  const runPassiveTravelCheck = useCallback(async () => {
+    try {
+      const perm = await Location.getForegroundPermissionsAsync();
+      if (perm.status !== "granted") return;
+      const lastPos = await Location.getLastKnownPositionAsync({
+        maxAge: 6 * 60 * 60 * 1000,
+      });
+      if (!lastPos) return;
+      const coords = {
+        lat: lastPos.coords.latitude,
+        lng: lastPos.coords.longitude,
+      };
+      if (
+        !shouldTriggerQuietTravelRefresh(
+          { lat: locationRef.current.lat, lng: locationRef.current.lng },
+          coords,
+          10
+        )
+      ) {
+        return;
+      }
+      const detected = await repo.detectAndPersistLocation(
+        coords.lat,
+        coords.lng
+      );
+      if (detected.zone !== locationRef.current.zone) {
+        await handleSelectZone(detected, true);
+      }
+    } catch {
+      // Passive check stays silent on error
+    }
+  }, [repo, handleSelectZone]);
+
+  // Deep-link router for Wear OS "Verify on Phone Map" (`com.noon.prayer://qibla?mode=map`)
+  // and Travel/Expiry notifications (`com.noon.prayer://travel-check`)
+  const handleIncomingDeepLink = useCallback(
+    (url: string | null) => {
+      if (!url) return;
+      const lower = url.toLowerCase();
+      if (lower.includes("://qibla")) {
+        const mode: QiblaSubMode = lower.includes("mode=map")
+          ? "map"
+          : lower.includes("mode=sun")
+            ? "sun"
+            : "compass";
+        setQiblaInitialMode(mode);
+        setActiveTab("qibla");
+        setLaunchVisible(false);
+        return;
+      }
+      if (lower.includes("://travel-check")) {
+        setActiveTab("schedule");
+        void handleDetectGpsLocation();
+      }
+    },
+    [handleDetectGpsLocation]
+  );
+
+  useEffect(() => {
+    void Linking.getInitialURL().then(handleIncomingDeepLink);
+    const sub = Linking.addEventListener("url", (ev) =>
+      handleIncomingDeepLink(ev.url)
+    );
+    return () => sub.remove();
+  }, [handleIncomingDeepLink]);
+
   // Frame-0 cache hydration + elongated first-open splash routing + readiness check
   useEffect(() => {
     let active = true;
@@ -204,22 +396,38 @@ function NoonMobileShell() {
       reducedMotionRef.current = reducedMotion;
       if (active) setReducedMotionEnabled(reducedMotion);
 
-      const [hydrated, permStatus] = await Promise.all([
+      const [hydrated, permStatus, nativeRefreshed] = await Promise.all([
         repo.hydrateOnFrameZero(new Date(), deviceLanguage),
         getPhoneAlertsPermissionStatus(),
+        consumeNativeSyncedSchedule(),
       ]);
       if (!active) return;
 
-      setSchedule(hydrated.schedule);
-      setPreferences(hydrated.preferences);
-      prefsRef.current = hydrated.preferences;
+      let effectiveSchedule = hydrated.schedule;
+      if (nativeRefreshed) {
+        effectiveSchedule = await repo.adoptNativeSyncedSchedule(
+          nativeRefreshed,
+          hydrated.location
+        );
+      }
+
+      const effectivePrefs = hasUserEditedPrefsRef.current
+        ? prefsRef.current
+        : hydrated.preferences;
+
+      setSchedule(effectiveSchedule);
+      if (!hasUserEditedPrefsRef.current) {
+        setPreferences(hydrated.preferences);
+        prefsRef.current = hydrated.preferences;
+      }
       setLocation(hydrated.location);
+      locationRef.current = hydrated.location;
       setPhonePermissions(permStatus);
 
       const shouldPrompt = shouldShowOnboardingReadiness({
         currentAppVersion: CURRENT_NOON_APP_VERSION,
         isFirstInstall: hydrated.isFirstInstall,
-        preferences: hydrated.preferences,
+        preferences: effectivePrefs,
         permissions: permStatus,
       });
       pendingOnboardingRef.current = shouldPrompt;
@@ -227,44 +435,66 @@ function NoonMobileShell() {
       const tier = selectLaunchTier({
         isFirstInstall: hydrated.isFirstInstall,
         manualReplay: false,
-        expressLaunch: hydrated.preferences.expressLaunch,
+        expressLaunch: effectivePrefs.expressLaunch,
         reducedMotion: reducedMotion || permStatus.osReducedMotion,
         isWarmResume: false,
         cacheHydrationMs: hydrated.hydrationMs,
-        needsNetworkFetch: hydrated.needsRefresh && !hydrated.schedule,
+        needsNetworkFetch: hydrated.needsRefresh && !effectiveSchedule,
       });
 
       setLaunchTier(tier);
-      if (hydrated.schedule) {
+      if (effectiveSchedule) {
         setIsDataReady(true);
         void syncPhoneAlertsAndCountdown(
-          hydrated.schedule,
-          hydrated.preferences
+          effectiveSchedule,
+          effectivePrefs,
+          hydrated.location
         );
       }
 
-      if (hydrated.needsRefresh) {
+      if (hydrated.needsRefresh && !nativeRefreshed) {
+        const curCopy = getNoonCopy(effectivePrefs.appLanguage);
         setLaunchStatusText(
-          `Updating ${hydrated.location.zone} · ${hydrated.location.authority.toUpperCase()}...`
+          curCopy.feedback.updatingStatus(
+            hydrated.location.zone,
+            hydrated.location.authority.toUpperCase()
+          )
         );
         const fresh = await repo.refreshThirtyDaySchedule({
           location: hydrated.location,
-          existingSchedule: hydrated.schedule,
+          existingSchedule: effectiveSchedule,
         });
         if (!active) return;
         setSchedule(fresh);
         setIsDataReady(true);
-        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current);
-        const syncRes = await pushScheduleToWatch(fresh);
-        if (active) setWearSyncDetail(syncRes.detail);
+        void syncPhoneAlertsAndCountdown(
+          fresh,
+          prefsRef.current,
+          hydrated.location
+        );
+        const syncRes = await pushScheduleToWatch(
+          fresh,
+          hydrated.location,
+          prefsRef.current.appLanguage
+        );
+        if (active) setWearSyncDetailOverride(syncRes.detail);
+      } else if (nativeRefreshed && effectiveSchedule) {
+        const syncRes = await pushScheduleToWatch(
+          effectiveSchedule,
+          hydrated.location,
+          effectivePrefs.appLanguage
+        );
+        if (active) setWearSyncDetailOverride(syncRes.detail);
       }
+
+      void runPassiveTravelCheck();
     }
 
     void bootstrap();
     return () => {
       active = false;
     };
-  }, [repo, deviceLanguage]);
+  }, [repo, deviceLanguage, runPassiveTravelCheck]);
 
   // Lightweight 30-second live clock tick for in-app countdown & interval progress bar
   useEffect(() => {
@@ -272,7 +502,7 @@ function NoonMobileShell() {
     return () => clearInterval(timer);
   }, []);
 
-  // Warm resume triggers Express (< 200 ms) + refreshes phone notification permissions & countdown
+  // Warm resume triggers Express (< 200 ms), adopts any native background refresh, & runs passive travel check
   useEffect(() => {
     let previousState = AppState.currentState;
     const sub = AppState.addEventListener("change", (nextState) => {
@@ -282,7 +512,33 @@ function NoonMobileShell() {
       ) {
         setNow(new Date());
         void refreshPhonePermissions();
-        void syncPhoneAlertsAndCountdown(scheduleRef.current, prefsRef.current);
+        void consumeNativeSyncedSchedule().then(async (nativeSched) => {
+          if (nativeSched) {
+            const adopted = await repo.adoptNativeSyncedSchedule(
+              nativeSched,
+              locationRef.current
+            );
+            setSchedule(adopted);
+            void syncPhoneAlertsAndCountdown(
+              adopted,
+              prefsRef.current,
+              locationRef.current
+            );
+            const res = await pushScheduleToWatch(
+              adopted,
+              locationRef.current,
+              prefsRef.current.appLanguage
+            );
+            setWearSyncDetailOverride(res.detail);
+          } else {
+            void syncPhoneAlertsAndCountdown(
+              scheduleRef.current,
+              prefsRef.current,
+              locationRef.current
+            );
+          }
+        });
+        void runPassiveTravelCheck();
         const resumeTier = selectLaunchTier({
           isFirstInstall: false,
           manualReplay: false,
@@ -299,27 +555,11 @@ function NoonMobileShell() {
       previousState = nextState;
     });
     return () => sub.remove();
-  }, [refreshPhonePermissions]);
+  }, [refreshPhonePermissions, repo, runPassiveTravelCheck]);
 
   const snapshot = useMemo(
     () => resolveMobileScheduleSnapshot(schedule, preferences, now),
     [schedule, preferences, now]
-  );
-
-  const handleUpdatePreferences = useCallback(
-    (transform: (prev: NoonUserPreferences) => NoonUserPreferences) => {
-      setPreferences((prev) => {
-        const next = transform(prev);
-        prefsRef.current = next;
-        void repo.savePreferences(next);
-        void syncPhoneAlertsAndCountdown(scheduleRef.current, next);
-        void pushPreferencesToWatch(next).then((res) =>
-          setWearSyncDetail(res.detail)
-        );
-        return next;
-      });
-    },
-    [repo]
   );
 
   const handleDismissOnboarding = useCallback(() => {
@@ -355,79 +595,21 @@ function NoonMobileShell() {
       });
       setSchedule(fresh);
       setNow(new Date());
-      void syncPhoneAlertsAndCountdown(fresh, prefsRef.current);
-      const res = await pushScheduleToWatch(fresh);
-      setWearSyncDetail(res.detail);
+      void syncPhoneAlertsAndCountdown(
+        fresh,
+        prefsRef.current,
+        locationRef.current
+      );
+      const res = await pushScheduleToWatch(
+        fresh,
+        locationRef.current,
+        prefsRef.current.appLanguage
+      );
+      setWearSyncDetailOverride(res.detail);
     } finally {
       setRefreshing(false);
     }
   }, [repo, schedule]);
-
-  const handleSelectZone = useCallback(
-    async (meta: StoredLocationMeta) => {
-      const previousZone = locationRef.current.zone;
-      setLocation(meta);
-      await repo.saveLocation(meta);
-      setRefreshing(true);
-      try {
-        const fresh = await repo.refreshThirtyDaySchedule({
-          location: meta,
-          existingSchedule: null,
-        });
-        setSchedule(fresh);
-        setNow(new Date());
-        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current);
-        if (meta.zone !== previousZone) {
-          setTravelBanner(
-            `Zone updated to ${meta.zone} · ${meta.authority.toUpperCase()}`
-          );
-        }
-        const res = await pushScheduleToWatch(fresh);
-        setWearSyncDetail(res.detail);
-      } finally {
-        setRefreshing(false);
-      }
-    },
-    [repo]
-  );
-
-  const handleDetectGpsLocation = useCallback(async () => {
-    setDetectingLocation(true);
-    try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== "granted") {
-        setTravelBanner("Location permission declined — select a zone manually");
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const coords = {
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-      };
-      const movedSignificantly = shouldTriggerQuietTravelRefresh(
-        { lat: locationRef.current.lat, lng: locationRef.current.lng },
-        coords,
-        10
-      );
-      const detected = await repo.detectAndPersistLocation(
-        coords.lat,
-        coords.lng
-      );
-      if (movedSignificantly || detected.zone !== locationRef.current.zone) {
-        await handleSelectZone(detected);
-      } else {
-        setTravelBanner(
-          `Confirmed current zone: ${detected.zone} · ${detected.authority.toUpperCase()}`
-        );
-      }
-    } catch {
-      setTravelBanner("Could not lock GPS — keeping current zone");
-    } finally {
-      setDetectingLocation(false);
-    }
-  }, [repo, handleSelectZone]);
 
   const handlePreviewPhone = useCallback(
     (
@@ -436,17 +618,14 @@ function NoonMobileShell() {
       usageOverride: PhoneHapticUsageMode = "preview",
       strengthOverride?: HapticStrengthPreset
     ) => {
-      const profileId = profileOverride ?? prefsRef.current.phoneHapticProfile;
-      const strength = strengthOverride ?? prefsRef.current.hapticStrength;
-      const reducedSensory = prefsRef.current.reducedSensoryHaptics;
+      const curPrefs = prefsRef.current;
+      const curCopy = getNoonCopy(curPrefs.appLanguage);
+      const profileId = profileOverride ?? curPrefs.phoneHapticProfile;
+      const strength = strengthOverride ?? curPrefs.hapticStrength;
+      const reducedSensory = curPrefs.reducedSensoryHaptics;
       const profileName =
         NOON_HAPTIC_PROFILES[profileId]?.name ?? "Noon Classic";
-      const stageLabel =
-        phase === "pre"
-          ? "Pre-prayer"
-          : phase === "post"
-            ? "Post-prayer"
-            : "Waktu";
+      const stageLabel = curCopy.feedback.stageName[phase];
 
       void playNoonPhoneHaptic(
         phase,
@@ -455,19 +634,20 @@ function NoonMobileShell() {
         strength,
         reducedSensory
       ).then((ok) => {
+        const latestCopy = getNoonCopy(prefsRef.current.appLanguage);
         if (
           usageOverride === "notification" &&
           phonePermissionsRef.current.notificationVibrationMuted
         ) {
-          showPreviewFeedback(
-            "Phone notifications are muted — switch to Pocket strong so prayer nudges vibrate"
-          );
+          showPreviewFeedback(latestCopy.feedback.phoneMutedNotice);
           return;
         }
         if (ok) {
-          showPreviewFeedback(`Playing ${profileName} · ${stageLabel} on phone`);
+          showPreviewFeedback(
+            latestCopy.feedback.playingOnPhone(profileName, stageLabel)
+          );
         } else {
-          showPreviewFeedback("Phone vibration hardware unavailable");
+          showPreviewFeedback(latestCopy.feedback.phoneMotorUnavailable);
         }
       });
     },
@@ -476,16 +656,21 @@ function NoonMobileShell() {
 
   const handlePreviewWatch = useCallback(
     (phase: HapticPhase, profileOverride?: HapticProfileId) => {
+      const curPrefs = prefsRef.current;
       const profile =
-        profileOverride ?? resolveEffectiveWatchHapticProfile(prefsRef.current);
-      const strength = prefsRef.current.hapticStrength;
-      const reducedSensory = prefsRef.current.reducedSensoryHaptics;
-      void sendWatchHapticPreview(phase, profile, strength, reducedSensory).then(
-        (res) => {
-          setWearSyncDetail(res.detail);
-          showPreviewFeedback(res.detail);
-        }
-      );
+        profileOverride ?? resolveEffectiveWatchHapticProfile(curPrefs);
+      const strength = curPrefs.hapticStrength;
+      const reducedSensory = curPrefs.reducedSensoryHaptics;
+      void sendWatchHapticPreview(
+        phase,
+        profile,
+        strength,
+        reducedSensory,
+        curPrefs.appLanguage
+      ).then((res) => {
+        setWearSyncDetailOverride(res.detail);
+        showPreviewFeedback(res.detail);
+      });
     },
     [showPreviewFeedback]
   );
@@ -493,12 +678,16 @@ function NoonMobileShell() {
   const handleSyncWatchNow = useCallback(async () => {
     const prefRes = await pushPreferencesToWatch(preferences);
     if (schedule) {
-      const schedRes = await pushScheduleToWatch(schedule);
-      setWearSyncDetail(schedRes.detail);
+      const schedRes = await pushScheduleToWatch(
+        schedule,
+        location,
+        preferences.appLanguage
+      );
+      setWearSyncDetailOverride(schedRes.detail);
     } else {
-      setWearSyncDetail(prefRes.detail);
+      setWearSyncDetailOverride(prefRes.detail);
     }
-  }, [preferences, schedule]);
+  }, [preferences, schedule, location]);
 
   const handleOpenQuranicMorph = useCallback(() => {
     void stopNoonPhoneHaptic();
@@ -511,7 +700,11 @@ function NoonMobileShell() {
     await requestPhoneNotificationPermission();
     setTimeout(() => {
       void refreshPhonePermissions();
-      void syncPhoneAlertsAndCountdown(scheduleRef.current, prefsRef.current);
+      void syncPhoneAlertsAndCountdown(
+        scheduleRef.current,
+        prefsRef.current,
+        locationRef.current
+      );
     }, 600);
   }, [refreshPhonePermissions]);
 
@@ -573,6 +766,18 @@ function NoonMobileShell() {
           />
         )}
 
+        {activeTab === "qibla" && (
+          <QiblaScreen
+            location={location}
+            palette={palette}
+            appLanguage={preferences.appLanguage}
+            reducedSensory={preferences.reducedSensoryHaptics}
+            initialMode={qiblaInitialMode}
+            detectingLocation={detectingLocation}
+            onDetectGpsLocation={() => void handleDetectGpsLocation()}
+          />
+        )}
+
         {activeTab === "alerts" && (
           <AlertsScreen
             preferences={preferences}
@@ -584,6 +789,7 @@ function NoonMobileShell() {
             onOpenPrayerSheet={(key) => setSheetPrayerKey(key)}
             onPreviewPhone={handlePreviewPhone}
             onPreviewWatch={handlePreviewWatch}
+            onShowFeedback={showPreviewFeedback}
             onRequestNotificationPermission={() =>
               void handleRequestNotifications()
             }
@@ -611,7 +817,7 @@ function NoonMobileShell() {
         )}
       </View>
 
-      {/* Persistent 3-Tab Thumb-Zone Bottom Bar (>= 48dp touch targets) */}
+      {/* Persistent 4-Tab Thumb-Zone Bottom Bar (>= 48dp touch targets) */}
       <View
         style={[
           styles.tabBar,
@@ -645,6 +851,7 @@ function NoonMobileShell() {
                   styles.tabLabel,
                   { color, fontWeight: selected ? "700" : "500" },
                 ]}
+                numberOfLines={1}
               >
                 {tab.label}
               </Text>
@@ -656,6 +863,7 @@ function NoonMobileShell() {
       {/* Direct Row-Tap Quick Per-Prayer Alert Bottom Sheet */}
       <QuickPrayerAlertSheet
         visible={sheetPrayerKey !== null}
+        appLanguage={preferences.appLanguage}
         prayerKey={sheetPrayerKey}
         prayerLabel={
           sheetPrayerKey ? resolvePrayerLabel(sheetPrayerKey, preferences) : ""
@@ -715,7 +923,7 @@ function NoonMobileShell() {
         onComplete={handleLaunchComplete}
       />
 
-      {/* Hold-Until-Tap Surah Al-Qalam (68:1) Morph + Transliteration + Translations + Tafsiran */}
+      {/* Hold-Until-Tap Surah Al-Qalam (68:1) Morph + Expandable Ma'ariful Qur'an Tafsir */}
       <QuranicVerseMorphModal
         visible={morphModalVisible}
         localeTag={preferences.appLanguage}
@@ -748,6 +956,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11.5,
   },
 });

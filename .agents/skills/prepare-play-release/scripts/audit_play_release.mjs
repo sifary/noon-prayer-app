@@ -194,16 +194,18 @@ if (appJsonRaw && wearGradleRaw) {
     fail("Missing debugSymbolLevel=SYMBOL_TABLE on Phone (withNoonAndroidRelease.js) or Wear OS (build.gradle.kts)");
   }
 
-  // Exact Alarm & DND policy on mobile/app.json
+  // Exact Alarm, DND & Background Location policy on mobile/app.json
   const phonePerms = android.permissions ?? [];
   const phoneBlocked = android.blockedPermissions ?? [];
   const hasPhoneUseExact = phonePerms.some((p) => String(p).includes("USE_EXACT_ALARM"));
   const blocksPhoneUseExact = phoneBlocked.includes("android.permission.USE_EXACT_ALARM");
   const hasDndPolicyPerm = phonePerms.some((p) => String(p).includes("ACCESS_NOTIFICATION_POLICY"));
-  if (!hasPhoneUseExact && blocksPhoneUseExact && !hasDndPolicyPerm) {
-    pass("Phone Expo config forbids USE_EXACT_ALARM, blocks it via blockedPermissions, and declares zero ACCESS_NOTIFICATION_POLICY");
+  const hasBgLocationPerm = phonePerms.some((p) => String(p).includes("ACCESS_BACKGROUND_LOCATION"));
+  const blocksBgLocation = phoneBlocked.includes("android.permission.ACCESS_BACKGROUND_LOCATION");
+  if (!hasPhoneUseExact && blocksPhoneUseExact && !hasDndPolicyPerm && !hasBgLocationPerm && blocksBgLocation) {
+    pass("Phone Expo config forbids USE_EXACT_ALARM, ACCESS_NOTIFICATION_POLICY, and ACCESS_BACKGROUND_LOCATION (blocked via blockedPermissions)");
   } else {
-    fail("Phone Expo config must NOT grant USE_EXACT_ALARM or ACCESS_NOTIFICATION_POLICY and MUST block android.permission.USE_EXACT_ALARM");
+    fail("Phone Expo config must NOT grant USE_EXACT_ALARM, ACCESS_NOTIFICATION_POLICY, or ACCESS_BACKGROUND_LOCATION and MUST block USE_EXACT_ALARM & ACCESS_BACKGROUND_LOCATION");
   }
 
   // Play SDK freshness check: androidx.fragment:fragment >= 1.8.5 enforced in Wear OS & Phone
@@ -266,6 +268,49 @@ if (wearManifest) {
     pass('Wear OS manifest strips USE_EXACT_ALARM via tools:node="remove"');
   } else {
     fail('Wear OS manifest must strip android.permission.USE_EXACT_ALARM with tools:node="remove" and never declare it');
+  }
+
+  // Zero watch location permissions & optional compass hardware feature
+  const hasWearLocationPerm = /ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION/.test(wearManifest);
+  const hasOptionalCompass =
+    /<uses-feature[^>]*android:name="android\.hardware\.sensor\.compass"[^>]*android:required="false"[^>]*\/>/.test(
+      wearManifest
+    );
+  if (!hasWearLocationPerm && hasOptionalCompass) {
+    pass('Wear OS manifest declares zero watch location permissions and marks compass sensor android:required="false"');
+  } else {
+    fail("Wear OS manifest must declare ZERO watch location permissions and mark android.hardware.sensor.compass android:required=\"false\"");
+  }
+
+  // Dedicated circular OLED Tile UI previews (forbid fallback logo-only preview)
+  const usesLauncherTilePreview = /androidx\.wear\.tiles\.PREVIEW[\s\S]{0,120}ic_launcher_foreground/.test(
+    wearManifest
+  );
+  const hasNextPreviewRef = wearManifest.includes("@drawable/tile_preview_next_prayer");
+  const hasSchedulePreviewRef = wearManifest.includes("@drawable/tile_preview_full_schedule");
+  const nextPreviewPng = readPngHeader("wear-os/app/src/main/res/drawable-nodpi/tile_preview_next_prayer.png");
+  const schedPreviewPng = readPngHeader("wear-os/app/src/main/res/drawable-nodpi/tile_preview_full_schedule.png");
+  if (
+    !usesLauncherTilePreview &&
+    hasNextPreviewRef &&
+    hasSchedulePreviewRef &&
+    nextPreviewPng &&
+    schedPreviewPng &&
+    nextPreviewPng.width >= 300 &&
+    schedPreviewPng.width >= 300
+  ) {
+    pass("Wear OS Tile UI previews verified (@drawable/tile_preview_next_prayer & tile_preview_full_schedule, 400x400 circular OLED PNGs)");
+  } else {
+    fail("Wear OS Tiles must reference dedicated UI preview drawables (not ic_launcher_foreground)");
+  }
+
+  // Dual Watch Face Complication services (Circle Time + Edge Timer & Time)
+  const hasCircleComp = wearManifest.includes(".complication.NoonComplicationService");
+  const hasEdgeComp = wearManifest.includes(".complication.NoonEdgeComplicationService");
+  if (hasCircleComp && hasEdgeComp) {
+    pass("Dual Wear OS Watch Face Complications declared (NoonComplicationService + NoonEdgeComplicationService)");
+  } else {
+    fail("Missing dual Watch Face Complication providers in wear-os/app/src/main/AndroidManifest.xml");
   }
 }
 

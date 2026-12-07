@@ -1,11 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  CLASSIC_SIGNATURE_PROFILE_IDS,
   DEFAULT_HAPTIC_PROFILE_ID,
   NOON_HAPTIC_PROFILES,
   NOON_HAPTIC_WAVEFORMS,
   ORDERED_HAPTIC_PROFILE_IDS,
   REDESIGNED_HAPTIC_TOKENS,
+  STUDIO_MOTIF_PROFILE_IDS,
   resolveEffectiveWatchHapticProfile,
   resolveFallbackTier,
   scaleHapticIntensity,
@@ -115,7 +117,7 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
     );
   });
 
-  it("provides Romanized transliteration, Malay/Indonesian/English translations, and localized tafsiran for Surah Al-Qalam (68:1)", () => {
+  it("provides Romanized transliteration, Malay/Indonesian/English translations, and full 4-section Ma'ariful Qur'an tafsir for Surah Al-Qalam (68:1)", () => {
     const ms = getSacredVersePresentation("ms-MY");
     assert.equal(ms.arabic, "نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ");
     assert.equal(ms.waqf, "ۚ");
@@ -125,17 +127,29 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
     assert.equal(ms.translations.length, 3);
     assert.equal(ms.translations[0]?.lang, "ms");
     assert.equal(ms.translations[0]?.isPrimary, true);
-    assert.match(ms.tafsiran, /Surah Al-Qalam dimulakan/);
+    assert.match(ms.tafsiran, /Al-Qalam/);
+    assert.match(ms.tafsiran, /50,000/);
 
     const id = getSacredVersePack("id-ID");
     assert.equal(id.translations[0]?.lang, "id");
     assert.match(id.translations[0]?.text ?? "", /tuliskan/);
-    assert.match(id.tafsiran, /diawali huruf/);
+    assert.match(id.tafsiran, /Al-Qalam/);
+    assert.match(id.tafsiran, /50\.000/);
+    assert.equal(id.tafsirFullSections.length, 4);
+    assert.equal(id.tafsirFullSectionsOriginalEn.length, 4);
 
     const en = getSacredVersePack("en-US");
     assert.equal(en.translations[0]?.lang, "en");
     assert.match(en.translations[0]?.text ?? "", /By the pen/);
-    assert.match(en.tafsiran, /detached letters/);
+    assert.match(en.tafsiran, /isolated letter/);
+    assert.match(en.tafsiran, /50,000/);
+    assert.equal(en.tafsirFullSections.length, 4);
+    // Section 3 preserves Abu Hatim Al-Busti Arabic couplet & Hadiths
+    const penSec = en.tafsirFullSections.find((s) => s.id === "pen_significance");
+    assert.ok(penSec);
+    assert.match(penSec.arabicVerse ?? "", /إِذَا أَقْسَمَ الأَبْطَالُ/);
+    assert.match(penSec.paragraphs.join(" "), /At-Tirmidhi/);
+    assert.match(penSec.paragraphs.join(" "), /Sahih Muslim/);
 
     const ar = getSacredVersePresentation("ar-SA");
     assert.equal(ar.translation, null);
@@ -143,8 +157,11 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
     assert.match(ar.tafsiran, /سورة القلم/);
     assert.match(ar.tapToReturnHint, /اضغط/);
 
-    // Verify Silent Mode / DND disclosure exists across all 4 UI languages & never says "prayer ending"
+    // Verify all 4 UI languages have complete 4-section tafsir, Silent Mode / DND disclosure, & never say "prayer ending"
     for (const lang of ["ms", "id", "en", "ar"] as const) {
+      const pack = getSacredVersePack(lang);
+      assert.equal(pack.tafsirFullSections.length, 4);
+      assert.ok(pack.showFullTafsirLabel.length > 3);
       const copy = getNoonCopy(lang);
       assert.ok(copy.alerts.silentDndDisclosure.length > 20);
       assert.doesNotMatch(
@@ -155,16 +172,28 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
   });
 });
 
-describe("v1.2.0 Redesigned 6-Profile Tactile Haptics System (Noon Classic Default + Coin Spin)", () => {
+describe("v1.3.0 11-Profile Tactile Haptics System (Noon Classic Default + 5 Studio Motifs + Crisp Phone Overhaul)", () => {
   it("defaults to noon_classic and keeps Noon Classic 970 ms waveforms 100% byte-for-byte unchanged", () => {
     assert.equal(DEFAULT_HAPTIC_PROFILE_ID, "noon_classic");
-    assert.deepEqual(ORDERED_HAPTIC_PROFILE_IDS, [
+    assert.deepEqual(CLASSIC_SIGNATURE_PROFILE_IDS, [
       "noon_classic",
       "zenith_chime",
       "coin_spin",
       "silk_breath",
       "dewdrop_tap",
       "heartbeat_nudge",
+    ]);
+    assert.deepEqual(STUDIO_MOTIF_PROFILE_IDS, [
+      "noor",
+      "sakinah",
+      "mizan",
+      "safar",
+      "falak",
+    ]);
+    assert.equal(ORDERED_HAPTIC_PROFILE_IDS.length, 11);
+    assert.deepEqual(ORDERED_HAPTIC_PROFILE_IDS, [
+      ...CLASSIC_SIGNATURE_PROFILE_IDS,
+      ...STUDIO_MOTIF_PROFILE_IDS,
     ]);
 
     // Byte-for-byte locked Noon Classic waveforms
@@ -193,23 +222,26 @@ describe("v1.2.0 Redesigned 6-Profile Tactile Haptics System (Noon Classic Defau
     assert.equal(NOON_HAPTIC_PROFILES.noon_classic.lockedClassic, true);
   });
 
-  it("validates normalized envelope tokens across all 5 redesigned profiles and enforces Coin Spin lifecycle separation", () => {
-    const redesignedIds = [
-      "zenith_chime",
-      "coin_spin",
-      "silk_breath",
-      "dewdrop_tap",
-      "heartbeat_nudge",
-    ] as const;
+  it("validates all 10 non-Classic profiles (5 Signature + 5 Studio), crisp valley-preserving pulses, and Coin Spin lifecycle separation", () => {
+    const redesignedIds = ORDERED_HAPTIC_PROFILE_IDS.filter(
+      (id): id is Exclude<(typeof ORDERED_HAPTIC_PROFILE_IDS)[number], "noon_classic"> =>
+        id !== "noon_classic"
+    );
+    assert.equal(redesignedIds.length, 10);
 
     for (const id of redesignedIds) {
       for (const phase of ["pre", "waktu", "post"] as const) {
         const tok = REDESIGNED_HAPTIC_TOKENS[id][phase];
-        assert.ok(tok.durationMs >= 250 && tok.durationMs <= 850);
+        assert.ok(
+          tok.durationMs >= 250 && tok.durationMs <= 1900,
+          `Unexpected duration ${tok.durationMs} for ${id}/${phase}`
+        );
         assert.equal(tok.repetitionCount, 1);
         assert.ok(tok.intensity > 0 && tok.intensity <= 1);
         assert.ok(tok.sharpness > 0 && tok.sharpness <= 1);
-        assert.ok(tok.envelopePoints.length >= 6 && tok.envelopePoints.length <= 16);
+        assert.ok(tok.discreteTaps.length >= 2, `Expected >=2 discrete taps for ${id}/${phase}`);
+        assert.ok(tok.primitives.length >= 2, `Expected >=2 LRA primitives for ${id}/${phase}`);
+        assert.ok(tok.envelopePoints.length >= 4);
         assert.equal(tok.envelopePoints[0]?.intensity, 0);
         assert.equal(
           tok.envelopePoints[tok.envelopePoints.length - 1]?.intensity,
@@ -220,36 +252,58 @@ describe("v1.2.0 Redesigned 6-Profile Tactile Haptics System (Noon Classic Defau
         for (const amp of stage.amplitudes) {
           assert.ok(amp >= 0 && amp <= 255);
         }
+        // Non-legato profiles MUST keep every energized Tier B pulse <= 46 ms with genuine 0-amp silent valleys
+        if (!tok.isLegatoWave) {
+          let zeroValleys = 0;
+          for (let i = 0; i < stage.amplitudes.length; i++) {
+            const amp = stage.amplitudes[i]!;
+            const ms = stage.timingsMs[i]!;
+            if (amp > 0) {
+              assert.ok(
+                ms <= 46,
+                `Expected crisp non-buzzy pulse <= 46 ms for ${id}/${phase}, got ${ms} ms`
+              );
+            } else if (i > 0 && ms > 0) {
+              zeroValleys++;
+            }
+          }
+          assert.ok(zeroValleys >= 1, `Expected silent 0-amp valleys for ${id}/${phase}`);
+        }
       }
     }
 
     // Coin Spin lifecycle guarantees:
-    // - Pre: launch + early spin ONLY (no deceleration, no terminal landing)
-    assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.decelerationMs, 0);
-    assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.terminalImpactStrength, 0);
+    // - Pre: launch + early spin ONLY (starts with crisp click, zero thud landing)
     assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.primitives[0]?.primitive, "click");
-    // - Waktu: full lifecycle (launch -> spin -> deceleration -> soft settle)
-    assert.ok(REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.decelerationMs > 200);
-    assert.ok(REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.terminalImpactStrength > 0);
-    assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.primitives[0]?.primitive, "click");
-    assert.ok(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.primitives.some(
-        (s) => s.primitive === "thud"
-      )
-    );
-    // - Post: deceleration + settlement ONLY (zero launch click!)
-    assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.post.sustainMs, 0);
-    assert.ok(REDESIGNED_HAPTIC_TOKENS.coin_spin.post.decelerationMs > 200);
     assert.equal(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.post.primitives.some(
-        (s) => s.primitive === "click"
-      ),
+      REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.primitives.some((s) => s.primitive === "thud"),
       false
     );
-    assert.equal(
-      REDESIGNED_HAPTIC_TOKENS.coin_spin.post.primitives[0]?.primitive,
-      "low_tick"
+    // - Waktu: full lifecycle (launch click -> rapid spin -> deceleration -> warm thud settle)
+    assert.equal(REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.primitives[0]?.primitive, "click");
+    assert.ok(
+      REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.primitives.some((s) => s.primitive === "thud")
     );
+    assert.ok(
+      REDESIGNED_HAPTIC_TOKENS.coin_spin.waktu.durationMs >
+        REDESIGNED_HAPTIC_TOKENS.coin_spin.pre.durationMs
+    );
+    // - Post: deceleration + settlement ONLY (zero sharp launch click, ends with warm thud settle)
+    assert.equal(
+      REDESIGNED_HAPTIC_TOKENS.coin_spin.post.primitives.some((s) => s.primitive === "click"),
+      false
+    );
+    assert.ok(
+      REDESIGNED_HAPTIC_TOKENS.coin_spin.post.primitives.some((s) => s.primitive === "thud")
+    );
+
+    // Studio motifs metadata integrity (Arabic subtitle + studio group + isNew flag)
+    for (const studioId of STUDIO_MOTIF_PROFILE_IDS) {
+      const spec = NOON_HAPTIC_PROFILES[studioId];
+      assert.equal(spec.group, "studio");
+      assert.ok((spec.arabicName ?? "").length >= 2);
+      assert.equal(spec.isNew, true);
+    }
   });
 
   it("resolves 3-tier hardware fallback cleanly and preserves shape-preserving soft-knee strength ordering", () => {

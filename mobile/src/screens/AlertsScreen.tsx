@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -10,11 +10,13 @@ import {
 } from "react-native";
 import Slider from "@react-native-community/slider";
 import {
+  CLASSIC_SIGNATURE_PROFILE_IDS,
   DEFAULT_HAPTIC_PROFILE_ID,
   DISPLAY_ONLY_DEFAULT_PRAYER_KEYS,
   NOON_HAPTIC_PROFILES,
   OBLIGATORY_PRAYER_KEYS,
   ORDERED_HAPTIC_PROFILE_IDS,
+  STUDIO_MOTIF_PROFILE_IDS,
   resolveEffectiveWatchHapticProfile,
   type HapticPhase,
   type HapticProfileId,
@@ -30,7 +32,9 @@ import {
 } from "../engine/prayerEngine";
 import { getNoonCopy } from "../i18n/noonLocale";
 import {
+  playFullHapticArc,
   playUiMicroTick,
+  stopNoonPhoneHaptic,
   type PhoneHapticUsageMode,
 } from "../services/haptics";
 import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
@@ -66,18 +70,17 @@ interface AlertsScreenProps {
     strengthOverride?: HapticStrengthPreset
   ) => void;
   onPreviewWatch: (phase: HapticPhase, profileOverride?: HapticProfileId) => void;
+  onShowFeedback?: (message: string) => void;
   onRequestNotificationPermission: () => void;
   onOpenExactAlarmSettings: () => void;
   onOpenPrayerChannelSettings: () => void;
 }
 
 /**
- * Tab 2 — Alerts & Tactile Haptics (v1.2.0).
- * - Phone custom vibration engine (default: Noon Classic 970 ms) + live countdown timer
- * - Explicit Silent Mode & Do Not Disturb disclosure + one-tap DND channel override shortcut
- * - 6 curated tactile profiles (`Noon Classic`, `Zenith Chime`, `Coin Spin`, `Silk Breath`, `Dewdrop Tap`, `Calm Pulse`)
- *   with inline Pre/Waktu/Post audition pills, curved SVG envelopes, Soft/Balanced/Amplified strength,
- *   reduced-sensory mode, and conditional low-fidelity hardware notice.
+ * Tab 3 — Alerts & Tactile Haptics (v1.3.0):
+ * - 11 tactile profiles grouped into Classic & Signature (6) + Musical Studio Motifs (5)
+ * - 1-tap "Play 3-Part Arc" (Pre -> Waktu -> Post) studio audition
+ * - 100% localized across EN / BM / ID / AR
  */
 export function AlertsScreen({
   preferences,
@@ -89,12 +92,28 @@ export function AlertsScreen({
   onOpenPrayerSheet,
   onPreviewPhone,
   onPreviewWatch,
+  onShowFeedback,
   onRequestNotificationPermission,
   onOpenExactAlarmSettings,
   onOpenPrayerChannelSettings,
 }: AlertsScreenProps) {
   const [optionalExpanded, setOptionalExpanded] = useState(false);
+  const [arcStage, setArcStage] = useState<HapticPhase | null>(null);
+  const cancelArcRef = useRef<(() => void) | null>(null);
   const copy = getNoonCopy(preferences.appLanguage);
+
+  useEffect(() => {
+    return () => {
+      cancelArcRef.current?.();
+      cancelArcRef.current = null;
+    };
+  }, []);
+
+  const stopActiveArc = () => {
+    cancelArcRef.current?.();
+    cancelArcRef.current = null;
+    setArcStage(null);
+  };
 
   const activePhoneProfileId: HapticProfileId =
     preferences.phoneHapticProfile in NOON_HAPTIC_PROFILES
@@ -119,14 +138,198 @@ export function AlertsScreen({
   });
 
   const handleSelectProfile = (id: HapticProfileId) => {
+    stopActiveArc();
     onUpdatePreferences((p) => ({ ...p, phoneHapticProfile: id }));
     onPreviewPhone("waktu", id, "preview");
+  };
+
+  const handleToggleFullArc = (id: HapticProfileId) => {
+    if (arcStage !== null) {
+      stopActiveArc();
+      void stopNoonPhoneHaptic();
+      return;
+    }
+    const prof = NOON_HAPTIC_PROFILES[id];
+    onShowFeedback?.(copy.feedback.playingFullArc(prof.name));
+    cancelArcRef.current = playFullHapticArc(
+      id,
+      preferences.hapticStrength,
+      preferences.reducedSensoryHaptics,
+      (stage) => {
+        setArcStage(stage);
+        if (stage === null) {
+          cancelArcRef.current = null;
+        }
+      }
+    );
+  };
+
+  const renderProfileCard = (id: HapticProfileId) => {
+    const prof = NOON_HAPTIC_PROFILES[id];
+    const locProf = copy.alerts.profiles[id];
+    const selected = activePhoneProfileId === id;
+
+    return (
+      <Pressable
+        key={id}
+        onPress={() => handleSelectProfile(id)}
+        style={[
+          styles.profileCard,
+          {
+            backgroundColor: selected ? palette.activeRow : palette.surface,
+            borderColor: selected ? palette.gold : palette.border,
+          },
+        ]}
+        accessibilityRole="radio"
+        accessibilityState={{ selected }}
+        accessibilityLabel={`${prof.name}: ${locProf.tagline}`}
+      >
+        <View style={styles.profileTopRow}>
+          <View style={styles.profileTitleGroup}>
+            <Text
+              style={[
+                styles.profileName,
+                { color: selected ? palette.gold : palette.text },
+              ]}
+            >
+              {prof.name}
+            </Text>
+            {prof.arabicName ? (
+              <Text
+                style={[
+                  styles.profileArabic,
+                  { color: selected ? palette.gold : palette.muted },
+                ]}
+              >
+                {prof.arabicName}
+              </Text>
+            ) : null}
+            <Text
+              style={[
+                styles.profileCategory,
+                { color: prof.isNew ? palette.emerald : palette.subtle },
+              ]}
+            >
+              {locProf.category}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.profileBadge,
+              {
+                backgroundColor: selected ? palette.gold : palette.raised,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.profileBadgeText,
+                { color: selected ? palette.onGold : palette.muted },
+              ]}
+            >
+              {selected ? copy.alerts.activeBadge : prof.stages.waktu.notation}
+            </Text>
+          </View>
+        </View>
+        <Text style={[styles.profileTagline, { color: palette.muted }]}>
+          {locProf.tagline}
+        </Text>
+        <Text style={[styles.profileBestFor, { color: palette.subtle }]}>
+          {locProf.bestFor}
+        </Text>
+
+        {selected && (
+          <View style={styles.inlineAuditionRow}>
+            {(["pre", "waktu", "post"] as const).map((ph) => {
+              const stageLabel =
+                ph === "pre"
+                  ? copy.alerts.stageShortPre
+                  : ph === "waktu"
+                    ? copy.alerts.stageShortWaktu
+                    : copy.alerts.stageShortPost;
+              const isArcPlayingStage = arcStage === ph;
+              return (
+                <Pressable
+                  key={`${id}-aud-${ph}`}
+                  onPress={() => {
+                    stopActiveArc();
+                    onPreviewPhone(ph, id, "preview");
+                  }}
+                  style={({ pressed }) => [
+                    styles.inlineAuditionPill,
+                    {
+                      backgroundColor: isArcPlayingStage
+                        ? palette.gold
+                        : palette.raised,
+                      borderColor:
+                        pressed || isArcPlayingStage
+                          ? palette.gold
+                          : palette.border,
+                    },
+                  ]}
+                >
+                  <NoonIcon
+                    name="play"
+                    size={10}
+                    color={isArcPlayingStage ? palette.onGold : palette.gold}
+                  />
+                  <Text
+                    style={[
+                      styles.inlineAuditionText,
+                      {
+                        color: isArcPlayingStage ? palette.onGold : palette.text,
+                      },
+                    ]}
+                  >
+                    {stageLabel}
+                  </Text>
+                </Pressable>
+              );
+            })}
+
+            <Pressable
+              onPress={() => handleToggleFullArc(id)}
+              style={({ pressed }) => [
+                styles.inlineAuditionPill,
+                {
+                  backgroundColor:
+                    arcStage !== null ? palette.emerald : palette.raised,
+                  borderColor:
+                    arcStage !== null || pressed
+                      ? palette.emerald
+                      : palette.border,
+                },
+              ]}
+            >
+              <NoonIcon
+                name={arcStage !== null ? "close" : "haptics"}
+                size={11}
+                color={arcStage !== null ? palette.onEmerald : palette.emerald}
+              />
+              <Text
+                style={[
+                  styles.inlineAuditionText,
+                  {
+                    color:
+                      arcStage !== null ? palette.onEmerald : palette.emerald,
+                  },
+                ]}
+              >
+                {arcStage !== null
+                  ? copy.alerts.stopPreviewBtn
+                  : copy.alerts.playFullArcBtn}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+      </Pressable>
+    );
   };
 
   const renderPrayerListRow = (key: PrayerKey, isLast: boolean) => {
     const label = resolvePrayerLabel(key, preferences);
     const rule = getEffectiveRuleForPrayer(key, preferences);
-    const summary = summarizeAlertRule(rule);
+    const summary = summarizeAlertRule(rule, preferences.appLanguage);
 
     return (
       <Pressable
@@ -144,7 +347,7 @@ export function AlertsScreen({
           },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={`${label} alerts: ${summary}`}
+        accessibilityLabel={`${label}: ${summary}`}
       >
         <NoonIcon
           name={key}
@@ -152,9 +355,7 @@ export function AlertsScreen({
           color={rule.enabled ? palette.gold : palette.subtle}
         />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.rowTitle, { color: palette.text }]}>
-            {label}
-          </Text>
+          <Text style={[styles.rowTitle, { color: palette.text }]}>{label}</Text>
           <Text style={[styles.rowSubtitle, { color: palette.muted }]}>
             {summary}
           </Text>
@@ -210,10 +411,7 @@ export function AlertsScreen({
         </View>
 
         <View
-          style={[
-            styles.innerDivider,
-            { backgroundColor: palette.border },
-          ]}
+          style={[styles.innerDivider, { backgroundColor: palette.border }]}
         />
 
         <View style={styles.stageHeader}>
@@ -263,7 +461,7 @@ export function AlertsScreen({
           </View>
         )}
 
-        {/* Vibration channel mode: Alarm (always vibrate) vs Notification (follows phone mute) */}
+        {/* Vibration channel mode */}
         <View style={styles.usageRow}>
           <Text style={[styles.usageLabel, { color: palette.subtle }]}>
             {copy.alerts.vibrationChannelLabel}
@@ -289,9 +487,7 @@ export function AlertsScreen({
                   style={({ pressed }) => [
                     styles.miniPill,
                     {
-                      backgroundColor: selected
-                        ? palette.gold
-                        : palette.raised,
+                      backgroundColor: selected ? palette.gold : palette.raised,
                       borderColor: selected ? palette.gold : palette.border,
                       opacity: pressed ? 0.78 : 1,
                     },
@@ -311,7 +507,7 @@ export function AlertsScreen({
           </View>
         </View>
 
-        {/* Explicit Silent Mode & Do Not Disturb Disclosure + One-Tap Channel Override */}
+        {/* Explicit Silent Mode & DND Disclosure */}
         <View
           style={[
             styles.dndDisclosureBox,
@@ -367,10 +563,10 @@ export function AlertsScreen({
             >
               <NoonIcon name="warning" size={15} color={palette.warning} />
               <Text style={[styles.permText, { color: palette.text }]}>
-                Phone notifications are muted (Silent, DND, or watch phone-mute). Switch to Pocket strong so prayer nudges still vibrate.
+                {copy.alerts.mutedWarningBanner}
               </Text>
               <Text style={[styles.permAction, { color: palette.gold }]}>
-                Switch
+                {copy.alerts.switchActionBtn}
               </Text>
             </Pressable>
           )}
@@ -393,10 +589,10 @@ export function AlertsScreen({
                 >
                   <NoonIcon name="warning" size={15} color={palette.warning} />
                   <Text style={[styles.permText, { color: palette.text }]}>
-                    Allow notifications to show the live countdown timer & quiet prayer banners.
+                    {copy.alerts.allowNotifBanner}
                   </Text>
                   <Text style={[styles.permAction, { color: palette.gold }]}>
-                    Allow
+                    {copy.alerts.allowActionBtn}
                   </Text>
                 </Pressable>
               )}
@@ -414,10 +610,10 @@ export function AlertsScreen({
                 >
                   <NoonIcon name="timer" size={15} color={palette.warning} />
                   <Text style={[styles.permText, { color: palette.text }]}>
-                    Exact alarm permission off — reminders use battery-saving approximate timing.
+                    {copy.alerts.exactAlarmOffBanner}
                   </Text>
                   <Text style={[styles.permAction, { color: palette.gold }]}>
-                    Enable
+                    {copy.alerts.enableActionBtn}
                   </Text>
                 </Pressable>
               )}
@@ -425,13 +621,12 @@ export function AlertsScreen({
           )}
       </View>
 
-      {/* Curated 6-Profile Tactile Signature Picker (Noon Classic Default + Coin Spin New) */}
+      {/* Curated 11-Profile Tactile Picker (Classic/Signature 6 + Musical Studio 5) */}
       <View style={styles.sectionBlock}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
           {copy.alerts.tactileStylesHeading}
         </Text>
 
-        {/* Conditional Low-Fidelity Hardware Notice (ONLY when motor lacks rich LRA/envelope fidelity) */}
         {showLowFidelityNote && (
           <View
             style={[
@@ -449,103 +644,23 @@ export function AlertsScreen({
           </View>
         )}
 
+        <Text style={[styles.groupSubheading, { color: palette.gold }]}>
+          {copy.alerts.signatureGroupHeading}
+        </Text>
         <View style={styles.profileGrid}>
-          {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
-            const prof = NOON_HAPTIC_PROFILES[id];
-            const selected = activePhoneProfileId === id;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => handleSelectProfile(id)}
-                style={[
-                  styles.profileCard,
-                  {
-                    backgroundColor: selected
-                      ? palette.activeRow
-                      : palette.surface,
-                    borderColor: selected ? palette.gold : palette.border,
-                  },
-                ]}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${prof.name}: ${prof.tagline}`}
-              >
-                <View style={styles.profileTopRow}>
-                  <View style={styles.profileTitleGroup}>
-                    <Text
-                      style={[
-                        styles.profileName,
-                        { color: selected ? palette.gold : palette.text },
-                      ]}
-                    >
-                      {prof.name}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.profileCategory,
-                        { color: prof.isNew ? palette.emerald : palette.subtle },
-                      ]}
-                    >
-                      {prof.category}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.profileBadge,
-                      {
-                        backgroundColor: selected
-                          ? palette.gold
-                          : palette.raised,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.profileBadgeText,
-                        { color: selected ? palette.onGold : palette.muted },
-                      ]}
-                    >
-                      {selected ? "Active" : prof.stages.waktu.notation}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={[styles.profileTagline, { color: palette.muted }]}>
-                  {prof.tagline}
-                </Text>
-                <Text style={[styles.profileBestFor, { color: palette.subtle }]}>
-                  {prof.bestFor}
-                </Text>
+          {CLASSIC_SIGNATURE_PROFILE_IDS.map((id) => renderProfileCard(id))}
+        </View>
 
-                {selected && (
-                  <View style={styles.inlineAuditionRow}>
-                    {(["pre", "waktu", "post"] as const).map((ph) => (
-                      <Pressable
-                        key={`${id}-aud-${ph}`}
-                        onPress={() => onPreviewPhone(ph, id, "preview")}
-                        style={({ pressed }) => [
-                          styles.inlineAuditionPill,
-                          {
-                            backgroundColor: palette.raised,
-                            borderColor: pressed ? palette.gold : palette.border,
-                          },
-                        ]}
-                      >
-                        <NoonIcon name="play" size={10} color={palette.gold} />
-                        <Text
-                          style={[
-                            styles.inlineAuditionText,
-                            { color: palette.text },
-                          ]}
-                        >
-                          {ph === "pre" ? "Pre" : ph === "waktu" ? "Waktu" : "Post"}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
+        <Text
+          style={[
+            styles.groupSubheading,
+            { color: palette.emerald, marginTop: 8 },
+          ]}
+        >
+          {copy.alerts.studioGroupHeading}
+        </Text>
+        <View style={styles.profileGrid}>
+          {STUDIO_MOTIF_PROFILE_IDS.map((id) => renderProfileCard(id))}
         </View>
 
         {/* Strength Amplification & Reduced-Sensory Accessibility Card */}
@@ -562,7 +677,8 @@ export function AlertsScreen({
             <View style={styles.strengthSegRow}>
               {STRENGTH_OPTIONS.map((level) => {
                 const selected = preferences.hapticStrength === level;
-                const disabled = isClassicProfile || !phonePermissions.hasAmplitudeControl;
+                const disabled =
+                  isClassicProfile || !phonePermissions.hasAmplitudeControl;
                 return (
                   <Pressable
                     key={level}
@@ -572,7 +688,12 @@ export function AlertsScreen({
                         ...p,
                         hapticStrength: level,
                       }));
-                      onPreviewPhone("waktu", activePhoneProfileId, "preview", level);
+                      onPreviewPhone(
+                        "waktu",
+                        activePhoneProfileId,
+                        "preview",
+                        level
+                      );
                     }}
                     style={[
                       styles.miniPill,
@@ -590,7 +711,9 @@ export function AlertsScreen({
                         styles.miniPillText,
                         {
                           color:
-                            selected && !disabled ? palette.onGold : palette.text,
+                            selected && !disabled
+                              ? palette.onGold
+                              : palette.text,
                         },
                       ]}
                     >
@@ -608,10 +731,7 @@ export function AlertsScreen({
           )}
 
           <View
-            style={[
-              styles.innerDivider,
-              { backgroundColor: palette.border },
-            ]}
+            style={[styles.innerDivider, { backgroundColor: palette.border }]}
           />
 
           <View style={styles.stageHeader}>
@@ -647,10 +767,10 @@ export function AlertsScreen({
           <View style={styles.watchStyleHeader}>
             <NoonIcon name="watch" size={15} color={palette.gold} />
             <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
-              Wear OS watch style:{" "}
+              {copy.alerts.watchStylePrefix}:{" "}
               <Text style={{ color: palette.gold }}>
                 {preferences.watchHapticProfile === "match_phone"
-                  ? `Match phone (${activeProfile.name})`
+                  ? `${copy.alerts.matchPhoneLabel} (${activeProfile.name})`
                   : NOON_HAPTIC_PROFILES[effectiveWatchProfileId].name}
               </Text>
             </Text>
@@ -689,7 +809,7 @@ export function AlertsScreen({
                   },
                 ]}
               >
-                Match phone
+                {copy.alerts.matchPhoneLabel}
               </Text>
             </Pressable>
             {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
@@ -758,7 +878,7 @@ export function AlertsScreen({
               },
             ]}
           >
-            All prayers
+            {copy.alerts.allPrayersTab}
           </Text>
         </Pressable>
 
@@ -786,7 +906,7 @@ export function AlertsScreen({
               },
             ]}
           >
-            Per prayer
+            {copy.alerts.perPrayerTab}
           </Text>
         </Pressable>
       </View>
@@ -820,7 +940,7 @@ export function AlertsScreen({
           <View style={styles.stageHeader}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.stageTitle, { color: palette.text }]}>
-                Pre-prayer reminder
+                {copy.alerts.prePrayerTitle}
               </Text>
               <Text style={[styles.stageMeta, { color: palette.muted }]}>
                 {activeProfile.name} · {activeProfile.stages.pre.notation} (
@@ -889,7 +1009,7 @@ export function AlertsScreen({
                   );
                 })}
                 <Text style={[styles.offsetBadge, { color: palette.gold }]}>
-                  {preferences.globalPreMinutes} min before
+                  {preferences.globalPreMinutes} {copy.alerts.minBeforeSuffix}
                 </Text>
               </View>
               <Slider
@@ -919,7 +1039,7 @@ export function AlertsScreen({
                   <Text
                     style={[styles.collisionText, { color: palette.warning }]}
                   >
-                    Within 1 min of Waktu — only the Waktu rhythm will play
+                    {copy.alerts.collisionHint}
                   </Text>
                 </View>
               )}
@@ -928,7 +1048,10 @@ export function AlertsScreen({
 
           <View style={styles.actionRow}>
             <Pressable
-              onPress={() => onPreviewPhone("pre", undefined, "preview")}
+              onPress={() => {
+                stopActiveArc();
+                onPreviewPhone("pre", undefined, "preview");
+              }}
               style={({ pressed }) => [
                 styles.actionBtn,
                 {
@@ -940,7 +1063,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Feel on Phone
+                {copy.alerts.feelOnPhone}
               </Text>
             </Pressable>
             <Pressable
@@ -956,7 +1079,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="watch" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Feel on Watch
+                {copy.alerts.feelOnWatch}
               </Text>
             </Pressable>
           </View>
@@ -972,7 +1095,7 @@ export function AlertsScreen({
           <View style={styles.stageHeader}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.stageTitle, { color: palette.text }]}>
-                Prayer time (Waktu)
+                {copy.alerts.waktuTitle}
               </Text>
               <Text style={[styles.stageMeta, { color: palette.muted }]}>
                 {activeProfile.name} · {activeProfile.stages.waktu.notation} (
@@ -1006,7 +1129,10 @@ export function AlertsScreen({
 
           <View style={styles.actionRow}>
             <Pressable
-              onPress={() => onPreviewPhone("waktu", undefined, "preview")}
+              onPress={() => {
+                stopActiveArc();
+                onPreviewPhone("waktu", undefined, "preview");
+              }}
               style={({ pressed }) => [
                 styles.actionBtn,
                 {
@@ -1018,7 +1144,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Feel on Phone
+                {copy.alerts.feelOnPhone}
               </Text>
             </Pressable>
             <Pressable
@@ -1034,7 +1160,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="watch" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Feel on Watch
+                {copy.alerts.feelOnWatch}
               </Text>
             </Pressable>
           </View>
@@ -1050,7 +1176,7 @@ export function AlertsScreen({
           <View style={styles.stageHeader}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.stageTitle, { color: palette.text }]}>
-                Post-prayer reminder
+                {copy.alerts.postPrayerTitle}
               </Text>
               <Text style={[styles.stageMeta, { color: palette.muted }]}>
                 {activeProfile.name} · {activeProfile.stages.post.notation} (
@@ -1119,7 +1245,7 @@ export function AlertsScreen({
                   );
                 })}
                 <Text style={[styles.offsetBadge, { color: palette.gold }]}>
-                  {preferences.globalPostMinutes} min after
+                  {preferences.globalPostMinutes} {copy.alerts.minAfterSuffix}
                 </Text>
               </View>
               <Slider
@@ -1149,7 +1275,7 @@ export function AlertsScreen({
                   <Text
                     style={[styles.collisionText, { color: palette.warning }]}
                   >
-                    Within 1 min of Waktu — only the Waktu rhythm will play
+                    {copy.alerts.collisionHint}
                   </Text>
                 </View>
               )}
@@ -1158,7 +1284,10 @@ export function AlertsScreen({
 
           <View style={styles.actionRow}>
             <Pressable
-              onPress={() => onPreviewPhone("post", undefined, "preview")}
+              onPress={() => {
+                stopActiveArc();
+                onPreviewPhone("post", undefined, "preview");
+              }}
               style={({ pressed }) => [
                 styles.actionBtn,
                 {
@@ -1170,7 +1299,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="play" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Feel on Phone
+                {copy.alerts.feelOnPhone}
               </Text>
             </Pressable>
             <Pressable
@@ -1186,7 +1315,7 @@ export function AlertsScreen({
             >
               <NoonIcon name="watch" size={14} color={palette.gold} />
               <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                Feel on Watch
+                {copy.alerts.feelOnWatch}
               </Text>
             </Pressable>
           </View>
@@ -1196,7 +1325,7 @@ export function AlertsScreen({
       {/* Per-Prayer Customization List */}
       <View style={styles.sectionBlock}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          OBLIGATORY PRAYERS
+          {copy.alerts.obligatoryHeading}
         </Text>
         <View
           style={[
@@ -1227,11 +1356,12 @@ export function AlertsScreen({
         >
           <View style={{ flex: 1 }}>
             <Text style={[styles.rowTitle, { color: palette.text }]}>
-              Optional events: {resolvePrayerLabel("imsak", preferences)} &{" "}
+              {copy.alerts.optionalEventsPrefix}:{" "}
+              {resolvePrayerLabel("imsak", preferences)} &{" "}
               {resolvePrayerLabel("sunrise", preferences)}
             </Text>
             <Text style={[styles.rowSubtitle, { color: palette.muted }]}>
-              Display-only by default · tap to opt in
+              {copy.alerts.optionalEventsSub}
             </Text>
           </View>
           <NoonIcon
@@ -1259,7 +1389,7 @@ export function AlertsScreen({
       </View>
 
       <Text style={[styles.syncFooter, { color: palette.subtle }]}>
-        Wear OS sync: {wearSyncDetail}
+        {copy.alerts.wearSyncPrefix}: {wearSyncDetail}
       </Text>
     </ScrollView>
   );
@@ -1307,6 +1437,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
     paddingTop: 2,
+    flexWrap: "wrap",
   },
   usageLabel: {
     fontSize: 12,
@@ -1350,6 +1481,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
   },
+  groupSubheading: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    letterSpacing: 1.0,
+    paddingHorizontal: 2,
+    marginTop: 2,
+  },
   profileGrid: {
     gap: 10,
   },
@@ -1369,6 +1507,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
+  profileArabic: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
   profileTitleGroup: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -1382,7 +1524,8 @@ const styles = StyleSheet.create({
   },
   inlineAuditionRow: {
     flexDirection: "row",
-    gap: 8,
+    flexWrap: "wrap",
+    gap: 7,
     paddingTop: 6,
   },
   inlineAuditionPill: {
@@ -1390,7 +1533,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     minHeight: 32,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     borderRadius: NOON_RADIUS.pill,
     borderWidth: 1,
   },
@@ -1615,8 +1758,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 56,
-    paddingHorizontal: 16,
+    minHeight: 54,
+    paddingHorizontal: 14,
     paddingVertical: 10,
   },
   expandHeader: {
@@ -1624,21 +1767,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   rowTitle: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   rowSubtitle: {
     fontSize: 12,
     marginTop: 2,
-    fontVariant: ["tabular-nums"],
   },
   syncFooter: {
     fontSize: 12,
     textAlign: "center",
-    paddingHorizontal: 8,
+    paddingTop: 4,
   },
 });

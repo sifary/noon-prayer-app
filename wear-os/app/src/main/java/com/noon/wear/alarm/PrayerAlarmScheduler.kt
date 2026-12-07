@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.noon.wear.complication.NoonComplicationService
+import com.noon.wear.complication.NoonEdgeComplicationService
 import com.noon.wear.data.CachedPrayerSchedule
 import com.noon.wear.data.PrayerScheduleResolver
 import com.noon.wear.data.WatchUserPreferences
@@ -188,6 +189,13 @@ object PrayerAlarmScheduler {
                 complicationDataSourceComponent = ComponentName(
                     context,
                     NoonComplicationService::class.java
+                )
+            ).requestUpdateAll()
+            ComplicationDataSourceUpdateRequester.create(
+                context = context,
+                complicationDataSourceComponent = ComponentName(
+                    context,
+                    NoonEdgeComplicationService::class.java
                 )
             ).requestUpdateAll()
         }.onFailure { err ->

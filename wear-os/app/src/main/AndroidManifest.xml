@@ -4,7 +4,12 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
-    <!-- Battery-disciplined permissions: zero watch GPS polling -->
+    <!-- Optional Qibla sensor features: required=false keeps Tier B compass-less watches Play-Store compatible -->
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+
+    <!-- Battery-disciplined permissions: zero watch GPS polling or location permissions -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -27,7 +32,7 @@
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
 
-        <!-- Full Watch App (280 ms OLED #000000 fade; ScalingLazyColumn rotary schedule) -->
+        <!-- Full Watch App (280 ms OLED #000000 fade; ScalingLazyColumn schedule + OLED Qibla) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -38,7 +43,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Tile 1: Next Prayer Curved-Arc Tile -->
+        <!-- Tile 1: Next Prayer Curved-Arc Tile (authentic circular OLED UI preview) -->
         <service
             android:name=".tile.NextPrayerTileService"
             android:description="@string/tile_next_prayer_description"
@@ -51,7 +56,7 @@
             </intent-filter>
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/ic_launcher_foreground" />
+                android:resource="@drawable/tile_preview_next_prayer" />
         </service>
 
         <!-- Tile 2: Full Day Schedule Tile (display-only, 4-row small-screen fallback) -->
@@ -67,10 +72,10 @@
             </intent-filter>
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/ic_launcher_foreground" />
+                android:resource="@drawable/tile_preview_full_schedule" />
         </service>
 
-        <!-- Watch Face Complications: SHORT_TEXT, RANGED_VALUE, LONG_TEXT -->
+        <!-- Complication Provider 1 (Circle-optimized): Exact Prayer Time (13:11) + compact <=5 char title + ring -->
         <service
             android:name=".complication.NoonComplicationService"
             android:exported="true"
@@ -83,6 +88,24 @@
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
                 android:value="SHORT_TEXT,RANGED_VALUE,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="900" />
+        </service>
+
+        <!-- Complication Provider 2 (Edge / Bar-optimized): Live Countdown Timer + Next Prayer Time (41m · 13:11) -->
+        <service
+            android:name=".complication.NoonEdgeComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_noon_monochrome"
+            android:label="@string/complication_edge_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
                 android:value="900" />

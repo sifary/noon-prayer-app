@@ -25,6 +25,9 @@ export interface WatchCachedSchedulePayload {
   zone: string;
   zoneName?: string;
   timezone: string;
+  lat?: number;
+  lng?: number;
+  countryCode?: string;
   cachedAt: string;
   validThrough?: string;
   days: MonthlyPrayerSchedule["days"];
@@ -52,10 +55,12 @@ export interface WatchPreferencesPayload {
 
 /**
  * Serializes `MonthlyPrayerSchedule` into the exact JSON contract consumed by
- * `wear-os` `CachedPrayerSchedule` (kotlinx.serialization).
+ * `wear-os` `CachedPrayerSchedule` (kotlinx.serialization), including passive
+ * phone coordinates for zero-GPS Wear OS Qibla calculations.
  */
 export function toWatchSchedulePayload(
-  schedule: MonthlyPrayerSchedule
+  schedule: MonthlyPrayerSchedule,
+  locationFallback?: { lat?: number; lng?: number; countryCode?: string }
 ): WatchCachedSchedulePayload {
   return {
     authority: schedule.authority,
@@ -64,6 +69,9 @@ export function toWatchSchedulePayload(
     zone: schedule.zone,
     zoneName: schedule.zoneName,
     timezone: schedule.timezone,
+    lat: schedule.lat ?? locationFallback?.lat,
+    lng: schedule.lng ?? locationFallback?.lng,
+    countryCode: schedule.countryCode ?? locationFallback?.countryCode,
     cachedAt: schedule.cachedAt,
     validThrough: schedule.validThrough,
     days: schedule.days,

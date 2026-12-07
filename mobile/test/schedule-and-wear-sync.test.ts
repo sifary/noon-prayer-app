@@ -1,6 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { MonthlyPrayerSchedule } from "@shared/src/prayer-types";
+import {
+  ORDERED_HAPTIC_PROFILE_IDS,
+  type MonthlyPrayerSchedule,
+} from "@shared/src/prayer-types";
+import {
+  computeQiblaGeodesy,
+  computeSolarPosition,
+  resolveCompassTrustState,
+  shortestAngleDeltaDeg,
+  smoothCircularHeading,
+} from "@shared/src/qibla-math";
+import { getNoonCopy } from "../src/i18n/noonLocale";
 import {
   analyzeWaktuCollision,
   buildDeduplicatedDayAlerts,
@@ -233,7 +244,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 3. After version update, prompts once if any core alert/permission is disabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.3.0",
+        currentAppVersion: "1.4.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -247,7 +258,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 4. After version update, stays quiet when all core alerts & permissions are already enabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.3.0",
+        currentAppVersion: "1.4.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -334,5 +345,182 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     assert.equal(customPayload.hapticProfile, "coin_spin");
     assert.equal(customPayload.hapticStrength, "amplified");
     assert.equal(customPayload.reducedSensoryHaptics, true);
+
+    // Watch schedule payload carries passive lat/lng/countryCode for Wear OS Qibla (zero watch GPS)
+    const geoPayload = toWatchSchedulePayload({
+      ...makeSampleSchedule(),
+      lat: 5.2946,
+      lng: 100.2593,
+      countryCode: "MY",
+    });
+    assert.equal(geoPayload.lat, 5.2946);
+    assert.equal(geoPayload.lng, 100.2593);
+    assert.equal(geoPayload.countryCode, "MY");
+  });
+});
+
+describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset Race Safety", () => {
+  it("computes WGS-84 Vincenty Qibla bearings accurately across 10 reference cities and handles Masjid al-Haram proximity", () => {
+    const cases: Array<{ name: string; lat: number; lng: number; expectedDeg: number; tolDeg: number }> = [
+      { name: "Bayan Lepas, Penang", lat: 5.2946, lng: 100.2593, expectedDeg: 291.57, tolDeg: 0.1 },
+      { name: "KLCC, Kuala Lumpur", lat: 3.1579, lng: 101.7116, expectedDeg: 292.51, tolDeg: 0.15 },
+      { name: "Monas, Jakarta", lat: -6.1754, lng: 106.8272, expectedDeg: 295.15, tolDeg: 0.15 },
+      { name: "Marina Bay, Singapore", lat: 1.2834, lng: 103.8607, expectedDeg: 292.95, tolDeg: 0.15 },
+      { name: "Trafalgar Square, London", lat: 51.508, lng: -0.1281, expectedDeg: 118.99, tolDeg: 0.15 },
+      { name: "Times Square, New York", lat: 40.758, lng: -73.9855, expectedDeg: 58.48, tolDeg: 0.15 },
+      { name: "Tokyo Station", lat: 35.6812, lng: 139.7671, expectedDeg: 293.02, tolDeg: 0.2 },
+      { name: "Sydney Opera House", lat: -33.8568, lng: 151.2153, expectedDeg: 277.5, tolDeg: 0.2 },
+      { name: "Istanbul Sultanahmet", lat: 41.0054, lng: 28.9768, expectedDeg: 151.6, tolDeg: 0.2 },
+      { name: "Cairo Al-Azhar", lat: 30.0459, lng: 31.2627, expectedDeg: 136.15, tolDeg: 0.2 },
+    ];
+
+    for (const c of cases) {
+      const res = computeQiblaGeodesy(c.lat, c.lng);
+      const err = Math.abs(shortestAngleDeltaDeg(res.bearingDeg, c.expectedDeg));
+      assert.ok(
+        err <= c.tolDeg,
+        `${c.name}: got ${res.bearingDeg}°, expected ${c.expectedDeg}° (±${c.tolDeg}°)`
+      );
+      assert.equal(res.isNearKaaba, false);
+      assert.ok(res.distanceKm > 100);
+    }
+
+    // Directly at Masjid al-Haram
+    const haram = computeQiblaGeodesy(21.4225, 39.8262);
+    assert.equal(haram.isNearKaaba, true);
+    assert.ok(haram.distanceKm < 0.5);
+  });
+
+  it("smooths circular compass headings cleanly across the 359° <-> 1° wraparound without 180° whip", () => {
+    let state = smoothCircularHeading(null, 359);
+    assert.ok(Math.abs(shortestAngleDeltaDeg(state.smoothDeg, 359)) < 0.01);
+    for (let i = 0; i < 6; i++) {
+      state = smoothCircularHeading(state, 1);
+      // Must remain near North (358..2), never crossing South (180°)
+      const distFromNorth = Math.abs(shortestAngleDeltaDeg(state.smoothDeg, 0));
+      assert.ok(
+        distFromNorth <= 2.5,
+        `Heading whipped away from North: ${state.smoothDeg}°`
+      );
+    }
+  });
+
+  it("evaluates offline NOAA solar azimuth and 5-state Honest Compass trust machine accurately", () => {
+    // 2026-12-03 09:30 MYT (01:30Z) in Penang: sun is in the East-Southeast above horizon
+    const morning = computeSolarPosition(5.2946, 100.2593, new Date("2026-12-03T01:30:00Z"));
+    assert.equal(morning.isUsable, true);
+    assert.equal(morning.isNightOrLow, false);
+    assert.ok(morning.azimuthDeg > 90 && morning.azimuthDeg < 140);
+    assert.ok(
+      Math.abs(shortestAngleDeltaDeg(morning.shadowAzimuthDeg, (morning.azimuthDeg + 180) % 360)) < 0.2
+    );
+
+    // Midnight in Penang -> night/low sun
+    const night = computeSolarPosition(5.2946, 100.2593, new Date("2026-12-03T16:30:00Z"));
+    assert.equal(night.isUsable, false);
+    assert.equal(night.isNightOrLow, true);
+
+    // 5-state Honest Compass trust machine
+    assert.equal(
+      resolveCompassTrustState({
+        hasMagnetometer: false,
+        measuredFluxUt: 0,
+        expectedFluxUt: 42,
+        errorConeDeg: 5,
+        tiltDeg: 0,
+        sensorAccuracy: "HIGH",
+      }).trustLevel,
+      "NO_HARDWARE"
+    );
+    const high = resolveCompassTrustState({
+      hasMagnetometer: true,
+      measuredFluxUt: 42.5,
+      expectedFluxUt: 42,
+      errorConeDeg: 6,
+      tiltDeg: 5,
+      sensorAccuracy: "HIGH",
+    });
+    assert.equal(high.trustLevel, "HIGH");
+    assert.equal(high.canFireLockHaptic, true);
+
+    const tilted = resolveCompassTrustState({
+      hasMagnetometer: true,
+      measuredFluxUt: 42.5,
+      expectedFluxUt: 42,
+      errorConeDeg: 6,
+      tiltDeg: 28,
+      sensorAccuracy: "HIGH",
+    });
+    assert.equal(tilted.trustLevel, "TILT_WARN");
+    assert.equal(tilted.canFireLockHaptic, false);
+
+    const caution = resolveCompassTrustState({
+      hasMagnetometer: true,
+      measuredFluxUt: 58,
+      expectedFluxUt: 42,
+      errorConeDeg: 10,
+      tiltDeg: 4,
+      sensorAccuracy: "MEDIUM",
+    });
+    assert.equal(caution.trustLevel, "CAUTION");
+    assert.equal(caution.canFireLockHaptic, false);
+
+    const compromised = resolveCompassTrustState({
+      hasMagnetometer: true,
+      measuredFluxUt: 88,
+      expectedFluxUt: 42,
+      errorConeDeg: 8,
+      tiltDeg: 4,
+      sensorAccuracy: "HIGH",
+    });
+    assert.equal(compromised.trustLevel, "COMPROMISED");
+    assert.equal(compromised.canFireLockHaptic, false);
+  });
+
+  it("maintains 100% 4-language copy parity (en/ms/id/ar) across all 11 haptic profiles and Qibla UI", () => {
+    const enKeys = Object.keys(getNoonCopy("en")).sort();
+    for (const lang of ["ms", "id", "en", "ar"] as const) {
+      const copy = getNoonCopy(lang);
+      assert.deepEqual(Object.keys(copy).sort(), enKeys);
+      assert.ok(copy.tabs.qibla.length > 0);
+      assert.ok(copy.qibla.screenTitle.length > 0);
+      assert.ok(copy.alerts.playFullArcBtn.length > 0);
+      for (const profileId of ORDERED_HAPTIC_PROFILE_IDS) {
+        const meta = copy.alerts.profiles[profileId];
+        assert.ok(meta && meta.category.length > 0, `Missing ${profileId} category in ${lang}`);
+        assert.ok(meta.tagline.length > 0, `Missing ${profileId} tagline in ${lang}`);
+        assert.ok(meta.bestFor.length > 0, `Missing ${profileId} bestFor in ${lang}`);
+      }
+      assert.doesNotMatch(JSON.stringify(copy).toLowerCase(), /prayer ending/);
+    }
+  });
+
+  it("serializes ScheduleRepository.savePreferences() so rapid taps or hydration never revert appLanguage to English", async () => {
+    // Store with variable artificial write delay so out-of-order writes would fail without serialization
+    const backing = new Map<string, string>();
+    let writeCount = 0;
+    const delayedStore: KeyValueStore = {
+      getItem: async (k) => backing.get(k) ?? null,
+      setItem: async (k, v) => {
+        writeCount += 1;
+        const delayMs = writeCount === 1 ? 35 : 5;
+        await new Promise((r) => setTimeout(r, delayMs));
+        backing.set(k, v);
+      },
+    };
+
+    const repo = new ScheduleRepository(delayedStore);
+    const msPrefs = createDefaultUserPreferences("ms");
+    const enPrefs = createDefaultUserPreferences("en");
+
+    // Fire stale slow write ("en") followed immediately by newer fast write ("ms")
+    await Promise.all([
+      repo.savePreferences(enPrefs),
+      repo.savePreferences({ ...msPrefs, phoneHapticProfile: "noor" }),
+    ]);
+
+    const hydrated = await repo.hydrateOnFrameZero(new Date("2026-12-03T04:30:00Z"));
+    assert.equal(hydrated.preferences.appLanguage, "ms");
+    assert.equal(hydrated.preferences.phoneHapticProfile, "noor");
   });
 });

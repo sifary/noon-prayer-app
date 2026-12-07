@@ -5,14 +5,11 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
-import androidx.wear.watchface.complications.data.CountDownTimeReference
 import androidx.wear.watchface.complications.data.LongTextComplicationData
 import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
-import androidx.wear.watchface.complications.data.TimeDifferenceComplicationText
-import androidx.wear.watchface.complications.data.TimeDifferenceStyle
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.noon.wear.MainActivity
@@ -23,14 +20,14 @@ import com.noon.wear.data.PrayerSnapshot
 import java.time.Instant
 
 /**
- * Noon (ن) Watch Face Complication Provider.
+ * Noon (نٓ) Complication Provider 1 — **"Noon Prayer Time"** (Circle-Optimized).
  *
- * Supports:
- * - `SHORT_TEXT`: Platform dynamic countdown + abbreviated localized prayer title (<= 7 chars) + monochrome `ن`
- * - `RANGED_VALUE`: `0..100%` elapsed interval (`clamp((now - prev) / (next - prev), 0, 1)`) + countdown
- * - `LONG_TEXT`: Next prayer name, exact time, dynamic countdown, and Hijri date title
- *
- * Uses monochrome vector `ic_noon_monochrome` so the host watch face controls tinting cleanly.
+ * Designed specifically for circular Watch Face slots (such as Pixel Watch *Active* Circle):
+ * - `SHORT_TEXT` & `RANGED_VALUE`: Displays the exact next prayer time (`13:11`, 5 tabular chars)
+ *   as primary `text`, ultra-compact `<= 5` char prayer name (`Zohor`, `Subuh`, `Asar`, `Maghr`,
+ *   `Isyak`) as `title` (eliminating `ZOH...` truncation), `0..100%` elapsed interval progress
+ *   ring, and monochrome `نٓ` icon.
+ * - `LONG_TEXT`: Displays `Zohor · 13:11` with Hijri date title.
  */
 class NoonComplicationService : SuspendingComplicationDataSourceService() {
 
@@ -42,26 +39,26 @@ class NoonComplicationService : SuspendingComplicationDataSourceService() {
         val icon = buildMonochromeIcon()
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
-                text = plainText("41m"),
-                contentDescription = plainText("Zohor in 41 minutes")
+                text = plainText("13:11"),
+                contentDescription = plainText("Zohor at 13:11")
             )
                 .setTitle(plainText("Zohor"))
                 .setMonochromaticImage(icon)
                 .build()
 
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
-                value = 88.6f,
+                value = 84f,
                 min = 0f,
                 max = 100f,
-                contentDescription = plainText("Zohor in 41 minutes, 89 percent elapsed")
+                contentDescription = plainText("Zohor at 13:11, 84 percent elapsed")
             )
-                .setText(plainText("41m"))
+                .setText(plainText("13:11"))
                 .setTitle(plainText("Zohor"))
                 .setMonochromaticImage(icon)
                 .build()
 
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
-                text = plainText("Zohor · 13:11 (41m)"),
+                text = plainText("Zohor · 13:11"),
                 contentDescription = plainText("Zohor at 13:11, 12 Jumadilakhir")
             )
                 .setTitle(plainText("12 Jumadilakhir"))
@@ -102,24 +99,18 @@ class NoonComplicationService : SuspendingComplicationDataSourceService() {
         icon: MonochromaticImage,
         tapAction: PendingIntent
     ): ComplicationData? {
-        val dynamicCountdown = TimeDifferenceComplicationText.Builder(
-            style = TimeDifferenceStyle.SHORT_SINGLE_UNIT,
-            countDownTimeReference = CountDownTimeReference(snapshot.next.instant)
-        )
-            .setMinimumTimeUnit(java.util.concurrent.TimeUnit.MINUTES)
-            .build()
-
-        val shortTitle = plainText(snapshot.next.shortLabel)
+        val prayerTimeText = plainText(snapshot.next.displayTime)
+        val circleTitle = plainText(snapshot.next.circleLabel)
         val desc = plainText(
             "${snapshot.next.label} at ${snapshot.next.displayTime}, in ${snapshot.countdownText}"
         )
 
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
-                text = dynamicCountdown,
+                text = prayerTimeText,
                 contentDescription = desc
             )
-                .setTitle(shortTitle)
+                .setTitle(circleTitle)
                 .setMonochromaticImage(icon)
                 .setTapAction(tapAction)
                 .build()
@@ -130,25 +121,16 @@ class NoonComplicationService : SuspendingComplicationDataSourceService() {
                 max = 100f,
                 contentDescription = desc
             )
-                .setText(dynamicCountdown)
-                .setTitle(shortTitle)
+                .setText(prayerTimeText)
+                .setTitle(circleTitle)
                 .setMonochromaticImage(icon)
                 .setTapAction(tapAction)
                 .build()
 
             ComplicationType.LONG_TEXT -> {
-                val longCountdownText = TimeDifferenceComplicationText.Builder(
-                    style = TimeDifferenceStyle.SHORT_DUAL_UNIT,
-                    countDownTimeReference = CountDownTimeReference(snapshot.next.instant)
-                )
-                    .setMinimumTimeUnit(java.util.concurrent.TimeUnit.MINUTES)
-                    .setText("${snapshot.next.label} · ${snapshot.next.displayTime} (^1)")
-                    .build()
-
                 val titleText = snapshot.hijriDisplay.ifBlank { snapshot.gregorianShort }
-
                 LongTextComplicationData.Builder(
-                    text = longCountdownText,
+                    text = plainText("${snapshot.next.label} · ${snapshot.next.displayTime}"),
                     contentDescription = desc
                 )
                     .setTitle(plainText(titleText))

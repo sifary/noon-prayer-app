@@ -178,6 +178,10 @@ object NoonPhoneHapticsEngine {
                         .addPrimitive(lowTick, 0.34f, 0)
                         .addPrimitive(tick, 0.42f, 52)
                         .compose()
+                    "qibla_lock" -> VibrationEffect.startComposition()
+                        .addPrimitive(click, 0.72f, 0)
+                        .addPrimitive(tick, 0.56f, 52)
+                        .compose()
                     "pen_write_accent" -> VibrationEffect.startComposition()
                         .addPrimitive(tick, 0.36f, 0)
                         .compose()
@@ -214,6 +218,11 @@ object NoonPhoneHapticsEngine {
                 "morph_anchor" -> VibrationEffect.createWaveform(
                     longArrayOf(0L, 20L, 42L, 20L),
                     intArrayOf(0, 74, 0, 104),
+                    -1
+                )
+                "qibla_lock" -> VibrationEffect.createWaveform(
+                    longArrayOf(0L, 35L, 60L, 45L),
+                    intArrayOf(0, 200, 0, 170),
                     -1
                 )
                 "pen_write_accent" -> VibrationEffect.createOneShot(18L, 88)
@@ -296,14 +305,17 @@ object NoonPhoneHapticsEngine {
             }.getOrDefault(false)
         }
 
-        // 3. STRICT 3-TIER PLAYBACK HIERARCHY (Tier A Envelope/Primitives -> Tier B Curved Waveform -> Tier C Predefined)
-        val preferPrimitives = NoonHapticCatalog.prefersPrimitivesTierA(profile)
-        val tierAEffect: VibrationEffect? = if (preferPrimitives) {
-            buildPrimitiveEffectOrNull(vibrator, profile, phase, strength)
-                ?: buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
-        } else {
+        // 3. STRICT 3-TIER PLAYBACK HIERARCHY:
+        //    - Rhythmic musical profiles (8 of 10) prefer crisp LRA percussive Compositions FIRST
+        //      (never smeared by Android 16 continuous BasicEnvelopeBuilder ramps).
+        //    - Pure legato waves (Sakinah, Silk Breath) prefer Android 16 BasicEnvelopeBuilder FIRST.
+        val preferEnvelope = NoonHapticCatalog.prefersEnvelopeTierA(profile)
+        val tierAEffect: VibrationEffect? = if (preferEnvelope) {
             buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
                 ?: buildPrimitiveEffectOrNull(vibrator, profile, phase, strength)
+        } else {
+            buildPrimitiveEffectOrNull(vibrator, profile, phase, strength)
+                ?: buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
         }
 
         if (tierAEffect != null) {

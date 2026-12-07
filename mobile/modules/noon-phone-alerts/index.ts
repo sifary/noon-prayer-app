@@ -22,8 +22,10 @@ export interface PhoneAlertsPermissionStatus {
 export interface NoonPhoneAlertsNativeModule {
   syncScheduleAndPreferences(
     scheduleJson: string,
-    prefsJson: string
+    prefsJson: string,
+    locationJson?: string | null
   ): Promise<boolean>;
+  consumeNativeSyncedSchedule?(): Promise<string | null>;
   playHaptic(
     profileId: string,
     phase: string,

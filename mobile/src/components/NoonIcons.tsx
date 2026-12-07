@@ -48,7 +48,12 @@ export type NoonIconName =
   | "moon"
   | "sun"
   | "info"
-  | "language";
+  | "language"
+  | "qibla"
+  | "kaaba"
+  | "satellite"
+  | "magnet"
+  | "chevron-up";
 
 interface NoonMarkProps {
   size?: number;
@@ -327,6 +332,35 @@ export function NoonIcon({
           <Path d="M12 3a13 13 0 0 1 0 18 13 13 0 0 1 0-18z" {...common} />
         </>
       )}
+      {name === "qibla" && (
+        <>
+          <Circle cx={12} cy={12} r={9} {...common} />
+          <Path d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3z" {...common} />
+          <Circle cx={12} cy={12} r={1} fill={color} />
+        </>
+      )}
+      {name === "kaaba" && (
+        <>
+          <Path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2L12 3z" {...common} />
+          <Path d="M4 9.2l8 4.1 8-4.1" {...common} />
+          <Line x1={12} y1={13.3} x2={12} y2={21} {...common} />
+        </>
+      )}
+      {name === "satellite" && (
+        <>
+          <Path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z" {...common} />
+          <Line x1={9} y1={4} x2={9} y2={18} {...common} />
+          <Line x1={15} y1={6} x2={15} y2={20} {...common} />
+        </>
+      )}
+      {name === "magnet" && (
+        <>
+          <Path d="M6 4v7a6 6 0 0 0 12 0V4" {...common} />
+          <Line x1={4} y1={8} x2={8} y2={8} {...common} />
+          <Line x1={16} y1={8} x2={20} y2={8} {...common} />
+        </>
+      )}
+      {name === "chevron-up" && <Polyline points="6 15 12 9 18 15" {...common} />}
     </Svg>
   );
 }

@@ -27,13 +27,17 @@ export type ChoreographyHapticCue =
   | "maddah_lock"
   | "morph_anchor"
   | "pen_write_soft"
-  | "pen_write_accent";
+  | "pen_write_accent"
+  | "qibla_lock";
+
+let activeArcCancelToken = 0;
 
 /**
  * Plays the selected Noon tactile signature directly on the phone's hardware motor:
  * - Android native build: uses `NoonPhoneAlertsModule` (locked Classic 970 ms,
- *   Android 16 `BasicEnvelopeBuilder`, API 31+ LRA primitives, curved waveforms,
- *   Tier C predefined fallback, soft-knee strength scaling, & reduced-sensory mode).
+ *   crisp LRA percussive compositions for rhythmic profiles, Android 16 legato
+ *   `BasicEnvelopeBuilder` for Sakinah/Silk Breath, valley-preserving Tier B waveforms,
+ *   soft-knee strength scaling, & reduced-sensory mode).
  * - Expo Go / fallback Android: uses React Native `Vibration.vibrate(timings, false)`.
  * - iOS / Web: uses `expo-haptics` / `navigator.vibrate` fallback (zero double-triggering).
  */
@@ -91,10 +95,63 @@ export async function playNoonPhoneHaptic(
 }
 
 /**
+ * Auditions all 3 stages of a profile (`pre` -> `waktu` -> `post`) sequentially
+ * with calm studio spacing so users can feel the full musical arc in one tap.
+ * Cancels automatically if `stopNoonPhoneHaptic()` or a new preview is triggered.
+ */
+export function playFullHapticArc(
+  profileId: HapticProfileId,
+  strength: HapticStrengthPreset = DEFAULT_HAPTIC_STRENGTH,
+  reducedSensory = false,
+  onStage?: (stage: HapticPhase | null) => void
+): () => void {
+  const token = ++activeArcCancelToken;
+  const profile =
+    NOON_HAPTIC_PROFILES[profileId] ??
+    NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
+  const stages: readonly HapticPhase[] = ["pre", "waktu", "post"];
+  const timers: ReturnType<typeof setTimeout>[] = [];
+
+  const cancel = () => {
+    if (activeArcCancelToken === token) {
+      activeArcCancelToken++;
+    }
+    for (const t of timers) clearTimeout(t);
+    timers.length = 0;
+    onStage?.(null);
+    void stopNoonPhoneHaptic();
+  };
+
+  let offsetMs = 0;
+  for (const stage of stages) {
+    const stageStart = offsetMs;
+    const dur = Math.max(400, profile.stages[stage].durationMs);
+    timers.push(
+      setTimeout(() => {
+        if (activeArcCancelToken !== token) return;
+        onStage?.(stage);
+        void playNoonPhoneHaptic(stage, profile.id, "preview", strength, reducedSensory);
+      }, stageStart)
+    );
+    offsetMs += dur + 440;
+  }
+
+  timers.push(
+    setTimeout(() => {
+      if (activeArcCancelToken !== token) return;
+      onStage?.(null);
+    }, offsetMs)
+  );
+
+  return cancel;
+}
+
+/**
  * Immediately cancels any in-flight hardware vibration (used when switching tabs,
  * closing bottom sheets, or starting a new preview so sensations never overlap).
  */
 export async function stopNoonPhoneHaptic(): Promise<void> {
+  activeArcCancelToken++;
   if (Platform.OS === "android") {
     const native = getNativeAlertsModule();
     if (native && typeof native.stopHaptic === "function") {
@@ -120,6 +177,7 @@ export async function stopNoonPhoneHaptic(): Promise<void> {
  * Synchronized visual-haptic choreography micro-cues for:
  * - Elongated first-open splash strokes (`stroke_glide`, `zenith_rise`, `maddah_lock`)
  * - Surah Al-Qalam (68:1) emblem morph & R->L calligraphy writing (`morph_anchor`, `pen_write_soft`, `pen_write_accent`)
+ * - Qibla compass ±3° Emerald alignment lock-on (`qibla_lock`)
  */
 export async function playChoreographyCue(
   cue: ChoreographyHapticCue,
@@ -138,7 +196,7 @@ export async function playChoreographyCue(
       }
     }
     try {
-      if (cue === "maddah_lock") {
+      if (cue === "maddah_lock" || cue === "qibla_lock") {
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       } else {
         await Haptics.selectionAsync();
@@ -151,7 +209,7 @@ export async function playChoreographyCue(
 
   if (Platform.OS === "ios") {
     try {
-      if (cue === "maddah_lock" || cue === "zenith_rise") {
+      if (cue === "maddah_lock" || cue === "zenith_rise" || cue === "qibla_lock") {
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       } else {
         await Haptics.selectionAsync();

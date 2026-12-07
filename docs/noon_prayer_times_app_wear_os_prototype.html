@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noon (نٓ) v1.2.0 — Android Phone &amp; Wear OS Interactive Prototype</title>
+  <title>Noon (نٓ) v1.3.0 — Android Phone &amp; Wear OS Interactive Prototype</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -1657,10 +1657,10 @@
         <div>
           <div class="lab-title">
             <span class="dot-gold"></span>
-            <span>6-Profile Tactile Haptics Lab (Noon Classic Default + Coin Spin)</span>
+            <span>11-Profile Tactile Haptics Lab (Noon Classic Default + 5 Studio Motifs)</span>
           </div>
           <div class="lab-sub">
-            Android 16 BasicEnvelopeBuilder + LRA Composition + 3-tier fallback · Wear OS wrist tuning · Soft / Balanced / Amplified strength scaling (Noon Classic 970 ms locked).
+            Crisp percussive LRA compositions (CLICK/TICK/LOW_TICK/THUD) + Android 16 legato BasicEnvelopeBuilder for Sakinah/Silk Breath + Wear OS wrist transcriptions + Soft/Balanced/Amplified scaling.
           </div>
         </div>
 
@@ -1782,14 +1782,77 @@
         bestFor: "Active pocket carry",
         synthFreq: 92,
         stages: {
-          pre:   { label: "Pre-prayer reminder", notation: "▲ · ·",     timings: [0, 16, 66, 60, 50, 46, 18, 44, 44, 18], amps: [0, 214, 198, 132, 0, 0, 184, 0, 0, 158], duration: 450, prims: "Envelope D2 Firm · THUD → QUICK_FALL → CLICK → TICK" },
-          waktu: { label: "Prayer time (Waktu)", notation: "· · ▲ · ·", timings: [0, 16, 52, 18, 60, 28, 84, 80, 78, 32, 18, 62, 18], amps: [0, 209, 0, 214, 0, 224, 209, 148, 0, 0, 198, 0, 174], duration: 690, prims: "Envelope D3 Firm · CLICK → THUD → QUICK_RISE → THUD" },
-          post:  { label: "Post-prayer reminder", notation: "· · ▾",    timings: [0, 18, 50, 20, 58, 24, 72, 68, 64], amps: [0, 174, 0, 184, 0, 204, 174, 118, 56], duration: 430, prims: "Envelope D1 Firm · TICK → CLICK → THUD → QUICK_FALL" },
+          pre:   { label: "Pre-prayer reminder", notation: "▲ · ·",     timings: [0, 16, 66, 60, 50, 46, 18, 44, 44, 18], amps: [0, 214, 198, 132, 0, 0, 184, 0, 0, 158], duration: 450, prims: "LRA Percussive · THUD → CLICK → TICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· ▲ ▲ ·", timings: [0, 16, 52, 18, 60, 28, 84, 80, 78, 32, 18, 62, 18], amps: [0, 209, 0, 214, 0, 224, 209, 148, 0, 0, 198, 0, 174], duration: 690, prims: "LRA Percussive · CLICK → THUD → THUD → TICK" },
+          post:  { label: "Post-prayer reminder", notation: "· · ▾",    timings: [0, 18, 50, 20, 58, 24, 72, 68, 64], amps: [0, 174, 0, 184, 0, 204, 174, 118, 56], duration: 430, prims: "LRA Percussive · TICK → CLICK → THUD" },
+        },
+      },
+      noor: {
+        id: "noor",
+        name: "Noor · نور",
+        tagline: "Gentle rising light — soft three-note major arpeggio & mirror return",
+        bestFor: "Studio · Calm frequent daily reminders",
+        synthFreq: 240,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "· ◔ ●", timings: [0, 20, 180, 24, 196, 30], amps: [0, 82, 0, 143, 0, 199], duration: 580, prims: "Studio Motif · TICK → TICK → CLICK" },
+          waktu: { label: "Prayer time (Waktu)", notation: "· ◔ ● ◆ ● ◔ ·", timings: [0, 20, 155, 24, 156, 28, 177, 34, 196, 26, 159, 22, 153, 18], amps: [0, 82, 0, 138, 0, 194, 0, 245, 0, 184, 0, 128, 0, 72], duration: 1280, prims: "Studio Motif · 7-Note Arpeggio Arch" },
+          post:  { label: "Post-prayer reminder", notation: "● ◔ ·", timings: [0, 28, 187, 24, 201, 18], amps: [0, 194, 0, 133, 0, 72], duration: 620, prims: "Studio Motif · Descending Return" },
+        },
+      },
+      sakinah: {
+        id: "sakinah",
+        name: "Sakinah · سكينة",
+        tagline: "Breathing wave — unhurried legato inhalation, crest & exhalation",
+        bestFor: "Studio · Meditative organic stillness",
+        synthFreq: 135,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "∼ ∿", timings: [0, 48, 92, 66, 98, 76], amps: [0, 74, 0, 136, 0, 178], duration: 760, prims: "Studio Legato · API 36 BasicEnvelopeBuilder" },
+          waktu: { label: "Prayer time (Waktu)", notation: "∼ ∿ ⌒ ∿ ∼", timings: [0, 46, 110, 68, 120, 82, 124, 72, 128, 52], amps: [0, 74, 0, 140, 0, 212, 0, 142, 0, 72], duration: 1840, prims: "Studio Legato · Full Inhalation–Crest–Exhalation" },
+          post:  { label: "Post-prayer reminder", notation: "∿ ∼", timings: [0, 72, 112, 58, 118, 44], amps: [0, 176, 0, 120, 0, 62], duration: 840, prims: "Studio Legato · Gentle Exhalation" },
+        },
+      },
+      mizan: {
+        id: "mizan",
+        name: "Mizan · ميزان",
+        tagline: "Balanced bell phrase — three rising chimes, centre bell, three descending",
+        bestFor: "Studio · Architectural rhythmic poise",
+        synthFreq: 290,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "◇ ◇ ◆", timings: [0, 22, 138, 24, 151, 28], amps: [0, 118, 0, 168, 0, 219], duration: 520, prims: "Studio Bell · 3 Rising Metric Chimes" },
+          waktu: { label: "Prayer time (Waktu)", notation: "◇ ◇ ◆ ★ ◆ ◇ ◇", timings: [0, 22, 123, 24, 126, 28, 162, 34, 206, 28, 132, 24, 131, 20], amps: [0, 108, 0, 158, 0, 204, 0, 250, 0, 199, 0, 148, 0, 97], duration: 1240, prims: "Studio Bell · Symmetric 7-Chime Arch" },
+          post:  { label: "Post-prayer reminder", notation: "◆ ◇ ◇", timings: [0, 28, 152, 24, 166, 20], amps: [0, 214, 0, 153, 0, 92], duration: 560, prims: "Studio Bell · 3 Descending Chimes" },
+        },
+      },
+      safar: {
+        id: "safar",
+        name: "Safar · سفر",
+        tagline: "Travelling ripple — rolling short-short-long grace-note triplets",
+        bestFor: "Studio · Animated tactile hill crests",
+        synthFreq: 215,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "··● ··● ··◆", timings: [0, 18, 52, 20, 50, 24, 126, 18, 52, 22, 48, 28, 132, 20, 50, 24, 46, 30], amps: [0, 72, 0, 97, 0, 148, 0, 92, 0, 122, 0, 179, 0, 112, 0, 148, 0, 219], duration: 760, prims: "Studio Ripple · 3 Ascending Grace Triplets" },
+          waktu: { label: "Prayer time (Waktu)", notation: "··● ··◆ ★ ◆·· ●··", timings: [0, 18, 50, 20, 48, 26, 124, 18, 50, 22, 46, 30, 158, 34, 184, 30, 54, 22, 54, 18, 130, 24, 58, 18, 56, 16], amps: [0, 72, 0, 102, 0, 153, 0, 97, 0, 128, 0, 189, 0, 248, 0, 189, 0, 128, 0, 92, 0, 148, 0, 97, 0, 68], duration: 1620, prims: "Studio Ripple · Rising & Receding Triplets" },
+          post:  { label: "Post-prayer reminder", notation: "◆·· ●·· ··○", timings: [0, 28, 56, 22, 56, 18, 134, 24, 58, 18, 58, 16, 138, 20, 60, 16], amps: [0, 204, 0, 138, 0, 97, 0, 163, 0, 107, 0, 72, 0, 118, 0, 62], duration: 840, prims: "Studio Ripple · 3 Descending Triplets" },
+        },
+      },
+      falak: {
+        id: "falak",
+        name: "Falak · فلك",
+        tagline: "Orbit and return — accelerating pulse ostinato to zenith & soft landing",
+        bestFor: "Studio · Distinctive orbital motion feel",
+        synthFreq: 175,
+        stages: {
+          pre:   { label: "Pre-prayer reminder", notation: "·  · · ···◆", timings: [0, 18, 162, 20, 125, 22, 93, 24, 66, 26, 44, 30], amps: [0, 72, 0, 102, 0, 138, 0, 174, 0, 204, 0, 224], duration: 680, prims: "Studio Orbit · Accelerating 180→55 ms Ostinato" },
+          waktu: { label: "Prayer time (Waktu)", notation: "·  · ···★··· ·  ·", timings: [0, 18, 152, 20, 118, 22, 86, 26, 62, 34, 156, 26, 66, 22, 96, 20, 128, 24], amps: [0, 72, 0, 108, 0, 153, 0, 194, 0, 250, 0, 194, 0, 153, 0, 112, 0, 78], duration: 1500, prims: "Studio Orbit · Zenith Crest + Soft THUD Landing" },
+          post:  { label: "Post-prayer reminder", notation: "◆··· ·  · ○", timings: [0, 28, 42, 24, 66, 22, 96, 20, 130, 18, 170, 26], amps: [0, 214, 0, 179, 0, 143, 0, 108, 0, 78, 0, 62], duration: 880, prims: "Studio Orbit · Decelerating Descent + Soft THUD" },
         },
       },
     };
 
-    const PROFILE_IDS = ["noon_classic", "zenith_chime", "coin_spin", "silk_breath", "dewdrop_tap", "heartbeat_nudge"];
+    const PROFILE_IDS = [
+      "noon_classic", "zenith_chime", "coin_spin", "silk_breath", "dewdrop_tap", "heartbeat_nudge",
+      "noor", "sakinah", "mizan", "safar", "falak"
+    ];
     const PRAYER_KEYS = ["imsak", "fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
 
     const NAMING_PRESETS = {
@@ -2566,28 +2629,29 @@
         <div style="width:100%;display:flex;flex-direction:column;gap:${state.watchFourRow ? "4px" : "1.5px"}">${tileRows}</div>
       `;
 
-      // Mode 4: Watch Face Complications (SHORT_TEXT, RANGED_VALUE, LONG_TEXT)
+      // Mode 4: Dual Watch Face Complications (Circle = Prayer Time 13:11; Edge = Timer + Time 41m · 13:11)
       document.getElementById("watch-mode-complications").innerHTML = `
         <svg width="276" height="276" viewBox="0 0 276 276" style="position:absolute;inset:0;pointer-events:none">
           <path d="M 60 44 A 124 124 0 0 1 216 44" fill="none" stroke="#1D2423" stroke-width="5" stroke-linecap="round"/>
           <path d="M 60 44 A 124 124 0 0 1 192 26" fill="none" stroke="#E8C680" stroke-width="5" stroke-linecap="round"/>
         </svg>
-        <div style="position:relative;z-index:2;height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:34px 0 12px">
-          <div style="font-size:9.5px;font-weight:700;letter-spacing:0.06em;color:#E8C680">
-            LONG_TEXT · ${prayerLabel(nextK)} ${zone.times[nextK]}
+        <div style="position:relative;z-index:2;height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:32px 0 14px">
+          <div style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;color:#E8C680">
+            EDGE · ${shortCd} · ${zone.times[nextK]} ${prayerLabel(nextK).toUpperCase()}
           </div>
           <div style="text-align:center">
             <div class="tabular" style="font-size:48px;font-weight:700;letter-spacing:-0.03em;line-height:1">${state.polarity === "day" ? "12:30" : "19:45"}</div>
             <div style="font-size:10px;color:#B3BDB7;margin-top:4px">${formattedHijri()}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:14px">
-            <div style="width:54px;height:54px;border-radius:999px;background:#141818;border:1.5px solid #E8C680;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px">
-              ${classicMarkSvg(15, "compMark", "#E8C680")}
-              <span class="tabular" style="font-size:10px;font-weight:700;color:#F4F1E9">${shortCd}</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:62px;height:62px;border-radius:999px;background:#141818;border:2px solid #E8C680;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px">
+              <span style="font-size:8px;color:#B3BDB7;font-weight:700">${prayerLabel(nextK).slice(0,5).toUpperCase()}</span>
+              <span class="tabular" style="font-size:12px;font-weight:700;color:#F4F1E9">${zone.times[nextK]}</span>
+              ${classicMarkSvg(11, "compMark", "#E8C680")}
             </div>
-            <div style="width:54px;height:54px;border-radius:999px;background:#141818;border:1px solid #384340;display:flex;flex-direction:column;align-items:center;justify-content:center">
-              <span style="font-size:8px;color:#8D9B95;font-weight:700">RANGED</span>
-              <span class="tabular" style="font-size:11px;font-weight:700;color:#10B981">${pct}%</span>
+            <div style="padding:6px 10px;border-radius:999px;background:#141818;border:1px solid #384340;display:flex;flex-direction:column;align-items:center;justify-content:center">
+              <span style="font-size:8px;color:#10B981;font-weight:700">TIMER &amp; TIME</span>
+              <span class="tabular" style="font-size:10.5px;font-weight:700;color:#F4F1E9">${shortCd} · ${zone.times[nextK]}</span>
             </div>
           </div>
         </div>
@@ -2602,7 +2666,7 @@
       tabsEl.innerHTML = PROFILE_IDS.map((id) => {
         const p = HAPTIC_PROFILES[id];
         return `<button class="lab-prof-btn ${state.phoneProfile === id ? "active" : ""}" onclick="selectPhoneProfile('${id}')">
-          ${p.name}${id === "noon_classic" ? " ★" : id === "coin_spin" ? " · NEW" : ""}
+          ${p.name}${id === "noon_classic" ? " ★" : ["noor","sakinah","mizan","safar","falak"].includes(id) ? " · NEW" : ""}
         </button>`;
       }).join("");
 

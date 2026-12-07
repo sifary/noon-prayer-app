@@ -79,7 +79,7 @@ export function ScheduleScreen({
         : "location";
 
   const badgeLabel = isCalculated
-    ? `${location.zone} · Estimate`
+    ? `${location.zone} · ${copy.schedule.estimateTag}`
     : `${location.zone} · ${location.authority.toUpperCase()}`;
 
   const useNightHeroAtmosphere =
@@ -166,7 +166,7 @@ export function ScheduleScreen({
             onPress={onDismissTravelBanner}
             style={styles.bannerDismiss}
             accessibilityRole="button"
-            accessibilityLabel="Dismiss zone update notice"
+            accessibilityLabel={copy.schedule.dismissNoticeA11y}
           >
             <NoonIcon name="close" size={16} color={palette.muted} />
           </Pressable>
@@ -186,8 +186,7 @@ export function ScheduleScreen({
         >
           <NoonIcon name="estimate" size={16} color={palette.warning} />
           <Text style={[styles.bannerText, { color: palette.warning }]}>
-            Offline estimate (Fajr 20° / Isha 18°). Official{" "}
-            {location.authority.toUpperCase()} schedule will restore when online.
+            {copy.schedule.offlineEstimateBody} ({location.authority.toUpperCase()})
           </Text>
         </View>
       ) : isExpired && schedule ? (
@@ -202,7 +201,7 @@ export function ScheduleScreen({
         >
           <NoonIcon name="offline" size={16} color={palette.warning} />
           <Text style={[styles.bannerText, { color: palette.warning }]}>
-            Showing cached schedule ({location.zone}). Pull down to refresh.
+            {copy.schedule.cachedBannerBody} ({location.zone})
           </Text>
         </View>
       ) : null}
@@ -215,7 +214,9 @@ export function ScheduleScreen({
           </Text>
           <Text style={[styles.hijriDate, { color: palette.muted }]}>
             {snapshot.hijri.display}
-            {snapshot.hijri.isManualOffsetApplied ? " · Adjusted" : ""}
+            {snapshot.hijri.isManualOffsetApplied
+              ? ` · ${copy.schedule.adjustedTag}`
+              : ""}
           </Text>
         </View>
       )}
@@ -321,8 +322,8 @@ export function ScheduleScreen({
             {copy.schedule.unavailableTitle}
           </Text>
           <Text style={[styles.emptyHint, { color: palette.muted }]}>
-            Pull down to fetch {location.zone} ({location.authority.toUpperCase()})
-            prayer times.
+            {copy.schedule.pullDownFetchHint} ({location.zone} ·{" "}
+            {location.authority.toUpperCase()})
           </Text>
         </View>
       )}

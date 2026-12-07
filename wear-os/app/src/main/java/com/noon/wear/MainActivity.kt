@@ -73,6 +73,7 @@ import com.noon.wear.haptics.HapticProfile
 import com.noon.wear.haptics.HapticStrength
 import com.noon.wear.haptics.NoonHapticsEngine
 import com.noon.wear.haptics.PrayerAlertPhase
+import com.noon.wear.qibla.WearQiblaScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -89,9 +90,10 @@ import java.time.Instant
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val openQibla = intent?.getBooleanExtra("open_qibla", false) == true
         setContent {
             MaterialTheme {
-                NoonWearRoot()
+                NoonWearRoot(initialShowQibla = openQibla)
             }
         }
     }
@@ -101,7 +103,7 @@ private val WatchSurface = Color(0xFF141818)
 private val WatchNextRowPill = Color(0xFF19231E)
 
 @Composable
-private fun NoonWearRoot() {
+private fun NoonWearRoot(initialShowQibla: Boolean = false) {
     val context = LocalContext.current
     val store = remember(context) { NoonDataStore(context.applicationContext) }
     val state by store.stateFlow.collectAsState(
@@ -132,6 +134,7 @@ private fun NoonWearRoot() {
     )
 
     var ambientMode by remember { mutableStateOf(false) }
+    var showQibla by remember { mutableStateOf(initialShowQibla) }
     var exactAlarmsAllowed by remember {
         mutableStateOf(PrayerAlarmScheduler.canScheduleExactAlarms(context))
     }
@@ -157,6 +160,17 @@ private fun NoonWearRoot() {
         NoonAmbientScreen(
             snapshot = snapshot,
             onExitAmbient = { ambientMode = false }
+        )
+        return
+    }
+
+    if (showQibla) {
+        WearQiblaScreen(
+            syncedLat = state.schedule?.lat,
+            syncedLng = state.schedule?.lng,
+            syncedZoneCode = state.schedule?.zone,
+            reducedSensory = state.preferences.reducedSensoryHaptics,
+            onClose = { showQibla = false }
         )
         return
     }
@@ -224,6 +238,27 @@ private fun NoonWearRoot() {
                 }
 
                 item {
+                    CompactChip(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { showQibla = true },
+                        label = {
+                            Text(
+                                text = "✦ ${stringResource(R.string.qibla_button_label)}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = NoonTokens.gold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        colors = ChipDefaults.chipColors(
+                            backgroundColor = WatchNextRowPill,
+                            contentColor = NoonTokens.gold
+                        )
+                    )
+                }
+
+                item {
                     SectionLabel("Today's Schedule")
                 }
 
@@ -242,6 +277,24 @@ private fun NoonWearRoot() {
             } else {
                 item {
                     UnsyncedNoticeCard()
+                }
+                item {
+                    CompactChip(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { showQibla = true },
+                        label = {
+                            Text(
+                                text = "✦ ${stringResource(R.string.qibla_button_label)}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = NoonTokens.gold
+                            )
+                        },
+                        colors = ChipDefaults.chipColors(
+                            backgroundColor = WatchNextRowPill,
+                            contentColor = NoonTokens.gold
+                        )
+                    )
                 }
             }
 

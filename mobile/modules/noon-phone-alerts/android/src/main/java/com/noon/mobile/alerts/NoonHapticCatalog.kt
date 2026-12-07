@@ -26,7 +26,12 @@ enum class PhoneHapticProfile(val wireId: String, val displayName: String) {
     COIN_SPIN("coin_spin", "Coin Spin"),
     SILK_BREATH("silk_breath", "Silk Breath"),
     DEWDROP_TAP("dewdrop_tap", "Dewdrop Tap"),
-    HEARTBEAT_NUDGE("heartbeat_nudge", "Calm Pulse");
+    HEARTBEAT_NUDGE("heartbeat_nudge", "Calm Pulse"),
+    NOOR("noor", "Noor"),
+    SAKINAH("sakinah", "Sakinah"),
+    MIZAN("mizan", "Mizan"),
+    SAFAR("safar", "Safar"),
+    FALAK("falak", "Falak");
 
     companion object {
         fun fromWire(raw: String?): PhoneHapticProfile =
@@ -55,6 +60,13 @@ enum class PhoneActuatorTuning {
     REDUCED_SENSORY
 }
 
+data class TapEvent(
+    val timeMs: Long,
+    val amplitude: Float,
+    val sharpness: Float,
+    val isWarmSettle: Boolean = false
+)
+
 data class EnvelopePoint(
     val timeMs: Long,
     val intensity: Float,
@@ -73,14 +85,17 @@ data class WaveformPattern(
 )
 
 /**
- * Canonical tactile design catalog for Android Smartphone (`mobile/`).
+ * Canonical v1.3.0 11-profile tactile catalog for Android Smartphone (`mobile/`).
  *
  * Critical invariants:
  * - `NOON_CLASSIC` is 100% byte-for-byte locked to Design System 1.0 970 ms waveforms.
- * - All 5 non-Classic profiles (`ZENITH_CHIME`, `COIN_SPIN`, `SILK_BREATH`, `DEWDROP_TAP`,
- *   `HEARTBEAT_NUDGE`) use normalized `(timeMs, intensity, sharpness)` control points (<= 16 pts)
- *   matched to Android 16 `BasicEnvelopeBuilder`, API 31+ LRA `VibrationEffect.Composition`,
- *   and curved Tier B waveforms with shape-preserving soft-knee strength scaling.
+ * - All 8 rhythmic profiles (`NOOR`, `MIZAN`, `SAFAR`, `FALAK`, `ZENITH_CHIME`, `COIN_SPIN`,
+ *   `DEWDROP_TAP`, `HEARTBEAT_NUDGE`) compile timestamped musical taps directly into crisp LRA
+ *   percussive primitives (`CLICK` / `TICK` / `LOW_TICK` / `THUD`) with exact start-to-start
+ *   inter-note spacing (zero `QUICK_RISE` / `SLOW_RISE` continuous buzz sweeps) and valley-preserving
+ *   short waveform pulses (`14–46 ms`) separated by true 0-amplitude silence.
+ * - Legato breath waves (`SAKINAH`, `SILK_BREATH`) use smooth `BasicEnvelopeBuilder` swells on
+ *   Android 16+ or soft rounded cushioned pulses on API 26–35.
  */
 object NoonHapticCatalog {
 
@@ -104,19 +119,23 @@ object NoonHapticCatalog {
         PhoneHapticPhase.POST -> CLASSIC_POST
     }
 
-    fun prefersPrimitivesTierA(profile: PhoneHapticProfile): Boolean =
-        profile == PhoneHapticProfile.COIN_SPIN
+    /**
+     * Only pure legato breath waves (`SAKINAH`, `SILK_BREATH`) prefer Android 16 continuous
+     * `BasicEnvelopeBuilder` ahead of percussive LRA compositions. All 8 rhythmic profiles
+     * prefer crisp percussive LRA compositions so notes never smear into a continuous buzz.
+     */
+    fun prefersEnvelopeTierA(profile: PhoneHapticProfile): Boolean =
+        profile == PhoneHapticProfile.SAKINAH || profile == PhoneHapticProfile.SILK_BREATH
 
     /**
      * Shape-preserving soft-knee intensity scaling.
-     * Keeps valleys at 0.0 and smoothly compresses amplified peaks below 0.98
-     * so curves stay tactile rather than clipping into flat buzzing.
+     * Keeps valleys at 0.0 and smoothly lifts amplified peaks without flat-buzz clipping.
      */
     fun scaleIntensity(base: Float, strength: PhoneHapticStrength): Float {
         val clamped = base.coerceIn(0f, 1f)
         if (clamped <= 0f) return 0f
         return when (strength) {
-            PhoneHapticStrength.SOFT -> (clamped * 0.72f).coerceIn(0.05f, 1f)
+            PhoneHapticStrength.SOFT -> (clamped * 0.72f).coerceIn(0.06f, 1f)
             PhoneHapticStrength.BALANCED -> clamped
             PhoneHapticStrength.AMPLIFIED -> {
                 val bounded = clamped.coerceAtMost(0.98f).toDouble()
@@ -133,239 +152,356 @@ object NoonHapticCatalog {
     ): Long {
         if (profile == PhoneHapticProfile.NOON_CLASSIC) return 970L
         if (reducedSensory) return if (phase == PhoneHapticPhase.WAKTU) 210L else 140L
-        return envelopeFor(profile, phase).lastOrNull()?.timeMs ?: 500L
+        val lastEnv = envelopeFor(profile, phase).lastOrNull()?.timeMs ?: 0L
+        val lastTap = tapsFor(profile, phase).lastOrNull()?.timeMs?.plus(60L) ?: 0L
+        return maxOf(lastEnv, lastTap, 420L)
     }
 
-    fun envelopeFor(profile: PhoneHapticProfile, phase: PhoneHapticPhase): List<EnvelopePoint> =
+    fun tapsFor(profile: PhoneHapticProfile, phase: PhoneHapticPhase): List<TapEvent> =
         when (profile) {
             PhoneHapticProfile.NOON_CLASSIC -> emptyList()
 
-            PhoneHapticProfile.ZENITH_CHIME -> when (phase) {
+            // ===== 5 STUDIO MUSICAL MOTIFS (EXACT STUDIO CADENCE) =====
+            PhoneHapticProfile.NOOR -> when (phase) {
                 PhoneHapticPhase.PRE -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.72f),
-                    EnvelopePoint(18L, 0.76f, 0.74f),
-                    EnvelopePoint(74L, 0.70f, 0.56f),
-                    EnvelopePoint(128L, 0.46f, 0.42f),
-                    EnvelopePoint(174L, 0.00f, 0.25f),
-                    EnvelopePoint(218L, 0.00f, 0.74f),
-                    EnvelopePoint(236L, 0.64f, 0.76f),
-                    EnvelopePoint(274L, 0.00f, 0.44f),
-                    EnvelopePoint(318L, 0.00f, 0.72f),
-                    EnvelopePoint(336L, 0.52f, 0.74f),
-                    EnvelopePoint(382L, 0.00f, 0.34f),
-                    EnvelopePoint(420L, 0.00f, 0.20f)
+                    TapEvent(90L, 0.34f, 0.42f),
+                    TapEvent(310L, 0.48f, 0.52f),
+                    TapEvent(570L, 0.64f, 0.64f)
                 )
                 PhoneHapticPhase.WAKTU -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.80f),
-                    EnvelopePoint(18L, 0.74f, 0.82f),
-                    EnvelopePoint(66L, 0.00f, 0.48f),
-                    EnvelopePoint(84L, 0.78f, 0.84f),
-                    EnvelopePoint(142L, 0.00f, 0.44f),
-                    EnvelopePoint(168L, 0.82f, 0.54f),
-                    EnvelopePoint(248L, 0.76f, 0.44f),
-                    EnvelopePoint(326L, 0.52f, 0.36f),
-                    EnvelopePoint(404L, 0.00f, 0.22f),
-                    EnvelopePoint(434L, 0.00f, 0.76f),
-                    EnvelopePoint(452L, 0.70f, 0.78f),
-                    EnvelopePoint(512L, 0.00f, 0.46f),
-                    EnvelopePoint(530L, 0.58f, 0.74f),
-                    EnvelopePoint(604L, 0.00f, 0.30f),
-                    EnvelopePoint(680L, 0.00f, 0.20f)
+                    TapEvent(90L, 0.32f, 0.40f),
+                    TapEvent(310L, 0.46f, 0.50f),
+                    TapEvent(570L, 0.62f, 0.60f),
+                    TapEvent(740L, 0.82f, 0.72f),
+                    TapEvent(910L, 0.62f, 0.60f),
+                    TapEvent(1170L, 0.46f, 0.50f),
+                    TapEvent(1390L, 0.32f, 0.40f)
                 )
                 PhoneHapticPhase.POST -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.72f),
-                    EnvelopePoint(18L, 0.58f, 0.74f),
-                    EnvelopePoint(68L, 0.00f, 0.46f),
-                    EnvelopePoint(88L, 0.64f, 0.76f),
-                    EnvelopePoint(148L, 0.00f, 0.44f),
-                    EnvelopePoint(172L, 0.72f, 0.56f),
-                    EnvelopePoint(244L, 0.62f, 0.44f),
-                    EnvelopePoint(312L, 0.42f, 0.32f),
-                    EnvelopePoint(374L, 0.18f, 0.22f),
-                    EnvelopePoint(424L, 0.00f, 0.16f),
-                    EnvelopePoint(440L, 0.00f, 0.15f)
+                    TapEvent(110L, 0.58f, 0.56f),
+                    TapEvent(350L, 0.42f, 0.45f),
+                    TapEvent(570L, 0.26f, 0.32f, isWarmSettle = true)
+                )
+            }
+
+            PhoneHapticProfile.SAKINAH -> when (phase) {
+                PhoneHapticPhase.PRE -> listOf(
+                    TapEvent(160L, 0.28f, 0.28f),
+                    TapEvent(460L, 0.46f, 0.42f),
+                    TapEvent(760L, 0.62f, 0.52f)
+                )
+                PhoneHapticPhase.WAKTU -> listOf(
+                    TapEvent(360L, 0.34f, 0.38f),
+                    TapEvent(780L, 0.56f, 0.52f),
+                    TapEvent(920L, 0.72f, 0.58f, isWarmSettle = true),
+                    TapEvent(1060L, 0.56f, 0.52f),
+                    TapEvent(1480L, 0.34f, 0.38f)
+                )
+                PhoneHapticPhase.POST -> listOf(
+                    TapEvent(0L, 0.52f, 0.44f),
+                    TapEvent(480L, 0.32f, 0.32f, isWarmSettle = true)
+                )
+            }
+
+            PhoneHapticProfile.MIZAN -> when (phase) {
+                PhoneHapticPhase.PRE -> listOf(
+                    TapEvent(55L, 0.42f, 0.52f),
+                    TapEvent(240L, 0.58f, 0.62f),
+                    TapEvent(470L, 0.76f, 0.74f)
+                )
+                PhoneHapticPhase.WAKTU -> listOf(
+                    TapEvent(55L, 0.42f, 0.52f),
+                    TapEvent(240L, 0.56f, 0.62f),
+                    TapEvent(470L, 0.72f, 0.72f),
+                    TapEvent(650L, 0.90f, 0.82f),
+                    TapEvent(830L, 0.72f, 0.72f),
+                    TapEvent(1060L, 0.56f, 0.62f),
+                    TapEvent(1245L, 0.42f, 0.52f)
+                )
+                PhoneHapticPhase.POST -> listOf(
+                    TapEvent(0L, 0.70f, 0.70f),
+                    TapEvent(210L, 0.50f, 0.56f),
+                    TapEvent(450L, 0.34f, 0.40f, isWarmSettle = true)
+                )
+            }
+
+            PhoneHapticProfile.SAFAR -> when (phase) {
+                PhoneHapticPhase.PRE -> listOf(
+                    TapEvent(0L, 0.24f, 0.40f),
+                    TapEvent(70L, 0.34f, 0.48f),
+                    TapEvent(165L, 0.50f, 0.58f),
+                    TapEvent(270L, 0.30f, 0.48f),
+                    TapEvent(345L, 0.44f, 0.56f),
+                    TapEvent(445L, 0.64f, 0.66f),
+                    TapEvent(570L, 0.38f, 0.54f),
+                    TapEvent(650L, 0.54f, 0.64f),
+                    TapEvent(760L, 0.78f, 0.76f)
+                )
+                PhoneHapticPhase.WAKTU -> listOf(
+                    TapEvent(0L, 0.24f, 0.40f),
+                    TapEvent(70L, 0.34f, 0.48f),
+                    TapEvent(165L, 0.48f, 0.56f),
+                    TapEvent(270L, 0.30f, 0.47f),
+                    TapEvent(345L, 0.44f, 0.55f),
+                    TapEvent(445L, 0.62f, 0.65f),
+                    TapEvent(570L, 0.38f, 0.54f),
+                    TapEvent(650L, 0.54f, 0.64f),
+                    TapEvent(730L, 0.70f, 0.72f),
+                    TapEvent(800L, 0.90f, 0.84f),
+                    TapEvent(890L, 0.68f, 0.70f),
+                    TapEvent(975L, 0.50f, 0.60f),
+                    TapEvent(1075L, 0.36f, 0.51f),
+                    TapEvent(1185L, 0.54f, 0.61f),
+                    TapEvent(1280L, 0.38f, 0.52f),
+                    TapEvent(1390L, 0.28f, 0.44f),
+                    TapEvent(1495L, 0.40f, 0.50f),
+                    TapEvent(1560L, 0.26f, 0.41f),
+                    TapEvent(1600L, 0.20f, 0.34f)
+                )
+                PhoneHapticPhase.POST -> listOf(
+                    TapEvent(0L, 0.72f, 0.70f),
+                    TapEvent(85L, 0.50f, 0.61f),
+                    TapEvent(195L, 0.36f, 0.52f),
+                    TapEvent(335L, 0.54f, 0.60f),
+                    TapEvent(435L, 0.38f, 0.51f),
+                    TapEvent(560L, 0.28f, 0.43f),
+                    TapEvent(710L, 0.36f, 0.49f),
+                    TapEvent(825L, 0.24f, 0.40f),
+                    TapEvent(970L, 0.20f, 0.31f, isWarmSettle = true)
+                )
+            }
+
+            PhoneHapticProfile.FALAK -> when (phase) {
+                PhoneHapticPhase.PRE -> listOf(
+                    TapEvent(0L, 0.28f, 0.42f),
+                    TapEvent(180L, 0.36f, 0.48f),
+                    TapEvent(325L, 0.44f, 0.54f),
+                    TapEvent(440L, 0.54f, 0.60f),
+                    TapEvent(530L, 0.64f, 0.66f),
+                    TapEvent(600L, 0.74f, 0.73f),
+                    TapEvent(655L, 0.82f, 0.79f)
+                )
+                PhoneHapticPhase.WAKTU -> listOf(
+                    TapEvent(0L, 0.28f, 0.42f),
+                    TapEvent(180L, 0.36f, 0.48f),
+                    TapEvent(325L, 0.44f, 0.54f),
+                    TapEvent(440L, 0.54f, 0.60f),
+                    TapEvent(530L, 0.64f, 0.66f),
+                    TapEvent(600L, 0.72f, 0.72f),
+                    TapEvent(655L, 0.80f, 0.77f),
+                    TapEvent(700L, 0.92f, 0.84f),
+                    TapEvent(755L, 0.50f, 0.68f),
+                    TapEvent(825L, 0.78f, 0.77f),
+                    TapEvent(880L, 0.70f, 0.72f),
+                    TapEvent(950L, 0.62f, 0.66f),
+                    TapEvent(1040L, 0.52f, 0.60f),
+                    TapEvent(1155L, 0.44f, 0.54f),
+                    TapEvent(1300L, 0.36f, 0.48f),
+                    TapEvent(1480L, 0.28f, 0.42f)
+                )
+                PhoneHapticPhase.POST -> listOf(
+                    TapEvent(0L, 0.74f, 0.73f),
+                    TapEvent(60L, 0.64f, 0.68f),
+                    TapEvent(135L, 0.54f, 0.62f),
+                    TapEvent(230L, 0.46f, 0.56f),
+                    TapEvent(350L, 0.36f, 0.49f),
+                    TapEvent(500L, 0.28f, 0.42f),
+                    TapEvent(690L, 0.22f, 0.34f),
+                    TapEvent(840L, 0.38f, 0.30f, isWarmSettle = true)
+                )
+            }
+
+            // ===== 5 REBUILT SIGNATURE PROFILES (CRISP LRA NOTES + SILENT VALLEYS) =====
+            PhoneHapticProfile.ZENITH_CHIME -> when (phase) {
+                PhoneHapticPhase.PRE -> listOf(
+                    TapEvent(0L, 0.80f, 0.78f),
+                    TapEvent(150L, 0.58f, 0.62f),
+                    TapEvent(310L, 0.46f, 0.54f),
+                    TapEvent(470L, 0.34f, 0.42f)
+                )
+                PhoneHapticPhase.WAKTU -> listOf(
+                    TapEvent(0L, 0.58f, 0.76f),
+                    TapEvent(105L, 0.72f, 0.82f),
+                    TapEvent(280L, 0.88f, 0.68f),
+                    TapEvent(370L, 0.62f, 0.44f, isWarmSettle = true),
+                    TapEvent(545L, 0.66f, 0.74f),
+                    TapEvent(685L, 0.46f, 0.58f)
+                )
+                PhoneHapticPhase.POST -> listOf(
+                    TapEvent(0L, 0.48f, 0.66f),
+                    TapEvent(125L, 0.60f, 0.70f),
+                    TapEvent(285L, 0.70f, 0.52f),
+                    TapEvent(445L, 0.36f, 0.32f, isWarmSettle = true)
                 )
             }
 
             PhoneHapticProfile.COIN_SPIN -> when (phase) {
                 PhoneHapticPhase.PRE -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.88f),
-                    EnvelopePoint(14L, 0.76f, 0.88f),
-                    EnvelopePoint(48L, 0.00f, 0.62f),
-                    EnvelopePoint(88L, 0.00f, 0.80f),
-                    EnvelopePoint(104L, 0.58f, 0.82f),
-                    EnvelopePoint(138L, 0.00f, 0.58f),
-                    EnvelopePoint(172L, 0.00f, 0.78f),
-                    EnvelopePoint(188L, 0.52f, 0.80f),
-                    EnvelopePoint(220L, 0.00f, 0.56f),
-                    EnvelopePoint(252L, 0.00f, 0.76f),
-                    EnvelopePoint(268L, 0.48f, 0.78f),
-                    EnvelopePoint(312L, 0.00f, 0.50f),
-                    EnvelopePoint(340L, 0.00f, 0.40f)
+                    TapEvent(0L, 0.84f, 0.88f),
+                    TapEvent(84L, 0.62f, 0.78f),
+                    TapEvent(158L, 0.54f, 0.72f),
+                    TapEvent(226L, 0.48f, 0.68f),
+                    TapEvent(290L, 0.44f, 0.64f)
                 )
                 PhoneHapticPhase.WAKTU -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.88f),
-                    EnvelopePoint(14L, 0.84f, 0.90f),
-                    EnvelopePoint(52L, 0.00f, 0.65f),
-                    EnvelopePoint(84L, 0.64f, 0.84f),
-                    EnvelopePoint(124L, 0.14f, 0.64f),
-                    EnvelopePoint(160L, 0.58f, 0.80f),
-                    EnvelopePoint(212L, 0.12f, 0.58f),
-                    EnvelopePoint(262L, 0.52f, 0.70f),
-                    EnvelopePoint(332L, 0.08f, 0.48f),
-                    EnvelopePoint(410L, 0.42f, 0.54f),
-                    EnvelopePoint(504L, 0.00f, 0.34f),
-                    EnvelopePoint(598L, 0.46f, 0.30f),
-                    EnvelopePoint(668L, 0.00f, 0.22f),
-                    EnvelopePoint(706L, 0.24f, 0.44f),
-                    EnvelopePoint(780L, 0.00f, 0.16f)
+                    TapEvent(0L, 0.90f, 0.90f),
+                    TapEvent(74L, 0.56f, 0.78f),
+                    TapEvent(138L, 0.68f, 0.82f),
+                    TapEvent(208L, 0.60f, 0.74f),
+                    TapEvent(288L, 0.54f, 0.66f),
+                    TapEvent(382L, 0.46f, 0.56f),
+                    TapEvent(496L, 0.38f, 0.46f),
+                    TapEvent(635L, 0.30f, 0.38f),
+                    TapEvent(790L, 0.52f, 0.28f, isWarmSettle = true),
+                    TapEvent(875L, 0.24f, 0.44f)
                 )
                 PhoneHapticPhase.POST -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.52f),
-                    EnvelopePoint(28L, 0.48f, 0.52f),
-                    EnvelopePoint(78L, 0.00f, 0.38f),
-                    EnvelopePoint(126L, 0.38f, 0.44f),
-                    EnvelopePoint(186L, 0.00f, 0.30f),
-                    EnvelopePoint(256L, 0.28f, 0.36f),
-                    EnvelopePoint(312L, 0.00f, 0.24f),
-                    EnvelopePoint(344L, 0.40f, 0.26f),
-                    EnvelopePoint(386L, 0.00f, 0.18f),
-                    EnvelopePoint(404L, 0.18f, 0.34f),
-                    EnvelopePoint(420L, 0.00f, 0.15f)
+                    TapEvent(0L, 0.48f, 0.50f),
+                    TapEvent(96L, 0.38f, 0.42f),
+                    TapEvent(215L, 0.28f, 0.36f),
+                    TapEvent(375L, 0.44f, 0.26f, isWarmSettle = true),
+                    TapEvent(465L, 0.20f, 0.38f)
                 )
             }
 
             PhoneHapticProfile.SILK_BREATH -> when (phase) {
                 PhoneHapticPhase.PRE -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.26f),
-                    EnvelopePoint(48L, 0.58f, 0.32f),
-                    EnvelopePoint(124L, 0.52f, 0.28f),
-                    EnvelopePoint(196L, 0.30f, 0.24f),
-                    EnvelopePoint(248L, 0.00f, 0.18f),
-                    EnvelopePoint(306L, 0.00f, 0.32f),
-                    EnvelopePoint(338L, 0.36f, 0.34f),
-                    EnvelopePoint(394L, 0.00f, 0.20f),
-                    EnvelopePoint(430L, 0.00f, 0.16f)
+                    TapEvent(60L, 0.42f, 0.28f, isWarmSettle = true),
+                    TapEvent(280L, 0.34f, 0.32f),
+                    TapEvent(460L, 0.24f, 0.26f)
                 )
                 PhoneHapticPhase.WAKTU -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.34f),
-                    EnvelopePoint(30L, 0.46f, 0.38f),
-                    EnvelopePoint(88L, 0.00f, 0.26f),
-                    EnvelopePoint(128L, 0.00f, 0.34f),
-                    EnvelopePoint(174L, 0.68f, 0.36f),
-                    EnvelopePoint(268L, 0.62f, 0.30f),
-                    EnvelopePoint(358L, 0.38f, 0.24f),
-                    EnvelopePoint(430L, 0.00f, 0.18f),
-                    EnvelopePoint(478L, 0.00f, 0.34f),
-                    EnvelopePoint(512L, 0.44f, 0.36f),
-                    EnvelopePoint(576L, 0.00f, 0.22f),
-                    EnvelopePoint(640L, 0.00f, 0.16f)
+                    TapEvent(40L, 0.34f, 0.34f),
+                    TapEvent(280L, 0.58f, 0.32f, isWarmSettle = true),
+                    TapEvent(460L, 0.46f, 0.28f),
+                    TapEvent(680L, 0.30f, 0.30f)
                 )
                 PhoneHapticPhase.POST -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.32f),
-                    EnvelopePoint(28L, 0.38f, 0.34f),
-                    EnvelopePoint(82L, 0.00f, 0.24f),
-                    EnvelopePoint(122L, 0.58f, 0.30f),
-                    EnvelopePoint(204L, 0.46f, 0.24f),
-                    EnvelopePoint(284L, 0.24f, 0.20f),
-                    EnvelopePoint(356L, 0.00f, 0.14f),
-                    EnvelopePoint(380L, 0.00f, 0.14f)
+                    TapEvent(40L, 0.34f, 0.30f),
+                    TapEvent(250L, 0.44f, 0.26f, isWarmSettle = true)
                 )
             }
 
             PhoneHapticProfile.DEWDROP_TAP -> when (phase) {
                 PhoneHapticPhase.PRE -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.84f),
-                    EnvelopePoint(14L, 0.70f, 0.86f),
-                    EnvelopePoint(68L, 0.38f, 0.62f),
-                    EnvelopePoint(112L, 0.00f, 0.36f),
-                    EnvelopePoint(164L, 0.00f, 0.82f),
-                    EnvelopePoint(178L, 0.54f, 0.84f),
-                    EnvelopePoint(218L, 0.00f, 0.50f),
-                    EnvelopePoint(270L, 0.00f, 0.78f),
-                    EnvelopePoint(284L, 0.40f, 0.80f),
-                    EnvelopePoint(336L, 0.00f, 0.38f),
-                    EnvelopePoint(370L, 0.00f, 0.24f)
+                    TapEvent(0L, 0.74f, 0.90f),
+                    TapEvent(155L, 0.52f, 0.84f),
+                    TapEvent(325L, 0.34f, 0.74f)
                 )
                 PhoneHapticPhase.WAKTU -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.86f),
-                    EnvelopePoint(14L, 0.72f, 0.88f),
-                    EnvelopePoint(60L, 0.00f, 0.56f),
-                    EnvelopePoint(76L, 0.76f, 0.88f),
-                    EnvelopePoint(132L, 0.00f, 0.50f),
-                    EnvelopePoint(162L, 0.80f, 0.68f),
-                    EnvelopePoint(240L, 0.68f, 0.54f),
-                    EnvelopePoint(314L, 0.40f, 0.44f),
-                    EnvelopePoint(382L, 0.00f, 0.28f),
-                    EnvelopePoint(422L, 0.00f, 0.82f),
-                    EnvelopePoint(438L, 0.64f, 0.84f),
-                    EnvelopePoint(492L, 0.00f, 0.52f),
-                    EnvelopePoint(510L, 0.52f, 0.80f),
-                    EnvelopePoint(580L, 0.00f, 0.34f),
-                    EnvelopePoint(650L, 0.00f, 0.22f)
+                    TapEvent(0L, 0.58f, 0.88f),
+                    TapEvent(95L, 0.76f, 0.92f),
+                    TapEvent(265L, 0.84f, 0.78f),
+                    TapEvent(445L, 0.62f, 0.86f),
+                    TapEvent(585L, 0.40f, 0.76f)
                 )
                 PhoneHapticPhase.POST -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.82f),
-                    EnvelopePoint(14L, 0.56f, 0.84f),
-                    EnvelopePoint(60L, 0.00f, 0.52f),
-                    EnvelopePoint(78L, 0.60f, 0.80f),
-                    EnvelopePoint(132L, 0.00f, 0.46f),
-                    EnvelopePoint(158L, 0.66f, 0.62f),
-                    EnvelopePoint(228L, 0.50f, 0.46f),
-                    EnvelopePoint(296L, 0.26f, 0.32f),
-                    EnvelopePoint(358L, 0.00f, 0.20f),
-                    EnvelopePoint(390L, 0.00f, 0.16f)
+                    TapEvent(0L, 0.44f, 0.84f),
+                    TapEvent(125L, 0.62f, 0.88f),
+                    TapEvent(295L, 0.38f, 0.66f)
                 )
             }
 
             PhoneHapticProfile.HEARTBEAT_NUDGE -> when (phase) {
                 PhoneHapticPhase.PRE -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.74f),
-                    EnvelopePoint(16L, 0.84f, 0.76f),
-                    EnvelopePoint(82L, 0.78f, 0.54f),
-                    EnvelopePoint(142L, 0.52f, 0.40f),
-                    EnvelopePoint(192L, 0.00f, 0.24f),
-                    EnvelopePoint(238L, 0.00f, 0.74f),
-                    EnvelopePoint(256L, 0.72f, 0.76f),
-                    EnvelopePoint(300L, 0.00f, 0.44f),
-                    EnvelopePoint(344L, 0.00f, 0.72f),
-                    EnvelopePoint(362L, 0.62f, 0.74f),
-                    EnvelopePoint(414L, 0.00f, 0.32f),
-                    EnvelopePoint(450L, 0.00f, 0.20f)
+                    TapEvent(0L, 0.86f, 0.34f, isWarmSettle = true),
+                    TapEvent(115L, 0.62f, 0.68f),
+                    TapEvent(320L, 0.72f, 0.74f),
+                    TapEvent(440L, 0.48f, 0.52f)
                 )
                 PhoneHapticPhase.WAKTU -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.80f),
-                    EnvelopePoint(16L, 0.82f, 0.82f),
-                    EnvelopePoint(68L, 0.00f, 0.48f),
-                    EnvelopePoint(86L, 0.84f, 0.82f),
-                    EnvelopePoint(146L, 0.00f, 0.44f),
-                    EnvelopePoint(174L, 0.88f, 0.50f),
-                    EnvelopePoint(258L, 0.82f, 0.42f),
-                    EnvelopePoint(338L, 0.58f, 0.34f),
-                    EnvelopePoint(416L, 0.00f, 0.22f),
-                    EnvelopePoint(448L, 0.00f, 0.78f),
-                    EnvelopePoint(466L, 0.78f, 0.78f),
-                    EnvelopePoint(528L, 0.00f, 0.46f),
-                    EnvelopePoint(546L, 0.68f, 0.74f),
-                    EnvelopePoint(622L, 0.00f, 0.28f),
-                    EnvelopePoint(690L, 0.00f, 0.20f)
+                    TapEvent(0L, 0.78f, 0.72f),
+                    TapEvent(105L, 0.86f, 0.36f, isWarmSettle = true),
+                    TapEvent(300L, 0.94f, 0.38f, isWarmSettle = true),
+                    TapEvent(415L, 0.76f, 0.76f),
+                    TapEvent(610L, 0.74f, 0.70f),
+                    TapEvent(730L, 0.56f, 0.46f)
                 )
                 PhoneHapticPhase.POST -> listOf(
-                    EnvelopePoint(0L, 0.00f, 0.76f),
-                    EnvelopePoint(18L, 0.68f, 0.78f),
-                    EnvelopePoint(68L, 0.00f, 0.46f),
-                    EnvelopePoint(88L, 0.72f, 0.76f),
-                    EnvelopePoint(146L, 0.00f, 0.42f),
-                    EnvelopePoint(170L, 0.80f, 0.54f),
-                    EnvelopePoint(242L, 0.68f, 0.42f),
-                    EnvelopePoint(310L, 0.46f, 0.30f),
-                    EnvelopePoint(374L, 0.22f, 0.22f),
-                    EnvelopePoint(416L, 0.00f, 0.16f),
-                    EnvelopePoint(430L, 0.00f, 0.15f)
+                    TapEvent(0L, 0.64f, 0.68f),
+                    TapEvent(120L, 0.76f, 0.72f),
+                    TapEvent(310L, 0.82f, 0.32f, isWarmSettle = true),
+                    TapEvent(430L, 0.42f, 0.38f)
                 )
             }
         }
 
+    /**
+     * Smooth Android 16 `BasicEnvelopeBuilder` control curves reserved for true legato breath
+     * waves (`SAKINAH` and `SILK_BREATH`). All control-point intervals are >= 50 ms so Android 16's
+     * `minControlPointDurationMillis` never distorts timing.
+     */
+    fun envelopeFor(profile: PhoneHapticProfile, phase: PhoneHapticPhase): List<EnvelopePoint> =
+        when (profile) {
+            PhoneHapticProfile.SAKINAH -> when (phase) {
+                PhoneHapticPhase.PRE -> listOf(
+                    EnvelopePoint(0L, 0.00f, 0.18f),
+                    EnvelopePoint(160L, 0.14f, 0.22f),
+                    EnvelopePoint(360L, 0.28f, 0.30f),
+                    EnvelopePoint(610L, 0.44f, 0.40f),
+                    EnvelopePoint(760L, 0.52f, 0.46f),
+                    EnvelopePoint(900L, 0.00f, 0.24f)
+                )
+                PhoneHapticPhase.WAKTU -> listOf(
+                    EnvelopePoint(0L, 0.00f, 0.18f),
+                    EnvelopePoint(160L, 0.14f, 0.22f),
+                    EnvelopePoint(360L, 0.28f, 0.30f),
+                    EnvelopePoint(610L, 0.44f, 0.40f),
+                    EnvelopePoint(780L, 0.52f, 0.48f),
+                    EnvelopePoint(920L, 0.62f, 0.52f),
+                    EnvelopePoint(1060L, 0.52f, 0.48f),
+                    EnvelopePoint(1230L, 0.44f, 0.40f),
+                    EnvelopePoint(1480L, 0.28f, 0.30f),
+                    EnvelopePoint(1680L, 0.14f, 0.22f),
+                    EnvelopePoint(1840L, 0.00f, 0.18f)
+                )
+                PhoneHapticPhase.POST -> listOf(
+                    EnvelopePoint(0L, 0.00f, 0.40f),
+                    EnvelopePoint(60L, 0.50f, 0.44f),
+                    EnvelopePoint(280L, 0.38f, 0.36f),
+                    EnvelopePoint(520L, 0.28f, 0.30f),
+                    EnvelopePoint(780L, 0.14f, 0.22f),
+                    EnvelopePoint(960L, 0.00f, 0.16f)
+                )
+            }
+
+            PhoneHapticProfile.SILK_BREATH -> when (phase) {
+                PhoneHapticPhase.PRE -> listOf(
+                    EnvelopePoint(0L, 0.00f, 0.22f),
+                    EnvelopePoint(85L, 0.46f, 0.28f),
+                    EnvelopePoint(210L, 0.14f, 0.22f),
+                    EnvelopePoint(310L, 0.34f, 0.30f),
+                    EnvelopePoint(460L, 0.18f, 0.24f),
+                    EnvelopePoint(580L, 0.00f, 0.16f)
+                )
+                PhoneHapticPhase.WAKTU -> listOf(
+                    EnvelopePoint(0L, 0.00f, 0.24f),
+                    EnvelopePoint(60L, 0.32f, 0.32f),
+                    EnvelopePoint(170L, 0.04f, 0.22f),
+                    EnvelopePoint(310L, 0.58f, 0.32f),
+                    EnvelopePoint(480L, 0.44f, 0.26f),
+                    EnvelopePoint(620L, 0.06f, 0.20f),
+                    EnvelopePoint(700L, 0.32f, 0.30f),
+                    EnvelopePoint(820L, 0.00f, 0.16f)
+                )
+                PhoneHapticPhase.POST -> listOf(
+                    EnvelopePoint(0L, 0.00f, 0.28f),
+                    EnvelopePoint(60L, 0.32f, 0.30f),
+                    EnvelopePoint(160L, 0.04f, 0.22f),
+                    EnvelopePoint(260L, 0.46f, 0.26f),
+                    EnvelopePoint(410L, 0.18f, 0.20f),
+                    EnvelopePoint(520L, 0.00f, 0.14f)
+                )
+            }
+
+            else -> emptyList()
+        }
+
+    /**
+     * Compiles timestamped taps into crisp API 31+ LRA `VibrationEffect.Composition` steps
+     * using exact start-to-start spacing (subtracting previous primitive ring duration so
+     * arpeggios, triplets, and orbits play with true musical rhythm and zero buzzing ramps).
+     */
     fun primitiveStepsForApi31(
         profile: PhoneHapticProfile,
         phase: PhoneHapticPhase,
@@ -374,136 +510,49 @@ object NoonHapticCatalog {
         if (profile == PhoneHapticProfile.NOON_CLASSIC) return null
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
 
+        val taps = tapsFor(profile, phase)
+        if (taps.isEmpty()) return null
+
         val lowTick = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
         val tick = VibrationEffect.Composition.PRIMITIVE_TICK
         val click = VibrationEffect.Composition.PRIMITIVE_CLICK
-        val quickRise = VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
-        val slowRise = VibrationEffect.Composition.PRIMITIVE_SLOW_RISE
-        val quickFall = VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
         val thud = VibrationEffect.Composition.PRIMITIVE_THUD
 
-        val raw: List<PrimitiveStep> = when (profile) {
-            PhoneHapticProfile.NOON_CLASSIC -> return null
-            PhoneHapticProfile.ZENITH_CHIME -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(quickRise, 0.74f, 0),
-                    PrimitiveStep(quickFall, 0.54f, 24),
-                    PrimitiveStep(tick, 0.64f, 86),
-                    PrimitiveStep(lowTick, 0.50f, 78)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(tick, 0.70f, 0),
-                    PrimitiveStep(click, 0.76f, 62),
-                    PrimitiveStep(quickRise, 0.82f, 74),
-                    PrimitiveStep(quickFall, 0.58f, 22),
-                    PrimitiveStep(tick, 0.68f, 86),
-                    PrimitiveStep(lowTick, 0.56f, 72)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(lowTick, 0.56f, 0),
-                    PrimitiveStep(tick, 0.62f, 72),
-                    PrimitiveStep(quickFall, 0.68f, 82),
-                    PrimitiveStep(thud, 0.36f, 70)
-                )
-            }
+        val steps = mutableListOf<PrimitiveStep>()
+        var prevEndMs = 0L
 
-            PhoneHapticProfile.COIN_SPIN -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(click, 0.74f, 0),
-                    PrimitiveStep(tick, 0.56f, 56),
-                    PrimitiveStep(lowTick, 0.50f, 48),
-                    PrimitiveStep(tick, 0.46f, 44)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(click, 0.84f, 0),
-                    PrimitiveStep(lowTick, 0.46f, 42),
-                    PrimitiveStep(tick, 0.64f, 48),
-                    PrimitiveStep(lowTick, 0.56f, 54),
-                    PrimitiveStep(tick, 0.52f, 62),
-                    PrimitiveStep(lowTick, 0.44f, 78),
-                    PrimitiveStep(lowTick, 0.34f, 108),
-                    PrimitiveStep(thud, 0.46f, 128),
-                    PrimitiveStep(lowTick, 0.24f, 52)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(lowTick, 0.48f, 0),
-                    PrimitiveStep(lowTick, 0.38f, 76),
-                    PrimitiveStep(lowTick, 0.28f, 108),
-                    PrimitiveStep(thud, 0.40f, 136),
-                    PrimitiveStep(lowTick, 0.20f, 48)
-                )
+        for ((idx, tap) in taps.withIndex()) {
+            val primId = when {
+                tap.isWarmSettle -> thud
+                tap.sharpness >= 0.65f -> click
+                tap.sharpness >= 0.44f -> tick
+                else -> lowTick
             }
+            val primRingMs = when (primId) {
+                click -> 18L
+                tick -> 14L
+                thud -> 28L
+                else -> 18L
+            }
+            val delayMs = if (idx == 0) {
+                tap.timeMs.coerceAtLeast(0L).toInt()
+            } else {
+                (tap.timeMs - prevEndMs).coerceAtLeast(12L).toInt()
+            }
+            val actualStart = if (idx == 0) delayMs.toLong() else prevEndMs + delayMs.toLong()
+            prevEndMs = actualStart + primRingMs
 
-            PhoneHapticProfile.SILK_BREATH -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(slowRise, 0.56f, 0),
-                    PrimitiveStep(lowTick, 0.36f, 112)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(lowTick, 0.44f, 0),
-                    PrimitiveStep(slowRise, 0.68f, 84),
-                    PrimitiveStep(thud, 0.48f, 44),
-                    PrimitiveStep(lowTick, 0.38f, 96)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(lowTick, 0.38f, 0),
-                    PrimitiveStep(quickFall, 0.52f, 88)
-                )
-            }
-
-            PhoneHapticProfile.DEWDROP_TAP -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(click, 0.64f, 0),
-                    PrimitiveStep(tick, 0.52f, 88),
-                    PrimitiveStep(lowTick, 0.40f, 82)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(tick, 0.68f, 0),
-                    PrimitiveStep(click, 0.76f, 58),
-                    PrimitiveStep(thud, 0.74f, 74),
-                    PrimitiveStep(tick, 0.64f, 92),
-                    PrimitiveStep(lowTick, 0.50f, 68)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(tick, 0.54f, 0),
-                    PrimitiveStep(lowTick, 0.58f, 68),
-                    PrimitiveStep(thud, 0.54f, 78),
-                    PrimitiveStep(lowTick, 0.28f, 66)
-                )
-            }
-
-            PhoneHapticProfile.HEARTBEAT_NUDGE -> when (phase) {
-                PhoneHapticPhase.PRE -> listOf(
-                    PrimitiveStep(thud, 0.82f, 0),
-                    PrimitiveStep(quickFall, 0.62f, 28),
-                    PrimitiveStep(click, 0.72f, 84),
-                    PrimitiveStep(tick, 0.60f, 78)
-                )
-                PhoneHapticPhase.WAKTU -> listOf(
-                    PrimitiveStep(click, 0.80f, 0),
-                    PrimitiveStep(thud, 0.84f, 64),
-                    PrimitiveStep(quickRise, 0.88f, 74),
-                    PrimitiveStep(thud, 0.76f, 36),
-                    PrimitiveStep(click, 0.76f, 88),
-                    PrimitiveStep(tick, 0.66f, 74)
-                )
-                PhoneHapticPhase.POST -> listOf(
-                    PrimitiveStep(tick, 0.66f, 0),
-                    PrimitiveStep(click, 0.72f, 72),
-                    PrimitiveStep(thud, 0.78f, 80),
-                    PrimitiveStep(quickFall, 0.52f, 48)
-                )
-            }
+            val scaled = scaleIntensity(tap.amplitude, strength).coerceIn(0.10f, 1.0f)
+            steps += PrimitiveStep(primId, scaled, delayMs)
         }
-
-        return raw.map { step ->
-            step.copy(scale = scaleIntensity(step.scale, strength).coerceIn(0.08f, 1.0f))
-        }
+        return steps
     }
 
     /**
-     * Converts normalized envelope points into a smooth curved Tier B waveform
-     * adapted for either high-fidelity LRA or basic ERM motors.
+     * Valley-preserving Tier B amplitude waveform builder:
+     * - For rhythmic profiles: converts discrete taps into crisp `14–46 ms` impulses with
+     *   genuine `0`-amplitude silent valleys (eliminating generic phone buzzing on non-LRA motors).
+     * - For legato breath waves (`SAKINAH`, `SILK_BREATH`): renders smooth contoured swells.
      */
     fun sampleEnvelopeToWaveform(
         profile: PhoneHapticProfile,
@@ -517,42 +566,65 @@ object NoonHapticCatalog {
         if (tuning == PhoneActuatorTuning.REDUCED_SENSORY) {
             return reducedSensoryWaveform(phase)
         }
-        val pts = envelopeFor(profile, phase)
-        if (pts.size < 2) return WaveformPattern(longArrayOf(0L, 32L), intArrayOf(0, 140))
 
-        val minPulseMs = if (tuning == PhoneActuatorTuning.PHONE_BASIC_MOTOR) 24L else 14L
         val ceiling = if (tuning == PhoneActuatorTuning.PHONE_BASIC_MOTOR) 0.92f else 0.98f
 
-        val timings = mutableListOf(0L)
-        val amplitudes = mutableListOf(0)
-
-        for (i in 1 until pts.size) {
-            val prev = pts[i - 1]
-            val curr = pts[i]
-            val delta = (curr.timeMs - prev.timeMs).coerceAtLeast(0L)
-            if (delta == 0L) continue
-
-            val segMs = delta.coerceAtLeast(minPulseMs)
-            val isSilent = prev.intensity <= 0.01f && curr.intensity <= 0.01f
-            val amp = if (isSilent) {
-                0
-            } else {
-                val mid = (prev.intensity + curr.intensity) * 0.5f
-                val scaled = scaleIntensity(mid, strength).coerceAtMost(ceiling)
-                (scaled * 255f).roundToInt().coerceIn(28, 255)
-            }
-
-            if (amp == 0 && amplitudes.last() == 0 && timings.size > 1) {
-                timings[timings.lastIndex] = timings.last() + segMs
-            } else {
-                timings += segMs
-                amplitudes += amp
+        if (prefersEnvelopeTierA(profile)) {
+            val pts = envelopeFor(profile, phase)
+            if (pts.size >= 2) {
+                val minSegMs = if (tuning == PhoneActuatorTuning.PHONE_BASIC_MOTOR) 26L else 18L
+                val timings = mutableListOf(0L)
+                val amplitudes = mutableListOf(0)
+                for (i in 1 until pts.size) {
+                    val prev = pts[i - 1]
+                    val curr = pts[i]
+                    val delta = (curr.timeMs - prev.timeMs).coerceAtLeast(0L)
+                    if (delta == 0L) continue
+                    val segMs = delta.coerceAtLeast(minSegMs)
+                    val isSilent = prev.intensity <= 0.03f && curr.intensity <= 0.03f
+                    val amp = if (isSilent) {
+                        0
+                    } else {
+                        val mid = (prev.intensity + curr.intensity) * 0.5f
+                        val scaled = scaleIntensity(mid, strength).coerceAtMost(ceiling)
+                        (scaled * 255f).roundToInt().coerceIn(28, 255)
+                    }
+                    if (amp == 0 && amplitudes.last() == 0 && timings.size > 1) {
+                        timings[timings.lastIndex] = timings.last() + segMs
+                    } else {
+                        timings += segMs
+                        amplitudes += amp
+                    }
+                }
+                while (amplitudes.size > 2 && amplitudes.last() == 0) {
+                    timings.removeAt(timings.lastIndex)
+                    amplitudes.removeAt(amplitudes.lastIndex)
+                }
+                return WaveformPattern(timings.toLongArray(), amplitudes.toIntArray())
             }
         }
 
-        while (amplitudes.size > 2 && amplitudes.last() == 0) {
-            timings.removeAt(timings.lastIndex)
-            amplitudes.removeAt(amplitudes.lastIndex)
+        // Valley-preserving discrete pulse waveform (zero muddy buzzing)
+        val taps = tapsFor(profile, phase)
+        if (taps.isEmpty()) return WaveformPattern(longArrayOf(0L, 28L), intArrayOf(0, 140))
+
+        val minDur = if (tuning == PhoneActuatorTuning.PHONE_BASIC_MOTOR) 20L else 14L
+        val maxDur = if (tuning == PhoneActuatorTuning.PHONE_BASIC_MOTOR) 46L else 42L
+
+        val timings = mutableListOf<Long>()
+        val amplitudes = mutableListOf<Int>()
+        var cursor = 0L
+
+        for ((idx, tap) in taps.withIndex()) {
+            val scaled = scaleIntensity(tap.amplitude, strength).coerceAtMost(ceiling)
+            val dur = (16f + scaled * 30f - tap.sharpness * 10f).roundToInt().toLong().coerceIn(minDur, maxDur)
+            val wait = if (idx == 0) tap.timeMs.coerceAtLeast(0L) else (tap.timeMs - cursor).coerceAtLeast(18L)
+            val amp = (scaled * 255f).roundToInt().coerceIn(32, 255)
+            timings += wait
+            timings += dur
+            amplitudes += 0
+            amplitudes += amp
+            cursor = (if (idx == 0) wait else cursor + wait) + dur
         }
 
         return WaveformPattern(timings.toLongArray(), amplitudes.toIntArray())
@@ -560,16 +632,16 @@ object NoonHapticCatalog {
 
     fun reducedSensoryWaveform(phase: PhoneHapticPhase): WaveformPattern = when (phase) {
         PhoneHapticPhase.PRE -> WaveformPattern(
-            longArrayOf(0L, 48L),
-            intArrayOf(0, 102)
+            longArrayOf(0L, 38L),
+            intArrayOf(0, 98)
         )
         PhoneHapticPhase.WAKTU -> WaveformPattern(
-            longArrayOf(0L, 56L, 84L, 56L),
-            intArrayOf(0, 118, 0, 118)
+            longArrayOf(0L, 42L, 86L, 42L),
+            intArrayOf(0, 114, 0, 114)
         )
         PhoneHapticPhase.POST -> WaveformPattern(
-            longArrayOf(0L, 42L),
-            intArrayOf(0, 92)
+            longArrayOf(0L, 34L),
+            intArrayOf(0, 88)
         )
     }
 }

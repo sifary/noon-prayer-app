@@ -1,8 +1,8 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, {
-  Circle,
   Defs,
+  Line,
   LinearGradient,
   Path,
   Stop,
@@ -28,11 +28,12 @@ interface WaveformVisualizerProps {
 }
 
 /**
- * Renders tactile waveform visualizations across all 6 Noon profiles:
+ * Renders tactile waveform visualizations across all 11 Noon profiles:
  * - `noon_classic` (Locked Default): preserves canonical proportional 970 ms bars.
- * - All 5 redesigned/new profiles (`zenith_chime`, `coin_spin`, `silk_breath`,
- *   `dewdrop_tap`, `heartbeat_nudge`): renders crisp filled SVG tactile envelope curves
- *   aligned with the Start / Mid-Sustain / Finish diagrams (plus spin tick markers for Coin Spin).
+ * - All 10 musical/signature profiles (`zenith_chime`, `coin_spin`, `silk_breath`,
+ *   `dewdrop_tap`, `heartbeat_nudge`, `noor`, `sakinah`, `mizan`, `safar`, `falak`):
+ *   renders a dual-layer SVG combining the warm filled amplitude envelope with
+ *   diamond-headed nuqta discrete tap pins (`◇`) matching Noon Haptics Studio.
  */
 export function WaveformVisualizer({
   phase,
@@ -46,16 +47,16 @@ export function WaveformVisualizer({
     NOON_HAPTIC_PROFILES[profileId] ??
     NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
   const spec = profile.stages[phase];
-  const maxHeight = compact ? 18 : 28;
+  const maxHeight = compact ? 20 : 32;
 
-  // 1. Non-Classic curved envelope SVG rendering
+  // 1. Non-Classic dual-layer envelope + nuqta tap pin SVG rendering
   const tokens = spec.tokens;
   if (!profile.lockedClassic && tokens && tokens.envelopePoints.length >= 2) {
-    const svgW = compact ? 128 : 210;
+    const svgW = compact ? 132 : 224;
     const svgH = maxHeight;
-    const padX = 2;
-    const padTop = 3;
-    const padBottom = 2;
+    const padX = 5;
+    const padTop = 4;
+    const padBottom = 3;
     const drawW = svgW - padX * 2;
     const drawH = svgH - padTop - padBottom;
     const totalMs = Math.max(
@@ -63,6 +64,7 @@ export function WaveformVisualizer({
       tokens.envelopePoints[tokens.envelopePoints.length - 1]?.timeMs ??
         tokens.durationMs
     );
+    const baseY = padTop + drawH;
 
     const coords = tokens.envelopePoints.map((pt) => {
       const scaled = scaleHapticIntensity(pt.intensity, strength);
@@ -71,14 +73,11 @@ export function WaveformVisualizer({
       return { x, y, intensity: scaled };
     });
 
-    // Build smooth quadratic path following steep attacks and rounded convex decays
     let strokeD = `M ${coords[0]!.x.toFixed(1)} ${coords[0]!.y.toFixed(1)}`;
     for (let i = 1; i < coords.length; i += 1) {
-      const prev = coords[i - 1]!;
       const curr = coords[i]!;
       const next = coords[i + 1];
       if (next && curr.intensity > 0.05 && next.intensity < curr.intensity) {
-        // Convex rounded decay shoulder
         const midX = (curr.x + next.x) * 0.5;
         const midY = (curr.y + next.y) * 0.5;
         strokeD += ` L ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${midX.toFixed(1)} ${midY.toFixed(1)}`;
@@ -87,12 +86,12 @@ export function WaveformVisualizer({
       }
     }
     const last = coords[coords.length - 1]!;
-    const baseY = padTop + drawH;
     const fillD = `${strokeD} L ${last.x.toFixed(1)} ${baseY.toFixed(1)} L ${coords[0]!.x.toFixed(1)} ${baseY.toFixed(1)} Z`;
 
     const strokeColor = active ? palette.gold : palette.border;
+    const pinColor = active ? palette.emerald : palette.muted;
     const gradId = `env_${profile.id}_${phase}_${compact ? "c" : "f"}`;
-    const isCoinSpin = profile.id === "coin_spin";
+    const taps = tokens.discreteTaps ?? [];
 
     return (
       <View
@@ -105,7 +104,7 @@ export function WaveformVisualizer({
               <Stop
                 offset="0%"
                 stopColor={strokeColor}
-                stopOpacity={active ? "0.42" : "0.14"}
+                stopOpacity={active ? "0.34" : "0.12"}
               />
               <Stop offset="100%" stopColor={strokeColor} stopOpacity="0.02" />
             </LinearGradient>
@@ -115,22 +114,37 @@ export function WaveformVisualizer({
             d={strokeD}
             fill="none"
             stroke={strokeColor}
-            strokeWidth={compact ? 1.6 : 2}
+            strokeWidth={compact ? 1.4 : 1.8}
             strokeLinecap="round"
             strokeLinejoin="round"
+            opacity={tokens.isLegatoWave ? 0.95 : 0.72}
           />
-          {isCoinSpin &&
-            coords
-              .filter((c) => c.intensity >= 0.22)
-              .map((c, idx) => (
-                <Circle
-                  key={idx}
-                  cx={c.x}
-                  cy={c.y}
-                  r={compact ? 1.5 : 2}
-                  fill={active ? palette.emerald : palette.muted}
+          {/* Diamond-headed nuqta tap pins representing crisp LRA transient notes */}
+          {taps.map((tap, idx) => {
+            const scaledAmp = scaleHapticIntensity(tap.amplitude, strength);
+            const x = padX + (tap.timeMs / totalMs) * drawW;
+            const y = padTop + drawH * (1 - scaledAmp);
+            const r = compact ? 2.1 : 2.8;
+            const headColor =
+              tap.sharpness >= 0.62 ? pinColor : strokeColor;
+            return (
+              <React.Fragment key={idx}>
+                <Line
+                  x1={x}
+                  y1={baseY}
+                  x2={x}
+                  y2={y}
+                  stroke={headColor}
+                  strokeWidth={compact ? 1.1 : 1.3}
+                  opacity={active ? 0.8 : 0.35}
                 />
-              ))}
+                <Path
+                  d={`M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z`}
+                  fill={headColor}
+                />
+              </React.Fragment>
+            );
+          })}
         </Svg>
       </View>
     );

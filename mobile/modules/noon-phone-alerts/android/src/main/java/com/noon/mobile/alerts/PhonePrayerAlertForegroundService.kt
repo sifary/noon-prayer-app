@@ -55,7 +55,8 @@ class PhonePrayerAlertForegroundService : Service() {
             phase = phase,
             offsetMinutes = offsetMin,
             profileName = prefs.phoneHapticProfile.displayName,
-            allowChannelFallbackVibrate = false
+            allowChannelFallbackVibrate = false,
+            appLanguage = prefs.appLanguage
         )
 
         val promoted = runCatching {
@@ -97,7 +98,8 @@ class PhonePrayerAlertForegroundService : Service() {
                     prayerDisplayTime = prayerTime,
                     phase = phase,
                     offsetMinutes = offsetMin,
-                    profileName = prefs.phoneHapticProfile.displayName
+                    profileName = prefs.phoneHapticProfile.displayName,
+                    appLanguage = prefs.appLanguage
                 )
             }
         }
@@ -107,8 +109,8 @@ class PhonePrayerAlertForegroundService : Service() {
                 profile = prefs.phoneHapticProfile,
                 phase = phase,
                 reducedSensory = prefs.reducedSensoryHaptics
-            ) + 450L
-            ).coerceIn(900L, 2_400L)
+            ) + 650L
+            ).coerceIn(1_100L, 3_200L)
 
         pendingStopRunnable?.let { handler.removeCallbacks(it) }
         val stopTask = Runnable {

@@ -158,6 +158,11 @@ export function migratePersistedPreferences(
 }
 
 export class ScheduleRepository {
+  /** Serializes preference writes so rapid taps never race out of order in AsyncStorage. */
+  private prefWriteQueue: Promise<void> = Promise.resolve();
+  /** Tracks the latest in-session user preference write so async hydration cannot clobber it. */
+  private latestSavedPrefs: NoonUserPreferences | null = null;
+
   constructor(private readonly store: KeyValueStore = createAsyncStorageAdapter()) {}
 
   async hydrateOnFrameZero(
@@ -187,7 +192,10 @@ export class ScheduleRepository {
     }
 
     let preferences = createDefaultUserPreferences(fallbackAppLanguage);
-    if (rawPrefs) {
+    if (this.latestSavedPrefs) {
+      // User already edited preferences (e.g., changed language) while storage read was in-flight.
+      preferences = this.latestSavedPrefs;
+    } else if (rawPrefs) {
       try {
         const parsed = JSON.parse(rawPrefs) as Partial<NoonUserPreferences>;
         const hadLegacyNotificationUsage =
@@ -196,9 +204,10 @@ export class ScheduleRepository {
         preferences = migratePersistedPreferences(parsed, fallbackAppLanguage);
         if (
           hadLegacyNotificationUsage &&
-          preferences.hapticVibrationUsage === "alarm"
+          preferences.hapticVibrationUsage === "alarm" &&
+          !this.latestSavedPrefs
         ) {
-          void this.savePreferences(preferences);
+          await this.savePreferences(preferences);
         }
       } catch {
         // Keep clean defaults
@@ -219,7 +228,13 @@ export class ScheduleRepository {
 
     const evalResult = evaluateCachedFreshness(schedule, now);
     if (schedule && evalResult.hasToday) {
-      schedule = { ...schedule, freshness: evalResult.freshness };
+      schedule = {
+        ...schedule,
+        lat: schedule.lat ?? location.lat,
+        lng: schedule.lng ?? location.lng,
+        countryCode: schedule.countryCode ?? location.countryCode,
+        freshness: evalResult.freshness,
+      };
     }
 
     const needsRefresh =
@@ -230,7 +245,7 @@ export class ScheduleRepository {
 
     return {
       schedule,
-      preferences,
+      preferences: this.latestSavedPrefs ?? preferences,
       location,
       isFirstInstall: firstDone !== "1",
       hydrationMs: Date.now() - t0,
@@ -243,7 +258,12 @@ export class ScheduleRepository {
   }
 
   async savePreferences(prefs: NoonUserPreferences): Promise<void> {
-    await this.store.setItem(STORAGE_KEYS.PREFS, JSON.stringify(prefs));
+    this.latestSavedPrefs = prefs;
+    const serialized = JSON.stringify(prefs);
+    this.prefWriteQueue = this.prefWriteQueue
+      .catch(() => undefined)
+      .then(() => this.store.setItem(STORAGE_KEYS.PREFS, serialized));
+    await this.prefWriteQueue;
   }
 
   async saveLocation(location: StoredLocationMeta): Promise<void> {
@@ -252,6 +272,21 @@ export class ScheduleRepository {
 
   async saveSchedule(schedule: MonthlyPrayerSchedule): Promise<void> {
     await this.store.setItem(STORAGE_KEYS.SCHEDULE, JSON.stringify(schedule));
+  }
+
+  async adoptNativeSyncedSchedule(
+    schedule: MonthlyPrayerSchedule,
+    location: StoredLocationMeta
+  ): Promise<MonthlyPrayerSchedule> {
+    const enriched: MonthlyPrayerSchedule = {
+      ...schedule,
+      zoneName: schedule.zoneName ?? location.zoneName,
+      lat: schedule.lat ?? location.lat,
+      lng: schedule.lng ?? location.lng,
+      countryCode: schedule.countryCode ?? location.countryCode,
+    };
+    await this.saveSchedule(enriched);
+    return enriched;
   }
 
   /**
@@ -288,8 +323,8 @@ export class ScheduleRepository {
         fetchImpl: params.fetchImpl,
       });
 
-      // Pre-fetch next month when fewer than 15 days remain in the current month
-      let mergedDays = [...currentMonth.days];
+      // Pre-fetch next month when fewer than 30 days remain from today
+      const mergedDays = [...currentMonth.days];
       const todayIdx = mergedDays.findIndex((d) => d.gregorianDate === todayIso);
       const remainingInCurrent =
         todayIdx >= 0 ? mergedDays.length - todayIdx : mergedDays.length;
@@ -324,6 +359,9 @@ export class ScheduleRepository {
       const merged: MonthlyPrayerSchedule = {
         ...currentMonth,
         zoneName: currentMonth.zoneName ?? params.location.zoneName,
+        lat: params.location.lat,
+        lng: params.location.lng,
+        countryCode: params.location.countryCode,
         validThrough: mergedDays[mergedDays.length - 1]?.gregorianDate,
         days: mergedDays,
       };
@@ -337,6 +375,9 @@ export class ScheduleRepository {
       ) {
         const stale: MonthlyPrayerSchedule = {
           ...params.existingSchedule,
+          lat: params.location.lat,
+          lng: params.location.lng,
+          countryCode: params.location.countryCode,
           freshness: "expired",
         };
         await this.saveSchedule(stale);
@@ -355,8 +396,14 @@ export class ScheduleRepository {
         startDate: now,
         dayCount: 30,
       });
-      await this.saveSchedule(calculated);
-      return calculated;
+      const enrichedCalc: MonthlyPrayerSchedule = {
+        ...calculated,
+        lat: params.location.lat,
+        lng: params.location.lng,
+        countryCode: params.location.countryCode,
+      };
+      await this.saveSchedule(enrichedCalc);
+      return enrichedCalc;
     }
   }
 

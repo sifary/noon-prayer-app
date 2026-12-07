@@ -13,6 +13,7 @@ import {
   DEFAULT_HAPTIC_PROFILE_ID,
   DEFAULT_HAPTIC_STRENGTH,
   NOON_HAPTIC_PROFILES,
+  type AppLanguageId,
   type HapticPhase,
   type HapticProfileId,
   type HapticStrengthPreset,
@@ -20,6 +21,7 @@ import {
   type PrayerKey,
 } from "@shared/src/prayer-types";
 import { analyzeWaktuCollision } from "../engine/prayerEngine";
+import { getNoonCopy } from "../i18n/noonLocale";
 import { playUiMicroTick } from "../services/haptics";
 import {
   NOON_RADIUS,
@@ -33,6 +35,7 @@ const MINUTE_CHIPS = [5, 10, 15, 30] as const;
 
 interface QuickPrayerAlertSheetProps {
   visible: boolean;
+  appLanguage: AppLanguageId;
   prayerKey: PrayerKey | null;
   prayerLabel: string;
   prayerTime: string;
@@ -49,15 +52,11 @@ interface QuickPrayerAlertSheetProps {
 }
 
 /**
- * Direct Row-Tap Quick Per-Prayer Alert Bottom Sheet.
- * - Independent On/Off toggles distinct from 0 min
- * - Quick chips (5m, 10m, 15m, 30m) + 0–60 min slider
- * - Proportional visual waveform previews + Phone / Watch feel triggers
- * - Inline 60-second Waktu collision hint
- * - Voice rule: always "Post-prayer reminder", never "prayer ending"
+ * Direct Row-Tap Quick Per-Prayer Alert Bottom Sheet (100% localized across EN/BM/ID/AR).
  */
 export function QuickPrayerAlertSheet({
   visible,
+  appLanguage,
   prayerKey,
   prayerLabel,
   prayerTime,
@@ -74,6 +73,8 @@ export function QuickPrayerAlertSheet({
 }: QuickPrayerAlertSheetProps) {
   if (!visible || !prayerKey || !config) return null;
 
+  const copy = getNoonCopy(appLanguage);
+  const qs = copy.quickSheet;
   const activeProfile =
     NOON_HAPTIC_PROFILES[profileId] ??
     NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
@@ -117,7 +118,7 @@ export function QuickPrayerAlertSheet({
               onPress={onClose}
               style={[styles.closeButton, { backgroundColor: palette.raised }]}
               accessibilityRole="button"
-              accessibilityLabel="Close alert settings"
+              accessibilityLabel={qs.closeA11y}
             >
               <NoonIcon name="close" size={18} color={palette.text} />
             </Pressable>
@@ -152,7 +153,7 @@ export function QuickPrayerAlertSheet({
             >
               <NoonIcon name="info" size={16} color={palette.gold} />
               <Text style={[styles.infoText, { color: palette.muted }]}>
-                Editing this prayer switches offsets from All prayers to Per prayer.
+                {qs.globalSwitchNote}
               </Text>
             </View>
           )}
@@ -173,12 +174,12 @@ export function QuickPrayerAlertSheet({
             >
               <View style={{ flex: 1 }}>
                 <Text style={[styles.stageTitle, { color: palette.text }]}>
-                  Tactile alerts for {prayerLabel}
+                  {qs.tactileAlertsFor} {prayerLabel}
                 </Text>
                 <Text style={[styles.stageSub, { color: palette.muted }]}>
                   {config.enabled
-                    ? "Active on phone and Wear OS"
-                    : "Display-only on schedule (silent)"}
+                    ? qs.activeOnPhoneWatch
+                    : qs.displayOnlySilent}
                 </Text>
               </View>
               <Switch
@@ -186,7 +187,9 @@ export function QuickPrayerAlertSheet({
                 onValueChange={(enabled) =>
                   update({
                     enabled,
-                    waktuEnabled: enabled ? config.waktuEnabled || true : config.waktuEnabled,
+                    waktuEnabled: enabled
+                      ? config.waktuEnabled || true
+                      : config.waktuEnabled,
                   })
                 }
                 trackColor={{ false: palette.border, true: palette.track }}
@@ -208,12 +211,12 @@ export function QuickPrayerAlertSheet({
               <View style={styles.stageHeader}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.stageTitle, { color: palette.text }]}>
-                    Pre-prayer reminder
+                    {copy.alerts.prePrayerTitle}
                   </Text>
                   <Text style={[styles.stageSub, { color: palette.muted }]}>
                     {config.preEnabled
-                      ? `${config.preMinutes} min before ${prayerLabel} · ${activeProfile.name} (${activeProfile.stages.pre.notation})`
-                      : "Off"}
+                      ? `${config.preMinutes} ${qs.minBeforePrayer} ${prayerLabel} · ${activeProfile.name} (${activeProfile.stages.pre.notation})`
+                      : qs.offLabel}
                   </Text>
                 </View>
                 <Switch
@@ -282,14 +285,18 @@ export function QuickPrayerAlertSheet({
                         { borderColor: palette.warning },
                       ]}
                     >
-                      <NoonIcon name="warning" size={14} color={palette.warning} />
+                      <NoonIcon
+                        name="warning"
+                        size={14}
+                        color={palette.warning}
+                      />
                       <Text
                         style={[
                           styles.collisionText,
                           { color: palette.warning },
                         ]}
                       >
-                        Within 1 min of Waktu — only the Waktu rhythm will play
+                        {copy.alerts.collisionHint}
                       </Text>
                     </View>
                   )}
@@ -318,8 +325,10 @@ export function QuickPrayerAlertSheet({
                     ]}
                   >
                     <NoonIcon name="play" size={12} color={palette.gold} />
-                    <Text style={[styles.smallBtnText, { color: palette.text }]}>
-                      Phone
+                    <Text
+                      style={[styles.smallBtnText, { color: palette.text }]}
+                    >
+                      {qs.phoneBtn}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -334,8 +343,10 @@ export function QuickPrayerAlertSheet({
                     ]}
                   >
                     <NoonIcon name="watch" size={12} color={palette.gold} />
-                    <Text style={[styles.smallBtnText, { color: palette.text }]}>
-                      Watch
+                    <Text
+                      style={[styles.smallBtnText, { color: palette.text }]}
+                    >
+                      {qs.watchBtn}
                     </Text>
                   </Pressable>
                 </View>
@@ -356,12 +367,12 @@ export function QuickPrayerAlertSheet({
               <View style={styles.stageHeader}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.stageTitle, { color: palette.text }]}>
-                    Prayer time (Waktu)
+                    {copy.alerts.waktuTitle}
                   </Text>
                   <Text style={[styles.stageSub, { color: palette.muted }]}>
                     {config.waktuEnabled
-                      ? `At ${prayerTime} · ${activeProfile.name} (${activeProfile.stages.waktu.notation})`
-                      : "Off"}
+                      ? `${qs.atLabel} ${prayerTime} · ${activeProfile.name} (${activeProfile.stages.waktu.notation})`
+                      : qs.offLabel}
                   </Text>
                 </View>
                 <Switch
@@ -369,7 +380,9 @@ export function QuickPrayerAlertSheet({
                   value={config.waktuEnabled}
                   onValueChange={(waktuEnabled) => update({ waktuEnabled })}
                   trackColor={{ false: palette.border, true: palette.track }}
-                  thumbColor={config.waktuEnabled ? palette.gold : palette.muted}
+                  thumbColor={
+                    config.waktuEnabled ? palette.gold : palette.muted
+                  }
                 />
               </View>
 
@@ -395,8 +408,10 @@ export function QuickPrayerAlertSheet({
                     ]}
                   >
                     <NoonIcon name="play" size={12} color={palette.gold} />
-                    <Text style={[styles.smallBtnText, { color: palette.text }]}>
-                      Phone
+                    <Text
+                      style={[styles.smallBtnText, { color: palette.text }]}
+                    >
+                      {qs.phoneBtn}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -411,8 +426,10 @@ export function QuickPrayerAlertSheet({
                     ]}
                   >
                     <NoonIcon name="watch" size={12} color={palette.gold} />
-                    <Text style={[styles.smallBtnText, { color: palette.text }]}>
-                      Watch
+                    <Text
+                      style={[styles.smallBtnText, { color: palette.text }]}
+                    >
+                      {qs.watchBtn}
                     </Text>
                   </Pressable>
                 </View>
@@ -433,12 +450,12 @@ export function QuickPrayerAlertSheet({
               <View style={styles.stageHeader}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.stageTitle, { color: palette.text }]}>
-                    Post-prayer reminder
+                    {copy.alerts.postPrayerTitle}
                   </Text>
                   <Text style={[styles.stageSub, { color: palette.muted }]}>
                     {config.postEnabled
-                      ? `${config.postMinutes} min after ${prayerLabel} · ${activeProfile.name} (${activeProfile.stages.post.notation})`
-                      : "Off"}
+                      ? `${config.postMinutes} ${qs.minAfterPrayer} ${prayerLabel} · ${activeProfile.name} (${activeProfile.stages.post.notation})`
+                      : qs.offLabel}
                   </Text>
                 </View>
                 <Switch
@@ -507,14 +524,18 @@ export function QuickPrayerAlertSheet({
                         { borderColor: palette.warning },
                       ]}
                     >
-                      <NoonIcon name="warning" size={14} color={palette.warning} />
+                      <NoonIcon
+                        name="warning"
+                        size={14}
+                        color={palette.warning}
+                      />
                       <Text
                         style={[
                           styles.collisionText,
                           { color: palette.warning },
                         ]}
                       >
-                        Within 1 min of Waktu — only the Waktu rhythm will play
+                        {copy.alerts.collisionHint}
                       </Text>
                     </View>
                   )}
@@ -543,8 +564,10 @@ export function QuickPrayerAlertSheet({
                     ]}
                   >
                     <NoonIcon name="play" size={12} color={palette.gold} />
-                    <Text style={[styles.smallBtnText, { color: palette.text }]}>
-                      Phone
+                    <Text
+                      style={[styles.smallBtnText, { color: palette.text }]}
+                    >
+                      {qs.phoneBtn}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -559,8 +582,10 @@ export function QuickPrayerAlertSheet({
                     ]}
                   >
                     <NoonIcon name="watch" size={12} color={palette.gold} />
-                    <Text style={[styles.smallBtnText, { color: palette.text }]}>
-                      Watch
+                    <Text
+                      style={[styles.smallBtnText, { color: palette.text }]}
+                    >
+                      {qs.watchBtn}
                     </Text>
                   </Pressable>
                 </View>

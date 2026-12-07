@@ -423,6 +423,7 @@ export function OnboardingReadinessModal({
               <View style={styles.profileChipGrid}>
                 {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
                   const prof = NOON_HAPTIC_PROFILES[id];
+                  const locProf = copy.alerts.profiles[id];
                   const selected = preferences.phoneHapticProfile === id;
                   return (
                     <Pressable
@@ -449,16 +450,20 @@ export function OnboardingReadinessModal({
                           styles.profileChipTitle,
                           { color: selected ? palette.gold : palette.text },
                         ]}
+                        numberOfLines={1}
                       >
-                        {prof.name}
+                        {prof.arabicName
+                          ? `${prof.name} · ${prof.arabicName}`
+                          : prof.name}
                       </Text>
                       <Text
                         style={[
                           styles.profileChipMeta,
                           { color: palette.subtle },
                         ]}
+                        numberOfLines={1}
                       >
-                        {prof.category}
+                        {locProf.category}
                       </Text>
                     </Pressable>
                   );
@@ -492,7 +497,11 @@ export function OnboardingReadinessModal({
                           { color: palette.gold },
                         ]}
                       >
-                        {ph === "pre" ? "Pre" : ph === "waktu" ? "Waktu" : "Post"}
+                        {ph === "pre"
+                          ? copy.alerts.stageShortPre
+                          : ph === "waktu"
+                            ? copy.alerts.stageShortWaktu
+                            : copy.alerts.stageShortPost}
                       </Text>
                     </Pressable>
                   ))}

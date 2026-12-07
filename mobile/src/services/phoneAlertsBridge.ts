@@ -8,6 +8,8 @@ import type {
   NoonPhoneAlertsNativeModule,
   PhoneAlertsPermissionStatus,
 } from "../../modules/noon-phone-alerts";
+import { MonthlyScheduleResponseSchema } from "./apiClient";
+import type { StoredLocationMeta } from "./scheduleRepository";
 
 export type { PhoneAlertsPermissionStatus };
 
@@ -92,7 +94,8 @@ export async function openPhonePrayerChannelSettings(): Promise<boolean> {
 
 export async function syncPhoneAlertsAndCountdown(
   schedule: MonthlyPrayerSchedule | null,
-  preferences: NoonUserPreferences
+  preferences: NoonUserPreferences,
+  location?: StoredLocationMeta | null
 ): Promise<boolean> {
   const mod = getNativeAlertsModule();
   if (!mod) return false;
@@ -107,9 +110,30 @@ export async function syncPhoneAlertsAndCountdown(
   try {
     return await mod.syncScheduleAndPreferences(
       JSON.stringify(schedule),
-      JSON.stringify(preferences)
+      JSON.stringify(preferences),
+      location ? JSON.stringify(location) : null
     );
   } catch {
     return false;
+  }
+}
+
+/**
+ * Checks whether native `NoonScheduleSyncJobService` refreshed a newer 30-day
+ * schedule in the background while the app was closed, validates it with Zod,
+ * and returns it once so React Native state & Wear OS stay seamlessly aligned.
+ */
+export async function consumeNativeSyncedSchedule(): Promise<MonthlyPrayerSchedule | null> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.consumeNativeSyncedSchedule !== "function") {
+    return null;
+  }
+  try {
+    const raw = await mod.consumeNativeSyncedSchedule();
+    if (!raw) return null;
+    const parsed = MonthlyScheduleResponseSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
   }
 }

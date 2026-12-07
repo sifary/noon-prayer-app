@@ -22,11 +22,17 @@ class NoonPhoneAlertsModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("NoonPhoneAlerts")
 
-        AsyncFunction("syncScheduleAndPreferences") { scheduleJson: String, prefsJson: String ->
+        AsyncFunction("syncScheduleAndPreferences") { scheduleJson: String, prefsJson: String, locationJson: String? ->
             val context = appContext.reactContext ?: return@AsyncFunction false
-            PhonePrayerAlarmScheduler.savePayloads(context, scheduleJson, prefsJson)
+            PhonePrayerAlarmScheduler.savePayloads(context, scheduleJson, prefsJson, locationJson)
             PhonePrayerAlarmScheduler.syncAlarmsAndCountdown(context)
+            PhonePrayerAlarmScheduler.checkTravelAndExpiryHealth(context, triggeredByTimezoneBroadcast = false)
             true
+        }
+
+        AsyncFunction("consumeNativeSyncedSchedule") {
+            val context = appContext.reactContext ?: return@AsyncFunction null
+            PhonePrayerAlarmScheduler.consumeNativeRefreshedSchedule(context)
         }
 
         AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String, strength: String, reducedSensory: Boolean ->

@@ -5,7 +5,9 @@
     <string name="tile_next_prayer_description">Curved bezel arc, countdown, and Hijri date for the next prayer.</string>
     <string name="tile_full_schedule_label">Today\'s Schedule</string>
     <string name="tile_full_schedule_description">Display-only daily prayer timetable with automatic small-screen layout.</string>
-    <string name="complication_label">Noon Prayer</string>
+    <string name="complication_label">Noon Prayer Time</string>
+    <string name="complication_edge_label">Noon Timer &amp; Time</string>
+    <string name="qibla_button_label">Qibla · Kiblat</string>
     <string name="sync_from_phone_prompt">Sync schedule from phone</string>
     <string name="view_all_cue">View all</string>
 </resources>

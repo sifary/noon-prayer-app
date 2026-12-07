@@ -63,6 +63,9 @@ data class CachedPrayerSchedule(
     val zone: String = "PNG01",
     val zoneName: String? = null,
     val timezone: String = "Asia/Kuala_Lumpur",
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val countryCode: String? = null,
     val cachedAt: String = "",
     val validThrough: String? = null,
     val days: List<DailyPrayerRecord> = emptyList()
@@ -119,10 +122,27 @@ data class WatchUserPreferences(
         return presetMap.getValue(prayer)
     }
 
-    /** Abbreviated localized title (<= 7 chars) for Wear OS SHORT_TEXT complications. */
+    /** Abbreviated localized title (<= 7 chars) for Wear OS edge & bar complications. */
     fun shortLabelFor(prayer: PrayerKey): String {
         val full = labelFor(prayer)
         return if (full.length <= 7) full else full.take(7)
+    }
+
+    /** Ultra-compact title (<= 5 chars) for tight circular Watch Face slots (zero "..." truncation). */
+    fun circleShortLabelFor(prayer: PrayerKey): String {
+        val full = labelFor(prayer)
+        if (full.length <= 5) return full
+        return when (prayer) {
+            PrayerKey.MAGHRIB -> if (namingPreset == "arabic") full else "Maghr"
+            PrayerKey.SUNRISE -> when (namingPreset) {
+                "malaysia" -> "Syurk"
+                "indonesia" -> "Terbt"
+                "english" -> "Sunrs"
+                else -> full.take(5)
+            }
+            PrayerKey.DHUHR -> if (namingPreset == "indonesia") "Dzuh" else full.take(5)
+            else -> full.take(5)
+        }
     }
 
     fun effectiveRuleFor(prayer: PrayerKey): PerPrayerAlertRule {
@@ -214,6 +234,7 @@ data class ResolvedPrayerEvent(
     val prayer: PrayerKey,
     val label: String,
     val shortLabel: String,
+    val circleLabel: String = shortLabel.take(5),
     val displayTime: String,
     val instant: Instant,
     val gregorianDate: String,
@@ -283,6 +304,7 @@ object PrayerScheduleResolver {
                 prayer = key,
                 label = prefs.labelFor(key),
                 shortLabel = prefs.shortLabelFor(key),
+                circleLabel = prefs.circleShortLabelFor(key),
                 displayTime = timeStr.take(5),
                 instant = instant,
                 gregorianDate = record.gregorianDate,
@@ -331,6 +353,7 @@ object PrayerScheduleResolver {
                 prayer = PrayerKey.ISHA,
                 label = prefs.labelFor(PrayerKey.ISHA),
                 shortLabel = prefs.shortLabelFor(PrayerKey.ISHA),
+                circleLabel = prefs.circleShortLabelFor(PrayerKey.ISHA),
                 displayTime = "00:00",
                 instant = startOfDay,
                 gregorianDate = todayStr,

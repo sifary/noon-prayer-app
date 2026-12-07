@@ -71,12 +71,12 @@ const QUICK_ZONES: readonly StoredLocationMeta[] = [
   },
 ];
 
-const NAMING_OPTIONS: readonly { id: NamingPresetId; label: string }[] = [
-  { id: "malaysia", label: "Malaysia" },
-  { id: "indonesia", label: "Indonesia" },
-  { id: "arabic", label: "العربية" },
-  { id: "english", label: "English" },
-  { id: "custom", label: "Custom" },
+const NAMING_IDS: readonly NamingPresetId[] = [
+  "malaysia",
+  "indonesia",
+  "arabic",
+  "english",
+  "custom",
 ];
 
 const HIJRI_OFFSETS: readonly (-2 | -1 | 0 | 1 | 2)[] = [-2, -1, 0, 1, 2];
@@ -204,19 +204,22 @@ export function SettingsScreen({
             disabled={detectingLocation}
             style={[
               styles.primaryButton,
-              { backgroundColor: palette.gold, opacity: detectingLocation ? 0.6 : 1 },
+              {
+                backgroundColor: palette.gold,
+                opacity: detectingLocation ? 0.6 : 1,
+              },
             ]}
           >
             <NoonIcon name="locate" size={16} color={palette.onGold} />
             <Text style={[styles.primaryButtonText, { color: palette.onGold }]}>
               {detectingLocation
-                ? "Detecting zone..."
-                : "Detect my zone via GPS"}
+                ? copy.settings.detectingGpsBtn
+                : copy.settings.detectGpsBtn}
             </Text>
           </Pressable>
 
           <Text style={[styles.microLabel, { color: palette.subtle }]}>
-            Quick zone switch
+            {copy.settings.quickZoneSwitch}
           </Text>
           <View style={styles.pillGrid}>
             {QUICK_ZONES.map((z) => {
@@ -254,7 +257,7 @@ export function SettingsScreen({
       {/* Prayer Naming Presets */}
       <View style={styles.section}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          PRAYER NAMING PRESET
+          {copy.settings.namingHeading}
         </Text>
         <View
           style={[
@@ -263,15 +266,15 @@ export function SettingsScreen({
           ]}
         >
           <View style={styles.pillGrid}>
-            {NAMING_OPTIONS.map((opt) => {
-              const selected = preferences.namingPreset === opt.id;
+            {NAMING_IDS.map((id) => {
+              const selected = preferences.namingPreset === id;
               return (
                 <Pressable
-                  key={opt.id}
+                  key={id}
                   onPress={() =>
                     onUpdatePreferences((p) => ({
                       ...p,
-                      namingPreset: opt.id,
+                      namingPreset: id,
                     }))
                   }
                   style={[
@@ -290,7 +293,7 @@ export function SettingsScreen({
                       { color: selected ? palette.onGold : palette.text },
                     ]}
                   >
-                    {opt.label}
+                    {copy.settings.namingOptions[id]}
                   </Text>
                 </Pressable>
               );
@@ -341,7 +344,7 @@ export function SettingsScreen({
       {/* Hijri Calendar Rollover & Offset */}
       <View style={styles.section}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          HIJRI CALENDAR
+          {copy.settings.hijriHeading}
         </Text>
         <View
           style={[
@@ -350,7 +353,7 @@ export function SettingsScreen({
           ]}
         >
           <Text style={[styles.cardTitle, { color: palette.text }]}>
-            Day transition
+            {copy.settings.dayTransitionTitle}
           </Text>
           <View style={styles.pillGrid}>
             {(["maghrib", "midnight"] as const).map((mode) => {
@@ -380,7 +383,9 @@ export function SettingsScreen({
                       { color: selected ? palette.onGold : palette.text },
                     ]}
                   >
-                    {mode === "maghrib" ? "At Maghrib (Sunset)" : "At Midnight"}
+                    {mode === "maghrib"
+                      ? copy.settings.transitionMaghrib
+                      : copy.settings.transitionMidnight}
                   </Text>
                 </Pressable>
               );
@@ -390,7 +395,7 @@ export function SettingsScreen({
           <Text
             style={[styles.cardTitle, { color: palette.text, marginTop: 4 }]}
           >
-            Local moonsighting offset (days)
+            {copy.settings.moonsightingOffsetTitle}
           </Text>
           <View style={styles.offsetRow}>
             {HIJRI_OFFSETS.map((off) => {
@@ -427,8 +432,7 @@ export function SettingsScreen({
             })}
           </View>
           <Text style={[styles.microLabel, { color: palette.subtle }]}>
-            Manual offsets adjust the Hijri display locally without claiming
-            official authority endorsement.
+            {copy.settings.moonsightingDisclaimer}
           </Text>
         </View>
       </View>
@@ -436,7 +440,7 @@ export function SettingsScreen({
       {/* Theme & Launch Discipline */}
       <View style={styles.section}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          APPEARANCE & LAUNCH
+          {copy.settings.appearanceHeading}
         </Text>
         <View
           style={[
@@ -447,9 +451,9 @@ export function SettingsScreen({
           <View style={styles.pillGrid}>
             {(
               [
-                { id: "dark", label: "Dark Obsidian" },
-                { id: "light", label: "Light Paper" },
-                { id: "system", label: "System" },
+                { id: "dark", label: copy.settings.themeDark },
+                { id: "light", label: copy.settings.themeLight },
+                { id: "system", label: copy.settings.themeSystem },
               ] as const
             ).map((opt) => {
               const selected = preferences.theme === opt.id;
@@ -485,10 +489,10 @@ export function SettingsScreen({
           <View style={styles.switchRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardTitle, { color: palette.text }]}>
-                Express instant launch
+                {copy.settings.expressLaunchTitle}
               </Text>
               <Text style={[styles.cardSub, { color: palette.muted }]}>
-                Skip launch breath and open Schedule in under 300 ms
+                {copy.settings.expressLaunchSub}
               </Text>
             </View>
             <Switch
@@ -508,7 +512,7 @@ export function SettingsScreen({
       {/* Wear OS Companion */}
       <View style={styles.section}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          WEAR OS COMPANION
+          {copy.settings.wearCompanionHeading}
         </Text>
         <View
           style={[
@@ -520,7 +524,7 @@ export function SettingsScreen({
             <NoonIcon name="watch" size={18} color={palette.gold} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardTitle, { color: palette.text }]}>
-                Watch Data Layer Sync
+                {copy.settings.watchDataLayerTitle}
               </Text>
               <Text style={[styles.cardSub, { color: palette.muted }]}>
                 {wearSyncDetail}
@@ -537,16 +541,16 @@ export function SettingsScreen({
           >
             <NoonIcon name="sync" size={16} color={palette.gold} />
             <Text style={[styles.secondaryButtonText, { color: palette.text }]}>
-              Push 30-day schedule & alerts to Watch
+              {copy.settings.syncWatchNowBtn}
             </Text>
           </Pressable>
         </View>
       </View>
 
-      {/* About Noon — Manual Tier 1 Replay */}
+      {/* About Noon — Manual Surah Al-Qalam (68:1) Morph */}
       <View style={styles.section}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          ABOUT NOON
+          {copy.settings.aboutHeading}
         </Text>
         <View
           style={[
@@ -555,12 +559,10 @@ export function SettingsScreen({
           ]}
         >
           <Text style={[styles.cardTitle, { color: palette.text }]}>
-            Noon (نٓ) · Time, felt. Faith, remembered.
+            {copy.settings.aboutTitle}
           </Text>
           <Text style={[styles.cardSub, { color: palette.muted }]}>
-            Inspired by Surah Al-Qalam (68:1). Quiet tactile prayer nudges for
-            Android & Wear OS with a 30-day offline cache and zero watch GPS
-            polling.
+            {copy.settings.aboutDescription}
           </Text>
           <Pressable
             onPress={onReplayOriginReveal}

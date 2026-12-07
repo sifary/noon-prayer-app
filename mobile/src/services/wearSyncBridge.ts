@@ -1,6 +1,7 @@
 import { NativeModules, Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import type {
+  AppLanguageId,
   HapticPhase,
   HapticProfileId,
   HapticStrengthPreset,
@@ -62,31 +63,66 @@ function getNativeModule(): NativeNoonWearSyncBridge | null {
     : null;
 }
 
+function localizeStage(phase: HapticPhase, lang: AppLanguageId): string {
+  switch (lang) {
+    case "ms":
+      return phase === "pre" ? "Pra-solat" : phase === "post" ? "Pasca-solat" : "Waktu";
+    case "id":
+      return phase === "pre" ? "Pra-salat" : phase === "post" ? "Pasca-salat" : "Waktu";
+    case "ar":
+      return phase === "pre" ? "قبل الصلاة" : phase === "post" ? "بعد الصلاة" : "دخول الوقت";
+    default:
+      return phase === "pre" ? "Pre-prayer" : phase === "post" ? "Post-prayer" : "Waktu";
+  }
+}
+
 export async function pushScheduleToWatch(
-  schedule: MonthlyPrayerSchedule
+  schedule: MonthlyPrayerSchedule,
+  locationFallback?: { lat?: number; lng?: number; countryCode?: string },
+  lang: AppLanguageId = "en"
 ): Promise<WearSyncResult> {
-  const payload = JSON.stringify(toWatchSchedulePayload(schedule));
+  const payload = JSON.stringify(toWatchSchedulePayload(schedule, locationFallback));
   const native = getNativeModule();
   const nowIso = new Date().toISOString();
 
   if (native) {
     try {
       const nodes = await native.putDataItem(WEAR_SYNC_PATHS.SCHEDULE, payload);
+      const detail =
+        nodes > 0
+          ? lang === "ms"
+            ? `${schedule.zone} (${schedule.days.length} hari) disegerak ke Wear OS`
+            : lang === "id"
+              ? `${schedule.zone} (${schedule.days.length} hari) tersinkron ke Wear OS`
+              : lang === "ar"
+                ? `تمت مزامنة ${schedule.zone} (${schedule.days.length} يوماً) مع Wear OS`
+                : `Synced ${schedule.zone} (${schedule.days.length}d) to Wear OS`
+          : lang === "ms"
+            ? "Dijadualkan untuk jam melalui Wearable DataClient"
+            : lang === "id"
+              ? "Antre ke jam melalui Wearable DataClient"
+              : lang === "ar"
+                ? "بانتظار المزامنة مع الساعة عبر Wearable DataClient"
+                : "Queued for watch via Wearable DataClient";
       return {
         mode: "native_wearable",
         syncedAtIso: nowIso,
         connectedNodes: nodes,
-        detail:
-          nodes > 0
-            ? `Synced ${schedule.zone} (${schedule.days.length}d) to Wear OS`
-            : "Queued for watch via Wearable DataClient",
+        detail,
       };
     } catch {
       return {
         mode: "preview_fallback",
         syncedAtIso: nowIso,
         connectedNodes: 0,
-        detail: "Wearable Data Layer unavailable on this device",
+        detail:
+          lang === "ms"
+            ? "Lapisan Data Wear OS tidak tersedia pada peranti ini"
+            : lang === "id"
+              ? "Wearable Data Layer tidak tersedia di perangkat ini"
+              : lang === "ar"
+                ? "خدمة مزامنة Wear OS غير متوفرة على هذا الجهاز"
+                : "Wearable Data Layer unavailable on this device",
       };
     }
   }
@@ -95,13 +131,21 @@ export async function pushScheduleToWatch(
     mode: "preview_fallback",
     syncedAtIso: nowIso,
     connectedNodes: 0,
-    detail: `Payload ready (${schedule.zone}, ${schedule.days.length}d) · Link native Dev Client for live watch sync`,
+    detail:
+      lang === "ms"
+        ? `Data sedia (${schedule.zone}, ${schedule.days.length}h) · Sambung jam Wear OS`
+        : lang === "id"
+          ? `Data siap (${schedule.zone}, ${schedule.days.length}h) · Hubungkan jam Wear OS`
+          : lang === "ar"
+            ? `البيانات جاهزة (${schedule.zone}) · وصّل ساعة Wear OS`
+            : `Payload ready (${schedule.zone}, ${schedule.days.length}d) · Link native Dev Client for live watch sync`,
   };
 }
 
 export async function pushPreferencesToWatch(
   prefs: NoonUserPreferences
 ): Promise<WearSyncResult> {
+  const lang = prefs.appLanguage ?? "en";
   const payload = JSON.stringify(toWatchPreferencesPayload(prefs));
   const native = getNativeModule();
   const nowIso = new Date().toISOString();
@@ -112,21 +156,41 @@ export async function pushPreferencesToWatch(
         WEAR_SYNC_PATHS.PREFERENCES,
         payload
       );
+      const detail =
+        nodes > 0
+          ? lang === "ms"
+            ? "Tetapan isyarat & gaya getaran disegerak ke jam"
+            : lang === "id"
+              ? "Aturan pengingat & getaran tersinkron ke jam"
+              : lang === "ar"
+                ? "تمت مزامنة التنبيهات والاهتزازات مع الساعة"
+                : "Alert rules & preset synced to watch"
+          : lang === "ms"
+            ? "Tetapan dijadualkan untuk jam melalui Wearable DataClient"
+            : lang === "id"
+              ? "Pengaturan diantrekan melalui Wearable DataClient"
+              : lang === "ar"
+                ? "تمت جدولة التفضيلات للساعة"
+                : "Preferences queued via Wearable DataClient";
       return {
         mode: "native_wearable",
         syncedAtIso: nowIso,
         connectedNodes: nodes,
-        detail:
-          nodes > 0
-            ? "Alert rules & preset synced to watch"
-            : "Preferences queued via Wearable DataClient",
+        detail,
       };
     } catch {
       return {
         mode: "preview_fallback",
         syncedAtIso: nowIso,
         connectedNodes: 0,
-        detail: "Wearable Data Layer unavailable on this device",
+        detail:
+          lang === "ms"
+            ? "Lapisan Data Wear OS tidak tersedia pada peranti ini"
+            : lang === "id"
+              ? "Wearable Data Layer tidak tersedia di perangkat ini"
+              : lang === "ar"
+                ? "خدمة مزامنة Wear OS غير متوفرة على هذا الجهاز"
+                : "Wearable Data Layer unavailable on this device",
       };
     }
   }
@@ -135,7 +199,14 @@ export async function pushPreferencesToWatch(
     mode: "preview_fallback",
     syncedAtIso: nowIso,
     connectedNodes: 0,
-    detail: "Preferences queued · Link native Dev Client for live watch sync",
+    detail:
+      lang === "ms"
+        ? "Tetapan disimpan untuk jam Wear OS"
+        : lang === "id"
+          ? "Pengaturan siap untuk jam Wear OS"
+          : lang === "ar"
+            ? "التفضيلات جاهزة لساعة Wear OS"
+            : "Preferences queued · Link native Dev Client for live watch sync",
   };
 }
 
@@ -143,7 +214,8 @@ export async function sendWatchHapticPreview(
   phase: HapticPhase,
   profileId?: HapticProfileId,
   strength?: HapticStrengthPreset,
-  reducedSensory?: boolean
+  reducedSensory?: boolean,
+  lang: AppLanguageId = "en"
 ): Promise<WearSyncResult> {
   const native = getNativeModule();
   const nowIso = new Date().toISOString();
@@ -156,8 +228,7 @@ export async function sendWatchHapticPreview(
           ...(reducedSensory !== undefined ? { reducedSensory } : {}),
         })
       : phase;
-  const stageLabel =
-    phase === "pre" ? "Pre-prayer" : phase === "post" ? "Post-prayer" : "Waktu";
+  const stageLabel = localizeStage(phase, lang);
 
   if (native) {
     try {
@@ -166,14 +237,21 @@ export async function sendWatchHapticPreview(
           WEAR_SYNC_PATHS.HAPTIC_PREVIEW,
           wirePayload
         );
-        const watchLabel = res.watchName || "Wear OS watch";
+        const watchLabel = res.watchName || "Wear OS";
         if (res.watchAppInstalled && res.deliveredNodes > 0) {
           return {
             mode: "native_wearable",
             syncedAtIso: nowIso,
             connectedNodes: res.connectedNodes,
             watchAppInstalled: true,
-            detail: `Sent ${stageLabel} preview to ${watchLabel}`,
+            detail:
+              lang === "ms"
+                ? `Pratonton ${stageLabel} dihantar ke ${watchLabel}`
+                : lang === "id"
+                  ? `Pratinjau ${stageLabel} dikirim ke ${watchLabel}`
+                  : lang === "ar"
+                    ? `تم إرسال تجربة ${stageLabel} إلى ${watchLabel}`
+                    : `Sent ${stageLabel} preview to ${watchLabel}`,
           };
         }
         if (res.connectedNodes > 0 && !res.watchAppInstalled) {
@@ -182,7 +260,14 @@ export async function sendWatchHapticPreview(
             syncedAtIso: nowIso,
             connectedNodes: res.connectedNodes,
             watchAppInstalled: false,
-            detail: `Install Noon on ${watchLabel} to feel wrist previews`,
+            detail:
+              lang === "ms"
+                ? `Pasang Noon pada ${watchLabel} untuk rasa pratonton di jam`
+                : lang === "id"
+                  ? `Pasang Noon di ${watchLabel} untuk merasakan getaran jam`
+                  : lang === "ar"
+                    ? `ثبّت تطبيق نون على ${watchLabel} لتجربة الاهتزاز`
+                    : `Install Noon on ${watchLabel} to feel wrist previews`,
           };
         }
         return {
@@ -190,7 +275,14 @@ export async function sendWatchHapticPreview(
           syncedAtIso: nowIso,
           connectedNodes: 0,
           watchAppInstalled: false,
-          detail: "No paired Wear OS watch reachable right now",
+          detail:
+            lang === "ms"
+              ? "Tiada jam Wear OS yang bersambung buat masa ini"
+              : lang === "id"
+                ? "Tidak ada jam Wear OS terhubung saat ini"
+                : lang === "ar"
+                  ? "لا توجد ساعة Wear OS متصلة حالياً"
+                  : "No paired Wear OS watch reachable right now",
         };
       }
 
@@ -204,8 +296,20 @@ export async function sendWatchHapticPreview(
         connectedNodes: nodes,
         detail:
           nodes > 0
-            ? `Sent ${stageLabel} preview to connected watch`
-            : "No paired Wear OS watch reachable right now",
+            ? lang === "ms"
+              ? `Pratonton ${stageLabel} dihantar ke jam`
+              : lang === "id"
+                ? `Pratinjau ${stageLabel} dikirim ke jam`
+                : lang === "ar"
+                  ? `تم إرسال تجربة ${stageLabel} إلى الساعة`
+                  : `Sent ${stageLabel} preview to connected watch`
+            : lang === "ms"
+              ? "Tiada jam Wear OS yang bersambung buat masa ini"
+              : lang === "id"
+                ? "Tidak ada jam Wear OS terhubung saat ini"
+                : lang === "ar"
+                  ? "لا توجد ساعة Wear OS متصلة حالياً"
+                  : "No paired Wear OS watch reachable right now",
       };
     } catch {
       return {
@@ -213,7 +317,14 @@ export async function sendWatchHapticPreview(
         syncedAtIso: nowIso,
         connectedNodes: 0,
         watchAppInstalled: false,
-        detail: "Could not reach Wear OS watch via Bluetooth",
+        detail:
+          lang === "ms"
+            ? "Tidak dapat menghubungi jam Wear OS melalui Bluetooth"
+            : lang === "id"
+              ? "Tidak dapat menjangkau jam Wear OS lewat Bluetooth"
+              : lang === "ar"
+                ? "تعذّر الوصول إلى ساعة Wear OS عبر البلوتوث"
+                : "Could not reach Wear OS watch via Bluetooth",
       };
     }
   }
@@ -223,6 +334,13 @@ export async function sendWatchHapticPreview(
     syncedAtIso: nowIso,
     connectedNodes: 0,
     watchAppInstalled: false,
-    detail: `Watch preview (${stageLabel}) requires paired Wear OS`,
+    detail:
+      lang === "ms"
+        ? `Pratonton jam (${stageLabel}) memerlukan Wear OS berpasangan`
+        : lang === "id"
+          ? `Pratinjau jam (${stageLabel}) memerlukan Wear OS terhubung`
+          : lang === "ar"
+            ? `تجربة الساعة (${stageLabel}) تتطلب اقتران Wear OS`
+            : `Watch preview (${stageLabel}) requires paired Wear OS`,
   };
 }

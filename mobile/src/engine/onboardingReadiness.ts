@@ -1,7 +1,7 @@
 import type { NoonUserPreferences } from "@shared/src/prayer-types";
 import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
 
-export const CURRENT_NOON_APP_VERSION = "1.2.0";
+export const CURRENT_NOON_APP_VERSION = "1.3.0";
 
 export interface OnboardingReadinessInput {
   currentAppVersion?: string;

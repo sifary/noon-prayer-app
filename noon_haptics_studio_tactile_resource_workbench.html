@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noon (نٓ) — Haptics Studio &amp; Tactile Design Workbench</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #0B0D0B;
+      --panel-bg: rgba(18, 20, 17, 0.82);
+      --panel-border: rgba(232, 202, 134, 0.16);
+      --text-main: #F4ECD9;
+      --text-muted: rgba(244, 236, 217, 0.58);
+      --accent: #E8CA86;
+      --accent-soft: rgba(232, 202, 134, 0.14);
+      --sharp-color: #7DD3FC;
+      --sharp-soft: rgba(125, 211, 252, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #171B15 0%, #090B09 68%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Cinzel', serif; }
+    .font-arabic { font-family: 'Amiri', serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .glass {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .pill-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent) !important;
+    }
+
+    .profile-card {
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+    .profile-card:hover {
+      border-color: rgba(232, 202, 134, 0.36);
+    }
+    .profile-card.active {
+      background: linear-gradient(135deg, rgba(232, 202, 134, 0.16), rgba(20, 23, 19, 0.88));
+      border-color: var(--accent);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(232, 202, 134, 0.12);
+    }
+
+    /* Device Frame Mockup */
+    .device-shell {
+      transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-radius 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.42s ease;
+    }
+    .shell-phone {
+      width: 210px;
+      height: 360px;
+      border-radius: 36px;
+      border: 7px solid #1C2026;
+      box-shadow: 0 0 0 1.5px rgba(255,255,255,0.10), 0 24px 64px rgba(0,0,0,0.65);
+    }
+    .shell-watch {
+      width: 236px;
+      height: 236px;
+      border-radius: 50%;
+      border: 10px solid #1E2228;
+      box-shadow: 0 0 0 2px #363E4A, 0 24px 64px rgba(0,0,0,0.72), inset 0 0 16px rgba(0,0,0,0.8);
+    }
+
+    /* Sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(244, 236, 217, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(232, 202, 134, 0.55);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Custom Scrollbar for Code Block */
+    .code-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: rgba(232, 202, 134, 0.25);
+      border-radius: 999px;
+    }
+
+    /* Toast */
+    .toast {
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="flex flex-col pb-12">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="w-full px-4 pt-5 pb-3 sm:px-8">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--panel-border)] bg-[#141612] shadow-inner">
+          <svg viewBox="0 0 512 512" class="h-8 w-8" aria-hidden="true">
+            <path d="M 126 136 C 162 152, 204 154, 244 130 C 286 105, 340 99, 383 134 C 386 137, 385 144, 379 149 C 376 152, 372 152, 368 150 C 334 133, 294 137, 256 159 C 212 185, 158 177, 126 136 Z" fill="#E8CA86" />
+            <path d="M 244.2 225.0 Q 253.4 224.6 258.5 231.2 L 281.7 254.0 Q 285.9 262.7 279.7 268.2 L 253.8 291.0 Q 244.6 291.4 239.5 284.8 L 216.3 262.0 Q 212.1 253.3 218.3 247.8 Z" fill="#E8CA86" />
+            <path d="M 124 248 C 116 336, 174 406, 252 406 C 336 406, 396 336, 386 220 C 368 302, 318 354, 250 354 C 184 354, 138 310, 124 248 Z" fill="#E8CA86" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base font-semibold tracking-[0.22em] uppercase">Noon</h1>
+            <span class="rounded-full border border-[var(--panel-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-[var(--accent)] uppercase">Haptics Studio</span>
+          </div>
+          <p class="text-xs opacity-60">Three-Part Musical Motif Auditioner &bull; Pulsar / Core Haptics AHAP / Android 16 PWLE</p>
+        </div>
+      </div>
+
+      <!-- Device Target + Audio/Vibrate Toggles -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="glass inline-flex items-center gap-1 rounded-2xl p-1">
+          <button onclick="setDevice('phone')" id="btn-dev-phone" class="dev-btn pill-active rounded-xl border border-transparent px-3.5 py-1.5 font-medium transition">
+            Phone Spec
+          </button>
+          <button onclick="setDevice('watch')" id="btn-dev-watch" class="dev-btn rounded-xl border border-transparent px-3.5 py-1.5 font-medium opacity-75 hover:opacity-100 transition">
+            Watch Spec
+          </button>
+        </div>
+
+        <button onclick="toggleAudioSim()" id="btn-audio" class="glass pill-active inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 font-medium transition" title="Synthesize tactile actuator sound for simulator auditioning">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          Tactile Audio
+        </button>
+
+        <button onclick="toggleWebVibrate()" id="btn-vibrate" class="glass pill-active inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 font-medium transition" title="Fire navigator.vibrate() on supported Android browsers">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          HW Vibrate
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 5 PROFILE SELECTOR STRIP ==================== -->
+  <section class="w-full px-4 pt-2 pb-4 sm:px-8">
+    <div id="profile-grid" class="mx-auto grid max-w-7xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"></div>
+  </section>
+
+  <!-- ==================== MAIN WORKSPACE: STAGE + TIMELINE ==================== -->
+  <main class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 px-4 sm:px-8 lg:grid-cols-12">
+
+    <!-- LEFT: LIVE REACTIVE DEVICE & NOON EMBLEM MONITOR (4 cols) -->
+    <section class="glass flex flex-col items-center justify-between rounded-3xl p-5 sm:p-6 lg:col-span-4">
+      <div class="flex w-full items-center justify-between">
+        <div>
+          <span id="stage-profile-name" class="font-display text-sm font-semibold tracking-[0.18em] text-[var(--accent)] uppercase">NOOR</span>
+          <span id="stage-device-tag" class="ml-2 rounded-full border border-[var(--panel-border)] px-2 py-0.5 text-[10px] opacity-65">Phone</span>
+        </div>
+        <span id="stage-duration-pill" class="font-mono-code rounded-full bg-black/35 px-2.5 py-1 text-[11px] text-[var(--accent)]">720 ms</span>
+      </div>
+
+      <!-- Interactive Reactive Device Shell -->
+      <div class="relative my-5 flex min-h-[372px] w-full items-center justify-center">
+        <!-- Wear OS Crown -->
+        <div id="watch-crown" class="pointer-events-none absolute right-[calc(50%-130px)] top-1/2 hidden h-10 w-2.5 -translate-y-1/2 rounded-r-md bg-gradient-to-b from-slate-500 via-slate-300 to-slate-600 shadow-lg"></div>
+
+        <div id="device-shell" class="device-shell shell-phone relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#171A15] to-[#0B0D0B]">
+          <!-- Subtle Phone Island -->
+          <div id="phone-island" class="pointer-events-none absolute top-3 h-3.5 w-16 rounded-full bg-black/90 ring-1 ring-white/10"></div>
+
+          <!-- Reactive Canvas for Ripples + Noon Emblem + Real-Time Tactile Halo -->
+          <canvas id="emblem-canvas" class="h-full w-full"></canvas>
+
+          <!-- Live Actuator Readout Pill -->
+          <div class="pointer-events-none absolute bottom-4 flex items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1 text-[10px] backdrop-blur-md">
+            <span class="opacity-55">AMP</span>
+            <span id="live-amp" class="font-mono-code text-[var(--accent)]">0.00</span>
+            <span class="opacity-30">|</span>
+            <span class="opacity-55">SHP</span>
+            <span id="live-shp" class="font-mono-code text-sky-300">0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="flex w-full flex-col gap-2.5">
+        <div class="grid grid-cols-3 gap-1.5 text-xs">
+          <button onclick="setPhase('pre')" id="btn-phase-pre" class="phase-btn pill-active rounded-xl border border-[var(--panel-border)] py-2 font-medium transition">
+            Pre
+            <span class="block text-[9px] opacity-65">Ascending</span>
+          </button>
+          <button onclick="setPhase('prayer')" id="btn-phase-prayer" class="phase-btn rounded-xl border border-[var(--panel-border)] py-2 font-medium opacity-75 hover:opacity-100 transition">
+            Prayer
+            <span class="block text-[9px] opacity-65">Centre Accent</span>
+          </button>
+          <button onclick="setPhase('post')" id="btn-phase-post" class="phase-btn rounded-xl border border-[var(--panel-border)] py-2 font-medium opacity-75 hover:opacity-100 transition">
+            Post
+            <span class="block text-[9px] opacity-65">Resolved</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="playCurrentPattern()" id="btn-play-main" class="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--accent)] bg-[var(--accent-soft)] py-2.5 text-xs font-semibold text-[var(--accent)] hover:brightness-110 active:scale-[0.98] transition">
+            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span id="play-btn-label">Audition Phase</span>
+          </button>
+          <button onclick="playFullSuite()" id="btn-play-suite" class="glass flex items-center justify-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-medium opacity-85 hover:opacity-100 active:scale-[0.98] transition" title="Play Pre → Prayer → Post in sequence">
+            <svg class="h-3.5 w-3.5 text-[var(--accent)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16m-7 6h7"/></svg>
+            Full 3-Part Arc
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: DUAL-LAYER ENVELOPE & TAP TIMELINE + TUNING (8 cols) -->
+    <section class="flex flex-col gap-5 lg:col-span-8">
+
+      <!-- Timeline Visualizer Card -->
+      <div class="glass flex flex-col rounded-3xl p-5 sm:p-6">
+        <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="tl-title" class="text-sm font-semibold">Noor — Pre-Reminder (Ascending, Unresolved)</h2>
+            </div>
+            <p id="tl-note" class="mt-1 text-xs opacity-65">The final crest fades before fully resolving. Communicates “approaching,” not “completed.”</p>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-[11px]">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#E8CA86]"></span> Amplitude Envelope</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-sky-300"></span> Sharpness / Freq</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-amber-300 ring-2 ring-amber-300/30"></span> Discrete Taps</span>
+          </div>
+        </div>
+
+        <!-- High-DPI Interactive Waveform Canvas -->
+        <div class="relative h-[250px] w-full overflow-hidden rounded-2xl border border-[var(--panel-border)] bg-black/35">
+          <canvas id="timeline-canvas" class="h-full w-full cursor-crosshair"></canvas>
+          <!-- Hover Tooltip -->
+          <div id="tl-tooltip" class="pointer-events-none absolute hidden rounded-lg border border-[var(--panel-border)] bg-[#111410]/95 px-2.5 py-1.5 text-[11px] shadow-xl backdrop-blur-md"></div>
+        </div>
+
+        <!-- Physical-Device Fine-Tuning Strip (mirrors Rule 6: small amplitude & timing increments) -->
+        <div class="mt-4 grid grid-cols-1 gap-4 rounded-2xl border border-[var(--panel-border)] bg-black/20 p-4 sm:grid-cols-3">
+          <div>
+            <div class="mb-1.5 flex justify-between text-[11px]">
+              <span class="opacity-70">Amplitude Scale</span>
+              <span id="val-amp-scale" class="font-mono-code text-[var(--accent)]">100%</span>
+            </div>
+            <input id="sl-amp" type="range" min="60" max="130" value="100" oninput="onTuneChange()" class="studio-slider" />
+          </div>
+          <div>
+            <div class="mb-1.5 flex justify-between text-[11px]">
+              <span class="opacity-70">Sharpness Colour Shift</span>
+              <span id="val-shp-shift" class="font-mono-code text-sky-300">0.00</span>
+            </div>
+            <input id="sl-shp" type="range" min="-20" max="20" value="0" oninput="onTuneChange()" class="studio-slider" />
+          </div>
+          <div>
+            <div class="mb-1.5 flex justify-between text-[11px]">
+              <span class="opacity-70">Tempo / Spacing</span>
+              <span id="val-tempo" class="font-mono-code text-[var(--accent)]">1.00x</span>
+            </div>
+            <input id="sl-tempo" type="range" min="80" max="125" value="100" oninput="onTuneChange()" class="studio-slider" />
+          </div>
+        </div>
+
+        <!-- Quick Metric Summary + Reset -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-70">
+          <div class="flex flex-wrap items-center gap-4">
+            <span>Musical Identity: <strong id="meta-music" class="text-[var(--text-main)] font-medium">Soft three-note major arpeggio</strong></span>
+            <span>Rhythm: <strong id="meta-rhythm" class="text-[var(--text-main)] font-medium">Slow and evenly spaced</strong></span>
+          </div>
+          <button onclick="resetTuning()" class="text-[var(--accent)] hover:underline">Reset Tuning</button>
+        </div>
+      </div>
+
+      <!-- Multi-Platform Export Engine Card -->
+      <div class="glass flex flex-col rounded-3xl p-5 sm:p-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--panel-border)] p-1 text-xs">
+            <button onclick="setExportTab('pulsar')" id="tab-pulsar" class="exp-tab pill-active rounded-lg border border-transparent px-3 py-1 font-medium transition">Pulsar JSON</button>
+            <button onclick="setExportTab('ahap')" id="tab-ahap" class="exp-tab rounded-lg border border-transparent px-3 py-1 font-medium opacity-75 hover:opacity-100 transition">Apple AHAP</button>
+            <button onclick="setExportTab('android16')" id="tab-android16" class="exp-tab rounded-lg border border-transparent px-3 py-1 font-medium opacity-75 hover:opacity-100 transition">Android 16 PWLE (Kotlin)</button>
+            <button onclick="setExportTab('fallback')" id="tab-fallback" class="exp-tab rounded-lg border border-transparent px-3 py-1 font-medium opacity-75 hover:opacity-100 transition">Android Fallback</button>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs">
+            <button onclick="copyExportCode()" class="rounded-xl border border-[var(--panel-border)] px-3 py-1.5 font-medium opacity-85 hover:opacity-100 hover:border-[var(--accent)] transition">Copy Code</button>
+            <button onclick="downloadExportFile()" class="rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-1.5 font-semibold text-[var(--accent)] hover:brightness-110 transition">Download File</button>
+          </div>
+        </div>
+
+        <pre id="export-code-box" class="code-scroll font-mono-code max-h-[225px] overflow-auto rounded-2xl border border-[var(--panel-border)] bg-black/45 p-4 text-[11.5px] leading-relaxed text-[#E6DFC8]"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SPECIALIZED HAPTIC DESIGN RESOURCES & RULES ==================== -->
+  <section class="mx-auto mt-6 w-full max-w-7xl px-4 sm:px-8">
+    <div class="glass rounded-3xl p-5 sm:p-7">
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--panel-border)] pb-4">
+        <div>
+          <span class="text-[10px] font-semibold tracking-[0.2em] text-[var(--accent)] uppercase">Curated Toolkit &amp; Authoring Ecosystem</span>
+          <h2 class="font-display mt-1 text-lg font-medium tracking-[0.12em]">Specialized Haptic Design Resources</h2>
+        </div>
+        <p class="max-w-md text-xs opacity-60">Verified visual editors, CLI waveform converters, and platform guidelines tailored for cross-platform Phone &amp; Watch tactile engineering.</p>
+      </div>
+
+      <!-- Resource Cards Grid -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <!-- 1. Pulsar Studio & SDK -->
+        <a href="https://docs.swmansion.com/pulsar/studio/" target="_blank" rel="noopener" class="group flex flex-col justify-between rounded-2xl border border-[var(--panel-border)] bg-black/25 p-4 hover:border-[var(--accent)] transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent)]">Cross-Platform Authoring</span>
+              <span class="text-xs opacity-40 group-hover:opacity-100 transition">&nearr;</span>
+            </div>
+            <h3 class="mt-2.5 text-sm font-semibold group-hover:text-[var(--accent)] transition">Pulsar Studio &amp; SDK (Software Mansion)</h3>
+            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Web-based tactile timeline editor combining continuous amplitude/frequency envelopes with discrete taps, live phone pairing, Figma plugin, audio/Lottie-to-haptics, and Swift/Kotlin/RN/Flutter SDKs.</p>
+          </div>
+          <div class="mt-3 text-[11px] font-mono-code opacity-50">docs.swmansion.com/pulsar</div>
+        </a>
+
+        <!-- 2. Android haptics-tools (pcm2pwle) -->
+        <a href="https://github.com/android/haptics-tools" target="_blank" rel="noopener" class="group flex flex-col justify-between rounded-2xl border border-[var(--panel-border)] bg-black/25 p-4 hover:border-[var(--accent)] transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">Open-Source CLI</span>
+              <span class="text-xs opacity-40 group-hover:opacity-100 transition">&nearr;</span>
+            </div>
+            <h3 class="mt-2.5 text-sm font-semibold group-hover:text-[var(--accent)] transition">Android PCM-to-PWLE Haptics Toolkit</h3>
+            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Google’s official <code class="text-[var(--accent)]">pcm2pwle</code> toolkit for converting raw WAV/OGG tactile sketches into portable Android Basic/Advanced PWLE envelopes and visualizing actuator reconstructions.</p>
+          </div>
+          <div class="mt-3 text-[11px] font-mono-code opacity-50">github.com/android/haptics-tools</div>
+        </a>
+
+        <!-- 3. Android 16 VibrationEffect.Builder & PWLE APIs -->
+        <a href="https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects" target="_blank" rel="noopener" class="group flex flex-col justify-between rounded-2xl border border-[var(--panel-border)] bg-black/25 p-4 hover:border-[var(--accent)] transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">Android 16+ Docs</span>
+              <span class="text-xs opacity-40 group-hover:opacity-100 transition">&nearr;</span>
+            </div>
+            <h3 class="mt-2.5 text-sm font-semibold group-hover:text-[var(--accent)] transition">Android Custom Haptic Effects &amp; PWLEs</h3>
+            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Official reference for <code class="text-[var(--accent)]">VibrationEffect.Builder</code>, <code class="text-[var(--accent)]">BasicEnvelopeBuilder</code>, <code class="text-[var(--accent)]">WaveformEnvelopeBuilder</code>, active zero-end braking, and capability-aware fallbacks.</p>
+          </div>
+          <div class="mt-3 text-[11px] font-mono-code opacity-50">developer.android.com/.../haptics</div>
+        </a>
+
+        <!-- 4. Apple HIG + Core Haptics AHAP -->
+        <a href="https://developer.apple.com/design/human-interface-guidelines/playing-haptics" target="_blank" rel="noopener" class="group flex flex-col justify-between rounded-2xl border border-[var(--panel-border)] bg-black/25 p-4 hover:border-[var(--accent)] transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-sky-400/15 px-2.5 py-0.5 text-[10px] font-semibold text-sky-300">Apple HIG &amp; Core Haptics</span>
+              <span class="text-xs opacity-40 group-hover:opacity-100 transition">&nearr;</span>
+            </div>
+            <h3 class="mt-2.5 text-sm font-semibold group-hover:text-[var(--accent)] transition">Apple HIG: Playing Haptics &amp; AHAP</h3>
+            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Design doctrine for semantic consistency, visual/audio synchronization, avoiding haptic fatigue, and authoring standard <code class="text-[var(--accent)]">.ahap</code> Core Haptics dictionaries for iPhone &amp; Watch.</p>
+          </div>
+          <div class="mt-3 text-[11px] font-mono-code opacity-50">developer.apple.com/design/.../haptics</div>
+        </a>
+
+        <!-- 5. Haptiq & Haptic Forge (iOS Visual Editors) -->
+        <a href="https://github.com/thisIsTheFoxe/Haptiq" target="_blank" rel="noopener" class="group flex flex-col justify-between rounded-2xl border border-[var(--panel-border)] bg-black/25 p-4 hover:border-[var(--accent)] transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-sky-400/15 px-2.5 py-0.5 text-[10px] font-semibold text-sky-300">iOS AHAP Editors</span>
+              <span class="text-xs opacity-40 group-hover:opacity-100 transition">&nearr;</span>
+            </div>
+            <h3 class="mt-2.5 text-sm font-semibold group-hover:text-[var(--accent)] transition">Haptiq (Open Source) &amp; Haptic Forge</h3>
+            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Native iOS/Mac visual editors for drawing continuous &amp; transient Core Haptics layers, recording live tap rhythms directly on a Taptic Engine, and round-tripping clean <code class="text-[var(--accent)]">.ahap</code> files.</p>
+          </div>
+          <div class="mt-3 text-[11px] font-mono-code opacity-50">github.com/thisIsTheFoxe/Haptiq</div>
+        </a>
+
+        <!-- 6. Captain AHAP & Wear OS Principles -->
+        <a href="https://ahap.fancypixel.it/" target="_blank" rel="noopener" class="group flex flex-col justify-between rounded-2xl border border-[var(--panel-border)] bg-black/25 p-4 hover:border-[var(--accent)] transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300">Web Prototype &amp; Wear OS</span>
+              <span class="text-xs opacity-40 group-hover:opacity-100 transition">&nearr;</span>
+            </div>
+            <h3 class="mt-2.5 text-sm font-semibold group-hover:text-[var(--accent)] transition">Captain AHAP &amp; Wear OS Tactile Guide</h3>
+            <p class="mt-1.5 text-xs leading-relaxed opacity-65">Zero-install browser AHAP visual designer for rapid transient/continuous sketching—pair with Wear OS compact transcription rules (fewer notes, wider gaps, crisp wrist cadence).</p>
+          </div>
+          <div class="mt-3 text-[11px] font-mono-code opacity-50">ahap.fancypixel.it</div>
+        </a>
+      </div>
+
+      <!-- Hardware Testing & Fallback Checklist Matrix -->
+      <div class="mt-5 grid grid-cols-1 gap-4 border-t border-[var(--panel-border)] pt-5 lg:grid-cols-2">
+        <div class="rounded-2xl border border-[var(--panel-border)] bg-black/20 p-4">
+          <h4 class="text-xs font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">Capability-Aware Rendering Hierarchy</h4>
+          <ol class="mt-2.5 space-y-1.5 text-xs opacity-80">
+            <li><strong class="text-[var(--text-main)]">1. Rich LRA / iPhone Taptic:</strong> Full Pulsar discrete taps + continuous amplitude &amp; sharpness envelopes.</li>
+            <li><strong class="text-[var(--text-main)]">2. Android 16+ / Intermediate:</strong> <code class="text-[var(--accent)]">VibrationEffect.Builder</code> with <code class="text-[var(--accent)]">BasicEnvelopeBuilder</code> + <code class="text-[var(--accent)]">Preset</code> clicks (or Android 11+ Composition).</li>
+            <li><strong class="text-[var(--text-main)]">3. Basic Actuator Fallback:</strong> Distinct short pulses with genuine zero-amplitude valleys to prevent continuous buzzing.</li>
+            <li><strong class="text-[var(--text-main)]">4. Watch Transcription:</strong> Dedicated fewer-note wrist patterns (never linearly time-scaled from phone).</li>
+          </ol>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--panel-border)] bg-black/20 p-4">
+          <h4 class="text-xs font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">Mandatory Physical-Device QA Matrix</h4>
+          <div class="mt-2.5 grid grid-cols-2 gap-2 text-xs opacity-80 sm:grid-cols-3">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#E8CA86] rounded" /> iPhone Taptic</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#E8CA86] rounded" /> Flagship Android LRA</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#E8CA86] rounded" /> Budget Android ERM</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#E8CA86] rounded" /> Apple Watch</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#E8CA86] rounded" /> Pixel / Wear OS</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#E8CA86] rounded" /> Silent / Visual Only</label>
+          </div>
+          <p class="mt-2.5 text-[11px] opacity-55">Tune amplitudes in small steps (±0.03) and timing in 10–30 ms increments on real actuators while keeping every profile’s musical contour intact.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div id="toast" class="toast glass fixed bottom-6 left-1/2 z-50 rounded-full px-5 py-2.5 text-xs font-medium text-[var(--accent)] shadow-2xl">
+    Copied to clipboard
+  </div>
+
+  <script>
+    /* =========================================================================
+     * 1. COMPLETE FIVE-PROFILE HAPTIC SPECIFICATION DATABASE
+     *    Every profile includes Phone & Watch variants across Pre, Prayer, Post.
+     *    Node tuple: [timeMs, amplitude (0..1), sharpness/frequency (0..1)]
+     * ========================================================================= */
+
+    // Helper: Build short rounded discrete-backed envelopes (used by Mizan Prayer & Watch Sakinah)
+    function buildPulseEnvelopes(taps, halfWidthMs, peakScale = 0.55, sharpnessOffset = -0.10) {
+      const env = [];
+      taps.forEach(([t, a, s], idx) => {
+        const startT = Math.max(0, Math.round(t - halfWidthMs * 0.65));
+        const endT = Math.round(t + halfWidthMs * 1.15);
+        const shp = Math.max(0.15, Math.min(0.9, +(s + sharpnessOffset).toFixed(2)));
+        if (idx === 0 && startT > 0) env.push([0, 0.00, shp]);
+        if (env.length === 0 || env[env.length - 1][0] < startT) {
+          env.push([startT, 0.00, shp]);
+        }
+        env.push([t, +(a * peakScale).toFixed(2), Math.min(0.92, +(shp + 0.08).toFixed(2))]);
+        env.push([endT, 0.00, Math.max(0.15, +(shp - 0.06).toFixed(2))]);
+      });
+      return env;
+    }
+
+    const PROFILES = {
+      noor: {
+        id: 'noor',
+        name: 'Noor',
+        arabic: 'نور',
+        subtitle: 'Gentle rising light',
+        musical: 'Soft three-note major arpeggio',
+        rhythm: 'Slow and evenly spaced',
+        deviceTrait: 'Separated rounded crests',
+        intensityLabel: 'Gentle',
+        bestFor: 'Frequent daily reminders',
+        phone: {
+          pre: {
+            title: 'Pre-Reminder — Ascending, Unresolved',
+            note: 'The final crest fades before fully resolving. Communicates “approaching,” not “completed.”',
+            duration: 720,
+            envelope: [
+              [0, 0.00, 0.20], [90, 0.16, 0.27], [180, 0.05, 0.24],
+              [310, 0.25, 0.34], [410, 0.07, 0.28], [570, 0.38, 0.43],
+              [720, 0.00, 0.32],
+            ],
+            taps: [[90, 0.22, 0.40], [310, 0.31, 0.49], [570, 0.43, 0.58]],
+          },
+          prayer: {
+            title: 'Prayer Reminder — Rise, Centre, Return',
+            note: 'The centre tap at 740 ms is the semantic marker for “prayer time now” — distinctive without harshness.',
+            duration: 1480,
+            envelope: [
+              [0, 0.00, 0.20], [90, 0.16, 0.27], [180, 0.05, 0.24],
+              [310, 0.25, 0.34], [410, 0.07, 0.28], [570, 0.38, 0.43],
+              [700, 0.10, 0.36], [740, 0.48, 0.52], [780, 0.10, 0.36],
+              [910, 0.38, 0.43], [1070, 0.07, 0.28], [1170, 0.25, 0.34],
+              [1300, 0.05, 0.24], [1390, 0.16, 0.27], [1480, 0.00, 0.20],
+            ],
+            taps: [
+              [90, 0.22, 0.40], [310, 0.31, 0.49], [570, 0.43, 0.58],
+              [740, 0.55, 0.65],
+              [910, 0.43, 0.58], [1170, 0.31, 0.49], [1390, 0.22, 0.40],
+            ],
+          },
+          post: {
+            title: 'Post-Reminder — Descending Resolution',
+            note: 'Pre-reminder in reverse with softened final taps (0.40 → 0.28 → 0.16) and +40 ms settled decay tail.',
+            duration: 760,
+            envelope: [
+              [0, 0.00, 0.30], [110, 0.34, 0.41], [240, 0.07, 0.28],
+              [350, 0.22, 0.32], [470, 0.05, 0.23], [570, 0.13, 0.24],
+              [760, 0.00, 0.18],
+            ],
+            taps: [[110, 0.40, 0.54], [350, 0.28, 0.44], [570, 0.16, 0.32]],
+          },
+        },
+        watch: {
+          pre: {
+            title: 'Watch Pre-Reminder — Compact Rising Taps',
+            note: 'Three clearly separated wrist taps rather than a heavy continuous body.',
+            duration: 480,
+            envelope: [],
+            taps: [[0, 0.22, 0.38], [145, 0.31, 0.48], [300, 0.40, 0.58]],
+          },
+          prayer: {
+            title: 'Watch Prayer Reminder — Symmetrical Arpeggio',
+            note: 'Spacious gaps keep each pulse legible as an individual musical note on the wrist.',
+            duration: 980,
+            envelope: [],
+            taps: [
+              [0, 0.22, 0.38], [145, 0.31, 0.48], [300, 0.40, 0.58],
+              [490, 0.52, 0.66],
+              [680, 0.40, 0.58], [835, 0.31, 0.48], [980, 0.22, 0.38],
+            ],
+          },
+          post: {
+            title: 'Watch Post-Reminder — Softened Descent',
+            note: 'Gently widening intervals with progressively rounder frequency colour.',
+            duration: 520,
+            envelope: [],
+            taps: [[0, 0.40, 0.58], [165, 0.28, 0.46], [350, 0.17, 0.34]],
+          },
+        },
+      },
+
+      sakinah: {
+        id: 'sakinah',
+        name: 'Sakinah',
+        arabic: 'سكينة',
+        subtitle: 'Breathing wave',
+        musical: 'Sustained note swelling into a chord & receding',
+        rhythm: 'Legato',
+        deviceTrait: 'Continuous swells',
+        intensityLabel: 'Gentle–Mod',
+        bestFor: 'Meditative, organic stillness',
+        phone: {
+          pre: {
+            title: 'Pre-Reminder — Controlled Inhalation',
+            note: 'Continuous envelope dominates; two subtle taps merely articulate structural boundaries.',
+            duration: 900,
+            envelope: [
+              [0, 0.00, 0.18], [160, 0.12, 0.22], [360, 0.25, 0.30],
+              [610, 0.39, 0.40], [760, 0.44, 0.46], [900, 0.08, 0.32],
+            ],
+            taps: [[360, 0.20, 0.40], [760, 0.38, 0.55]],
+          },
+          prayer: {
+            title: 'Prayer Reminder — Broad Meditative Crest',
+            note: 'Builds into a wide, unhurried breath plateau rather than a sharp summit.',
+            duration: 1840,
+            envelope: [
+              [0, 0.00, 0.18], [160, 0.12, 0.22], [360, 0.25, 0.30],
+              [610, 0.39, 0.40], [780, 0.46, 0.48], [920, 0.52, 0.52],
+              [1060, 0.46, 0.48], [1230, 0.39, 0.40], [1480, 0.25, 0.30],
+              [1680, 0.12, 0.22], [1840, 0.00, 0.18],
+            ],
+            taps: [
+              [360, 0.20, 0.40], [780, 0.38, 0.55], [920, 0.48, 0.60],
+              [1060, 0.38, 0.55], [1480, 0.20, 0.40],
+            ],
+          },
+          post: {
+            title: 'Post-Reminder — Smooth Exhalation',
+            note: 'Starts at 0.44, descends through 0.29 and 0.14, then spends the final 180 ms fading smoothly to zero.',
+            duration: 960,
+            envelope: [
+              [0, 0.44, 0.44], [240, 0.36, 0.38], [480, 0.29, 0.31],
+              [780, 0.14, 0.23], [960, 0.00, 0.16],
+            ],
+            taps: [[0, 0.30, 0.44], [480, 0.18, 0.32]],
+          },
+        },
+        watch: {
+          pre: {
+            title: 'Watch Pre-Reminder — Three Rounded Breaths',
+            note: 'Slightly longer, softer pulses than Noor — flowing breath rather than distinct notes.',
+            duration: 540,
+            envelope: buildPulseEnvelopes([[0, 0.20, 0.30], [190, 0.29, 0.38], [395, 0.39, 0.47]], 78, 0.85, -0.06),
+            taps: [[0, 0.20, 0.30], [190, 0.29, 0.38], [395, 0.39, 0.47]],
+          },
+          prayer: {
+            title: 'Watch Prayer Reminder — Flowing Breathing Arc',
+            note: 'Seven soft, rounded wrist swells peaking gently at 620 ms.',
+            duration: 1320,
+            envelope: buildPulseEnvelopes([
+              [0, 0.20, 0.30], [190, 0.29, 0.38], [395, 0.39, 0.47],
+              [620, 0.49, 0.56],
+              [845, 0.39, 0.47], [1050, 0.29, 0.38], [1240, 0.20, 0.30],
+            ], 78, 0.85, -0.06),
+            taps: [
+              [0, 0.20, 0.30], [190, 0.29, 0.38], [395, 0.39, 0.47],
+              [620, 0.49, 0.56],
+              [845, 0.39, 0.47], [1050, 0.29, 0.38], [1240, 0.20, 0.30],
+            ],
+          },
+          post: {
+            title: 'Watch Post-Reminder — Softly Settling Breaths',
+            note: 'Three lengthening, warm wrist exhalations resolving downward.',
+            duration: 600,
+            envelope: buildPulseEnvelopes([[0, 0.39, 0.47], [210, 0.27, 0.37], [440, 0.16, 0.28]], 85, 0.85, -0.06),
+            taps: [[0, 0.39, 0.47], [210, 0.27, 0.37], [440, 0.16, 0.28]],
+          },
+        },
+      },
+
+      mizan: {
+        id: 'mizan',
+        name: 'Mizan',
+        arabic: 'ميزان',
+        subtitle: 'Balanced bell phrase',
+        musical: 'Three rising bell notes, central chime, three descending',
+        rhythm: 'Deliberate & metrically regular',
+        deviceTrait: 'Precise discrete notes',
+        intensityLabel: 'Moderate',
+        bestFor: 'Default “Balanced” profile',
+        phone: {
+          pre: {
+            title: 'Pre-Reminder — Crisp Bell Ascent',
+            note: 'Clean valleys drop near zero between chimes so every bell strike reads with architectural poise.',
+            duration: 620,
+            envelope: [
+              [0, 0.00, 0.30], [55, 0.16, 0.38], [110, 0.02, 0.28],
+              [240, 0.24, 0.46], [310, 0.03, 0.32], [470, 0.35, 0.56],
+              [620, 0.00, 0.35],
+            ],
+            taps: [[55, 0.27, 0.50], [240, 0.36, 0.60], [470, 0.47, 0.70]],
+          },
+          prayer: {
+            title: 'Prayer Reminder — Symmetrical 7-Bell Chime',
+            note: 'Each chime sits over an isolated 100–150 ms rounded resonance without continuous hum between notes.',
+            duration: 1360,
+            envelope: buildPulseEnvelopes([
+              [55, 0.27, 0.50], [240, 0.36, 0.60], [470, 0.47, 0.70],
+              [650, 0.60, 0.78],
+              [830, 0.47, 0.70], [1060, 0.36, 0.60], [1245, 0.27, 0.50],
+            ], 62, 0.52, -0.14),
+            taps: [
+              [55, 0.27, 0.50], [240, 0.36, 0.60], [470, 0.47, 0.70],
+              [650, 0.60, 0.78],
+              [830, 0.47, 0.70], [1060, 0.36, 0.60], [1245, 0.27, 0.50],
+            ],
+          },
+          post: {
+            title: 'Post-Reminder — Composed Bell Resolution',
+            note: 'Three descending chimes anchored by a 250 ms warm final decay tail (450 → 700 ms).',
+            duration: 700,
+            envelope: [
+              [0, 0.24, 0.54], [95, 0.00, 0.38],
+              [175, 0.00, 0.38], [210, 0.19, 0.46], [305, 0.00, 0.34],
+              [420, 0.00, 0.34], [450, 0.14, 0.34], [700, 0.00, 0.24],
+            ],
+            taps: [[0, 0.45, 0.68], [210, 0.32, 0.55], [450, 0.20, 0.41]],
+          },
+        },
+        watch: {
+          pre: {
+            title: 'Watch Pre-Reminder — Metric Bell Trio',
+            note: 'Exact symmetrical cadence — crispest onset sharpness of the calm profiles.',
+            duration: 420,
+            envelope: [],
+            taps: [[0, 0.24, 0.48], [135, 0.34, 0.59], [285, 0.45, 0.70]],
+          },
+          prayer: {
+            title: 'Watch Prayer Reminder — Central Chime Symmetry',
+            note: 'Exact mirror spacing around the 475 ms chime so the centre accent is unmistakable.',
+            duration: 950,
+            envelope: [],
+            taps: [
+              [0, 0.24, 0.48], [135, 0.34, 0.59], [285, 0.45, 0.70],
+              [475, 0.57, 0.78],
+              [665, 0.45, 0.70], [815, 0.34, 0.59], [950, 0.24, 0.48],
+            ],
+          },
+          post: {
+            title: 'Watch Post-Reminder — Settled Chime Descent',
+            note: 'Clean three-step descent softening in both intensity and sharpness.',
+            duration: 460,
+            envelope: [],
+            taps: [[0, 0.43, 0.68], [165, 0.30, 0.54], [350, 0.18, 0.40]],
+          },
+        },
+      },
+
+      safar: {
+        id: 'safar',
+        name: 'Safar',
+        arabic: 'سفر',
+        subtitle: 'Travelling ripple',
+        musical: 'Rolling triplet ascending, returning as descending triplet',
+        rhythm: 'Short–short–long',
+        deviceTrait: 'Grace notes & grouped crests',
+        intensityLabel: 'Mod–Expressive',
+        bestFor: 'Animated, tactile hill crests',
+        phone: {
+          pre: {
+            title: 'Pre-Reminder — Three Ascending Triplets',
+            note: 'Two tiny lead-in grace taps precede each crest; ultra-low continuous bed keeps all nine taps distinct.',
+            duration: 780,
+            envelope: [[0, 0.04, 0.25], [445, 0.14, 0.42], [760, 0.00, 0.30]],
+            taps: [
+              [0, 0.14, 0.40], [70, 0.20, 0.48], [165, 0.30, 0.56],
+              [270, 0.18, 0.47], [345, 0.26, 0.55], [445, 0.39, 0.64],
+              [570, 0.23, 0.54], [650, 0.33, 0.63], [760, 0.49, 0.73],
+            ],
+          },
+          prayer: {
+            title: 'Prayer Reminder — Outward & Homeward Triplets',
+            note: 'Ascending triplets culminate in the 800 ms summit (0.62 / 0.80) before returning home with widening gaps.',
+            duration: 1620,
+            envelope: [
+              [0, 0.04, 0.25], [445, 0.13, 0.40], [800, 0.16, 0.48],
+              [1200, 0.10, 0.36], [1600, 0.00, 0.26],
+            ],
+            taps: [
+              [0, 0.14, 0.40], [70, 0.20, 0.48], [165, 0.30, 0.56],
+              [270, 0.18, 0.47], [345, 0.26, 0.55], [445, 0.39, 0.64],
+              [570, 0.23, 0.54], [650, 0.33, 0.63], [730, 0.46, 0.71],
+              [800, 0.62, 0.80],
+              [890, 0.44, 0.69], [975, 0.31, 0.60], [1075, 0.22, 0.51],
+              [1185, 0.35, 0.61], [1280, 0.24, 0.52], [1390, 0.17, 0.44],
+              [1495, 0.25, 0.50], [1560, 0.16, 0.41], [1600, 0.11, 0.34],
+            ],
+          },
+          post: {
+            title: 'Post-Reminder — Unwinding Ripple',
+            note: 'Begins with the strongest triplet and progressively relaxes both amplitude and pulse density.',
+            duration: 970,
+            envelope: [[0, 0.10, 0.36], [480, 0.06, 0.30], [970, 0.00, 0.22]],
+            taps: [
+              [0, 0.46, 0.70], [85, 0.32, 0.61], [195, 0.23, 0.52],
+              [335, 0.34, 0.60], [435, 0.24, 0.51], [560, 0.17, 0.43],
+              [710, 0.22, 0.49], [825, 0.15, 0.40], [970, 0.09, 0.31],
+            ],
+          },
+        },
+        watch: {
+          pre: {
+            title: 'Watch Pre-Reminder — Grace + Crest Pairs',
+            note: 'Compresses each phone triplet into one crisp grace note + crest so pulses never blur on the wrist.',
+            duration: 600,
+            envelope: [],
+            taps: [
+              [0, 0.14, 0.43], [70, 0.28, 0.54],
+              [210, 0.18, 0.50], [285, 0.38, 0.63],
+              [445, 0.23, 0.58], [525, 0.48, 0.72],
+            ],
+          },
+          prayer: {
+            title: 'Watch Prayer Reminder — Mirrored Grace-Crests',
+            note: 'Six-note rise mirrors cleanly across the unmistakable 650 ms centre tap.',
+            duration: 1300,
+            envelope: [],
+            taps: [
+              [0, 0.14, 0.43], [70, 0.28, 0.54],
+              [210, 0.18, 0.50], [285, 0.38, 0.63],
+              [445, 0.23, 0.58], [525, 0.48, 0.72],
+              [650, 0.58, 0.78],
+              [775, 0.48, 0.72], [855, 0.23, 0.58],
+              [1015, 0.38, 0.63], [1090, 0.18, 0.50],
+              [1230, 0.28, 0.54], [1300, 0.14, 0.43],
+            ],
+          },
+          post: {
+            title: 'Watch Post-Reminder — Relaxed Descending Pairs',
+            note: 'Reversed grace-crest pairs with +25 ms extended gaps toward the end.',
+            duration: 660,
+            envelope: [],
+            taps: [
+              [0, 0.46, 0.70], [85, 0.22, 0.56],
+              [250, 0.36, 0.61], [345, 0.17, 0.48],
+              [535, 0.25, 0.51], [640, 0.12, 0.39],
+            ],
+          },
+        },
+      },
+
+      falak: {
+        id: 'falak',
+        name: 'Falak',
+        arabic: 'فلك',
+        subtitle: 'Orbit and return',
+        musical: 'Rotating ostinato accelerating to alignment & decelerating',
+        rhythm: 'Narrowing → widening intervals',
+        deviceTrait: 'Changing tap intervals',
+        intensityLabel: 'Expressive',
+        bestFor: 'Premium orbital motion feel',
+        phone: {
+          pre: {
+            title: 'Pre-Reminder — Orbital Acceleration',
+            note: 'Shortening gaps (180 → 145 → 115 → 90 → 70 → 55 ms) create the sensation of rising rotational momentum.',
+            duration: 700,
+            envelope: [
+              [0, 0.03, 0.25], [325, 0.08, 0.38], [530, 0.17, 0.53],
+              [655, 0.09, 0.64], [700, 0.00, 0.52],
+            ],
+            taps: [
+              [0, 0.18, 0.42], [180, 0.22, 0.48], [325, 0.27, 0.54],
+              [440, 0.33, 0.60], [530, 0.39, 0.66], [600, 0.45, 0.72],
+              [655, 0.50, 0.77],
+            ],
+          },
+          prayer: {
+            title: 'Prayer Reminder — Complete Orbit & Alignment',
+            note: 'Alignment accent at 700 ms (0.58 / 0.82) plus light rebound at 755 ms gives a tactile “arrival.”',
+            duration: 1480,
+            envelope: [
+              [0, 0.03, 0.25], [325, 0.08, 0.38], [530, 0.17, 0.53],
+              [700, 0.20, 0.66], [950, 0.17, 0.53], [1155, 0.08, 0.38],
+              [1480, 0.00, 0.25],
+            ],
+            taps: [
+              [0, 0.18, 0.42], [180, 0.22, 0.48], [325, 0.27, 0.54],
+              [440, 0.33, 0.60], [530, 0.39, 0.66], [600, 0.45, 0.72],
+              [655, 0.50, 0.77],
+              [700, 0.58, 0.82], [755, 0.32, 0.68],
+              [825, 0.50, 0.77], [880, 0.45, 0.72], [950, 0.39, 0.66],
+              [1040, 0.33, 0.60], [1155, 0.27, 0.54], [1300, 0.22, 0.48],
+              [1480, 0.18, 0.42],
+            ],
+          },
+          post: {
+            title: 'Post-Reminder — Deceleration & Soft Landing',
+            note: 'Final landing at 840 ms (0.20 amp, 0.30 sharpness) is slightly firmer yet much rounder — physical settlement.',
+            duration: 840,
+            envelope: [[0, 0.14, 0.56], [350, 0.07, 0.40], [840, 0.00, 0.26]],
+            taps: [
+              [0, 0.46, 0.73], [60, 0.41, 0.68], [135, 0.35, 0.62],
+              [230, 0.29, 0.56], [350, 0.23, 0.49], [500, 0.17, 0.42],
+              [690, 0.12, 0.34], [840, 0.20, 0.30],
+            ],
+          },
+        },
+        watch: {
+          pre: {
+            title: 'Watch Pre-Reminder — Exaggerated Acceleration',
+            note: 'Reduced to 5 crisp pulses so the narrowing rhythm reads instantly on the wrist.',
+            duration: 540,
+            envelope: [],
+            taps: [
+              [0, 0.20, 0.44], [180, 0.27, 0.53], [320, 0.34, 0.62],
+              [420, 0.42, 0.70], [490, 0.49, 0.77],
+            ],
+          },
+          prayer: {
+            title: 'Watch Prayer Reminder — Orbital Zenith',
+            note: 'Accelerates cleanly to the 580 ms alignment tap and symmetrically decelerates.',
+            duration: 1160,
+            envelope: [],
+            taps: [
+              [0, 0.20, 0.44], [180, 0.27, 0.53], [320, 0.34, 0.62],
+              [420, 0.42, 0.70], [490, 0.49, 0.77],
+              [580, 0.58, 0.80],
+              [670, 0.49, 0.77], [740, 0.42, 0.70], [840, 0.34, 0.62],
+              [980, 0.27, 0.53], [1160, 0.20, 0.44],
+            ],
+          },
+          post: {
+            title: 'Watch Post-Reminder — Decelerated Soft Landing',
+            note: 'Widening gaps conclude with the rounded 720 ms soft landing (0.20 amp, 0.29 sharpness).',
+            duration: 720,
+            envelope: [],
+            taps: [
+              [0, 0.46, 0.72], [75, 0.39, 0.65], [180, 0.31, 0.56],
+              [325, 0.23, 0.47], [515, 0.15, 0.37], [720, 0.20, 0.29],
+            ],
+          },
+        },
+      },
+    };
+
+    const PROFILE_ORDER = ['noor', 'sakinah', 'mizan', 'safar', 'falak'];
+
+    /* =========================================================================
+     * 2. STUDIO STATE & TUNED PATTERN ACCESSOR
+     * ========================================================================= */
+    const state = {
+      profileId: 'noor',
+      device: 'phone',       // 'phone' | 'watch'
+      phase: 'pre',          // 'pre' | 'prayer' | 'post'
+      exportTab: 'pulsar',   // 'pulsar' | 'ahap' | 'android16' | 'fallback'
+      audioEnabled: true,
+      vibrateEnabled: true,
+      ampScale: 1.0,
+      shpShift: 0.0,
+      tempo: 1.0,
+      isPlaying: false,
+      suiteActive: false,
+      playStartTs: 0,
+      playProgressMs: 0,
+      ripples: [],
+      lastTriggeredTapIdx: -1,
+      hoverMs: null,
+    };
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    // Returns the active pattern with live tuning modifiers applied
+    function getActivePattern(profileId = state.profileId, device = state.device, phase = state.phase) {
+      const base = PROFILES[profileId][device][phase];
+      const invTempo = 1 / state.tempo;
+      const scaleNode = ([t, a, s]) => [
+        Math.round(t * invTempo),
+        +clamp(a * state.ampScale, 0, 1).toFixed(2),
+        +clamp(s + state.shpShift, 0.05, 1).toFixed(2),
+      ];
+      const envelope = base.envelope.map(scaleNode);
+      const taps = base.taps.map(scaleNode);
+      const maxT = Math.max(
+        Math.round(base.duration * invTempo),
+        envelope.length ? envelope[envelope.length - 1][0] : 0,
+        taps.length ? taps[taps.length - 1][0] + 60 : 0
+      );
+      return {
+        ...base,
+        duration: maxT,
+        envelope,
+        taps,
+      };
+    }
+
+    // Evaluate continuous envelope amplitude & sharpness at time ms
+    function sampleEnvelopeAt(pattern, ms) {
+      const env = pattern.envelope;
+      if (!env || env.length < 2) return { amp: 0, shp: 0.35 };
+      if (ms <= env[0][0]) return { amp: env[0][1], shp: env[0][2] };
+      if (ms >= env[env.length - 1][0]) return { amp: 0, shp: env[env.length - 1][2] };
+      for (let i = 0; i < env.length - 1; i++) {
+        const [t0, a0, s0] = env[i];
+        const [t1, a1, s1] = env[i + 1];
+        if (ms >= t0 && ms <= t1) {
+          const u = t1 === t0 ? 0 : (ms - t0) / (t1 - t0);
+          return {
+            amp: a0 + (a1 - a0) * u,
+            shp: s0 + (s1 - s0) * u,
+          };
+        }
+      }
+      return { amp: 0, shp: 0.35 };
+    }
+
+    // Combine envelope + transient tap impulse decay for reactive visual display
+    function sampleInstantEnergy(pattern, ms) {
+      const e = sampleEnvelopeAt(pattern, ms);
+      let tapAmp = 0;
+      let tapShp = e.shp;
+      for (let i = 0; i < pattern.taps.length; i++) {
+        const [t, a, s] = pattern.taps[i];
+        const dt = ms - t;
+        if (dt >= 0 && dt < 75) {
+          const decay = Math.exp(-dt / (32 - s * 16));
+          if (a * decay > tapAmp) {
+            tapAmp = a * decay;
+            tapShp = s;
+          }
+        }
+      }
+      return {
+        amp: clamp(Math.max(e.amp, tapAmp), 0, 1),
+        shp: tapAmp > e.amp ? tapShp : e.shp,
+      };
+    }
+
+    /* =========================================================================
+     * 3. TACTILE WEB AUDIO ACTUATOR SYNTHESIZER & HARDWARE VIBRATE
+     * ========================================================================= */
+    let audioCtx = null;
+    let activeAudioNodes = [];
+    let suiteTimers = [];
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function stopAllAudio() {
+      activeAudioNodes.forEach((n) => {
+        try { n.stop(); } catch (_) {}
+        try { n.disconnect(); } catch (_) {}
+      });
+      activeAudioNodes = [];
+      if (navigator.vibrate) {
+        try { navigator.vibrate(0); } catch (_) {}
+      }
+    }
+
+    function synthesizePatternAudio(pattern) {
+      if (!state.audioEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + 0.02;
+
+      // 1. Continuous LRA Actuator Body Envelope
+      if (pattern.envelope.length >= 2) {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        const subGain = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        subGain.gain.value = 0.22;
+
+        filter.type = 'lowpass';
+        filter.frequency.value = 440;
+        filter.Q.value = 1.4;
+
+        const first = pattern.envelope[0];
+        const startTime = now + first[0] / 1000;
+        const mapFreq = (shp) => 56 + shp * 145;
+
+        osc1.frequency.setValueAtTime(mapFreq(first[2]), startTime);
+        osc2.frequency.setValueAtTime(mapFreq(first[2]) * 2.0, startTime);
+        gain.gain.setValueAtTime(Math.max(0.0001, first[1] * 0.36), startTime);
+
+        for (let i = 1; i < pattern.envelope.length; i++) {
+          const [t, a, s] = pattern.envelope[i];
+          const at = now + t / 1000;
+          osc1.frequency.linearRampToValueAtTime(mapFreq(s), at);
+          osc2.frequency.linearRampToValueAtTime(mapFreq(s) * 2.0, at);
+          gain.gain.linearRampToValueAtTime(Math.max(0.0001, a * 0.36), at);
+        }
+
+        const endAt = now + pattern.envelope[pattern.envelope.length - 1][0] / 1000 + 0.03;
+        gain.gain.linearRampToValueAtTime(0.0001, endAt);
+
+        osc1.connect(filter);
+        osc2.connect(subGain);
+        subGain.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(startTime);
+        osc2.start(startTime);
+        osc1.stop(endAt + 0.02);
+        osc2.stop(endAt + 0.02);
+        activeAudioNodes.push(osc1, osc2, gain, filter);
+      }
+
+      // 2. Discrete Taps (Damped Tactile Impulses whose tone & tightness track Sharpness)
+      pattern.taps.forEach(([t, a, s]) => {
+        const at = now + t / 1000;
+        const tapOsc = ctx.createOscillator();
+        const tapGain = ctx.createGain();
+
+        // Low sharpness => warm, rounded low-mid thud; High sharpness => crisp glassy bell click
+        const startFreq = 115 + s * 420;
+        const endFreq = 54 + s * 95;
+        const decaySec = 0.072 - s * 0.038;
+
+        tapOsc.type = 'sine';
+        tapOsc.frequency.setValueAtTime(startFreq, at);
+        tapOsc.frequency.exponentialRampToValueAtTime(endFreq, at + decaySec);
+
+        tapGain.gain.setValueAtTime(0.0001, at);
+        tapGain.gain.linearRampToValueAtTime(Math.max(0.02, a * 0.56), at + 0.003);
+        tapGain.gain.exponentialRampToValueAtTime(0.0001, at + decaySec + 0.015);
+
+        tapOsc.connect(tapGain);
+        tapGain.connect(ctx.destination);
+        tapOsc.start(at);
+        tapOsc.stop(at + decaySec + 0.03);
+        activeAudioNodes.push(tapOsc, tapGain);
+
+        // Crisp high-frequency micro-transient scaled by sharpness^2 for authentic Taptic click feel
+        if (s > 0.35) {
+          const clickOsc = ctx.createOscillator();
+          const clickGain = ctx.createGain();
+          clickOsc.type = 'triangle';
+          clickOsc.frequency.setValueAtTime(520 + s * 980, at);
+          clickOsc.frequency.exponentialRampToValueAtTime(180 + s * 220, at + 0.014);
+          clickGain.gain.setValueAtTime(0.0001, at);
+          clickGain.gain.linearRampToValueAtTime(a * s * s * 0.24, at + 0.0015);
+          clickGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.016);
+          clickOsc.connect(clickGain);
+          clickGain.connect(ctx.destination);
+          clickOsc.start(at);
+          clickOsc.stop(at + 0.022);
+          activeAudioNodes.push(clickOsc, clickGain);
+        }
+      });
+    }
+
+    // Trigger Android Web Vibration fallback with preserved valleys
+    function triggerHardwareVibrate(pattern) {
+      if (!state.vibrateEnabled || !navigator.vibrate) return;
+      const pulses = [];
+      let cursor = 0;
+
+      // Convert taps (or envelope crests) into crisp on/off vibration intervals
+      const events = pattern.taps.length > 0
+        ? pattern.taps
+        : pattern.envelope.filter((n) => n[1] >= 0.15);
+
+      events.forEach(([t, a, s]) => {
+        const dur = Math.round(clamp(14 + a * 34 - s * 10, 12, 48));
+        const wait = Math.max(0, t - cursor);
+        if (pulses.length === 0 && wait > 0) {
+          pulses.push(0, 0); // start array with 0ms vibe if needed? No, Vibration API starts with ON.
+        }
+        if (pulses.length === 0) {
+          // If first event starts after 0ms, wait with 0ms ON then wait OFF
+          if (wait > 0) {
+            pulses.push(0, wait, dur);
+          } else {
+            pulses.push(dur);
+          }
+          cursor = t + dur;
+        } else {
+          const gap = Math.max(12, t - cursor);
+          pulses.push(gap, dur);
+          cursor = t + dur;
+        }
+      });
+
+      if (pulses.length) {
+        try { navigator.vibrate(pulses); } catch (_) {}
+      }
+    }
+
+    function clearSuiteTimers() {
+      suiteTimers.forEach((id) => clearTimeout(id));
+      suiteTimers = [];
+      state.suiteActive = false;
+    }
+
+    function playCurrentPattern(keepSuite = false) {
+      if (!keepSuite) clearSuiteTimers();
+      stopAllAudio();
+      const pat = getActivePattern();
+      state.isPlaying = true;
+      state.playStartTs = performance.now();
+      state.playProgressMs = 0;
+      state.lastTriggeredTapIdx = -1;
+      synthesizePatternAudio(pat);
+      triggerHardwareVibrate(pat);
+    }
+
+    function playFullSuite() {
+      clearSuiteTimers();
+      state.suiteActive = true;
+      const phases = ['pre', 'prayer', 'post'];
+      let offset = 0;
+
+      phases.forEach((ph, idx) => {
+        const timerId = setTimeout(() => {
+          setPhase(ph, false);
+          playCurrentPattern(true);
+          if (idx === phases.length - 1) {
+            const endId = setTimeout(() => { state.suiteActive = false; }, getActivePattern(state.profileId, state.device, ph).duration + 180);
+            suiteTimers.push(endId);
+          }
+        }, offset);
+        suiteTimers.push(timerId);
+        offset += getActivePattern(state.profileId, state.device, ph).duration + 680;
+      });
+    }
+
+    /* =========================================================================
+     * 4. MULTI-PLATFORM CODE EXPORTERS (PULSAR / AHAP / ANDROID 16 / FALLBACK)
+     * ========================================================================= */
+    function buildPulsarJSON(pat) {
+      const obj = {
+        name: `noon_${state.profileId}_${state.device}_${state.phase}`,
+        platformTarget: state.device,
+        durationMs: pat.duration,
+        continuousEnvelope: pat.envelope.map(([t, a, s]) => ({
+          timeMs: t,
+          amplitude: a,
+          frequency: s,
+        })),
+        discreteTaps: pat.taps.map(([t, a, s]) => ({
+          timeMs: t,
+          amplitude: a,
+          sharpness: s,
+        })),
+      };
+      return JSON.stringify(obj, null, 2);
+    }
+
+    function buildAppleAHAP(pat) {
+      const patternArr = [];
+
+      // Continuous envelope mapped to HapticContinuous + ParameterCurves
+      if (pat.envelope.length >= 2) {
+        const startSec = +(pat.envelope[0][0] / 1000).toFixed(3);
+        const endSec = +(pat.envelope[pat.envelope.length - 1][0] / 1000).toFixed(3);
+        const durSec = Math.max(0.05, +(endSec - startSec).toFixed(3));
+
+        patternArr.push({
+          Event: {
+            Time: startSec,
+            EventType: 'HapticContinuous',
+            EventDuration: durSec,
+            EventParameters: [
+              { ParameterID: 'HapticIntensity', ParameterValue: 1.0 },
+              { ParameterID: 'HapticSharpness', ParameterValue: pat.envelope[0][2] },
+            ],
+          },
+        });
+
+        patternArr.push({
+          ParameterCurve: {
+            ParameterID: 'HapticIntensityControl',
+            Time: startSec,
+            ParameterCurveControlPoints: pat.envelope.map(([t, a]) => ({
+              Time: +((t / 1000) - startSec).toFixed(3),
+              ParameterValue: a,
+            })),
+          },
+        });
+
+        patternArr.push({
+          ParameterCurve: {
+            ParameterID: 'HapticSharpnessControl',
+            Time: startSec,
+            ParameterCurveControlPoints: pat.envelope.map(([t, _, s]) => ({
+              Time: +((t / 1000) - startSec).toFixed(3),
+              ParameterValue: s,
+            })),
+          },
+        });
+      }
+
+      // Discrete taps mapped to HapticTransient events
+      pat.taps.forEach(([t, a, s]) => {
+        patternArr.push({
+          Event: {
+            Time: +(t / 1000).toFixed(3),
+            EventType: 'HapticTransient',
+            EventParameters: [
+              { ParameterID: 'HapticIntensity', ParameterValue: a },
+              { ParameterID: 'HapticSharpness', ParameterValue: s },
+            ],
+          },
+        });
+      });
+
+      return JSON.stringify({ Version: 1.0, Pattern: patternArr }, null, 2);
+    }
+
+    function buildAndroid16Kotlin(pat) {
+      const fnName = `${state.profileId}${state.device === 'watch' ? 'Watch' : 'Phone'}${state.phase.charAt(0).toUpperCase() + state.phase.slice(1)}`;
+      const lines = [
+        `// Android 16+ (API 36+) VibrationEffect.Builder + BasicEnvelopeBuilder`,
+        `// Profile: ${PROFILES[state.profileId].name} (${state.device} / ${state.phase}) — ${pat.duration} ms`,
+        `fun build${fnName}Effect(vibrator: Vibrator): VibrationEffect {`,
+        `    if (!vibrator.areEnvelopeEffectsSupported()) {`,
+        `        return build${fnName}Fallback() // Capability-aware fallback`,
+        `    }`,
+        ``,
+        `    val builder = VibrationEffect.Builder()`,
+      ];
+
+      if (pat.envelope.length >= 2) {
+        const initShp = pat.envelope[0][2];
+        lines.push(`    val envelope = VibrationEffect.BasicEnvelopeBuilder()`);
+        lines.push(`        .setInitialSharpness(${initShp}f)`);
+        for (let i = 1; i < pat.envelope.length; i++) {
+          const dt = Math.max(20, pat.envelope[i][0] - pat.envelope[i - 1][0]);
+          const [, a, s] = pat.envelope[i];
+          lines.push(`        .addControlPoint(${a}f, ${s}f, ${dt}L)`);
+        }
+        // Ensure zero-amplitude ending for active braking
+        const lastAmp = pat.envelope[pat.envelope.length - 1][1];
+        if (lastAmp > 0) {
+          lines.push(`        .addControlPoint(0.0f, 0.20f, 25L) // Zero-end active brake`);
+        }
+        lines.push(`        .build()`);
+        lines.push(`    builder.addEvent(VibrationEffect.Envelope.create(envelope), ${pat.envelope[0][0]}L)`);
+        lines.push(``);
+      }
+
+      if (pat.taps.length > 0) {
+        lines.push(`    // Discrete tactile accents mapped to sharpness-appropriate Presets`);
+        pat.taps.forEach(([t, a, s]) => {
+          const preset = s >= 0.65 ? 'PRESET_CLICK' : s >= 0.44 ? 'PRESET_TICK' : 'PRESET_LOW_TICK';
+          lines.push(`    builder.addEvent(VibrationEffect.Preset.create(VibrationEffect.${preset}, ${a}f), ${t}L)`);
+        });
+      }
+
+      lines.push(`    return builder.build()`);
+      lines.push(`}`);
+      return lines.join('\n');
+    }
+
+    function buildAndroidFallbackKotlin(pat) {
+      const timings = [];
+      const amplitudes = [];
+      let cursor = 0;
+
+      const events = pat.taps.length > 0
+        ? pat.taps
+        : pat.envelope.filter((n) => n[1] >= 0.14);
+
+      events.forEach(([t, a, s]) => {
+        const dur = Math.round(clamp(16 + a * 34 - s * 10, 14, 48));
+        const wait = Math.max(0, t - cursor);
+        // Android createWaveform starts with OFF duration
+        timings.push(wait, dur);
+        amplitudes.push(0, Math.round(clamp(a * 255, 25, 255)));
+        cursor = t + dur;
+      });
+
+      return [
+        `// Capability Fallback (Android 8–15 / Basic Actuators — preserves silent valleys)`,
+        `val timings = longArrayOf(${timings.join('L, ')}L)`,
+        `val amplitudes = intArrayOf(${amplitudes.join(', ')})`,
+        ``,
+        `val effect = if (vibrator.hasAmplitudeControl()) {`,
+        `    VibrationEffect.createWaveform(timings, amplitudes, -1)`,
+        `} else {`,
+        `    // Basic ON/OFF motor fallback preserving valley gaps`,
+        `    VibrationEffect.createWaveform(timings, -1)`,
+        `}`,
+        `vibrator.vibrate(effect)`,
+      ].join('\n');
+    }
+
+    function getCurrentExportCode() {
+      const pat = getActivePattern();
+      if (state.exportTab === 'pulsar') return buildPulsarJSON(pat);
+      if (state.exportTab === 'ahap') return buildAppleAHAP(pat);
+      if (state.exportTab === 'android16') return buildAndroid16Kotlin(pat);
+      return buildAndroidFallbackKotlin(pat);
+    }
+
+    function updateExportBox() {
+      document.getElementById('export-code-box').textContent = getCurrentExportCode();
+    }
+
+    /* =========================================================================
+     * 5. HIGH-DPI TIMELINE WAVEFORM CANVAS & REACTIVE NOON EMBLEM CANVAS
+     * ========================================================================= */
+    const tlCanvas = document.getElementById('timeline-canvas');
+    const tlCtx = tlCanvas.getContext('2d');
+    const embCanvas = document.getElementById('emblem-canvas');
+    const embCtx = embCanvas.getContext('2d');
+
+    // Exact Noon (نٓ) vector paths (512x512 viewBox) as Path2D for hardware-accelerated reactive rendering
+    const NOON_PATHS = {
+      maddah: new Path2D('M 126 136 C 162 152, 204 154, 244 130 C 286 105, 340 99, 383 134 C 386 137, 385 144, 379 149 C 376 152, 372 152, 368 150 C 334 133, 294 137, 256 159 C 212 185, 158 177, 126 136 Z'),
+      dot: new Path2D('M 244.2 225.0 Q 253.4 224.6 258.5 231.2 L 281.7 254.0 Q 285.9 262.7 279.7 268.2 L 253.8 291.0 Q 244.6 291.4 239.5 284.8 L 216.3 262.0 Q 212.1 253.3 218.3 247.8 Z'),
+      bowl: new Path2D('M 124 248 C 116 336, 174 406, 252 406 C 336 406, 396 336, 386 220 C 368 302, 318 354, 250 354 C 184 354, 138 310, 124 248 Z'),
+    };
+
+    let tlW = 0, tlH = 0, embW = 0, embH = 0;
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+      const tlRect = tlCanvas.parentElement.getBoundingClientRect();
+      tlW = tlRect.width;
+      tlH = tlRect.height;
+      tlCanvas.width = Math.round(tlW * dpr);
+      tlCanvas.height = Math.round(tlH * dpr);
+      tlCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const embRect = embCanvas.parentElement.getBoundingClientRect();
+      embW = embRect.width;
+      embH = embRect.height;
+      embCanvas.width = Math.round(embW * dpr);
+      embCanvas.height = Math.round(embH * dpr);
+      embCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const ro = new ResizeObserver(resizeCanvases);
+    ro.observe(tlCanvas.parentElement);
+    ro.observe(embCanvas.parentElement);
+
+    function renderTimeline(pat) {
+      if (!tlW || !tlH) return;
+      const ctx = tlCtx;
+      ctx.clearRect(0, 0, tlW, tlH);
+
+      const padL = 44;
+      const padR = 22;
+      const padT = 22;
+      const padB = 30;
+      const plotW = tlW - padL - padR;
+      const plotH = tlH - padT - padB;
+      const maxMs = Math.max(100, pat.duration);
+
+      const xForMs = (ms) => padL + (ms / maxMs) * plotW;
+      const yForVal = (v) => padT + (1 - clamp(v, 0, 1)) * plotH;
+
+      // Grid lines (0.00, 0.25, 0.50, 0.75, 1.00)
+      ctx.strokeStyle = 'rgba(244, 236, 217, 0.08)';
+      ctx.fillStyle = 'rgba(244, 236, 217, 0.42)';
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      [0, 0.25, 0.5, 0.75, 1].forEach((lvl) => {
+        const y = yForVal(lvl);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(tlW - padR, y);
+        ctx.stroke();
+        ctx.fillText(lvl.toFixed(2), padL - 8, y);
+      });
+
+      // Time axis ticks
+      const stepMs = maxMs <= 600 ? 100 : maxMs <= 1200 ? 200 : 300;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let t = 0; t <= maxMs; t += stepMs) {
+        const x = xForMs(t);
+        ctx.strokeStyle = 'rgba(244, 236, 217, 0.05)';
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+        ctx.fillText(`${t}ms`, x, padT + plotH + 8);
+      }
+
+      // 1. Continuous Amplitude Envelope Fill + Stroke
+      if (pat.envelope.length >= 2) {
+        const areaGrad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+        areaGrad.addColorStop(0, 'rgba(232, 202, 134, 0.42)');
+        areaGrad.addColorStop(1, 'rgba(232, 202, 134, 0.02)');
+
+        ctx.beginPath();
+        ctx.moveTo(xForMs(pat.envelope[0][0]), yForVal(0));
+        pat.envelope.forEach(([t, a]) => ctx.lineTo(xForMs(t), yForVal(a)));
+        ctx.lineTo(xForMs(pat.envelope[pat.envelope.length - 1][0]), yForVal(0));
+        ctx.closePath();
+        ctx.fillStyle = areaGrad;
+        ctx.fill();
+
+        // Envelope Amplitude Line
+        ctx.beginPath();
+        pat.envelope.forEach(([t, a], i) => {
+          if (i === 0) ctx.moveTo(xForMs(t), yForVal(a));
+          else ctx.lineTo(xForMs(t), yForVal(a));
+        });
+        ctx.strokeStyle = '#E8CA86';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Envelope Sharpness / Frequency Trace (Dashed Sky Blue)
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        pat.envelope.forEach(([t, _, s], i) => {
+          if (i === 0) ctx.moveTo(xForMs(t), yForVal(s));
+          else ctx.lineTo(xForMs(t), yForVal(s));
+        });
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+
+        // Envelope Node Dots
+        pat.envelope.forEach(([t, a]) => {
+          ctx.fillStyle = '#0E100D';
+          ctx.strokeStyle = '#E8CA86';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(xForMs(t), yForVal(a), 3.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
+      // 2. Discrete Taps (Crisp vertical pins + sharpness-tinted glowing heads)
+      pat.taps.forEach(([t, a, s]) => {
+        const x = xForMs(t);
+        const yTop = yForVal(a);
+        const yBot = yForVal(0);
+
+        const isActive = state.isPlaying && Math.abs(state.playProgressMs - t) < 42;
+        const pinColor = s >= 0.65 ? '#FDE68A' : s >= 0.45 ? '#F5C469' : '#D4A359';
+
+        // Vertical Stem
+        ctx.strokeStyle = isActive ? '#FFFFFF' : pinColor;
+        ctx.lineWidth = isActive ? 3 : 2;
+        ctx.beginPath();
+        ctx.moveTo(x, yBot);
+        ctx.lineTo(x, yTop);
+        ctx.stroke();
+
+        // Halo for high-sharpness or currently-firing tap
+        if (isActive || s >= 0.65) {
+          ctx.fillStyle = isActive ? 'rgba(255, 245, 200, 0.35)' : 'rgba(253, 230, 138, 0.16)';
+          ctx.beginPath();
+          ctx.arc(x, yTop, isActive ? 11 : 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Sharpness indicator tick (sky blue micro-ring at sharpness level)
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
+        ctx.beginPath();
+        ctx.arc(x, yForVal(s), 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Diamond Tap Head (echoes Noon diamond nuqta)
+        ctx.save();
+        ctx.translate(x, yTop);
+        ctx.rotate(Math.PI / 4);
+        const sz = isActive ? 5.2 : 4.1;
+        ctx.fillStyle = isActive ? '#FFFFFF' : pinColor;
+        ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+        ctx.restore();
+      });
+
+      // 3. Hover Crosshair
+      if (state.hoverMs !== null) {
+        const hx = xForMs(state.hoverMs);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, padT + plotH);
+        ctx.stroke();
+      }
+
+      // 4. Live Playhead Beam
+      if (state.isPlaying) {
+        const px = xForMs(Math.min(state.playProgressMs, maxMs));
+        const beamGrad = ctx.createLinearGradient(px - 18, 0, px + 2, 0);
+        beamGrad.addColorStop(0, 'rgba(232, 202, 134, 0)');
+        beamGrad.addColorStop(1, 'rgba(232, 202, 134, 0.24)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(Math.max(padL, px - 18), padT, 20, plotH);
+
+        ctx.strokeStyle = '#FFF5D6';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(px, padT);
+        ctx.lineTo(px, padT + plotH);
+        ctx.stroke();
+      }
+    }
+
+    function renderReactiveEmblem(pat, energy) {
+      if (!embW || !embH) return;
+      const ctx = embCtx;
+      ctx.clearRect(0, 0, embW, embH);
+
+      const cx = embW * 0.5;
+      const cy = embH * 0.48;
+      const amp = energy.amp;
+      const shp = energy.shp;
+
+      // Micro physical actuator vibration offset (scaled by amplitude & sharpness)
+      const jitter = amp > 0.02 ? (amp * (2.6 + shp * 2.4)) : 0;
+      const jx = jitter ? Math.sin(performance.now() * (0.09 + shp * 0.08)) * jitter : 0;
+      const jy = jitter ? Math.cos(performance.now() * (0.11 + shp * 0.07)) * jitter * 0.65 : 0;
+
+      // Ambient Tactile Aura (warmer amber at low sharpness, brighter champagne-gold at high sharpness)
+      const auraR = Math.min(embW, embH) * (0.38 + amp * 0.28);
+      const aura = ctx.createRadialGradient(cx, cy, 6, cx, cy, auraR);
+      const rCol = Math.round(232 + shp * 23);
+      const gCol = Math.round(188 + shp * 42);
+      const bCol = Math.round(112 + shp * 80);
+      aura.addColorStop(0, `rgba(${rCol}, ${gCol}, ${bCol}, ${(0.12 + amp * 0.42).toFixed(3)})`);
+      aura.addColorStop(1, `rgba(${rCol}, ${gCol}, ${bCol}, 0)`);
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expanding Ripples spawned on Discrete Taps
+      for (let i = state.ripples.length - 1; i >= 0; i--) {
+        const rp = state.ripples[i];
+        rp.r += rp.speed;
+        rp.alpha -= rp.decay;
+        if (rp.alpha <= 0.01) {
+          state.ripples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = rp.sharp > 0.62
+          ? `rgba(255, 245, 206, ${rp.alpha.toFixed(3)})`
+          : `rgba(232, 202, 134, ${rp.alpha.toFixed(3)})`;
+        ctx.lineWidth = rp.sharp > 0.62 ? 1.8 : 2.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Draw Reactive Calligraphic Noon (نٓ) Mark
+      const baseSize = Math.min(embW, embH) * (state.device === 'watch' ? 0.56 : 0.62);
+      const drawScale = (baseSize / 512) * (1 + amp * 0.14);
+
+      ctx.save();
+      ctx.translate(cx + jx, cy + jy);
+      ctx.scale(drawScale, drawScale);
+      ctx.translate(-256, -256);
+
+      const grad = ctx.createLinearGradient(110, 100, 400, 410);
+      grad.addColorStop(0, amp > 0.45 ? '#FFF6D8' : '#F2DA9C');
+      grad.addColorStop(0.5, '#E6C67E');
+      grad.addColorStop(1, '#C49B4B');
+      ctx.fillStyle = grad;
+
+      // Subtle floating lift of Maddah wave on swells
+      ctx.save();
+      ctx.translate(0, -amp * 16);
+      ctx.fill(NOON_PATHS.maddah);
+      ctx.restore();
+
+      ctx.fill(NOON_PATHS.dot);
+      ctx.fill(NOON_PATHS.bowl);
+      ctx.restore();
+    }
+
+    /* =========================================================================
+     * 6. ANIMATION LOOP & TIMELINE INTERACTION
+     * ========================================================================= */
+    const liveAmpEl = document.getElementById('live-amp');
+    const liveShpEl = document.getElementById('live-shp');
+
+    function tick(now) {
+      const pat = getActivePattern();
+      let energy = { amp: 0, shp: 0 };
+
+      if (state.isPlaying) {
+        const elapsed = now - state.playStartTs;
+        state.playProgressMs = elapsed;
+
+        // Spawn visual ripples exactly as playhead crosses each discrete tap
+        pat.taps.forEach(([t, a, s], idx) => {
+          if (idx > state.lastTriggeredTapIdx && elapsed >= t) {
+            state.lastTriggeredTapIdx = idx;
+            state.ripples.push({
+              r: 22,
+              speed: 1.6 + s * 2.6,
+              alpha: 0.45 + a * 0.55,
+              decay: 0.018 + s * 0.016,
+              sharp: s,
+            });
+          }
+        });
+
+        energy = sampleInstantEnergy(pat, elapsed);
+        if (elapsed >= pat.duration + 120) {
+          state.isPlaying = false;
+          state.playProgressMs = 0;
+          energy = { amp: 0, shp: 0 };
+        }
+      }
+
+      liveAmpEl.textContent = energy.amp.toFixed(2);
+      liveShpEl.textContent = energy.shp.toFixed(2);
+
+      renderTimeline(pat);
+      renderReactiveEmblem(pat, energy);
+      requestAnimationFrame(tick);
+    }
+
+    // Hover node inspector on timeline canvas
+    const tooltip = document.getElementById('tl-tooltip');
+    tlCanvas.addEventListener('pointermove', (e) => {
+      const rect = tlCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const padL = 44, padR = 22;
+      const plotW = rect.width - padL - padR;
+      const pat = getActivePattern();
+      const ratio = clamp((x - padL) / plotW, 0, 1);
+      const ms = Math.round(ratio * pat.duration);
+      state.hoverMs = ms;
+
+      // Check proximity to nearest tap or envelope node
+      let nearest = null;
+      let minDist = 36;
+      pat.taps.forEach(([t, a, s]) => {
+        const d = Math.abs(t - ms);
+        if (d < minDist) {
+          minDist = d;
+          nearest = { type: 'Tap', t, a, s };
+        }
+      });
+      if (!nearest) {
+        pat.envelope.forEach(([t, a, s]) => {
+          const d = Math.abs(t - ms);
+          if (d < minDist) {
+            minDist = d;
+            nearest = { type: 'Envelope Node', t, a, s };
+          }
+        });
+      }
+
+      const envSample = sampleEnvelopeAt(pat, ms);
+      tooltip.classList.remove('hidden');
+      tooltip.style.left = `${clamp(x + 12, 12, rect.width - 170)}px`;
+      tooltip.style.top = '12px';
+
+      if (nearest) {
+        tooltip.innerHTML = `<div class="font-semibold text-[var(--accent)]">${nearest.type}</div>
+          <div class="font-mono-code text-[10.5px] mt-0.5">(${nearest.t} ms, amp ${nearest.a.toFixed(2)}, shp ${nearest.s.toFixed(2)})</div>`;
+      } else {
+        tooltip.innerHTML = `<div class="opacity-65">Envelope @ ${ms} ms</div>
+          <div class="font-mono-code text-[10.5px] mt-0.5">amp ${envSample.amp.toFixed(2)} • shp ${envSample.shp.toFixed(2)}</div>`;
+      }
+    });
+
+    tlCanvas.addEventListener('pointerleave', () => {
+      state.hoverMs = null;
+      tooltip.classList.add('hidden');
+    });
+
+    tlCanvas.addEventListener('click', () => playCurrentPattern());
+
+    /* =========================================================================
+     * 7. UI RENDERING & INTERACTIVE CONTROLS
+     * ========================================================================= */
+    function renderProfileCards() {
+      const grid = document.getElementById('profile-grid');
+      grid.innerHTML = PROFILE_ORDER.map((id) => {
+        const pr = PROFILES[id];
+        const active = id === state.profileId ? 'active' : '';
+        return `
+          <button onclick="selectProfile('${id}')" class="profile-card glass ${active} flex flex-col justify-between rounded-2xl p-4 text-left">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-display text-sm font-semibold tracking-[0.14em] uppercase">${pr.name}</span>
+                  <span class="font-arabic text-base text-[var(--accent)] opacity-85">${pr.arabic}</span>
+                </div>
+                <div class="mt-0.5 text-[11px] opacity-65">${pr.subtitle}</div>
+              </div>
+              <span class="rounded-full border border-[var(--panel-border)] bg-black/30 px-2 py-0.5 text-[9.5px] font-medium opacity-75">${pr.intensityLabel}</span>
+            </div>
+            <div class="mt-3 border-t border-white/5 pt-2 text-[10.5px] opacity-60">${pr.deviceTrait}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function syncStageText() {
+      const pr = PROFILES[state.profileId];
+      const pat = getActivePattern();
+
+      document.getElementById('stage-profile-name').textContent = `${pr.name} (${pr.arabic})`;
+      document.getElementById('stage-device-tag').textContent = state.device === 'watch' ? 'Watch' : 'Phone';
+      document.getElementById('stage-duration-pill').textContent = `${pat.duration} ms`;
+      document.getElementById('tl-title').textContent = `${pr.name} — ${pat.title}`;
+      document.getElementById('tl-note').textContent = pat.note;
+      document.getElementById('meta-music').textContent = pr.musical;
+      document.getElementById('meta-rhythm').textContent = pr.rhythm;
+
+      updateExportBox();
+    }
+
+    function selectProfile(id) {
+      state.profileId = id;
+      renderProfileCards();
+      syncStageText();
+      playCurrentPattern();
+    }
+
+    function setDevice(dev) {
+      state.device = dev;
+      document.querySelectorAll('.dev-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`btn-dev-${dev}`).classList.add('pill-active');
+
+      const shell = document.getElementById('device-shell');
+      shell.classList.toggle('shell-phone', dev === 'phone');
+      shell.classList.toggle('shell-watch', dev === 'watch');
+      document.getElementById('phone-island').classList.toggle('hidden', dev !== 'phone');
+      document.getElementById('watch-crown').classList.toggle('hidden', dev !== 'watch');
+
+      syncStageText();
+      playCurrentPattern();
+    }
+
+    function setPhase(ph, autoPlay = true) {
+      state.phase = ph;
+      document.querySelectorAll('.phase-btn').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`btn-phase-${ph}`).classList.add('pill-active');
+      syncStageText();
+      if (autoPlay) playCurrentPattern();
+    }
+
+    function setExportTab(tab) {
+      state.exportTab = tab;
+      document.querySelectorAll('.exp-tab').forEach((b) => b.classList.remove('pill-active'));
+      document.getElementById(`tab-${tab}`).classList.add('pill-active');
+      updateExportBox();
+    }
+
+    function toggleAudioSim() {
+      state.audioEnabled = !state.audioEnabled;
+      document.getElementById('btn-audio').classList.toggle('pill-active', state.audioEnabled);
+    }
+
+    function toggleWebVibrate() {
+      state.vibrateEnabled = !state.vibrateEnabled;
+      document.getElementById('btn-vibrate').classList.toggle('pill-active', state.vibrateEnabled);
+    }
+
+    function onTuneChange() {
+      const a = parseInt(document.getElementById('sl-amp').value, 10);
+      const s = parseInt(document.getElementById('sl-shp').value, 10);
+      const t = parseInt(document.getElementById('sl-tempo').value, 10);
+
+      state.ampScale = a / 100;
+      state.shpShift = s / 100;
+      state.tempo = t / 100;
+
+      document.getElementById('val-amp-scale').textContent = `${a}%`;
+      document.getElementById('val-shp-shift').textContent = `${s >= 0 ? '+' : ''}${(s / 100).toFixed(2)}`;
+      document.getElementById('val-tempo').textContent = `${(t / 100).toFixed(2)}x`;
+      syncStageText();
+    }
+
+    function resetTuning() {
+      document.getElementById('sl-amp').value = 100;
+      document.getElementById('sl-shp').value = 0;
+      document.getElementById('sl-tempo').value = 100;
+      onTuneChange();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function copyExportCode() {
+      const code = getCurrentExportCode();
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Export snippet copied to clipboard');
+      } catch (_) {
+        showToast('Unable to copy');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function downloadExportFile() {
+      const code = getCurrentExportCode();
+      const extMap = { pulsar: 'json', ahap: 'ahap', android16: 'kt', fallback: 'kt' };
+      const mimeMap = { pulsar: 'application/json', ahap: 'application/json', android16: 'text/plain', fallback: 'text/plain' };
+      const ext = extMap[state.exportTab];
+      const blob = new Blob([code], { type: `${mimeMap[state.exportTab]};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `noon-${state.profileId}-${state.device}-${state.phase}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded .${ext} pattern file`);
+    }
+
+    // Keyboard shortcut: Space to Audition current phase
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        playCurrentPattern();
+      }
+    });
+
+    // Boot
+    renderProfileCards();
+    syncStageText();
+    resizeCanvases();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

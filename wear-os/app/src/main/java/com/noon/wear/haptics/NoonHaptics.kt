@@ -14,18 +14,15 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Noon (نٓ) Signature Tactile Prayer Alerts for Wear OS (v1.2.0).
+ * Noon (نٓ) Signature Tactile Prayer Alerts for Wear OS (v1.3.0 — 11 Profiles + Qibla Lock Cue).
  *
  * Canonical Design System 1.0 970 ms waveforms remain 100% byte-for-byte locked as
- * `HapticProfile.NOON_CLASSIC` (the new default across Phone & Wear OS):
- * - PRE_PRAYER (`~~~ ~ ~`): [0, 450, 140, 120, 140, 120] ms · amplitudes [0, 220, 0, 180, 0, 180]
- * - WAKTU      (`~ ~~~ ~`): [0, 120, 140, 450, 140, 120] ms · amplitudes [0, 190, 0, 255, 0, 190]
- * - POST_PRAYER(`~ ~ ~~~`): [0, 120, 140, 120, 140, 450] ms · amplitudes [0, 180, 0, 180, 0, 230]
+ * `HapticProfile.NOON_CLASSIC` (the default across Phone & Wear OS).
  *
- * All 5 non-Classic profiles (`ZENITH_CHIME`, `COIN_SPIN`, `SILK_BREATH`, `DEWDROP_TAP`,
- * `HEARTBEAT_NUDGE`) use a dedicated Wear OS wrist tuning layer (shorter 260–590 ms durations,
- * comfortable 0.82x default wrist ceiling, crisp LRA primitives, curved Tier B waveforms,
- * Tier C semantic predefined fallbacks, soft-knee strength scaling, and reduced-sensory mode).
+ * All 10 non-Classic profiles (5 Signature + 5 Musical Studio Motifs: `NOOR`, `SAKINAH`,
+ * `MIZAN`, `SAFAR`, `FALAK`) use dedicated wrist-tuned transcriptions compiled from
+ * absolute timestamped tap events into crisp LRA percussive primitives (start-to-start cadence
+ * timing with genuine silent air gaps, zero harsh buzzing) and valley-preserving Tier B waveforms.
  */
 enum class PrayerAlertPhase(
     val notation: String,
@@ -59,7 +56,12 @@ enum class HapticProfile(
     COIN_SPIN("coin_spin", "Coin Spin"),
     SILK_BREATH("silk_breath", "Silk Breath"),
     DEWDROP_TAP("dewdrop_tap", "Dewdrop Tap"),
-    HEARTBEAT_NUDGE("heartbeat_nudge", "Calm Pulse");
+    HEARTBEAT_NUDGE("heartbeat_nudge", "Calm Pulse"),
+    NOOR("noor", "Noor · نور"),
+    SAKINAH("sakinah", "Sakinah · سكينة"),
+    MIZAN("mizan", "Mizan · ميزان"),
+    SAFAR("safar", "Safar · سفر"),
+    FALAK("falak", "Falak · فلك");
 
     fun next(): HapticProfile {
         val list = entries
@@ -102,19 +104,12 @@ data class HapticWaveformData(
     fun totalDurationMs(): Long = timingsMs.sum()
 }
 
-/**
- * Scheduled tactile alert candidate for a single prayer event.
- */
 data class ScheduledPrayerAlert(
     val prayerKey: String,
     val phase: PrayerAlertPhase,
     val triggerEpochMs: Long
 )
 
-/**
- * Per-prayer alert rule where disabled (`preEnabled = false`) is distinct from `0` minutes.
- * Imsak and Syuruk default to display-only (`enabled = false`); opt-in per event.
- */
 data class PerPrayerAlertRule(
     val enabled: Boolean,
     val preEnabled: Boolean,
@@ -129,7 +124,16 @@ object NoonHapticsEngine {
     /** Pre/post reminders at 0 min or within 60 seconds of Waktu yield to Waktu. */
     const val WAKTU_COLLISION_WINDOW_MS: Long = 60_000L
 
+    private const val QIBLA_HAPTIC_COOLDOWN_MS = 1_500L
     private val playbackToken = AtomicLong(0L)
+    private val lastQiblaLockMs = AtomicLong(0L)
+
+    private data class WatchTap(
+        val atMs: Int,
+        val amplitude: Float,
+        val sharpness: Float,
+        val isThud: Boolean = false
+    )
 
     private data class PrimitiveStep(
         val primitiveId: Int,
@@ -140,27 +144,23 @@ object NoonHapticsEngine {
     /**
      * Soft-knee wrist-aware intensity scaling:
      * - `SOFT`: 0.72x gentle comfort
-     * - `BALANCED`: wrist-restrained up to 0.82f nominal ceiling
-     * - `AMPLIFIED`: soft-knee boost up to 0.94f ceiling without flat buzzing
+     * - `BALANCED`: wrist-restrained up to 0.84f nominal ceiling
+     * - `AMPLIFIED`: soft-knee boost up to 0.96f ceiling without flat buzzing
      */
     fun scaleWristIntensity(base: Float, strength: HapticStrength): Float {
         val clamped = base.coerceIn(0f, 1f)
         if (clamped <= 0f) return 0f
         return when (strength) {
             HapticStrength.SOFT -> (clamped * 0.72f).coerceIn(0.06f, 0.72f)
-            HapticStrength.BALANCED -> clamped.coerceAtMost(0.82f)
+            HapticStrength.BALANCED -> clamped.coerceAtMost(0.84f)
             HapticStrength.AMPLIFIED -> {
-                val bounded = clamped.coerceAtMost(0.94f).toDouble()
+                val bounded = clamped.coerceAtMost(0.96f).toDouble()
                 val lifted = (1.0 - (1.0 - bounded).pow(1.40)).toFloat()
-                lifted.coerceIn(clamped.coerceAtMost(0.94f), 0.94f)
+                lifted.coerceIn(clamped.coerceAtMost(0.96f), 0.96f)
             }
         }
     }
 
-    /**
-     * Pure helper returning true when a non-Waktu reminder collides within 60 seconds
-     * of an active Waktu instant and must be suppressed to avoid double-buzzing.
-     */
     fun isSuppressedByWaktuCollision(
         candidatePhase: PrayerAlertPhase,
         candidateEpochMs: Long,
@@ -173,10 +173,6 @@ object NoonHapticsEngine {
         return abs(candidateEpochMs - waktuEpochMs) <= collisionWindowMs
     }
 
-    /**
-     * Pure helper that deduplicates scheduled prayer alerts using the locked
-     * 60-second Waktu collision policy and sorts chronologically.
-     */
     fun deduplicateScheduledAlerts(
         alerts: List<ScheduledPrayerAlert>,
         collisionWindowMs: Long = WAKTU_COLLISION_WINDOW_MS
@@ -199,10 +195,6 @@ object NoonHapticsEngine {
             .sortedBy { it.triggerEpochMs }
     }
 
-    /**
-     * Builds deduplicated alerts for a single prayer occurrence respecting
-     * `enabled`, independent `preEnabled`/`postEnabled` toggles, and 60s collision suppression.
-     */
     fun buildAlertsForPrayer(
         prayerKey: String,
         waktuEpochMs: Long,
@@ -225,9 +217,252 @@ object NoonHapticsEngine {
     }
 
     /**
-     * Wrist-tuned curved waveforms for all 6 profiles:
+     * Exact timestamped wrist transcriptions for all 10 non-Classic profiles
+     * (including all 5 Noon Haptics Studio watch transcriptions).
+     */
+    private fun watchTapsFor(profile: HapticProfile, phase: PrayerAlertPhase): List<WatchTap> {
+        return when (profile) {
+            HapticProfile.NOON_CLASSIC -> emptyList()
+
+            HapticProfile.ZENITH_CHIME -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.72f, 0.70f),
+                    WatchTap(115, 0.56f, 0.54f),
+                    WatchTap(235, 0.44f, 0.42f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.58f, 0.56f),
+                    WatchTap(95, 0.70f, 0.68f),
+                    WatchTap(210, 0.84f, 0.78f),
+                    WatchTap(335, 0.62f, 0.54f),
+                    WatchTap(440, 0.46f, 0.40f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.56f, 0.52f),
+                    WatchTap(115, 0.66f, 0.60f),
+                    WatchTap(245, 0.42f, 0.34f, isThud = true)
+                )
+            }
+
+            HapticProfile.COIN_SPIN -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.74f, 0.80f),
+                    WatchTap(68, 0.52f, 0.60f),
+                    WatchTap(126, 0.46f, 0.56f),
+                    WatchTap(184, 0.40f, 0.50f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.82f, 0.82f),
+                    WatchTap(56, 0.48f, 0.56f),
+                    WatchTap(112, 0.60f, 0.66f),
+                    WatchTap(174, 0.52f, 0.58f),
+                    WatchTap(248, 0.44f, 0.50f),
+                    WatchTap(338, 0.34f, 0.42f),
+                    WatchTap(458, 0.46f, 0.34f, isThud = true),
+                    WatchTap(536, 0.24f, 0.30f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.46f, 0.46f),
+                    WatchTap(82, 0.36f, 0.40f),
+                    WatchTap(184, 0.28f, 0.36f),
+                    WatchTap(300, 0.40f, 0.32f, isThud = true)
+                )
+            }
+
+            HapticProfile.SILK_BREATH -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.44f, 0.28f),
+                    WatchTap(130, 0.58f, 0.32f),
+                    WatchTap(260, 0.34f, 0.24f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.42f, 0.28f),
+                    WatchTap(120, 0.68f, 0.34f),
+                    WatchTap(260, 0.52f, 0.30f),
+                    WatchTap(400, 0.34f, 0.24f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.48f, 0.30f),
+                    WatchTap(150, 0.32f, 0.24f)
+                )
+            }
+
+            HapticProfile.DEWDROP_TAP -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.62f, 0.82f),
+                    WatchTap(105, 0.48f, 0.72f),
+                    WatchTap(205, 0.36f, 0.64f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.60f, 0.76f),
+                    WatchTap(88, 0.72f, 0.84f),
+                    WatchTap(188, 0.78f, 0.86f),
+                    WatchTap(296, 0.56f, 0.72f),
+                    WatchTap(392, 0.42f, 0.64f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.52f, 0.74f),
+                    WatchTap(105, 0.44f, 0.66f),
+                    WatchTap(215, 0.30f, 0.56f)
+                )
+            }
+
+            HapticProfile.HEARTBEAT_NUDGE -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.76f, 0.42f, isThud = true),
+                    WatchTap(115, 0.62f, 0.56f),
+                    WatchTap(245, 0.46f, 0.44f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.68f, 0.48f),
+                    WatchTap(100, 0.82f, 0.42f, isThud = true),
+                    WatchTap(255, 0.80f, 0.46f, isThud = true),
+                    WatchTap(365, 0.60f, 0.50f),
+                    WatchTap(475, 0.44f, 0.38f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.60f, 0.46f),
+                    WatchTap(115, 0.74f, 0.40f, isThud = true),
+                    WatchTap(265, 0.42f, 0.34f)
+                )
+            }
+
+            // Studio Motif 1: Noor (نور) — Watch Transcription (480 / 980 / 520 ms)
+            HapticProfile.NOOR -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.34f, 0.50f),
+                    WatchTap(160, 0.54f, 0.64f),
+                    WatchTap(330, 0.74f, 0.78f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.34f, 0.50f),
+                    WatchTap(140, 0.54f, 0.64f),
+                    WatchTap(285, 0.72f, 0.76f),
+                    WatchTap(460, 0.90f, 0.82f),
+                    WatchTap(645, 0.66f, 0.68f),
+                    WatchTap(795, 0.46f, 0.52f),
+                    WatchTap(920, 0.28f, 0.40f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.72f, 0.74f),
+                    WatchTap(175, 0.50f, 0.56f),
+                    WatchTap(360, 0.28f, 0.40f)
+                )
+            }
+
+            // Studio Motif 2: Sakinah (سكينة) — Watch Transcription (540 / 1320 / 600 ms)
+            HapticProfile.SAKINAH -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.34f, 0.26f),
+                    WatchTap(195, 0.58f, 0.34f),
+                    WatchTap(395, 0.72f, 0.38f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.32f, 0.26f),
+                    WatchTap(225, 0.56f, 0.34f),
+                    WatchTap(465, 0.74f, 0.38f),
+                    WatchTap(665, 0.84f, 0.40f),
+                    WatchTap(915, 0.56f, 0.32f),
+                    WatchTap(1150, 0.32f, 0.24f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.68f, 0.36f),
+                    WatchTap(215, 0.46f, 0.30f),
+                    WatchTap(445, 0.26f, 0.22f)
+                )
+            }
+
+            // Studio Motif 3: Mizan (ميزان) — Watch Transcription (420 / 950 / 460 ms)
+            HapticProfile.MIZAN -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.48f, 0.66f),
+                    WatchTap(130, 0.66f, 0.76f),
+                    WatchTap(275, 0.84f, 0.86f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.44f, 0.62f),
+                    WatchTap(120, 0.62f, 0.72f),
+                    WatchTap(245, 0.78f, 0.80f),
+                    WatchTap(415, 0.94f, 0.86f),
+                    WatchTap(615, 0.74f, 0.78f),
+                    WatchTap(745, 0.56f, 0.66f),
+                    WatchTap(865, 0.38f, 0.54f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.80f, 0.82f),
+                    WatchTap(150, 0.58f, 0.68f),
+                    WatchTap(315, 0.38f, 0.52f)
+                )
+            }
+
+            // Studio Motif 4: Safar (سفر) — Watch Transcription (600 / 1300 / 660 ms)
+            HapticProfile.SAFAR -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.34f, 0.56f),
+                    WatchTap(70, 0.60f, 0.70f),
+                    WatchTap(215, 0.42f, 0.60f),
+                    WatchTap(285, 0.72f, 0.76f),
+                    WatchTap(440, 0.50f, 0.66f),
+                    WatchTap(515, 0.84f, 0.84f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.36f, 0.58f),
+                    WatchTap(65, 0.62f, 0.72f),
+                    WatchTap(205, 0.46f, 0.62f),
+                    WatchTap(275, 0.76f, 0.80f),
+                    WatchTap(455, 0.94f, 0.86f),
+                    WatchTap(675, 0.76f, 0.76f),
+                    WatchTap(755, 0.44f, 0.56f),
+                    WatchTap(925, 0.60f, 0.68f),
+                    WatchTap(1005, 0.34f, 0.48f),
+                    WatchTap(1170, 0.42f, 0.46f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.80f, 0.78f),
+                    WatchTap(80, 0.44f, 0.56f),
+                    WatchTap(250, 0.64f, 0.68f),
+                    WatchTap(330, 0.34f, 0.48f),
+                    WatchTap(495, 0.44f, 0.52f),
+                    WatchTap(580, 0.24f, 0.38f)
+                )
+            }
+
+            // Studio Motif 5: Falak (فلك) — Watch Transcription (540 / 1160 / 720 ms)
+            HapticProfile.FALAK -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.34f, 0.52f),
+                    WatchTap(175, 0.48f, 0.62f),
+                    WatchTap(305, 0.64f, 0.72f),
+                    WatchTap(400, 0.78f, 0.80f),
+                    WatchTap(480, 0.88f, 0.84f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.34f, 0.54f),
+                    WatchTap(155, 0.50f, 0.64f),
+                    WatchTap(270, 0.68f, 0.74f),
+                    WatchTap(355, 0.82f, 0.82f),
+                    WatchTap(480, 0.96f, 0.84f),
+                    WatchTap(640, 0.74f, 0.74f),
+                    WatchTap(735, 0.58f, 0.64f),
+                    WatchTap(860, 0.44f, 0.54f),
+                    WatchTap(1025, 0.30f, 0.40f, isThud = true)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.82f, 0.78f),
+                    WatchTap(75, 0.70f, 0.70f),
+                    WatchTap(170, 0.58f, 0.62f),
+                    WatchTap(300, 0.46f, 0.52f),
+                    WatchTap(460, 0.36f, 0.44f),
+                    WatchTap(650, 0.28f, 0.36f, isThud = true)
+                )
+            }
+        }
+    }
+
+    /**
+     * Valley-preserving wrist waveforms for all 11 profiles:
      * - `NOON_CLASSIC`: 100% byte-for-byte locked Design System 1.0 `970 ms` waveforms (unscaled!).
-     * - Non-Classic: concise wrist-comfortable durations (`260–590 ms`) with smooth convex decay.
+     * - All 10 non-Classic profiles: crisp `16–46 ms` discrete pulses separated by true `0`-amp air gaps.
      */
     fun waveformFor(
         profile: HapticProfile,
@@ -255,104 +490,91 @@ object NoonHapticsEngine {
             }
         }
 
-        val base = when (profile) {
-            HapticProfile.NOON_CLASSIC -> HapticWaveformData(phase.timingsMs, phase.amplitudes)
+        val taps = watchTapsFor(profile, phase)
+        if (taps.isEmpty()) {
+            return HapticWaveformData(phase.timingsMs, phase.amplitudes)
+        }
 
-            // Balanced (Diagrams 2 / 3 / 1 wrist-tuned: 310 / 510 / 330 ms)
-            HapticProfile.ZENITH_CHIME -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 18L, 46L, 44L, 26L, 38L, 28L, 38L, 26L, 46L),
-                    intArrayOf(0, 186, 168, 96, 0, 152, 0, 124, 0, 0)
-                )
-                PrayerAlertPhase.WAKTU -> HapticWaveformData(
-                    longArrayOf(0L, 24L, 38L, 26L, 44L, 22L, 60L, 56L, 40L, 38L, 24L, 42L, 24L, 72L),
-                    intArrayOf(0, 176, 0, 188, 0, 204, 184, 116, 0, 0, 166, 0, 138, 0)
-                )
-                PrayerAlertPhase.POST_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 24L, 42L, 26L, 48L, 24L, 54L, 50L, 42L, 20L),
-                    intArrayOf(0, 138, 0, 154, 0, 178, 144, 86, 44, 0)
-                )
+        val isLegato = profile == HapticProfile.SAKINAH || profile == HapticProfile.SILK_BREATH
+        val timings = mutableListOf<Long>()
+        val amps = mutableListOf<Int>()
+        var cursorMs = 0L
+
+        for (i in taps.indices) {
+            val tap = taps[i]
+            val wait = (tap.atMs.toLong() - cursorMs).coerceAtLeast(if (i == 0) 0L else 18L)
+            timings += wait
+            amps += 0
+            cursorMs += wait
+
+            val nextAt = taps.getOrNull(i + 1)?.atMs?.toLong()
+            val maxDur = if (nextAt != null) (nextAt - cursorMs - 20L).coerceAtLeast(14L) else 64L
+            val rawDur = if (isLegato) {
+                (44 + tap.amplitude * 44f).roundToInt().coerceIn(36, 86).toLong()
+            } else {
+                (16 + tap.amplitude * 30f - tap.sharpness * 10f).roundToInt().coerceIn(14, 44).toLong()
             }
+            val dur = rawDur.coerceAtMost(maxDur)
+            val scaledAmp = (scaleWristIntensity(tap.amplitude, strength) * 255f)
+                .roundToInt()
+                .coerceIn(32, 255)
 
-            // Coin Spin (Original coin physics wrist-tuned: 260 / 590 / 320 ms)
-            HapticProfile.COIN_SPIN -> when (phase) {
-                // Launch + early spin only (no settle)
-                PrayerAlertPhase.PRE_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 22L, 40L, 22L, 34L, 20L, 30L, 20L, 30L, 42L),
-                    intArrayOf(0, 188, 0, 142, 0, 128, 0, 114, 0, 0)
-                )
-                // Launch -> active spin -> deceleration -> soft settle
-                PrayerAlertPhase.WAKTU -> HapticWaveformData(
-                    longArrayOf(0L, 22L, 34L, 22L, 36L, 20L, 40L, 20L, 54L, 22L, 74L, 24L, 86L, 42L, 36L, 18L, 40L),
-                    intArrayOf(0, 202, 0, 156, 0, 142, 0, 128, 0, 108, 0, 86, 0, 116, 0, 62, 0)
-                )
-                // Deceleration + soft settlement ONLY (zero launch impact)
-                PrayerAlertPhase.POST_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 24L, 56L, 22L, 78L, 22L, 64L, 34L, 20L),
-                    intArrayOf(0, 116, 0, 92, 0, 70, 0, 98, 48)
-                )
-            }
+            timings += dur
+            amps += scaledAmp
+            cursorMs += dur
+        }
 
-            // Gentle low-sharpness comfort (310 / 480 / 280 ms)
-            HapticProfile.SILK_BREATH -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 36L, 58L, 54L, 44L, 44L, 32L, 42L),
-                    intArrayOf(0, 134, 122, 68, 0, 0, 88, 0)
-                )
-                PrayerAlertPhase.WAKTU -> HapticWaveformData(
-                    longArrayOf(0L, 32L, 52L, 40L, 70L, 64L, 52L, 44L, 36L, 90L),
-                    intArrayOf(0, 108, 0, 158, 148, 86, 0, 0, 104, 0)
-                )
-                PrayerAlertPhase.POST_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 28L, 46L, 36L, 62L, 58L, 50L),
-                    intArrayOf(0, 92, 0, 138, 104, 56, 0)
-                )
-            }
+        return HapticWaveformData(timings.toLongArray(), amps.toIntArray())
+    }
 
-            // Expressive crystalline droplet (280 / 490 / 295 ms)
-            HapticProfile.DEWDROP_TAP -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 22L, 40L, 22L, 44L, 20L, 46L, 20L, 66L),
-                    intArrayOf(0, 174, 92, 0, 132, 0, 98, 0, 0)
-                )
-                PrayerAlertPhase.WAKTU -> HapticWaveformData(
-                    longArrayOf(0L, 22L, 36L, 22L, 44L, 24L, 56L, 50L, 42L, 24L, 42L, 22L, 56L),
-                    intArrayOf(0, 174, 0, 184, 0, 196, 162, 92, 0, 154, 0, 124, 0)
-                )
-                PrayerAlertPhase.POST_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 20L, 38L, 22L, 44L, 24L, 52L, 48L, 47L),
-                    intArrayOf(0, 136, 0, 146, 0, 164, 118, 60, 0)
-                )
-            }
+    /**
+     * Crisp double-tick Qibla alignment cue (`±3°` Emerald lock) with 1,500 ms debounce cooldown.
+     * Distinct from all prayer reminder signatures.
+     */
+    fun vibrateQiblaAlignment(context: Context, reducedSensory: Boolean = false): Boolean {
+        val now = System.currentTimeMillis()
+        val prev = lastQiblaLockMs.get()
+        if (now - prev < QIBLA_HAPTIC_COOLDOWN_MS) return false
+        if (!lastQiblaLockMs.compareAndSet(prev, now)) return false
 
-            // Firm / Clear pocket & wrist clarity (330 / 520 / 325 ms)
-            HapticProfile.HEARTBEAT_NUDGE -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 20L, 50L, 46L, 34L, 28L, 38L, 28L, 40L, 46L),
-                    intArrayOf(0, 204, 186, 112, 0, 174, 0, 148, 0, 0)
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator()) return false
+
+        val effect: VibrationEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            vibrator.areAllPrimitivesSupported(
+                VibrationEffect.Composition.PRIMITIVE_CLICK,
+                VibrationEffect.Composition.PRIMITIVE_TICK
+            )
+        ) {
+            val scale = if (reducedSensory) 0.42f else 0.72f
+            VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, scale, 0)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, scale * 0.92f, 44)
+                .compose()
+        } else {
+            val amp = if (reducedSensory) 110 else 200
+            if (vibrator.hasAmplitudeControl()) {
+                VibrationEffect.createWaveform(
+                    longArrayOf(0L, 35L, 60L, 45L),
+                    intArrayOf(0, amp, 0, amp),
+                    -1
                 )
-                PrayerAlertPhase.WAKTU -> HapticWaveformData(
-                    longArrayOf(0L, 24L, 38L, 26L, 46L, 24L, 64L, 58L, 40L, 38L, 26L, 42L, 26L, 68L),
-                    intArrayOf(0, 196, 0, 202, 0, 209, 196, 132, 0, 0, 186, 0, 162, 0)
-                )
-                PrayerAlertPhase.POST_PRAYER -> HapticWaveformData(
-                    longArrayOf(0L, 24L, 40L, 26L, 46L, 24L, 54L, 50L, 42L, 19L),
-                    intArrayOf(0, 164, 0, 174, 0, 198, 162, 102, 52, 0)
-                )
+            } else {
+                VibrationEffect.createWaveform(longArrayOf(0L, 35L, 60L, 45L), -1)
             }
         }
 
-        // Apply soft-knee wrist strength scaling cleanly without flat clipping
-        val scaledAmps = IntArray(base.amplitudes.size) { idx ->
-            val rawAmp = base.amplitudes[idx]
-            if (rawAmp <= 0) 0
-            else {
-                val normalized = rawAmp / 255f
-                val scaled = scaleWristIntensity(normalized, strength)
-                (scaled * 255f).roundToInt().coerceIn(28, 255)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val attrs = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_TOUCH)
+                    .build()
+                vibrator.vibrate(effect, attrs)
+            } else {
+                vibrator.vibrate(effect)
             }
         }
-        return HapticWaveformData(base.timingsMs, scaledAmps)
+        return true
     }
 
     fun stop(context: Context) {
@@ -443,13 +665,13 @@ object NoonHapticsEngine {
             return
         }
 
-        // 2. Tier A (API 31+ LRA Primitives, wrist-restrained)
+        // 2. Tier A (API 31+ crisp LRA percussive composition, start-to-start cadence)
         val primitiveEffect = buildPrimitiveEffectOrNull(vibrator, profile, phase, strength, reducedSensory)
         if (primitiveEffect != null) {
             if (runCatching { dispatch(primitiveEffect) }.isSuccess) return
         }
 
-        // 3. Tier B (Wrist-tuned curved amplitude waveform)
+        // 3. Tier B (Valley-preserving discrete amplitude waveform)
         if (vibrator.hasAmplitudeControl()) {
             val wf = waveformFor(profile, phase, strength, reducedSensory)
             val tierB = VibrationEffect.createWaveform(wf.timingsMs, wf.amplitudes, -1)
@@ -470,6 +692,17 @@ object NoonHapticsEngine {
         runCatching { dispatch(tierC) }
     }
 
+    private fun primitiveRingMs(primitiveId: Int): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 16
+        return when (primitiveId) {
+            VibrationEffect.Composition.PRIMITIVE_TICK -> 14
+            VibrationEffect.Composition.PRIMITIVE_CLICK -> 18
+            VibrationEffect.Composition.PRIMITIVE_LOW_TICK -> 18
+            VibrationEffect.Composition.PRIMITIVE_THUD -> 28
+            else -> 18
+        }
+    }
+
     private fun buildPrimitiveEffectOrNull(
         vibrator: Vibrator,
         profile: HapticProfile,
@@ -483,9 +716,6 @@ object NoonHapticsEngine {
         val lowTick = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
         val tick = VibrationEffect.Composition.PRIMITIVE_TICK
         val click = VibrationEffect.Composition.PRIMITIVE_CLICK
-        val quickRise = VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
-        val slowRise = VibrationEffect.Composition.PRIMITIVE_SLOW_RISE
-        val quickFall = VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
         val thud = VibrationEffect.Composition.PRIMITIVE_THUD
 
         if (reducedSensory) {
@@ -503,132 +733,43 @@ object NoonHapticsEngine {
             return comp.compose()
         }
 
-        val rawSteps = when (profile) {
-            HapticProfile.NOON_CLASSIC -> return null
+        val taps = watchTapsFor(profile, phase)
+        if (taps.isEmpty()) return null
 
-            HapticProfile.ZENITH_CHIME -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    PrimitiveStep(quickRise, 0.72f, 0),
-                    PrimitiveStep(quickFall, 0.50f, 18),
-                    PrimitiveStep(tick, 0.60f, 64),
-                    PrimitiveStep(lowTick, 0.48f, 60)
-                )
-                PrayerAlertPhase.WAKTU -> listOf(
-                    PrimitiveStep(tick, 0.66f, 0),
-                    PrimitiveStep(click, 0.74f, 48),
-                    PrimitiveStep(quickRise, 0.78f, 58),
-                    PrimitiveStep(quickFall, 0.54f, 18),
-                    PrimitiveStep(tick, 0.64f, 66),
-                    PrimitiveStep(lowTick, 0.52f, 56)
-                )
-                PrayerAlertPhase.POST_PRAYER -> listOf(
-                    PrimitiveStep(lowTick, 0.52f, 0),
-                    PrimitiveStep(tick, 0.58f, 56),
-                    PrimitiveStep(quickFall, 0.64f, 64),
-                    PrimitiveStep(thud, 0.34f, 54)
-                )
-            }
+        val hasThud = runCatching { vibrator.areAllPrimitivesSupported(thud) }.getOrDefault(false)
+        val hasLowTick = runCatching { vibrator.areAllPrimitivesSupported(lowTick) }.getOrDefault(false)
+        val hasTick = runCatching { vibrator.areAllPrimitivesSupported(tick) }.getOrDefault(false)
+        val hasClick = runCatching { vibrator.areAllPrimitivesSupported(click) }.getOrDefault(false)
+        if (!hasClick && !hasTick) return null
 
-            HapticProfile.COIN_SPIN -> when (phase) {
-                // Launch + early spin only (no settle)
-                PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    PrimitiveStep(click, 0.70f, 0),
-                    PrimitiveStep(tick, 0.52f, 44),
-                    PrimitiveStep(lowTick, 0.46f, 38),
-                    PrimitiveStep(tick, 0.42f, 34)
-                )
-                // Full coin lifecycle (wrist-tuned 590 ms)
-                PrayerAlertPhase.WAKTU -> listOf(
-                    PrimitiveStep(click, 0.78f, 0),
-                    PrimitiveStep(lowTick, 0.42f, 32),
-                    PrimitiveStep(tick, 0.58f, 38),
-                    PrimitiveStep(lowTick, 0.52f, 42),
-                    PrimitiveStep(tick, 0.46f, 48),
-                    PrimitiveStep(lowTick, 0.38f, 62),
-                    PrimitiveStep(lowTick, 0.30f, 84),
-                    PrimitiveStep(thud, 0.42f, 98),
-                    PrimitiveStep(lowTick, 0.22f, 42)
-                )
-                // Deceleration + soft settlement ONLY (zero launch click)
-                PrayerAlertPhase.POST_PRAYER -> listOf(
-                    PrimitiveStep(lowTick, 0.44f, 0),
-                    PrimitiveStep(lowTick, 0.34f, 60),
-                    PrimitiveStep(lowTick, 0.26f, 82),
-                    PrimitiveStep(thud, 0.36f, 102),
-                    PrimitiveStep(lowTick, 0.18f, 38)
-                )
-            }
+        val steps = mutableListOf<PrimitiveStep>()
+        var prevAt = 0
+        var prevRing = 0
 
-            HapticProfile.SILK_BREATH -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    PrimitiveStep(slowRise, 0.52f, 0),
-                    PrimitiveStep(lowTick, 0.34f, 88)
-                )
-                PrayerAlertPhase.WAKTU -> listOf(
-                    PrimitiveStep(lowTick, 0.42f, 0),
-                    PrimitiveStep(slowRise, 0.64f, 66),
-                    PrimitiveStep(thud, 0.44f, 36),
-                    PrimitiveStep(lowTick, 0.36f, 74)
-                )
-                PrayerAlertPhase.POST_PRAYER -> listOf(
-                    PrimitiveStep(lowTick, 0.36f, 0),
-                    PrimitiveStep(quickFall, 0.48f, 68)
-                )
+        for (i in taps.indices) {
+            val tap = taps[i]
+            val primId = when {
+                tap.isThud && hasThud -> thud
+                tap.sharpness >= 0.65f && hasClick -> click
+                tap.sharpness >= 0.44f && hasTick -> tick
+                hasLowTick -> lowTick
+                hasTick -> tick
+                else -> click
             }
-
-            HapticProfile.DEWDROP_TAP -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    PrimitiveStep(click, 0.60f, 0),
-                    PrimitiveStep(tick, 0.48f, 68),
-                    PrimitiveStep(lowTick, 0.38f, 64)
-                )
-                PrayerAlertPhase.WAKTU -> listOf(
-                    PrimitiveStep(tick, 0.64f, 0),
-                    PrimitiveStep(click, 0.72f, 46),
-                    PrimitiveStep(thud, 0.68f, 58),
-                    PrimitiveStep(tick, 0.58f, 72),
-                    PrimitiveStep(lowTick, 0.46f, 54)
-                )
-                PrayerAlertPhase.POST_PRAYER -> listOf(
-                    PrimitiveStep(tick, 0.50f, 0),
-                    PrimitiveStep(lowTick, 0.54f, 54),
-                    PrimitiveStep(thud, 0.50f, 60),
-                    PrimitiveStep(lowTick, 0.26f, 52)
-                )
+            val pause = if (i == 0) {
+                tap.atMs.coerceAtLeast(0)
+            } else {
+                (tap.atMs - prevAt - prevRing).coerceAtLeast(10)
             }
-
-            HapticProfile.HEARTBEAT_NUDGE -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    PrimitiveStep(thud, 0.76f, 0),
-                    PrimitiveStep(quickFall, 0.56f, 22),
-                    PrimitiveStep(click, 0.66f, 64),
-                    PrimitiveStep(tick, 0.54f, 60)
-                )
-                PrayerAlertPhase.WAKTU -> listOf(
-                    PrimitiveStep(click, 0.74f, 0),
-                    PrimitiveStep(thud, 0.78f, 50),
-                    PrimitiveStep(quickRise, 0.80f, 58),
-                    PrimitiveStep(thud, 0.70f, 28),
-                    PrimitiveStep(click, 0.70f, 68),
-                    PrimitiveStep(tick, 0.60f, 58)
-                )
-                PrayerAlertPhase.POST_PRAYER -> listOf(
-                    PrimitiveStep(tick, 0.62f, 0),
-                    PrimitiveStep(click, 0.66f, 56),
-                    PrimitiveStep(thud, 0.72f, 62),
-                    PrimitiveStep(quickFall, 0.48f, 38)
-                )
-            }
+            val scaled = scaleWristIntensity(tap.amplitude, strength).coerceIn(0.10f, 1.0f)
+            steps += PrimitiveStep(primId, scaled, pause)
+            prevAt = tap.atMs
+            prevRing = primitiveRingMs(primId)
         }
 
-        val uniqueIds = rawSteps.map { it.primitiveId }.distinct().toIntArray()
-        val supported = runCatching { vibrator.areAllPrimitivesSupported(*uniqueIds) }.getOrDefault(false)
-        if (!supported) return null
-
         val comp = VibrationEffect.startComposition()
-        for (step in rawSteps) {
-            val scaled = scaleWristIntensity(step.scale, strength).coerceIn(0.08f, 1.0f)
-            comp.addPrimitive(step.primitiveId, scaled, step.delayMs)
+        for (step in steps) {
+            comp.addPrimitive(step.primitiveId, step.scale, step.delayMs)
         }
         return comp.compose()
     }
