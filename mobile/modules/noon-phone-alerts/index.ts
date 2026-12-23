@@ -17,6 +17,7 @@ export interface PhoneAlertsPermissionStatus {
   fidelityTier: PhoneHapticFidelityTier;
   osReducedMotion: boolean;
   notificationVibrationMuted: boolean;
+  prayerChannelCanBypassDnd: boolean;
 }
 
 export interface NoonPhoneAlertsNativeModule {
@@ -31,7 +32,8 @@ export interface NoonPhoneAlertsNativeModule {
     phase: string,
     usage: string,
     strength: string,
-    reducedSensory: boolean
+    reducedSensory: boolean,
+    repeatTwice?: boolean
   ): Promise<boolean>;
   stopHaptic(): Promise<boolean>;
   playMicroTick(): Promise<boolean>;
@@ -45,6 +47,14 @@ export interface NoonPhoneAlertsNativeModule {
   openNotificationSettings(): Promise<boolean>;
   openPrayerChannelSettings(): Promise<boolean>;
   cancelCountdownNotification(): Promise<boolean>;
+  getDetailedHapticDiagnostics?(): Promise<string>;
+  playDiagnosticProbe?(
+    probeId: string,
+    renderMode: string,
+    usage: string
+  ): Promise<string>;
+  clearDiagnosticTraces?(): Promise<boolean>;
+  logDiagnosticNote?(eventType: string, payloadJson: string): Promise<boolean>;
 }
 
 export default requireOptionalNativeModule<NoonPhoneAlertsNativeModule>(

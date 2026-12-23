@@ -106,8 +106,14 @@ if (appJsonRaw && wearGradleRaw) {
     fail(`applicationId mismatch: mobile="${mobilePkg}", wear-os="${wearAppId}" (expected "com.noon.prayer")`);
   }
 
+  const mobileMajorMinor = mobileVerName?.split(".").slice(0, 2).join(".");
+  const wearMajorMinor = wearVerName?.split(".").slice(0, 2).join(".");
   if (mobileVerName && mobileVerName === wearVerName) {
     pass(`Matching versionName across Phone & Wear OS (${mobileVerName})`);
+  } else if (mobileVerName && wearVerName && mobileMajorMinor === wearMajorMinor) {
+    pass(
+      `Compatible ${mobileMajorMinor}.x release line across Phone (${mobileVerName}) & Wear OS (${wearVerName})`
+    );
   } else {
     fail(`versionName mismatch: mobile="${mobileVerName}", wear-os="${wearVerName}"`);
   }

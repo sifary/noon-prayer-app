@@ -184,7 +184,7 @@ export function SlippyRooftopMap({
         <View
           style={[
             styles.layerToggle,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
           {(["satellite", "street"] as const).map((mode) => {

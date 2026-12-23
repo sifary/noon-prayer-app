@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import Slider from "@react-native-community/slider";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DEFAULT_HAPTIC_PROFILE_ID,
   DEFAULT_HAPTIC_STRENGTH,
@@ -24,6 +25,7 @@ import { analyzeWaktuCollision } from "../engine/prayerEngine";
 import { getNoonCopy } from "../i18n/noonLocale";
 import { playUiMicroTick } from "../services/haptics";
 import {
+  NOON_FONTS,
   NOON_RADIUS,
   NOON_TOUCH_TARGET,
   type NoonPalette,
@@ -42,6 +44,7 @@ interface QuickPrayerAlertSheetProps {
   config: PerPrayerReminderConfig | null;
   profileId?: HapticProfileId;
   strength?: HapticStrengthPreset;
+  repeatTwice?: boolean;
   usingGlobalOffsets: boolean;
   previewFeedback?: string | null;
   palette: NoonPalette;
@@ -63,6 +66,7 @@ export function QuickPrayerAlertSheet({
   config,
   profileId = DEFAULT_HAPTIC_PROFILE_ID,
   strength = DEFAULT_HAPTIC_STRENGTH,
+  repeatTwice = false,
   usingGlobalOffsets,
   previewFeedback,
   palette,
@@ -71,6 +75,7 @@ export function QuickPrayerAlertSheet({
   onPreviewWatch,
   onClose,
 }: QuickPrayerAlertSheetProps) {
+  const insets = useSafeAreaInsets();
   if (!visible || !prayerKey || !config) return null;
 
   const copy = getNoonCopy(appLanguage);
@@ -88,6 +93,7 @@ export function QuickPrayerAlertSheet({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="slide"
       onRequestClose={onClose}
     >
@@ -98,7 +104,8 @@ export function QuickPrayerAlertSheet({
             styles.sheet,
             {
               backgroundColor: palette.surface,
-              borderColor: palette.border,
+              borderColor: palette.lineSoft,
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
             },
           ]}
         >
@@ -168,7 +175,7 @@ export function QuickPrayerAlertSheet({
                 styles.masterRow,
                 {
                   backgroundColor: palette.raised,
-                  borderColor: palette.border,
+                  borderColor: palette.lineSoft,
                 },
               ]}
             >
@@ -203,7 +210,7 @@ export function QuickPrayerAlertSheet({
                 styles.stageCard,
                 {
                   backgroundColor: palette.raised,
-                  borderColor: palette.border,
+                  borderColor: palette.lineSoft,
                   opacity: config.enabled ? 1 : 0.45,
                 },
               ]}
@@ -308,6 +315,7 @@ export function QuickPrayerAlertSheet({
                   phase="pre"
                   profileId={profileId}
                   strength={strength}
+                  repeatTwice={repeatTwice}
                   palette={palette}
                   active={config.enabled && config.preEnabled}
                   compact
@@ -359,7 +367,7 @@ export function QuickPrayerAlertSheet({
                 styles.stageCard,
                 {
                   backgroundColor: palette.raised,
-                  borderColor: palette.border,
+                  borderColor: palette.lineSoft,
                   opacity: config.enabled ? 1 : 0.45,
                 },
               ]}
@@ -391,6 +399,7 @@ export function QuickPrayerAlertSheet({
                   phase="waktu"
                   profileId={profileId}
                   strength={strength}
+                  repeatTwice={repeatTwice}
                   palette={palette}
                   active={config.enabled && config.waktuEnabled}
                   compact
@@ -442,7 +451,7 @@ export function QuickPrayerAlertSheet({
                 styles.stageCard,
                 {
                   backgroundColor: palette.raised,
-                  borderColor: palette.border,
+                  borderColor: palette.lineSoft,
                   opacity: config.enabled ? 1 : 0.45,
                 },
               ]}
@@ -547,6 +556,7 @@ export function QuickPrayerAlertSheet({
                   phase="post"
                   profileId={profileId}
                   strength={strength}
+                  repeatTwice={repeatTwice}
                   palette={palette}
                   active={config.enabled && config.postEnabled}
                   compact
@@ -635,11 +645,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   prayerTitle: {
-    fontSize: 22,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 24,
     fontWeight: "600",
   },
   prayerTime: {
-    fontSize: 18,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 19,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
@@ -689,7 +701,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stageTitle: {
-    fontSize: 15,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 16,
     fontWeight: "600",
   },
   stageSub: {

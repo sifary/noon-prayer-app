@@ -38,6 +38,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
+                android:fontFamily="serif"
                 android:maxLines="1"
                 android:text="Zohor · 13:11"
                 android:textSize="18sp"
@@ -50,8 +51,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:text="PNG01 · JAKIM · Zenith Chime"
+                android:maxLines="2"
+                android:text="Bayan Lepas, Pulau Pinang, Malaysia · JAKIM"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -123,4 +124,15 @@
             android:text="50% elapsed"
             android:textSize="11sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/noon_notif_tap_hint"
+        style="@style/TextAppearance.Compat.Notification.Info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Tap to update location &amp; prayer times"
+        android:textSize="11sp" />
 </LinearLayout>

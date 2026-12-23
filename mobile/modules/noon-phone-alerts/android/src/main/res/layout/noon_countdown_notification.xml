@@ -26,6 +26,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="serif"
                 android:maxLines="1"
                 android:text="Zohor · 13:11"
                 android:textSize="15sp"
@@ -38,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="PNG01 · JAKIM · Zenith Chime"
+                android:text="Pulau Pinang, Malaysia · JAKIM"
                 android:textSize="12sp" />
         </LinearLayout>
 

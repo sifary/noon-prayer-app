@@ -74,7 +74,11 @@ object PhonePrayerAlarmScheduler {
         val authority: String,
         val zone: String,
         val zoneName: String,
+        val locality: String = "",
+        val state: String = "",
         val countryCode: String,
+        val countryName: String = "",
+        val displayLocation: String = "",
         val timezone: String,
         val recommendedAladhanMethod: Int
     )
@@ -84,6 +88,7 @@ object PhonePrayerAlarmScheduler {
         val phoneAlertsEnabled: Boolean,
         val phoneHapticProfile: PhoneHapticProfile,
         val hapticStrength: PhoneHapticStrength,
+        val hapticRepeatTwice: Boolean,
         val reducedSensoryHaptics: Boolean,
         val liveCountdownEnabled: Boolean,
         val liveCountdownPinned: Boolean,
@@ -161,7 +166,11 @@ object PhonePrayerAlarmScheduler {
                     authority = obj.optString("authority", "jakim"),
                     zone = obj.optString("zone", "PNG01"),
                     zoneName = obj.optString("zoneName", "Pulau Pinang"),
+                    locality = obj.optString("locality", "").trim(),
+                    state = obj.optString("state", "").trim(),
                     countryCode = obj.optString("countryCode", "MY").uppercase(Locale.ROOT),
+                    countryName = obj.optString("countryName", "").trim(),
+                    displayLocation = obj.optString("displayLocation", "").trim(),
                     timezone = obj.optString("timezone", "Asia/Kuala_Lumpur"),
                     recommendedAladhanMethod = obj.optInt("recommendedAladhanMethod", 0)
                 )
@@ -276,7 +285,7 @@ object PhonePrayerAlarmScheduler {
                 NoonCountdownNotificationManager.showScheduleHealthPrompt(
                     context = context,
                     reason = if (remainingDays <= 0) "expired" else "expiring",
-                    detail = loc?.zone ?: "Noon",
+                    detail = loc?.displayLocation?.ifBlank { loc.zoneName.ifBlank { loc.zone } } ?: "Noon",
                     appLanguage = prefs.appLanguage
                 )
             }
@@ -314,6 +323,7 @@ object PhonePrayerAlarmScheduler {
             phoneAlertsEnabled = phoneAlertsEnabled,
             phoneHapticProfile = PhoneHapticProfile.fromWire(obj.optString("phoneHapticProfile", "noon_classic")),
             hapticStrength = PhoneHapticStrength.fromWire(obj.optString("hapticStrength", "balanced")),
+            hapticRepeatTwice = obj.optBoolean("hapticRepeatTwice", false),
             reducedSensoryHaptics = obj.optBoolean("reducedSensoryHaptics", false),
             liveCountdownEnabled = obj.optBoolean("liveCountdownNotificationEnabled", true),
             liveCountdownPinned = obj.optBoolean("liveCountdownPinned", false),
@@ -356,9 +366,28 @@ object PhonePrayerAlarmScheduler {
         }.getOrElse { ZoneId.systemDefault() }
 
         val zoneCode = scheduleObj.optString("zone", "PNG01")
-        val authority = scheduleObj.optString("authority", "jakim").uppercase(Locale.ROOT)
+        val authorityRaw = scheduleObj.optString("authority", "jakim").lowercase(Locale.ROOT)
+        val authorityLabel = when (authorityRaw) {
+            "jakim" -> "JAKIM"
+            "kemenag" -> "Kemenag"
+            "muis" -> "MUIS"
+            "aladhan" -> "AlAdhan"
+            else -> authorityRaw.uppercase(Locale.ROOT)
+        }
         val source = scheduleObj.optString("source", "official_authority")
-        val zoneBadge = if (source == "calculated") "$zoneCode · Estimate" else "$zoneCode · $authority"
+        val storedLoc = readStoredLocation(context)
+        val readableLocation = buildReadableLocationLabel(storedLoc, scheduleObj, zoneCode)
+        val estimateSuffix = when (prefs.appLanguage.lowercase(Locale.ROOT)) {
+            "ms" -> "Anggaran"
+            "id" -> "Perkiraan"
+            "ar" -> "تقديري"
+            else -> "Estimate"
+        }
+        val zoneBadge = if (source == "calculated") {
+            "$readableLocation · $estimateSuffix"
+        } else {
+            "$readableLocation · $authorityLabel"
+        }
 
         val daysArray = scheduleObj.optJSONArray("days") ?: JSONArray()
         val instants = collectPrayerInstants(daysArray, zoneId, prefs)
@@ -405,6 +434,48 @@ object PhonePrayerAlarmScheduler {
         } else {
             cancelNextAlertAlarm(context)
         }
+    }
+
+    private fun buildReadableLocationLabel(
+        loc: StoredLocation?,
+        scheduleObj: JSONObject,
+        zoneCode: String
+    ): String {
+        if (loc != null && loc.displayLocation.isNotBlank()) {
+            return loc.displayLocation
+        }
+        val parts = mutableListOf<String>()
+        fun addUnique(raw: String?) {
+            val trimmed = raw?.trim().orEmpty()
+                .replace(Regex("^Seluruh Negeri\\s+", RegexOption.IGNORE_CASE), "")
+            if (trimmed.isBlank()) return
+            val lower = trimmed.lowercase(Locale.ROOT)
+            if (parts.none { existing ->
+                    val el = existing.lowercase(Locale.ROOT)
+                    el == lower || el.contains(lower) || lower.contains(el)
+                }
+            ) {
+                parts.add(trimmed)
+            }
+        }
+        val rawArea = loc?.locality?.ifBlank {
+            val zn = loc.zoneName.ifBlank { scheduleObj.optString("zoneName", "") }
+            val segments = zn.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (segments.size >= 3 && loc.state.isNotBlank()) loc.state else segments.firstOrNull().orEmpty()
+        } ?: scheduleObj.optString("zoneName", "")
+        addUnique(rawArea)
+        addUnique(loc?.state)
+        val country = loc?.countryName?.ifBlank {
+            when (loc.countryCode.uppercase(Locale.ROOT)) {
+                "MY" -> "Malaysia"
+                "ID" -> "Indonesia"
+                "SG" -> "Singapore"
+                "BN" -> "Brunei"
+                else -> ""
+            }
+        }
+        addUnique(country)
+        return if (parts.isNotEmpty()) parts.joinToString(", ") else zoneCode
     }
 
     private fun resolveLabel(prayerKey: String, prefs: StoredPrefs): String {

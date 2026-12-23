@@ -1,4 +1,9 @@
 import {
+  formatFullLocationName,
+  formatShortWatchArea,
+  type LocationFormatInput,
+} from "@shared/src/location-format";
+import {
   resolveEffectiveWatchHapticProfile,
   type HapticProfileId,
   type HapticStrengthPreset,
@@ -24,6 +29,10 @@ export interface WatchCachedSchedulePayload {
   freshness: string;
   zone: string;
   zoneName?: string;
+  displayArea?: string;
+  displayLocation?: string;
+  state?: string;
+  countryName?: string;
   timezone: string;
   lat?: number;
   lng?: number;
@@ -60,14 +69,36 @@ export interface WatchPreferencesPayload {
  */
 export function toWatchSchedulePayload(
   schedule: MonthlyPrayerSchedule,
-  locationFallback?: { lat?: number; lng?: number; countryCode?: string }
+  locationFallback?: {
+    lat?: number;
+    lng?: number;
+    countryCode?: string;
+    locality?: string;
+    state?: string;
+    countryName?: string;
+    zoneName?: string;
+  }
 ): WatchCachedSchedulePayload {
+  const formatInput: LocationFormatInput = {
+    zone: schedule.zone,
+    zoneName: schedule.zoneName ?? locationFallback?.zoneName,
+    locality: locationFallback?.locality,
+    state: locationFallback?.state,
+    countryCode: schedule.countryCode ?? locationFallback?.countryCode,
+    countryName: locationFallback?.countryName,
+    authority: schedule.authority,
+    timezone: schedule.timezone,
+  };
   return {
     authority: schedule.authority,
     source: schedule.source,
     freshness: schedule.freshness,
     zone: schedule.zone,
-    zoneName: schedule.zoneName,
+    zoneName: schedule.zoneName ?? locationFallback?.zoneName,
+    displayArea: formatShortWatchArea(formatInput),
+    displayLocation: formatFullLocationName(formatInput),
+    state: locationFallback?.state,
+    countryName: locationFallback?.countryName,
     timezone: schedule.timezone,
     lat: schedule.lat ?? locationFallback?.lat,
     lng: schedule.lng ?? locationFallback?.lng,

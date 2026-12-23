@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,7 +101,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private val WatchSurface = Color(0xFF141818)
-private val WatchNextRowPill = Color(0xFF19231E)
+private val WatchNextRowPill = NoonTokens.watchNextRowPill
 
 @Composable
 private fun NoonWearRoot(initialShowQibla: Boolean = false) {
@@ -169,6 +170,7 @@ private fun NoonWearRoot(initialShowQibla: Boolean = false) {
             syncedLat = state.schedule?.lat,
             syncedLng = state.schedule?.lng,
             syncedZoneCode = state.schedule?.zone,
+            syncedDisplayArea = snapshot?.displayArea ?: state.schedule?.displayArea,
             reducedSensory = state.preferences.reducedSensoryHaptics,
             onClose = { showQibla = false }
         )
@@ -479,9 +481,9 @@ private fun HeaderAnchor(snapshot: PrayerSnapshot?) {
 
         val statusText = when {
             snapshot == null -> "NOON · NOT SYNCED"
-            snapshot.freshness == "expired" -> "${snapshot.zoneCode} · CACHED"
-            snapshot.source == "calculated" -> "${snapshot.zoneCode} · CALC"
-            else -> "${snapshot.zoneCode} · ${snapshot.authority}"
+            snapshot.freshness == "expired" -> "${snapshot.displayArea} · CACHED"
+            snapshot.source == "calculated" -> "${snapshot.displayArea} · CALC"
+            else -> "${snapshot.displayArea} · ${snapshot.authority}"
         }
 
         Row(
@@ -515,9 +517,12 @@ private fun NextPrayerHeroCard(snapshot: PrayerSnapshot) {
     ) {
         Text(
             text = snapshot.next.label,
-            color = NoonTokens.text,
-            fontSize = NoonTokens.watchTitleSize,
-            fontWeight = FontWeight.Medium,
+            style = TextStyle(
+                color = NoonTokens.text,
+                fontFamily = FontFamily.Serif,
+                fontSize = NoonTokens.watchTitleSize,
+                fontWeight = FontWeight.Medium
+            ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -525,8 +530,9 @@ private fun NextPrayerHeroCard(snapshot: PrayerSnapshot) {
             text = snapshot.countdownText,
             style = TextStyle(
                 color = NoonTokens.gold,
+                fontFamily = FontFamily.Serif,
                 fontSize = NoonTokens.watchCountdownSize,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum"
             ),
             maxLines = 1
@@ -646,9 +652,12 @@ private fun ScheduleRowItem(
     ) {
         Text(
             text = label,
-            color = textColor,
-            fontSize = NoonTokens.watchBodySize,
-            fontWeight = weight,
+            style = TextStyle(
+                color = textColor,
+                fontFamily = FontFamily.Serif,
+                fontSize = NoonTokens.watchBodySize,
+                fontWeight = weight
+            ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -657,6 +666,7 @@ private fun ScheduleRowItem(
             text = event.displayTime,
             style = TextStyle(
                 color = textColor,
+                fontFamily = FontFamily.Serif,
                 fontSize = NoonTokens.watchBodySize,
                 fontWeight = weight,
                 fontFeatureSettings = "tnum"

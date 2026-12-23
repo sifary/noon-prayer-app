@@ -62,6 +62,10 @@ data class CachedPrayerSchedule(
     val freshness: String = "cached_valid",    // fresh | cached_valid | expired
     val zone: String = "PNG01",
     val zoneName: String? = null,
+    val displayArea: String? = null,
+    val displayLocation: String? = null,
+    val state: String? = null,
+    val countryName: String? = null,
     val timezone: String = "Asia/Kuala_Lumpur",
     val lat: Double? = null,
     val lng: Double? = null,
@@ -250,6 +254,8 @@ data class PrayerSnapshot(
     val todayRows: List<ResolvedPrayerEvent>,
     val nextIndexInToday: Int,
     val zoneCode: String,
+    val displayArea: String = zoneCode,
+    val displayLocation: String = displayArea,
     val authority: String,
     val source: String,
     val freshness: String,
@@ -373,6 +379,8 @@ object PrayerScheduleResolver {
         val effectiveDate = runCatching { LocalDate.parse(next.gregorianDate) }.getOrDefault(todayLocal)
         val gregorianShort = effectiveDate.format(shortDateFormatter)
         val hijriText = todayRecord.hijriDisplay?.takeIf { it.isNotBlank() } ?: todayRecord.hijriDate
+        val resolvedArea = resolveWatchDisplayArea(schedule)
+        val resolvedLocation = schedule.displayLocation?.trim()?.takeIf { it.isNotBlank() } ?: resolvedArea
 
         return PrayerSnapshot(
             previous = prev,
@@ -383,12 +391,35 @@ object PrayerScheduleResolver {
             todayRows = todayRows,
             nextIndexInToday = nextIndexInToday,
             zoneCode = schedule.zone,
+            displayArea = resolvedArea,
+            displayLocation = resolvedLocation,
             authority = schedule.authority.uppercase(Locale.ROOT),
             source = schedule.source,
             freshness = schedule.freshness,
             gregorianShort = gregorianShort,
             hijriDisplay = hijriText
         )
+    }
+
+    fun resolveWatchDisplayArea(schedule: CachedPrayerSchedule): String {
+        val explicit = schedule.displayArea?.trim()?.takeIf { it.isNotBlank() }
+        if (explicit != null) return explicit
+        val cleanedZoneName = schedule.zoneName
+            ?.trim()
+            ?.replace(Regex("^Seluruh Negeri\\s+", RegexOption.IGNORE_CASE), "")
+            ?.takeIf { it.isNotBlank() }
+        if (cleanedZoneName != null) {
+            val segments = cleanedZoneName.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            val candidate = if (segments.size >= 3 && !schedule.state.isNullOrBlank()) {
+                schedule.state.trim()
+            } else {
+                segments.firstOrNull() ?: cleanedZoneName
+            }
+            return if (candidate.length <= 18) candidate else "${candidate.take(17).trimEnd()}…"
+        }
+        val state = schedule.state?.trim()?.takeIf { it.isNotBlank() }
+        if (state != null) return if (state.length <= 18) state else "${state.take(17).trimEnd()}…"
+        return schedule.zone
     }
 
     /**

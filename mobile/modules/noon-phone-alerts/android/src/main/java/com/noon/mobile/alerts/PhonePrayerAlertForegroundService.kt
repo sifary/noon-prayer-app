@@ -81,7 +81,7 @@ class PhonePrayerAlertForegroundService : Service() {
         if (prefs.phoneAlertsEnabled) {
             Log.i(
                 TAG,
-                "Playing foreground prayer haptic: prayer=$prayerLabel phase=${phase.wireId} profile=${prefs.phoneHapticProfile.wireId} strength=${prefs.hapticStrength.wireId} usage=${prefs.vibrationUsage}"
+                "Playing foreground prayer haptic: prayer=$prayerLabel phase=${phase.wireId} profile=${prefs.phoneHapticProfile.wireId} strength=${prefs.hapticStrength.wireId} repeatTwice=${prefs.hapticRepeatTwice} usage=${prefs.vibrationUsage}"
             )
             val played = NoonPhoneHapticsEngine.vibrate(
                 context = appContext,
@@ -89,7 +89,9 @@ class PhonePrayerAlertForegroundService : Service() {
                 phase = phase,
                 usage = prefs.vibrationUsage,
                 strength = prefs.hapticStrength,
-                reducedSensory = prefs.reducedSensoryHaptics
+                reducedSensory = prefs.reducedSensoryHaptics,
+                sourcePath = "fgs_alarm",
+                repeatTwice = prefs.hapticRepeatTwice
             )
             if (!played && !promoted) {
                 NoonCountdownNotificationManager.showPrayerStageNudgeFallback(
@@ -108,9 +110,11 @@ class PhonePrayerAlertForegroundService : Service() {
             NoonHapticCatalog.estimatedDurationMs(
                 profile = prefs.phoneHapticProfile,
                 phase = phase,
-                reducedSensory = prefs.reducedSensoryHaptics
-            ) + 650L
-            ).coerceIn(1_100L, 3_200L)
+                strength = prefs.hapticStrength,
+                reducedSensory = prefs.reducedSensoryHaptics,
+                repeatTwice = prefs.hapticRepeatTwice
+            ) + 750L
+            ).coerceIn(1_200L, 5_800L)
 
         pendingStopRunnable?.let { handler.removeCallbacks(it) }
         val stopTask = Runnable {

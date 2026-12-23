@@ -1,6 +1,6 @@
 # Google Play Console — Data Safety, App Content & Location Declaration Guide
 
-Answers below match Noon (`com.noon.prayer`) across `mobile/`, `wear-os/`, and `backend/` accurately as of v1.1.0.
+Answers below match Noon (`com.noon.prayer`) across `mobile/`, `wear-os/`, and `backend/` accurately as of v1.5.0.
 
 ---
 
@@ -9,7 +9,7 @@ Answers below match Noon (`com.noon.prayer`) across `mobile/`, `wear-os/`, and `
 ### Overview Questions
 | Play Console Question | Answer | Rationale in Noon Codebase |
 | --- | --- | --- |
-| Does your app collect or share any of the required user data types? | **Yes** *(Collect: Approximate location — ephemeral only; Share: No)* | `mobile/src/services/apiClient.ts` sends foreground coarse `(lat, lng)` to `GET /v1/zones/detect` when the user taps GPS zone detection. |
+| Does your app collect or share any of the required user data types? | **Yes** *(Collect: Approximate location & optional Precise location — ephemeral only; Share: No)* | `mobile/src/services/apiClient.ts` sends foreground coordinates to `GET /v1/zones/detect` when the user refreshes their zone or Qibla GPS. |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | All backend requests use HTTPS TLS (`https://noon-api-287050615413.us-central1.run.app`). |
 | Do you provide a way for users to request that their data is deleted? | **Yes** *(No account required; local uninstall/clear storage deletes all local data; optional deletion email in Privacy Policy)* | `docs/legal/privacy-policy.html` Section 5 + `faaiz@outlook.my`. |
 | Does your app commit to following the Play Families Policy? | **N/A** (Target audience 13+ / general utility, not directed primarily at children) | See App Content → Target Audience below. |
@@ -22,14 +22,20 @@ Check **ONLY**:
   - **Processed ephemerally?** **Yes** — coordinates are converted in memory into a zone code (e.g., `PNG01`) by `backend/src/zones/detector.ts` and are not persisted in any user database or server profile.
   - **Required or optional?** **Optional** — users can choose any zone manually in *Settings → Quick zone switch* without granting location permission.
   - **Purposes:** **App functionality** only.
+- **Location → Precise location**
+  - **Collected?** Yes *(only if the user grants Precise foreground access and taps GPS lock on the Qibla Satellite Rooftop Map)*
+  - **Shared?** No
+  - **Processed ephemerally?** **Yes** — used on-device to pin the Qibla Satellite Rooftop Map crosshair onto the user's building and resolve prayer zone in memory; never persisted in any user profile or server history.
+  - **Required or optional?** **Optional** — users can select Android's *Approximate* option and drag the rooftop crosshair manually, or choose a prayer zone manually without granting location permission.
+  - **Purposes:** **App functionality** only.
 
 Leave ALL other data types **UNCHECKED** (Personal info, Financial info, Health & fitness, Messages, Photos/videos, Audio, Files/docs, Calendar, Contacts, App activity, Web browsing, App info & performance, Device or other IDs).
 
 ---
 
 ## 2. Location Permissions Declaration
-- **Foreground coarse location (`ACCESS_COARSE_LOCATION`):** Declared on Phone (`mobile/app.json`) only; used solely when the user requests GPS zone detection (`expo-location` `Location.Accuracy.Balanced`).
-- **Background location (`ACCESS_BACKGROUND_LOCATION`):** **NOT declared** on Phone or Wear OS.
+- **Foreground location (`ACCESS_COARSE_LOCATION` + optional `ACCESS_FINE_LOCATION`):** Declared on Phone (`mobile/app.json`) only. Routine prayer-zone refreshes use `Location.Accuracy.Balanced`; Qibla Satellite Rooftop Map GPS lock requests `Location.Accuracy.High` strictly in the foreground while the user is on the Qibla screen.
+- **Background location (`ACCESS_BACKGROUND_LOCATION`):** **NOT declared** (explicitly blocked in `mobile/app.json`) on Phone or Wear OS.
 - **Wear OS location permissions:** **NONE declared** (`wear-os/app/src/main/AndroidManifest.xml` contains zero location permissions; watch syncs passively from phone over Bluetooth Wearable Data Layer).
 
 ---

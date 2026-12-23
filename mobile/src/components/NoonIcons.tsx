@@ -62,14 +62,14 @@ interface NoonMarkProps {
 }
 
 /**
- * Remade v1.1.0 Classic Qalam Noon (نٓ) vector mark:
+ * Classic Qalam Noon (نٓ) vector mark rendered in clean flat Brand System 2.0 Gold:
  * Sweeping Maddah crest + tilted calligraphic diamond Nuqta + deep crescent bowl.
  * Minimum size 24dp; never stretched, drop-shadowed, or mirrored in RTL.
  */
 export function NoonMark({
   size = 28,
-  color = "#E8CA86",
-  useMetallicGradient = true,
+  color = "#E8C680",
+  useMetallicGradient = false,
 }: NoonMarkProps) {
   const safeSize = Math.max(24, size);
   const fill = useMetallicGradient ? "url(#noonMarkGold)" : color;

@@ -1,6 +1,21 @@
+import { Platform } from "react-native";
 import { noon } from "@shared/tokens/noon";
 
 export type ResolvedThemeMode = "dark" | "light";
+
+/**
+ * Brand System 2.0 native editorial typography (zero bundled font bloat):
+ * - `serif`: Native Android Noto Serif / iOS Georgia for reflective titles, prayer names, and countdowns.
+ * - `sans`: System Roboto / SF Pro for controls, chips, switches, and metadata.
+ */
+export const NOON_FONTS = {
+  serif: Platform.select({
+    ios: "Georgia",
+    android: "serif",
+    default: "Georgia, 'Noto Serif', serif",
+  }),
+  sans: undefined as string | undefined,
+} as const;
 
 export interface NoonPalette {
   mode: ResolvedThemeMode;
@@ -8,12 +23,16 @@ export interface NoonPalette {
   surface: string;
   raised: string;
   border: string;
+  lineSoft: string;
   outline: string;
   text: string;
   muted: string;
   subtle: string;
   gold: string;
   onGold: string;
+  goldTint: string;
+  goldHaloRing: string;
+  nightHaloRing: string;
   emerald: string;
   onEmerald: string;
   warning: string;
@@ -53,19 +72,23 @@ export function getNoonPalette(mode: ResolvedThemeMode): NoonPalette {
       surface: noon.color.lightSurface,
       raised: noon.color.lightRaised,
       border: noon.color.lightBorder,
+      lineSoft: "#DFE5DC",
       outline: noon.color.lightOutline,
       text: noon.color.lightText,
       muted: noon.color.lightMuted,
       subtle: noon.color.lightSubtle,
       gold: noon.color.lightGold,
       onGold: "#FFFFFF",
+      goldTint: "rgba(121, 87, 20, 0.08)",
+      goldHaloRing: "rgba(121, 87, 20, 0.10)",
+      nightHaloRing: "rgba(44, 66, 118, 0.10)",
       emerald: noon.color.lightEmerald,
       onEmerald: "#FFFFFF",
       warning: "#8F610C",
       error: noon.color.lightError,
       focus: "#99701F",
       track: "#D8DFD7",
-      activeRow: "#F2F5EE",
+      activeRow: "#F7F3E6",
       activeBorder: noon.color.lightGold,
     };
   }
@@ -76,19 +99,23 @@ export function getNoonPalette(mode: ResolvedThemeMode): NoonPalette {
     surface: noon.color.surface,
     raised: noon.color.raised,
     border: noon.color.border,
+    lineSoft: noon.color.lineSoft,
     outline: noon.color.outline,
     text: noon.color.text,
     muted: noon.color.muted,
     subtle: noon.color.subtle,
     gold: noon.color.gold,
     onGold: noon.color.onGold,
+    goldTint: "rgba(232, 198, 128, 0.10)",
+    goldHaloRing: "rgba(232, 198, 128, 0.08)",
+    nightHaloRing: "rgba(220, 230, 245, 0.09)",
     emerald: noon.color.emerald,
     onEmerald: noon.color.onEmerald,
     warning: noon.color.warning,
     error: noon.color.error,
     focus: noon.color.focus,
     track: noon.color.track,
-    activeRow: "#19231E",
+    activeRow: "#1C1E19",
     activeBorder: noon.color.gold,
   };
 }

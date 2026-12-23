@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import {
   Pressable,
   ScrollView,
@@ -8,6 +8,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import {
+  formatFullLocationName,
+  formatQuickZoneChipLabel,
+  formatTechnicalZoneCaption,
+} from "@shared/src/location-format";
 import type {
   AppLanguageId,
   NamingPresetId,
@@ -25,6 +30,7 @@ import {
 } from "../i18n/noonLocale";
 import type { StoredLocationMeta } from "../services/scheduleRepository";
 import {
+  NOON_FONTS,
   NOON_RADIUS,
   NOON_TOUCH_TARGET,
   type NoonPalette,
@@ -37,18 +43,24 @@ const QUICK_ZONES: readonly StoredLocationMeta[] = [
     lng: 100.2593,
     authority: "jakim",
     zone: "PNG01",
-    zoneName: "Pulau Pinang (Bayan Lepas)",
+    zoneName: "Pulau Pinang",
+    state: "Pulau Pinang",
     countryCode: "MY",
+    countryName: "Malaysia",
     timezone: "Asia/Kuala_Lumpur",
+    locationPrecision: "manual",
   },
   {
     lat: 3.1579,
     lng: 101.7116,
     authority: "jakim",
     zone: "WLY01",
-    zoneName: "Kuala Lumpur & Putrajaya",
+    zoneName: "Kuala Lumpur, Putrajaya",
+    state: "Kuala Lumpur",
     countryCode: "MY",
+    countryName: "Malaysia",
     timezone: "Asia/Kuala_Lumpur",
+    locationPrecision: "manual",
   },
   {
     lat: -6.2088,
@@ -56,18 +68,24 @@ const QUICK_ZONES: readonly StoredLocationMeta[] = [
     authority: "kemenag",
     zone: "1301",
     zoneName: "DKI Jakarta",
+    state: "DKI Jakarta",
     countryCode: "ID",
+    countryName: "Indonesia",
     timezone: "Asia/Jakarta",
+    locationPrecision: "manual",
   },
   {
     lat: 1.3521,
     lng: 103.8198,
     authority: "aladhan",
     zone: "SG",
-    zoneName: "Singapore (MUIS method 11)",
+    zoneName: "Singapore",
+    state: "Singapore",
     countryCode: "SG",
+    countryName: "Singapore",
     timezone: "Asia/Singapore",
     recommendedAladhanMethod: 11,
+    locationPrecision: "manual",
   },
 ];
 
@@ -95,6 +113,7 @@ interface SettingsScreenProps {
   onSyncWatchNow: () => void;
   onReplayOriginReveal: () => void;
   onOpenReadinessGuide: () => void;
+  onOpenHapticsLab?: () => void;
 }
 
 export function SettingsScreen({
@@ -109,8 +128,28 @@ export function SettingsScreen({
   onSyncWatchNow,
   onReplayOriginReveal,
   onOpenReadinessGuide,
+  onOpenHapticsLab,
 }: SettingsScreenProps) {
   const copy = getNoonCopy(preferences.appLanguage);
+  const aboutTapRef = useRef<{ count: number; lastMs: number }>({
+    count: 0,
+    lastMs: 0,
+  });
+
+  const handleAboutTitlePress = () => {
+    if (!onOpenHapticsLab) return;
+    const now = Date.now();
+    if (now - aboutTapRef.current.lastMs > 1800) {
+      aboutTapRef.current = { count: 1, lastMs: now };
+      return;
+    }
+    aboutTapRef.current.count += 1;
+    aboutTapRef.current.lastMs = now;
+    if (aboutTapRef.current.count >= 5) {
+      aboutTapRef.current = { count: 0, lastMs: 0 };
+      onOpenHapticsLab();
+    }
+  };
 
   const handleSelectAppLanguage = (lang: AppLanguageId) => {
     const matchedNaming = mapLanguageToNamingPreset(lang);
@@ -139,7 +178,7 @@ export function SettingsScreen({
         <View
           style={[
             styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
           <View style={styles.pillGrid}>
@@ -183,18 +222,17 @@ export function SettingsScreen({
         <View
           style={[
             styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
           <View style={styles.cardHeaderRow}>
             <NoonIcon name="location" size={18} color={palette.gold} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardTitle, { color: palette.text }]}>
-                {location.zoneName}
+                {formatFullLocationName(location)}
               </Text>
               <Text style={[styles.cardSub, { color: palette.muted }]}>
-                {location.zone} · {location.authority.toUpperCase()} ·{" "}
-                {location.timezone}
+                {formatTechnicalZoneCaption(location)}
               </Text>
             </View>
           </View>
@@ -245,7 +283,7 @@ export function SettingsScreen({
                       { color: selected ? palette.gold : palette.text },
                     ]}
                   >
-                    {z.zone} · {z.countryCode}
+                    {formatQuickZoneChipLabel(z)}
                   </Text>
                 </Pressable>
               );
@@ -262,7 +300,7 @@ export function SettingsScreen({
         <View
           style={[
             styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
           <View style={styles.pillGrid}>
@@ -349,7 +387,7 @@ export function SettingsScreen({
         <View
           style={[
             styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
           <Text style={[styles.cardTitle, { color: palette.text }]}>
@@ -445,7 +483,7 @@ export function SettingsScreen({
         <View
           style={[
             styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
           <View style={styles.pillGrid}>
@@ -517,7 +555,7 @@ export function SettingsScreen({
         <View
           style={[
             styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
           <View style={styles.cardHeaderRow}>
@@ -555,12 +593,14 @@ export function SettingsScreen({
         <View
           style={[
             styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
-          <Text style={[styles.cardTitle, { color: palette.text }]}>
-            {copy.settings.aboutTitle}
-          </Text>
+          <Pressable onPress={handleAboutTitlePress}>
+            <Text style={[styles.cardTitle, { color: palette.text }]}>
+              {copy.settings.aboutTitle}
+            </Text>
+          </Pressable>
           <Text style={[styles.cardSub, { color: palette.muted }]}>
             {copy.settings.aboutDescription}
           </Text>
@@ -605,7 +645,8 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   screenTitle: {
-    fontSize: 24,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 26,
     fontWeight: "600",
   },
   section: {
@@ -629,7 +670,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   cardTitle: {
-    fontSize: 15,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 16,
     fontWeight: "600",
   },
   cardSub: {

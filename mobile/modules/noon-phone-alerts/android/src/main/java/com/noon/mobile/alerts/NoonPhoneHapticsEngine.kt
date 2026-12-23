@@ -10,6 +10,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
@@ -36,7 +39,264 @@ data class HapticHardwareCapabilities(
  */
 object NoonPhoneHapticsEngine {
 
+    const val DIAG_TAG = "NoonHapticDiag"
+    private const val MAX_DIAG_TRACES = 80
+
     private val playbackToken = AtomicLong(0L)
+    private val traceLock = Any()
+    private val recentTraces = ArrayDeque<JSONObject>()
+
+    fun clearDiagnosticTraces() {
+        synchronized(traceLock) {
+            recentTraces.clear()
+        }
+    }
+
+    fun logDiagnosticNote(eventType: String, payloadJson: String): Boolean {
+        val note = JSONObject().apply {
+            put("timestampMs", System.currentTimeMillis())
+            put("sourcePath", "lab_note")
+            put("eventType", eventType)
+            put("payload", runCatching { JSONObject(payloadJson) }.getOrElse { payloadJson })
+        }
+        recordAndLogTrace(note)
+        return true
+    }
+
+    fun getDetailedCapabilitiesJson(context: Context): JSONObject {
+        val vibrator = getVibrator(context)
+        val caps = getCapabilities(context)
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+
+        val primSupport = JSONObject()
+        val primDurations = JSONObject()
+        if (caps.hasVibrator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val entries = mutableListOf(
+                "CLICK" to VibrationEffect.Composition.PRIMITIVE_CLICK,
+                "TICK" to VibrationEffect.Composition.PRIMITIVE_TICK,
+                "SLOW_RISE" to VibrationEffect.Composition.PRIMITIVE_SLOW_RISE,
+                "QUICK_RISE" to VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                "QUICK_FALL" to VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                entries += "LOW_TICK" to VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+                entries += "THUD" to VibrationEffect.Composition.PRIMITIVE_THUD
+                entries += "SPIN" to VibrationEffect.Composition.PRIMITIVE_SPIN
+            }
+            for ((name, id) in entries) {
+                val ok = runCatching { vibrator.areAllPrimitivesSupported(id) }.getOrDefault(false)
+                primSupport.put(name, ok)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val dur = runCatching { vibrator.getPrimitiveDurations(id).firstOrNull() ?: -1 }.getOrDefault(-1)
+                    primDurations.put(name, dur)
+                }
+            }
+        }
+
+        val envInfo = JSONObject()
+        if (caps.supportsEnvelopes && Build.VERSION.SDK_INT >= 36) {
+            runCatching {
+                val info = vibrator.envelopeEffectInfo
+                envInfo.put("maxSize", info.maxSize)
+                envInfo.put("minControlPointDurationMs", info.minControlPointDurationMillis)
+                envInfo.put("maxControlPointDurationMs", info.maxControlPointDurationMillis)
+            }
+        }
+
+        val resonantFreq = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching { vibrator.resonantFrequency }.getOrDefault(Float.NaN)
+        } else {
+            Float.NaN
+        }
+        val qFactor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching { vibrator.qFactor }.getOrDefault(Float.NaN)
+        } else {
+            Float.NaN
+        }
+
+        return JSONObject().apply {
+            put("sdkInt", Build.VERSION.SDK_INT)
+            put("androidRelease", Build.VERSION.RELEASE ?: "")
+            put("manufacturer", Build.MANUFACTURER ?: "")
+            put("model", Build.MODEL ?: "")
+            put("device", Build.DEVICE ?: "")
+            put("hasVibrator", caps.hasVibrator)
+            put("hasAmplitudeControl", caps.hasAmplitudeControl)
+            put("supportsPrimitives", caps.supportsPrimitives)
+            put("supportsEnvelopes", caps.supportsEnvelopes)
+            put("fidelityTier", caps.fidelityTier)
+            put("osReducedMotion", caps.osReducedMotion)
+            put("notificationVibrationMuted", isNotificationVibrationMuted(context))
+            put("ringerMode", audio?.ringerMode ?: -1)
+            put("interruptionFilter", runCatching { nm?.currentInterruptionFilter ?: -1 }.getOrDefault(-1))
+            put("vibrateOnSetting", runCatching { Settings.System.getInt(context.contentResolver, "vibrate_on", -1) }.getOrDefault(-1))
+            put("hapticFeedbackEnabled", runCatching { Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, -1) }.getOrDefault(-1))
+            put("notifVibIntensity", runCatching { Settings.System.getInt(context.contentResolver, "notification_vibration_intensity", -1) }.getOrDefault(-1))
+            put("alarmVibIntensity", runCatching { Settings.System.getInt(context.contentResolver, "alarm_vibration_intensity", -1) }.getOrDefault(-1))
+            put("resonantFrequencyHz", if (resonantFreq.isNaN()) JSONObject.NULL else resonantFreq.toDouble())
+            put("qFactor", if (qFactor.isNaN()) JSONObject.NULL else qFactor.toDouble())
+            put("primitiveSupport", primSupport)
+            put("primitiveDurationsMs", primDurations)
+            put("envelopeInfo", envInfo)
+        }
+    }
+
+    fun getDiagnosticsBundleJson(context: Context): String {
+        val tracesArr = JSONArray()
+        synchronized(traceLock) {
+            recentTraces.forEach { tracesArr.put(it) }
+        }
+        return JSONObject().apply {
+            put("capabilities", getDetailedCapabilitiesJson(context))
+            put("traces", tracesArr)
+            put("probes", NoonHapticDiagnosticProbes.catalogJson())
+        }.toString()
+    }
+
+    private fun analyzeWaveformStats(timings: LongArray?, amplitudes: IntArray?): JSONObject {
+        val out = JSONObject()
+        if (timings == null || timings.isEmpty()) return out
+        out.put("timingsMs", JSONArray().apply { timings.forEach { put(it) } })
+        if (amplitudes != null) {
+            out.put("amplitudes", JSONArray().apply { amplitudes.forEach { put(it) } })
+        }
+        out.put("totalDurationMs", timings.sum())
+
+        val pulses = mutableListOf<Long>()
+        val zeroGaps = mutableListOf<Long>()
+        if (amplitudes != null && amplitudes.size == timings.size) {
+            for (i in timings.indices) {
+                val dur = timings[i]
+                val amp = amplitudes[i]
+                if (i == 0 && dur == 0L && amp == 0) continue
+                if (amp == 0) {
+                    if (dur > 0L) zeroGaps += dur
+                } else if (dur > 0L) {
+                    pulses += dur
+                }
+            }
+        } else {
+            for (i in timings.indices) {
+                val dur = timings[i]
+                if (i == 0 && dur == 0L) continue
+                if (i % 2 == 1) {
+                    if (dur > 0L) pulses += dur
+                } else if (dur > 0L) {
+                    zeroGaps += dur
+                }
+            }
+        }
+        out.put("pulseCount", pulses.size)
+        out.put("minPulseMs", pulses.minOrNull() ?: 0L)
+        out.put("maxPulseMs", pulses.maxOrNull() ?: 0L)
+        out.put("zeroGapCount", zeroGaps.size)
+        out.put("minZeroGapMs", zeroGaps.minOrNull() ?: 0L)
+        out.put("maxZeroGapMs", zeroGaps.maxOrNull() ?: 0L)
+        return out
+    }
+
+    private fun recordAndLogTrace(trace: JSONObject) {
+        synchronized(traceLock) {
+            if (recentTraces.size >= MAX_DIAG_TRACES) {
+                recentTraces.removeFirst()
+            }
+            recentTraces.addLast(trace)
+        }
+        Log.i(DIAG_TAG, trace.toString())
+    }
+
+    fun playDiagnosticProbe(
+        context: Context,
+        probeId: String,
+        renderMode: String = "auto",
+        usage: String = "preview"
+    ): JSONObject {
+        val probe = NoonHapticDiagnosticProbes.find(probeId)
+        if (probe == null) {
+            val err = JSONObject().apply {
+                put("error", "Unknown probeId: $probeId")
+                put("dispatched", false)
+            }
+            recordAndLogTrace(err)
+            return err
+        }
+
+        val token = playbackToken.incrementAndGet()
+        val vibrator = getVibrator(context)
+        val hasVib = vibrator.hasVibrator()
+        val hasAmp = hasVib && vibrator.hasAmplitudeControl()
+        if (!hasVib) {
+            val err = JSONObject().apply {
+                put("probeId", probe.id)
+                put("error", "No hardware vibrator")
+                put("dispatched", false)
+            }
+            recordAndLogTrace(err)
+            return err
+        }
+
+        runCatching { vibrator.cancel() }
+        if (playbackToken.get() != token) {
+            return JSONObject().apply { put("probeId", probe.id); put("cancelled", true) }
+        }
+
+        val mode = renderMode.trim().lowercase(Locale.ROOT)
+        var effectiveTier = ""
+        var usedAmps: IntArray? = null
+        val effect: VibrationEffect = when {
+            mode == "waveform_timings_only" -> {
+                effectiveTier = "probe_waveform_timings_only"
+                VibrationEffect.createWaveform(probe.timingsMs, -1)
+            }
+            mode == "predefined_tier_c" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                effectiveTier = "probe_predefined_tier_c"
+                val id = when {
+                    probe.id.contains("pre") -> VibrationEffect.EFFECT_TICK
+                    probe.id.contains("post") -> VibrationEffect.EFFECT_CLICK
+                    else -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                }
+                VibrationEffect.createPredefined(id)
+            }
+            hasAmp -> {
+                effectiveTier = "probe_waveform_amp"
+                usedAmps = probe.amplitudes
+                VibrationEffect.createWaveform(probe.timingsMs, probe.amplitudes, -1)
+            }
+            else -> {
+                effectiveTier = "probe_waveform_timings_fallback"
+                VibrationEffect.createWaveform(probe.timingsMs, -1)
+            }
+        }
+
+        var errorMsg: String? = null
+        val ok = runCatching {
+            dispatchEffect(vibrator, effect, usage)
+            true
+        }.getOrElse { err ->
+            errorMsg = "${err.javaClass.simpleName}: ${err.message}"
+            false
+        }
+
+        val trace = JSONObject().apply {
+            put("timestampMs", System.currentTimeMillis())
+            put("sourcePath", "diag_probe")
+            put("probeId", probe.id)
+            put("probeLabel", probe.label)
+            put("probeCategory", probe.category)
+            put("requestedRenderMode", mode)
+            put("sdkInt", Build.VERSION.SDK_INT)
+            put("hasAmplitudeControl", hasAmp)
+            put("tierChosen", effectiveTier)
+            put("usage", usage)
+            put("renderedEffect", effect.toString())
+            put("waveformStats", analyzeWaveformStats(probe.timingsMs, usedAmps))
+            put("dispatched", ok)
+            if (errorMsg != null) put("error", errorMsg)
+        }
+        recordAndLogTrace(trace)
+        return trace
+    }
 
     fun getVibrator(context: Context): Vibrator {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -206,8 +466,8 @@ object NoonPhoneHapticsEngine {
         if (vibrator.hasAmplitudeControl()) {
             return when (cue) {
                 "zenith_rise" -> VibrationEffect.createWaveform(
-                    longArrayOf(0L, 26L, 28L, 24L),
-                    intArrayOf(0, 56, 108, 72),
+                    longArrayOf(0L, 26L, 52L, 38L),
+                    intArrayOf(0, 64, 0, 128),
                     -1
                 )
                 "maddah_lock" -> VibrationEffect.createWaveform(
@@ -272,208 +532,167 @@ object NoonPhoneHapticsEngine {
         phase: PhoneHapticPhase,
         usage: String = "alarm",
         strength: PhoneHapticStrength = PhoneHapticStrength.BALANCED,
-        reducedSensory: Boolean = false
+        reducedSensory: Boolean = false,
+        sourcePath: String = "direct",
+        repeatTwice: Boolean = false
     ): Boolean {
         val token = playbackToken.incrementAndGet()
         val vibrator = getVibrator(context)
-        if (!vibrator.hasVibrator()) return false
+        val hasVib = vibrator.hasVibrator()
+        val hasAmp = hasVib && vibrator.hasAmplitudeControl()
+
+        fun logResult(
+            tierChosen: String,
+            effect: VibrationEffect?,
+            dispatched: Boolean,
+            timings: LongArray? = null,
+            amplitudes: IntArray? = null,
+            validation: SilenceValidationResult? = null,
+            errorMsg: String? = null
+        ) {
+            val trace = JSONObject().apply {
+                put("timestampMs", System.currentTimeMillis())
+                put("sourcePath", sourcePath)
+                put("sdkInt", Build.VERSION.SDK_INT)
+                put("hasVibrator", hasVib)
+                put("hasAmplitudeControl", hasAmp)
+                put("requested", JSONObject().apply {
+                    put("profile", profile.wireId)
+                    put("phase", phase.wireId)
+                    put("usage", usage)
+                    put("strength", strength.wireId)
+                    put("reducedSensory", reducedSensory)
+                    put("repeatTwice", repeatTwice)
+                })
+                put("tierChosen", tierChosen)
+                put("renderedEffect", effect?.toString() ?: "null")
+                if (timings != null) {
+                    put("waveformStats", analyzeWaveformStats(timings, amplitudes))
+                }
+                if (validation != null) {
+                    put("silenceValidation", JSONObject().apply {
+                        put("valid", validation.valid)
+                        put("hasAdjacentNonZero", validation.hasAdjacentNonZero)
+                        put("minPulseMs", validation.minPulseMs)
+                        put("minZeroGapMs", validation.minZeroGapMs)
+                        put("maxZeroGapMs", validation.maxZeroGapMs)
+                        if (validation.violation != null) put("violation", validation.violation)
+                    })
+                }
+                put("dispatched", dispatched)
+                if (errorMsg != null) put("error", errorMsg)
+            }
+            recordAndLogTrace(trace)
+        }
+
+        if (!hasVib) {
+            logResult("unavailable", null, false, errorMsg = "No hardware vibrator")
+            return false
+        }
 
         // Atomic cancel guard so consecutive triggers never collide or overlap
         runCatching { vibrator.cancel() }
-        if (playbackToken.get() != token) return false
+        if (playbackToken.get() != token) {
+            logResult("cancelled_pre_dispatch", null, false)
+            return false
+        }
 
-        // 1. LOCKED NOON CLASSIC PATH — 100% byte-for-byte unchanged canonical 970 ms waveforms!
+        // 1. REDUCED-SENSORY ACCESSIBILITY PATH — gentle, separated pulses (zero single-tap ambiguity)
+        if (reducedSensory) {
+            val wf = NoonHapticCatalog.reducedSensoryWaveform(phase)
+            val gentle = if (hasAmp) {
+                VibrationEffect.createWaveform(wf.timings, wf.amplitudes, -1)
+            } else {
+                VibrationEffect.createWaveform(wf.timings, -1)
+            }
+            val tier = if (hasAmp) "reduced_sensory_amp" else "reduced_sensory_timings"
+            var err: String? = null
+            val ok = runCatching {
+                dispatchEffect(vibrator, gentle, usage)
+                true
+            }.getOrElse { e ->
+                err = "${e.javaClass.simpleName}: ${e.message}"
+                false
+            }
+            logResult(
+                tierChosen = tier,
+                effect = gentle,
+                dispatched = ok,
+                timings = wf.timings,
+                amplitudes = if (hasAmp) wf.amplitudes else null,
+                errorMsg = err
+            )
+            return ok
+        }
+
+        // 2. NOON CLASSIC PATH — Balanced + single cycle stays 100% byte-for-byte canonical 970 ms;
+        //    Soft / Amplified / 2x repeat scale cleanly while preserving 140 ms silent drops.
         if (profile == PhoneHapticProfile.NOON_CLASSIC) {
-            val classic = NoonHapticCatalog.classicWaveform(phase)
-            val classicEffect = if (vibrator.hasAmplitudeControl()) {
+            val classic = NoonHapticCatalog.sculptedWaveform(profile, phase, strength, repeatTwice)
+            val isCanonicalLocked = strength == PhoneHapticStrength.BALANCED && !repeatTwice
+            val classicEffect = if (hasAmp) {
                 VibrationEffect.createWaveform(classic.timings, classic.amplitudes, -1)
             } else {
                 VibrationEffect.createWaveform(classic.timings, -1)
             }
-            return runCatching {
+            val tier = when {
+                isCanonicalLocked && hasAmp -> "classic_locked_amp"
+                isCanonicalLocked -> "classic_locked_timings"
+                hasAmp -> "classic_scaled_amp"
+                else -> "classic_scaled_timings"
+            }
+            var err: String? = null
+            val ok = runCatching {
                 dispatchEffect(vibrator, classicEffect, usage)
                 true
-            }.getOrDefault(false)
-        }
-
-        // 2. REDUCED-SENSORY ACCESSIBILITY PATH — calm, brief, low-intensity, zero rapid spin
-        if (reducedSensory) {
-            val gentle = buildReducedSensoryEffect(vibrator, phase)
-            return runCatching {
-                dispatchEffect(vibrator, gentle, usage)
-                true
-            }.getOrDefault(false)
-        }
-
-        // 3. STRICT 3-TIER PLAYBACK HIERARCHY:
-        //    - Rhythmic musical profiles (4 of 5) prefer crisp LRA percussive Compositions FIRST
-        //      (never smeared by Android 16 continuous BasicEnvelopeBuilder ramps).
-        //    - Pure legato wave (Sakinah) prefers Android 16 BasicEnvelopeBuilder FIRST.
-        val preferEnvelope = NoonHapticCatalog.prefersEnvelopeTierA(profile)
-        val tierAEffect: VibrationEffect? = if (preferEnvelope) {
-            buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
-                ?: buildPrimitiveEffectOrNull(vibrator, profile, phase, strength)
-        } else {
-            buildPrimitiveEffectOrNull(vibrator, profile, phase, strength)
-                ?: buildEnvelopeEffectOrNull(vibrator, profile, phase, strength)
-        }
-
-        if (tierAEffect != null) {
-            val ok = runCatching {
-                dispatchEffect(vibrator, tierAEffect, usage)
-                true
-            }.getOrDefault(false)
-            if (ok) return true
-        }
-
-        // Tier B: Curved amplitude waveform tuned for LRA vs basic ERM motor
-        if (vibrator.hasAmplitudeControl()) {
-            val hasLra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && runCatching {
-                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)
-            }.getOrDefault(false)
-            val tuning = if (hasLra) {
-                PhoneActuatorTuning.PHONE_HIGH_FIDELITY
-            } else {
-                PhoneActuatorTuning.PHONE_BASIC_MOTOR
+            }.getOrElse { e ->
+                err = "${e.javaClass.simpleName}: ${e.message}"
+                false
             }
-            val wf = NoonHapticCatalog.sampleEnvelopeToWaveform(profile, phase, strength, tuning)
-            val tierBEffect = VibrationEffect.createWaveform(wf.timings, wf.amplitudes, -1)
-            val ok = runCatching {
-                dispatchEffect(vibrator, tierBEffect, usage)
-                true
-            }.getOrDefault(false)
-            if (ok) return true
+            logResult(
+                tierChosen = tier,
+                effect = classicEffect,
+                dispatched = ok,
+                timings = classic.timings,
+                amplitudes = if (hasAmp) classic.amplitudes else null,
+                validation = NoonHapticCatalog.validateSilenceInvariant(profile, phase, classic),
+                errorMsg = err
+            )
+            return ok
         }
 
-        // Tier C: Semantic predefined effect (API 29+) or short bounded one-shot fallback
-        val tierCEffect = buildTierCEffect(phase)
-        return runCatching {
-            dispatchEffect(vibrator, tierCEffect, usage)
-            true
-        }.getOrDefault(false)
-    }
-
-    private fun buildReducedSensoryEffect(
-        vibrator: Vibrator,
-        phase: PhoneHapticPhase
-    ): VibrationEffect {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            runCatching {
-                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK)
-            }.getOrDefault(false)
-        ) {
-            val comp = VibrationEffect.startComposition()
-            if (phase == PhoneHapticPhase.WAKTU) {
-                comp.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.44f, 0)
-                comp.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.44f, 96)
-            } else {
-                comp.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.38f, 0)
-            }
-            return comp.compose()
-        }
-        val wf = NoonHapticCatalog.reducedSensoryWaveform(phase)
-        return if (vibrator.hasAmplitudeControl()) {
+        // 3. SILENCE-FIRST SCULPTED WAVEFORM ENGINE (API 26–36 universal Android phone path):
+        //    - Every pulse >= 44 ms (above SC-02K 40 ms unmistakable floor)
+        //    - Every silent gap == 0 amplitude and >= 85 ms (above SC-02K 45–60 ms perceived silence)
+        //    - Zero adjacent non-zero segments (immune to Samsung Android 10 adjacent-segment fusion)
+        //    - Preserves full rhythmic structure via createWaveform(timings, -1) even when
+        //      hasAmplitudeControl == false (eliminating Tier C EFFECT_TICK/DOUBLE_CLICK collapse!)
+        val wf = NoonHapticCatalog.sculptedWaveform(profile, phase, strength, repeatTwice)
+        val validation = NoonHapticCatalog.validateSilenceInvariant(profile, phase, wf)
+        val effect = if (hasAmp) {
             VibrationEffect.createWaveform(wf.timings, wf.amplitudes, -1)
         } else {
-            buildTierCEffect(phase)
+            VibrationEffect.createWaveform(wf.timings, -1)
         }
-    }
-
-    private fun buildEnvelopeEffectOrNull(
-        vibrator: Vibrator,
-        profile: PhoneHapticProfile,
-        phase: PhoneHapticPhase,
-        strength: PhoneHapticStrength
-    ): VibrationEffect? {
-        if (Build.VERSION.SDK_INT < 36) return null
-        val supported = runCatching { vibrator.areEnvelopeEffectsSupported() }.getOrDefault(false)
-        if (!supported) return null
-
-        val points = NoonHapticCatalog.envelopeFor(profile, phase)
-        if (points.size < 2) return null
-
-        return runCatching {
-            val info = vibrator.envelopeEffectInfo
-            val maxPts = info.maxSize
-            if (points.size - 1 > maxPts) return null
-            val minSegMs = info.minControlPointDurationMillis.coerceAtLeast(1L)
-            val maxSegMs = info.maxControlPointDurationMillis.coerceAtLeast(minSegMs)
-
-            val builder = VibrationEffect.BasicEnvelopeBuilder()
-                .setInitialSharpness(points.first().sharpness.coerceIn(0f, 1f))
-
-            for (i in 1 until points.size) {
-                val prev = points[i - 1]
-                val curr = points[i]
-                val segMs = (curr.timeMs - prev.timeMs).coerceIn(minSegMs, maxSegMs)
-                val scaledIntensity = if (i == points.lastIndex) {
-                    0f
-                } else {
-                    NoonHapticCatalog.scaleIntensity(curr.intensity, strength).coerceIn(0f, 1f)
-                }
-                builder.addControlPoint(
-                    scaledIntensity,
-                    curr.sharpness.coerceIn(0f, 1f),
-                    segMs
-                )
-            }
-            builder.build()
-        }.getOrNull()
-    }
-
-    private fun buildPrimitiveEffectOrNull(
-        vibrator: Vibrator,
-        profile: PhoneHapticProfile,
-        phase: PhoneHapticPhase,
-        strength: PhoneHapticStrength
-    ): VibrationEffect? {
-        if (profile == PhoneHapticProfile.NOON_CLASSIC) return null
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-
-        val steps = NoonHapticCatalog.primitiveStepsForApi31(profile, phase, strength) ?: return null
-        val lowTick = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
-        val tick = VibrationEffect.Composition.PRIMITIVE_TICK
-        val click = VibrationEffect.Composition.PRIMITIVE_CLICK
-        val thud = VibrationEffect.Composition.PRIMITIVE_THUD
-
-        val hasThud = runCatching { vibrator.areAllPrimitivesSupported(thud) }.getOrDefault(false)
-        val hasLowTick = runCatching { vibrator.areAllPrimitivesSupported(lowTick) }.getOrDefault(false)
-        val hasTick = runCatching { vibrator.areAllPrimitivesSupported(tick) }.getOrDefault(false)
-        val hasClick = runCatching { vibrator.areAllPrimitivesSupported(click) }.getOrDefault(false)
-        if (!hasClick && !hasTick) return null
-
-        return runCatching {
-            val comp = VibrationEffect.startComposition()
-            for (step in steps) {
-                val resolvedId = when (step.primitiveId) {
-                    thud -> if (hasThud) thud else if (hasLowTick) lowTick else if (hasTick) tick else click
-                    lowTick -> if (hasLowTick) lowTick else if (hasTick) tick else click
-                    tick -> if (hasTick) tick else click
-                    click -> if (hasClick) click else tick
-                    else -> if (hasTick) tick else click
-                }
-                comp.addPrimitive(resolvedId, step.scale, step.delayMs)
-            }
-            comp.compose()
-        }.getOrNull()
-    }
-
-    private fun buildTierCEffect(phase: PhoneHapticPhase): VibrationEffect {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val effectId = when (phase) {
-                PhoneHapticPhase.PRE -> VibrationEffect.EFFECT_TICK
-                PhoneHapticPhase.WAKTU -> VibrationEffect.EFFECT_DOUBLE_CLICK
-                PhoneHapticPhase.POST -> VibrationEffect.EFFECT_CLICK
-            }
-            VibrationEffect.createPredefined(effectId)
-        } else {
-            val ms = when (phase) {
-                PhoneHapticPhase.PRE -> 24L
-                PhoneHapticPhase.WAKTU -> 42L
-                PhoneHapticPhase.POST -> 28L
-            }
-            VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)
+        val tier = if (hasAmp) "sculpted_waveform_amp" else "sculpted_waveform_timings_only"
+        var err: String? = null
+        val ok = runCatching {
+            dispatchEffect(vibrator, effect, usage)
+            true
+        }.getOrElse { e ->
+            err = "${e.javaClass.simpleName}: ${e.message}"
+            false
         }
+        logResult(
+            tierChosen = tier,
+            effect = effect,
+            dispatched = ok,
+            timings = wf.timings,
+            amplitudes = if (hasAmp) wf.amplitudes else null,
+            validation = validation,
+            errorMsg = err
+        )
+        return ok
     }
 
     private fun dispatchEffect(vibrator: Vibrator, effect: VibrationEffect, usage: String) {

@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
+import { formatShortWatchArea } from "@shared/src/location-format";
 import type {
   AppLanguageId,
   HapticPhase,
@@ -78,10 +79,29 @@ function localizeStage(phase: HapticPhase, lang: AppLanguageId): string {
 
 export async function pushScheduleToWatch(
   schedule: MonthlyPrayerSchedule,
-  locationFallback?: { lat?: number; lng?: number; countryCode?: string },
+  locationFallback?: {
+    lat?: number;
+    lng?: number;
+    countryCode?: string;
+    locality?: string;
+    state?: string;
+    countryName?: string;
+    zoneName?: string;
+  },
   lang: AppLanguageId = "en"
 ): Promise<WearSyncResult> {
-  const payload = JSON.stringify(toWatchSchedulePayload(schedule, locationFallback));
+  const watchPayload = toWatchSchedulePayload(schedule, locationFallback);
+  const payload = JSON.stringify(watchPayload);
+  const watchArea =
+    watchPayload.displayArea ||
+    formatShortWatchArea({
+      zone: schedule.zone,
+      zoneName: schedule.zoneName ?? locationFallback?.zoneName,
+      locality: locationFallback?.locality,
+      state: locationFallback?.state,
+      countryCode: schedule.countryCode ?? locationFallback?.countryCode,
+      countryName: locationFallback?.countryName,
+    });
   const native = getNativeModule();
   const nowIso = new Date().toISOString();
 
@@ -91,12 +111,12 @@ export async function pushScheduleToWatch(
       const detail =
         nodes > 0
           ? lang === "ms"
-            ? `${schedule.zone} (${schedule.days.length} hari) disegerak ke Wear OS`
+            ? `${watchArea} (${schedule.days.length} hari) disegerak ke Wear OS`
             : lang === "id"
-              ? `${schedule.zone} (${schedule.days.length} hari) tersinkron ke Wear OS`
+              ? `${watchArea} (${schedule.days.length} hari) tersinkron ke Wear OS`
               : lang === "ar"
-                ? `تمت مزامنة ${schedule.zone} (${schedule.days.length} يوماً) مع Wear OS`
-                : `Synced ${schedule.zone} (${schedule.days.length}d) to Wear OS`
+                ? `تمت مزامنة ${watchArea} (${schedule.days.length} يوماً) مع Wear OS`
+                : `Synced ${watchArea} (${schedule.days.length}d) to Wear OS`
           : lang === "ms"
             ? "Dijadualkan untuk jam melalui Wearable DataClient"
             : lang === "id"
@@ -133,12 +153,12 @@ export async function pushScheduleToWatch(
     connectedNodes: 0,
     detail:
       lang === "ms"
-        ? `Data sedia (${schedule.zone}, ${schedule.days.length}h) · Sambung jam Wear OS`
+        ? `Data sedia (${watchArea}, ${schedule.days.length}h) · Sambung jam Wear OS`
         : lang === "id"
-          ? `Data siap (${schedule.zone}, ${schedule.days.length}h) · Hubungkan jam Wear OS`
+          ? `Data siap (${watchArea}, ${schedule.days.length}h) · Hubungkan jam Wear OS`
           : lang === "ar"
-            ? `البيانات جاهزة (${schedule.zone}) · وصّل ساعة Wear OS`
-            : `Payload ready (${schedule.zone}, ${schedule.days.length}d) · Link native Dev Client for live watch sync`,
+            ? `البيانات جاهزة (${watchArea}) · وصّل ساعة Wear OS`
+            : `Payload ready (${watchArea}, ${schedule.days.length}d) · Link native Dev Client for live watch sync`,
   };
 }
 

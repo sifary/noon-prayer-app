@@ -54,7 +54,7 @@ class FullScheduleTileService : TileService() {
         val TEXT_PRIMARY_ARGB: Int = NoonTokens.text.toArgb()
         val TEXT_MUTED_ARGB: Int = NoonTokens.muted.toArgb()
         val TEXT_SUBTLE_ARGB: Int = NoonTokens.subtle.toArgb()
-        const val NEXT_ROW_PILL_ARGB: Int = 0xFF19231E.toInt()
+        val NEXT_ROW_PILL_ARGB: Int = NoonTokens.watchNextRowPill.toArgb()
 
         /**
          * Pure Wear OS ergonomics guard: switches from full 7-row schedule to a crisp 4-row window
@@ -148,7 +148,7 @@ class FullScheduleTileService : TileService() {
         val verticalPaddingDp = (heightDp * 0.08f).coerceAtLeast(14f)
 
         val description = if (snapshot != null) {
-            "Today's schedule for ${snapshot.zoneCode}. Next: ${snapshot.next.label} at ${snapshot.next.displayTime}"
+            "Today's schedule for ${snapshot.displayArea}. Next: ${snapshot.next.label} at ${snapshot.next.displayTime}"
         } else {
             getString(R.string.sync_from_phone_prompt)
         }
@@ -207,8 +207,9 @@ class FullScheduleTileService : TileService() {
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .addContent(
                 LayoutElementBuilders.Text.Builder()
-                    .setText("ن  ${snapshot.zoneCode}")
+                    .setText("ن  ${snapshot.displayArea}")
                     .setMaxLines(1)
+                    .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                     .setFontStyle(
                         LayoutElementBuilders.FontStyle.Builder()
                             .setSize(sp(11f))

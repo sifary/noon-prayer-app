@@ -18,6 +18,7 @@ import {
   ORDERED_HAPTIC_PROFILE_IDS,
   STUDIO_MOTIF_PROFILE_IDS,
   normalizeHapticProfileId,
+  renderScaledPhoneWaveform,
   resolveEffectiveWatchHapticProfile,
   type HapticPhase,
   type HapticProfileId,
@@ -39,7 +40,9 @@ import {
   type PhoneHapticUsageMode,
 } from "../services/haptics";
 import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
+import type { ForegroundLocationPermissionStatus } from "../services/scheduleRepository";
 import {
+  NOON_FONTS,
   NOON_RADIUS,
   NOON_TOUCH_TARGET,
   type NoonPalette,
@@ -54,12 +57,16 @@ const STRENGTH_OPTIONS: readonly HapticStrengthPreset[] = [
   "amplified",
 ];
 
+type AlertsSubTab = "timing" | "feel" | "delivery";
+
 interface AlertsScreenProps {
   preferences: NoonUserPreferences;
   palette: NoonPalette;
   wearSyncDetail: string;
   previewFeedback?: string | null;
   phonePermissions: PhoneAlertsPermissionStatus;
+  locationPermission: ForegroundLocationPermissionStatus;
+  detectingLocation: boolean;
   onUpdatePreferences: (
     transform: (prev: NoonUserPreferences) => NoonUserPreferences
   ) => void;
@@ -68,20 +75,24 @@ interface AlertsScreenProps {
     phase: HapticPhase,
     profileOverride?: HapticProfileId,
     usageOverride?: PhoneHapticUsageMode,
-    strengthOverride?: HapticStrengthPreset
+    strengthOverride?: HapticStrengthPreset,
+    repeatTwiceOverride?: boolean
   ) => void;
   onPreviewWatch: (phase: HapticPhase, profileOverride?: HapticProfileId) => void;
   onShowFeedback?: (message: string) => void;
+  onRequestPreciseLocation: () => void;
   onRequestNotificationPermission: () => void;
   onOpenExactAlarmSettings: () => void;
   onOpenPrayerChannelSettings: () => void;
 }
 
 /**
- * Tab 3 — Alerts & Tactile Haptics:
- * - Rationalised 6 tactile profiles grouped into Classic & Signature (3) + Studio Motifs (3)
- * - 1-tap "Play 3-Part Arc" (Pre -> Waktu -> Post) audition
- * - 100% localised across EN / BM / ID / AR
+ * Tab 3 — Alerts & Tactile Haptics (Brand System 2.0 3-Way Sub-Tab Architecture):
+ * 1. `Prayers & Timing`: Per-prayer rows immediately accessible + All-prayers global stage sliders
+ * 2. `Vibration Feel`: Unlocked Strength (Soft/Balanced/Amplified), 2x pocket repeat,
+ *    7 empirically validated tactile profiles with live audition, & Wear OS watch style
+ * 3. `Delivery & Timer`: Master switches, live countdown timer, Silent/DND channel override,
+ *    & live Android permissions readiness checklist
  */
 export function AlertsScreen({
   preferences,
@@ -89,18 +100,25 @@ export function AlertsScreen({
   wearSyncDetail,
   previewFeedback,
   phonePermissions,
+  locationPermission,
+  detectingLocation,
   onUpdatePreferences,
   onOpenPrayerSheet,
   onPreviewPhone,
   onPreviewWatch,
   onShowFeedback,
+  onRequestPreciseLocation,
   onRequestNotificationPermission,
   onOpenExactAlarmSettings,
   onOpenPrayerChannelSettings,
 }: AlertsScreenProps) {
+  const [subTab, setSubTab] = useState<AlertsSubTab>("timing");
   const [optionalExpanded, setOptionalExpanded] = useState(false);
   const [arcStage, setArcStage] = useState<HapticPhase | null>(null);
+  const [reducedUnlockStrength, setReducedUnlockStrength] =
+    useState<HapticStrengthPreset | null>(null);
   const cancelArcRef = useRef<(() => void) | null>(null);
+  const scrollRef = useRef<ScrollView | null>(null);
   const copy = getNoonCopy(preferences.appLanguage);
 
   useEffect(() => {
@@ -116,6 +134,14 @@ export function AlertsScreen({
     setArcStage(null);
   };
 
+  const handleSelectSubTab = (next: AlertsSubTab) => {
+    if (next === subTab) return;
+    stopActiveArc();
+    void playUiMicroTick();
+    setSubTab(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
   const activePhoneProfileId: HapticProfileId = normalizeHapticProfileId(
     preferences.phoneHapticProfile,
     DEFAULT_HAPTIC_PROFILE_ID
@@ -125,9 +151,14 @@ export function AlertsScreen({
   const effectiveWatchProfileId = resolveEffectiveWatchHapticProfile(preferences);
   const showLowFidelityNote =
     Platform.OS === "android" &&
-    (phonePermissions.fidelityTier === "tier_b_amplitude" ||
-      phonePermissions.fidelityTier === "tier_c_basic" ||
+    (phonePermissions.fidelityTier === "tier_c_basic" ||
       phonePermissions.fidelityTier === "unavailable");
+
+  const missingCorePerms =
+    Platform.OS === "android" &&
+    (!phonePermissions.notificationsGranted ||
+      !phonePermissions.canScheduleExactAlarms);
+  const showAttentionStrip = !preferences.phoneAlertsEnabled || missingCorePerms;
 
   const globalCollision = analyzeWaktuCollision({
     enabled: true,
@@ -141,7 +172,51 @@ export function AlertsScreen({
   const handleSelectProfile = (id: HapticProfileId) => {
     stopActiveArc();
     onUpdatePreferences((p) => ({ ...p, phoneHapticProfile: id }));
-    onPreviewPhone("waktu", id, "preview");
+    onPreviewPhone(
+      "waktu",
+      id,
+      "preview",
+      preferences.hapticStrength,
+      preferences.hapticRepeatTwice
+    );
+  };
+
+  const handlePressStrength = (level: HapticStrengthPreset) => {
+    stopActiveArc();
+    if (preferences.reducedSensoryHaptics) {
+      void playUiMicroTick();
+      setReducedUnlockStrength(level);
+      return;
+    }
+    setReducedUnlockStrength(null);
+    onUpdatePreferences((p) => ({
+      ...p,
+      hapticStrength: level,
+    }));
+    onPreviewPhone(
+      "waktu",
+      activePhoneProfileId,
+      "preview",
+      level,
+      preferences.hapticRepeatTwice
+    );
+  };
+
+  const handleUnlockReducedAndApply = (level: HapticStrengthPreset) => {
+    stopActiveArc();
+    setReducedUnlockStrength(null);
+    onUpdatePreferences((p) => ({
+      ...p,
+      reducedSensoryHaptics: false,
+      hapticStrength: level,
+    }));
+    onPreviewPhone(
+      "waktu",
+      activePhoneProfileId,
+      "preview",
+      level,
+      preferences.hapticRepeatTwice
+    );
   };
 
   const handleToggleFullArc = (id: HapticProfileId) => {
@@ -161,8 +236,23 @@ export function AlertsScreen({
         if (stage === null) {
           cancelArcRef.current = null;
         }
-      }
+      },
+      preferences.hapticRepeatTwice
     );
+  };
+
+  const getRenderedStageDurationMs = (phase: HapticPhase): number => {
+    const spec = activeProfile.stages[phase];
+    return renderScaledPhoneWaveform(
+      spec.timingsMs,
+      spec.amplitudes,
+      preferences.hapticStrength,
+      {
+        isClassic: isClassicProfile,
+        repeatTwice:
+          !preferences.reducedSensoryHaptics && preferences.hapticRepeatTwice,
+      }
+    ).durationMs;
   };
 
   const renderProfileCard = (id: HapticProfileId) => {
@@ -247,87 +337,107 @@ export function AlertsScreen({
         </Text>
 
         {selected && (
-          <View style={styles.inlineAuditionRow}>
-            {(["pre", "waktu", "post"] as const).map((ph) => {
-              const stageLabel =
-                ph === "pre"
-                  ? copy.alerts.stageShortPre
-                  : ph === "waktu"
-                    ? copy.alerts.stageShortWaktu
-                    : copy.alerts.stageShortPost;
-              const isArcPlayingStage = arcStage === ph;
-              return (
-                <Pressable
-                  key={`${id}-aud-${ph}`}
-                  onPress={() => {
-                    stopActiveArc();
-                    onPreviewPhone(ph, id, "preview");
-                  }}
-                  style={({ pressed }) => [
-                    styles.inlineAuditionPill,
-                    {
-                      backgroundColor: isArcPlayingStage
-                        ? palette.gold
-                        : palette.raised,
-                      borderColor:
-                        pressed || isArcPlayingStage
-                          ? palette.gold
-                          : palette.border,
-                    },
-                  ]}
-                >
-                  <NoonIcon
-                    name="play"
-                    size={10}
-                    color={isArcPlayingStage ? palette.onGold : palette.gold}
-                  />
-                  <Text
-                    style={[
-                      styles.inlineAuditionText,
+          <View style={styles.selectedPreviewBlock}>
+            <WaveformVisualizer
+              phase="waktu"
+              profileId={id}
+              strength={preferences.hapticStrength}
+              repeatTwice={
+                !preferences.reducedSensoryHaptics &&
+                preferences.hapticRepeatTwice
+              }
+              palette={palette}
+            />
+            <View style={styles.inlineAuditionRow}>
+              {(["pre", "waktu", "post"] as const).map((ph) => {
+                const stageLabel =
+                  ph === "pre"
+                    ? copy.alerts.stageShortPre
+                    : ph === "waktu"
+                      ? copy.alerts.stageShortWaktu
+                      : copy.alerts.stageShortPost;
+                const isArcPlayingStage = arcStage === ph;
+                return (
+                  <Pressable
+                    key={`${id}-aud-${ph}`}
+                    onPress={() => {
+                      stopActiveArc();
+                      onPreviewPhone(
+                        ph,
+                        id,
+                        "preview",
+                        preferences.hapticStrength,
+                        preferences.hapticRepeatTwice
+                      );
+                    }}
+                    style={({ pressed }) => [
+                      styles.inlineAuditionPill,
                       {
-                        color: isArcPlayingStage ? palette.onGold : palette.text,
+                        backgroundColor: isArcPlayingStage
+                          ? palette.gold
+                          : palette.raised,
+                        borderColor:
+                          pressed || isArcPlayingStage
+                            ? palette.gold
+                            : palette.border,
                       },
                     ]}
                   >
-                    {stageLabel}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <NoonIcon
+                      name="play"
+                      size={10}
+                      color={isArcPlayingStage ? palette.onGold : palette.gold}
+                    />
+                    <Text
+                      style={[
+                        styles.inlineAuditionText,
+                        {
+                          color: isArcPlayingStage
+                            ? palette.onGold
+                            : palette.text,
+                        },
+                      ]}
+                    >
+                      {stageLabel}
+                    </Text>
+                  </Pressable>
+                );
+              })}
 
-            <Pressable
-              onPress={() => handleToggleFullArc(id)}
-              style={({ pressed }) => [
-                styles.inlineAuditionPill,
-                {
-                  backgroundColor:
-                    arcStage !== null ? palette.emerald : palette.raised,
-                  borderColor:
-                    arcStage !== null || pressed
-                      ? palette.emerald
-                      : palette.border,
-                },
-              ]}
-            >
-              <NoonIcon
-                name={arcStage !== null ? "close" : "haptics"}
-                size={11}
-                color={arcStage !== null ? palette.onEmerald : palette.emerald}
-              />
-              <Text
-                style={[
-                  styles.inlineAuditionText,
+              <Pressable
+                onPress={() => handleToggleFullArc(id)}
+                style={({ pressed }) => [
+                  styles.inlineAuditionPill,
                   {
-                    color:
-                      arcStage !== null ? palette.onEmerald : palette.emerald,
+                    backgroundColor:
+                      arcStage !== null ? palette.emerald : palette.raised,
+                    borderColor:
+                      arcStage !== null || pressed
+                        ? palette.emerald
+                        : palette.border,
                   },
                 ]}
               >
-                {arcStage !== null
-                  ? copy.alerts.stopPreviewBtn
-                  : copy.alerts.playFullArcBtn}
-              </Text>
-            </Pressable>
+                <NoonIcon
+                  name={arcStage !== null ? "close" : "haptics"}
+                  size={11}
+                  color={arcStage !== null ? palette.onEmerald : palette.emerald}
+                />
+                <Text
+                  style={[
+                    styles.inlineAuditionText,
+                    {
+                      color:
+                        arcStage !== null ? palette.onEmerald : palette.emerald,
+                    },
+                  ]}
+                >
+                  {arcStage !== null
+                    ? copy.alerts.stopPreviewBtn
+                    : copy.alerts.playFullArcBtn}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         )}
       </Pressable>
@@ -351,7 +461,7 @@ export function AlertsScreen({
           {
             backgroundColor: pressed ? palette.raised : "transparent",
             borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
-            borderBottomColor: palette.border,
+            borderBottomColor: palette.lineSoft,
           },
         ]}
         accessibilityRole="button"
@@ -373,8 +483,15 @@ export function AlertsScreen({
     );
   };
 
+  const activeStrengthSummary = preferences.reducedSensoryHaptics
+    ? copy.alerts.reducedSensoryTitle
+    : `${copy.alerts.strengthLabels[preferences.hapticStrength]}${
+        preferences.hapticRepeatTwice ? " · 2×" : ""
+      }`;
+
   return (
     <ScrollView
+      ref={scrollRef}
       style={[styles.screen, { backgroundColor: palette.background }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -388,205 +505,1189 @@ export function AlertsScreen({
         </Text>
       </View>
 
-      {/* Phone Custom Vibration & Live Countdown Card */}
+      {/* Compact Attention Banner when alerts are off or Android permissions need action */}
+      {showAttentionStrip && subTab !== "delivery" && (
+        <Pressable
+          onPress={() => handleSelectSubTab("delivery")}
+          style={[
+            styles.permBanner,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.warning,
+            },
+          ]}
+        >
+          <NoonIcon name="warning" size={15} color={palette.warning} />
+          <Text style={[styles.permText, { color: palette.text }]}>
+            {!preferences.phoneAlertsEnabled
+              ? copy.alerts.attentionBannerAlertsOff
+              : copy.alerts.attentionBannerPermissions}
+          </Text>
+          <NoonIcon name="chevron-right" size={15} color={palette.gold} />
+        </Pressable>
+      )}
+
+      {/* 3-Way Brand System 2.0 Segmented Pill Bar (mirroring QiblaScreen) */}
       <View
         style={[
-          styles.stageCard,
-          { backgroundColor: palette.surface, borderColor: palette.border },
+          styles.segmentedTrack,
+          { backgroundColor: palette.surface, borderColor: palette.lineSoft },
         ]}
       >
-        <View style={styles.stageHeader}>
-          <NoonIcon name="phone" size={18} color={palette.gold} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.stageTitle, { color: palette.text }]}>
-              {copy.alerts.phoneVibrationsTitle}
-            </Text>
-            <Text style={[styles.stageMeta, { color: palette.muted }]}>
-              {copy.alerts.phoneVibrationsSub}
-            </Text>
-          </View>
-          <Switch
-            value={preferences.phoneAlertsEnabled}
-            onValueChange={(phoneAlertsEnabled) => {
-              void playUiMicroTick();
-              onUpdatePreferences((p) => ({ ...p, phoneAlertsEnabled }));
-            }}
-            trackColor={{ false: palette.border, true: palette.track }}
-            thumbColor={
-              preferences.phoneAlertsEnabled ? palette.gold : palette.muted
-            }
-          />
-        </View>
+        {(
+          [
+            { id: "timing", label: copy.alerts.subTabTiming, alertDot: false },
+            { id: "feel", label: copy.alerts.subTabFeel, alertDot: false },
+            {
+              id: "delivery",
+              label: copy.alerts.subTabDelivery,
+              alertDot: showAttentionStrip,
+            },
+          ] as const
+        ).map((tab) => {
+          const selected = subTab === tab.id;
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => handleSelectSubTab(tab.id)}
+              style={[
+                styles.subTabBtn,
+                selected && { backgroundColor: palette.gold },
+              ]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+            >
+              <Text
+                style={[
+                  styles.subTabText,
+                  { color: selected ? palette.onGold : palette.muted },
+                ]}
+                numberOfLines={1}
+              >
+                {tab.label}
+              </Text>
+              {tab.alertDot && !selected ? (
+                <View
+                  style={[
+                    styles.attentionDot,
+                    { backgroundColor: palette.warning },
+                  ]}
+                />
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
 
+      {previewFeedback ? (
         <View
-          style={[styles.innerDivider, { backgroundColor: palette.border }]}
-        />
-
-        <View style={styles.stageHeader}>
-          <NoonIcon name="timer" size={18} color={palette.emerald} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.stageTitle, { color: palette.text }]}>
-              {copy.alerts.liveCountdownTitle}
-            </Text>
-            <Text style={[styles.stageMeta, { color: palette.muted }]}>
-              {copy.alerts.liveCountdownSub}
-            </Text>
-          </View>
-          <Switch
-            value={preferences.liveCountdownNotificationEnabled}
-            onValueChange={(liveCountdownNotificationEnabled) => {
-              void playUiMicroTick();
-              onUpdatePreferences((p) => ({
-                ...p,
-                liveCountdownNotificationEnabled,
-              }));
-            }}
-            trackColor={{ false: palette.border, true: palette.track }}
-            thumbColor={
-              preferences.liveCountdownNotificationEnabled
-                ? palette.gold
-                : palette.muted
-            }
-          />
-        </View>
-
-        {preferences.liveCountdownNotificationEnabled && (
-          <View style={styles.subSwitchRow}>
-            <Text style={[styles.subSwitchLabel, { color: palette.muted }]}>
-              {copy.alerts.pinCountdownLabel}
-            </Text>
-            <Switch
-              value={preferences.liveCountdownPinned}
-              onValueChange={(liveCountdownPinned) => {
-                void playUiMicroTick();
-                onUpdatePreferences((p) => ({ ...p, liveCountdownPinned }));
-              }}
-              trackColor={{ false: palette.border, true: palette.track }}
-              thumbColor={
-                preferences.liveCountdownPinned ? palette.gold : palette.muted
-              }
-            />
-          </View>
-        )}
-
-        {/* Vibration channel mode */}
-        <View style={styles.usageRow}>
-          <Text style={[styles.usageLabel, { color: palette.subtle }]}>
-            {copy.alerts.vibrationChannelLabel}
+          style={[
+            styles.feedbackPill,
+            {
+              backgroundColor: palette.raised,
+              borderColor: palette.gold,
+            },
+          ]}
+        >
+          <NoonIcon name="info" size={14} color={palette.gold} />
+          <Text style={[styles.feedbackText, { color: palette.text }]}>
+            {previewFeedback}
           </Text>
-          <View style={styles.usagePills}>
-            {(
-              [
-                { id: "alarm", label: copy.alerts.channelPocketStrong },
-                { id: "notification", label: copy.alerts.channelQuietMute },
-              ] as const
-            ).map((opt) => {
-              const selected = preferences.hapticVibrationUsage === opt.id;
-              return (
+        </View>
+      ) : null}
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 1: PRAYERS & TIMING                                       */}
+      {/* ================================================================= */}
+      {subTab === "timing" && (
+        <>
+          {/* Compact Active Feel Shortcut */}
+          <Pressable
+            onPress={() => handleSelectSubTab("feel")}
+            style={[
+              styles.activeFeelBar,
+              { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+            ]}
+          >
+            <NoonIcon name="haptics" size={16} color={palette.gold} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.activeFeelMeta, { color: palette.subtle }]}>
+                {copy.alerts.activeFeelPrefix}
+              </Text>
+              <Text style={[styles.activeFeelName, { color: palette.text }]}>
+                {activeProfile.name} · {activeStrengthSummary}
+              </Text>
+            </View>
+            <Text style={[styles.permAction, { color: palette.gold }]}>
+              {copy.alerts.changeFeelBtn}
+            </Text>
+            <NoonIcon name="chevron-right" size={15} color={palette.gold} />
+          </Pressable>
+
+          {/* Segmented Switch: All prayers vs Per prayer */}
+          <View
+            style={[
+              styles.segmentedTrack,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: true }));
+              }}
+              style={[
+                styles.segmentBtn,
+                preferences.useGlobalOffsets && {
+                  backgroundColor: palette.gold,
+                },
+              ]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: preferences.useGlobalOffsets }}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  {
+                    color: preferences.useGlobalOffsets
+                      ? palette.onGold
+                      : palette.muted,
+                  },
+                ]}
+              >
+                {copy.alerts.allPrayersTab}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: false }));
+              }}
+              style={[
+                styles.segmentBtn,
+                !preferences.useGlobalOffsets && {
+                  backgroundColor: palette.gold,
+                },
+              ]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: !preferences.useGlobalOffsets }}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  {
+                    color: !preferences.useGlobalOffsets
+                      ? palette.onGold
+                      : palette.muted,
+                  },
+                ]}
+              >
+                {copy.alerts.perPrayerTab}
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* When All Prayers is selected, show the 3 global offset & audition Stage Cards */}
+          {preferences.useGlobalOffsets && (
+            <View style={styles.stageStack}>
+              {/* Pre-Prayer Stage */}
+              <View
+                style={[
+                  styles.stageCard,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
+                ]}
+              >
+                <View style={styles.stageHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.stageTitle, { color: palette.text }]}>
+                      {copy.alerts.prePrayerTitle}
+                    </Text>
+                    <Text style={[styles.stageMeta, { color: palette.muted }]}>
+                      {activeProfile.name} · {activeProfile.stages.pre.notation} (
+                      {getRenderedStageDurationMs("pre")} ms)
+                    </Text>
+                  </View>
+                  <Switch
+                    value={preferences.globalPreEnabled}
+                    onValueChange={(globalPreEnabled) => {
+                      void playUiMicroTick();
+                      onUpdatePreferences((p) => ({ ...p, globalPreEnabled }));
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      preferences.globalPreEnabled ? palette.gold : palette.muted
+                    }
+                  />
+                </View>
+
+                <WaveformVisualizer
+                  phase="pre"
+                  profileId={activePhoneProfileId}
+                  strength={preferences.hapticStrength}
+                  repeatTwice={
+                    !preferences.reducedSensoryHaptics &&
+                    preferences.hapticRepeatTwice
+                  }
+                  palette={palette}
+                  active={preferences.globalPreEnabled}
+                />
+
+                {preferences.globalPreEnabled && (
+                  <>
+                    <View style={styles.chipRow}>
+                      {MINUTE_CHIPS.map((m) => {
+                        const active = preferences.globalPreMinutes === m;
+                        return (
+                          <Pressable
+                            key={`gpre-${m}`}
+                            onPress={() => {
+                              void playUiMicroTick();
+                              onUpdatePreferences((p) => ({
+                                ...p,
+                                globalPreMinutes: m,
+                              }));
+                            }}
+                            style={[
+                              styles.chip,
+                              {
+                                backgroundColor: active
+                                  ? palette.gold
+                                  : palette.raised,
+                                borderColor: active
+                                  ? palette.gold
+                                  : palette.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.chipText,
+                                { color: active ? palette.onGold : palette.text },
+                              ]}
+                            >
+                              {m}m
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                      <Text style={[styles.offsetBadge, { color: palette.gold }]}>
+                        {preferences.globalPreMinutes}{" "}
+                        {copy.alerts.minBeforeSuffix}
+                      </Text>
+                    </View>
+                    <Slider
+                      minimumValue={0}
+                      maximumValue={60}
+                      step={1}
+                      value={preferences.globalPreMinutes}
+                      onValueChange={(v) =>
+                        onUpdatePreferences((p) => ({
+                          ...p,
+                          globalPreMinutes: Math.round(v),
+                        }))
+                      }
+                      minimumTrackTintColor={palette.gold}
+                      maximumTrackTintColor={palette.track}
+                      thumbTintColor={palette.gold}
+                      style={styles.slider}
+                    />
+                    {globalCollision.preCollides && (
+                      <View
+                        style={[
+                          styles.collisionBanner,
+                          { borderColor: palette.warning },
+                        ]}
+                      >
+                        <NoonIcon
+                          name="warning"
+                          size={14}
+                          color={palette.warning}
+                        />
+                        <Text
+                          style={[
+                            styles.collisionText,
+                            { color: palette.warning },
+                          ]}
+                        >
+                          {copy.alerts.collisionHint}
+                        </Text>
+                      </View>
+                    )}
+                  </>
+                )}
+
+                <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => {
+                      stopActiveArc();
+                      onPreviewPhone("pre", undefined, "preview");
+                    }}
+                    style={({ pressed }) => [
+                      styles.actionBtn,
+                      {
+                        backgroundColor: palette.raised,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
+                  >
+                    <NoonIcon name="play" size={14} color={palette.gold} />
+                    <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                      {copy.alerts.feelOnPhone}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => onPreviewWatch("pre")}
+                    style={({ pressed }) => [
+                      styles.actionBtn,
+                      {
+                        backgroundColor: palette.raised,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
+                  >
+                    <NoonIcon name="watch" size={14} color={palette.gold} />
+                    <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                      {copy.alerts.feelOnWatch}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Waktu Stage */}
+              <View
+                style={[
+                  styles.stageCard,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
+                ]}
+              >
+                <View style={styles.stageHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.stageTitle, { color: palette.text }]}>
+                      {copy.alerts.waktuTitle}
+                    </Text>
+                    <Text style={[styles.stageMeta, { color: palette.muted }]}>
+                      {activeProfile.name} · {activeProfile.stages.waktu.notation}{" "}
+                      ({getRenderedStageDurationMs("waktu")} ms)
+                    </Text>
+                  </View>
+                  <Switch
+                    value={preferences.globalWaktuEnabled}
+                    onValueChange={(globalWaktuEnabled) => {
+                      void playUiMicroTick();
+                      onUpdatePreferences((p) => ({ ...p, globalWaktuEnabled }));
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      preferences.globalWaktuEnabled
+                        ? palette.gold
+                        : palette.muted
+                    }
+                  />
+                </View>
+
+                <WaveformVisualizer
+                  phase="waktu"
+                  profileId={activePhoneProfileId}
+                  strength={preferences.hapticStrength}
+                  repeatTwice={
+                    !preferences.reducedSensoryHaptics &&
+                    preferences.hapticRepeatTwice
+                  }
+                  palette={palette}
+                  active={preferences.globalWaktuEnabled}
+                />
+
+                <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => {
+                      stopActiveArc();
+                      onPreviewPhone("waktu", undefined, "preview");
+                    }}
+                    style={({ pressed }) => [
+                      styles.actionBtn,
+                      {
+                        backgroundColor: palette.raised,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
+                  >
+                    <NoonIcon name="play" size={14} color={palette.gold} />
+                    <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                      {copy.alerts.feelOnPhone}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => onPreviewWatch("waktu")}
+                    style={({ pressed }) => [
+                      styles.actionBtn,
+                      {
+                        backgroundColor: palette.raised,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
+                  >
+                    <NoonIcon name="watch" size={14} color={palette.gold} />
+                    <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                      {copy.alerts.feelOnWatch}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Post-Prayer Reminder Stage */}
+              <View
+                style={[
+                  styles.stageCard,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
+                ]}
+              >
+                <View style={styles.stageHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.stageTitle, { color: palette.text }]}>
+                      {copy.alerts.postPrayerTitle}
+                    </Text>
+                    <Text style={[styles.stageMeta, { color: palette.muted }]}>
+                      {activeProfile.name} · {activeProfile.stages.post.notation}{" "}
+                      ({getRenderedStageDurationMs("post")} ms)
+                    </Text>
+                  </View>
+                  <Switch
+                    value={preferences.globalPostEnabled}
+                    onValueChange={(globalPostEnabled) => {
+                      void playUiMicroTick();
+                      onUpdatePreferences((p) => ({ ...p, globalPostEnabled }));
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      preferences.globalPostEnabled ? palette.gold : palette.muted
+                    }
+                  />
+                </View>
+
+                <WaveformVisualizer
+                  phase="post"
+                  profileId={activePhoneProfileId}
+                  strength={preferences.hapticStrength}
+                  repeatTwice={
+                    !preferences.reducedSensoryHaptics &&
+                    preferences.hapticRepeatTwice
+                  }
+                  palette={palette}
+                  active={preferences.globalPostEnabled}
+                />
+
+                {preferences.globalPostEnabled && (
+                  <>
+                    <View style={styles.chipRow}>
+                      {MINUTE_CHIPS.map((m) => {
+                        const active = preferences.globalPostMinutes === m;
+                        return (
+                          <Pressable
+                            key={`gpost-${m}`}
+                            onPress={() => {
+                              void playUiMicroTick();
+                              onUpdatePreferences((p) => ({
+                                ...p,
+                                globalPostMinutes: m,
+                              }));
+                            }}
+                            style={[
+                              styles.chip,
+                              {
+                                backgroundColor: active
+                                  ? palette.gold
+                                  : palette.raised,
+                                borderColor: active
+                                  ? palette.gold
+                                  : palette.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.chipText,
+                                { color: active ? palette.onGold : palette.text },
+                              ]}
+                            >
+                              {m}m
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                      <Text style={[styles.offsetBadge, { color: palette.gold }]}>
+                        {preferences.globalPostMinutes}{" "}
+                        {copy.alerts.minAfterSuffix}
+                      </Text>
+                    </View>
+                    <Slider
+                      minimumValue={0}
+                      maximumValue={60}
+                      step={1}
+                      value={preferences.globalPostMinutes}
+                      onValueChange={(v) =>
+                        onUpdatePreferences((p) => ({
+                          ...p,
+                          globalPostMinutes: Math.round(v),
+                        }))
+                      }
+                      minimumTrackTintColor={palette.gold}
+                      maximumTrackTintColor={palette.track}
+                      thumbTintColor={palette.gold}
+                      style={styles.slider}
+                    />
+                    {globalCollision.postCollides && (
+                      <View
+                        style={[
+                          styles.collisionBanner,
+                          { borderColor: palette.warning },
+                        ]}
+                      >
+                        <NoonIcon
+                          name="warning"
+                          size={14}
+                          color={palette.warning}
+                        />
+                        <Text
+                          style={[
+                            styles.collisionText,
+                            { color: palette.warning },
+                          ]}
+                        >
+                          {copy.alerts.collisionHint}
+                        </Text>
+                      </View>
+                    )}
+                  </>
+                )}
+
+                <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => {
+                      stopActiveArc();
+                      onPreviewPhone("post", undefined, "preview");
+                    }}
+                    style={({ pressed }) => [
+                      styles.actionBtn,
+                      {
+                        backgroundColor: palette.raised,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
+                  >
+                    <NoonIcon name="play" size={14} color={palette.gold} />
+                    <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                      {copy.alerts.feelOnPhone}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => onPreviewWatch("post")}
+                    style={({ pressed }) => [
+                      styles.actionBtn,
+                      {
+                        backgroundColor: palette.raised,
+                        borderColor: pressed ? palette.gold : palette.border,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
+                  >
+                    <NoonIcon name="watch" size={14} color={palette.gold} />
+                    <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                      {copy.alerts.feelOnWatch}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {/* Per-Prayer Customization List (Always immediately visible in Per-prayer mode) */}
+          <View style={styles.sectionBlock}>
+            <Text style={[styles.sectionHeading, { color: palette.muted }]}>
+              {copy.alerts.obligatoryHeading}
+            </Text>
+            <View
+              style={[
+                styles.listCard,
+                { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+              ]}
+            >
+              {OBLIGATORY_PRAYER_KEYS.map((key, idx) =>
+                renderPrayerListRow(
+                  key,
+                  idx === OBLIGATORY_PRAYER_KEYS.length - 1
+                )
+              )}
+            </View>
+          </View>
+
+          {/* Expandable Optional Events: Imsak & Syuruk */}
+          <View
+            style={[
+              styles.listCard,
+              { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+            ]}
+          >
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                setOptionalExpanded((v) => !v);
+              }}
+              style={styles.expandHeader}
+              accessibilityRole="button"
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowTitle, { color: palette.text }]}>
+                  {copy.alerts.optionalEventsPrefix}:{" "}
+                  {resolvePrayerLabel("imsak", preferences)} &{" "}
+                  {resolvePrayerLabel("sunrise", preferences)}
+                </Text>
+                <Text style={[styles.rowSubtitle, { color: palette.muted }]}>
+                  {copy.alerts.optionalEventsSub}
+                </Text>
+              </View>
+              <NoonIcon
+                name={optionalExpanded ? "chevron-down" : "chevron-right"}
+                size={18}
+                color={palette.muted}
+              />
+            </Pressable>
+
+            {optionalExpanded && (
+              <View
+                style={{
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: palette.lineSoft,
+                }}
+              >
+                {DISPLAY_ONLY_DEFAULT_PRAYER_KEYS.map((key, idx) =>
+                  renderPrayerListRow(
+                    key,
+                    idx === DISPLAY_ONLY_DEFAULT_PRAYER_KEYS.length - 1
+                  )
+                )}
+              </View>
+            )}
+          </View>
+        </>
+      )}
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 2: VIBRATION FEEL (STRENGTH, 2X REPEAT, 7 PROFILES, WATCH) */}
+      {/* ================================================================= */}
+      {subTab === "feel" && (
+        <View style={styles.sectionBlock}>
+          {/* Strength Amplification, 2x Pocket Repeat & Reduced-Sensory Card AT TOP */}
+          <View
+            style={[
+              styles.watchStyleRow,
+              { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+            ]}
+          >
+            <View style={styles.strengthHeaderRow}>
+              <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+                {copy.alerts.strengthHeading}
+              </Text>
+              <View style={styles.strengthSegRow}>
+                {STRENGTH_OPTIONS.map((level) => {
+                  const selected =
+                    !preferences.reducedSensoryHaptics &&
+                    preferences.hapticStrength === level;
+                  return (
+                    <Pressable
+                      key={level}
+                      onPress={() => handlePressStrength(level)}
+                      style={[
+                        styles.miniPill,
+                        {
+                          backgroundColor: selected
+                            ? palette.gold
+                            : palette.raised,
+                          borderColor: selected ? palette.gold : palette.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.miniPillText,
+                          {
+                            color: selected ? palette.onGold : palette.text,
+                          },
+                        ]}
+                      >
+                        {copy.alerts.strengthLabels[level]}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {isClassicProfile && !preferences.reducedSensoryHaptics && (
+              <Text style={[styles.profileBestFor, { color: palette.subtle }]}>
+                {copy.alerts.classicFixedStrengthHint}
+              </Text>
+            )}
+            {!phonePermissions.hasAmplitudeControl &&
+              !preferences.reducedSensoryHaptics && (
+                <Text style={[styles.profileBestFor, { color: palette.subtle }]}>
+                  {copy.alerts.durationOnlyStrengthHint}
+                </Text>
+              )}
+
+            {preferences.reducedSensoryHaptics && (
+              <View
+                style={[
+                  styles.unlockBar,
+                  { backgroundColor: palette.raised, borderColor: palette.gold },
+                ]}
+              >
+                <Text
+                  style={[styles.profileBestFor, { color: palette.text, flex: 1 }]}
+                >
+                  {copy.alerts.reducedSensoryStrengthHint}
+                </Text>
                 <Pressable
-                  key={opt.id}
-                  onPress={() => {
-                    onUpdatePreferences((p) => ({
-                      ...p,
-                      hapticVibrationUsage: opt.id,
-                    }));
-                    onPreviewPhone("pre", undefined, opt.id);
-                  }}
-                  style={({ pressed }) => [
-                    styles.miniPill,
-                    {
-                      backgroundColor: selected ? palette.gold : palette.raised,
-                      borderColor: selected ? palette.gold : palette.border,
-                      opacity: pressed ? 0.78 : 1,
-                    },
+                  onPress={() =>
+                    handleUnlockReducedAndApply(
+                      reducedUnlockStrength ?? preferences.hapticStrength
+                    )
+                  }
+                  style={[
+                    styles.compactUnlockBtn,
+                    { backgroundColor: palette.gold },
                   ]}
                 >
                   <Text
                     style={[
                       styles.miniPillText,
-                      { color: selected ? palette.onGold : palette.text },
+                      { color: palette.onGold, fontWeight: "700" },
                     ]}
                   >
-                    {opt.label}
+                    {copy.alerts.reducedSensoryUnlockBtn}
                   </Text>
                 </Pressable>
-              );
-            })}
-          </View>
-        </View>
+              </View>
+            )}
 
-        {/* Explicit Silent Mode & DND Disclosure */}
-        <View
-          style={[
-            styles.dndDisclosureBox,
-            { backgroundColor: palette.raised, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.dndHeaderRow}>
-            <NoonIcon name="info" size={15} color={palette.gold} />
-            <Text style={[styles.dndLead, { color: palette.text }]}>
-              {copy.alerts.silentDndDisclosure}
-            </Text>
+            <View
+              style={[styles.innerDivider, { backgroundColor: palette.lineSoft }]}
+            />
+
+            {/* Optional 2x Pocket Repeat Toggle */}
+            <View style={styles.stageHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+                  {copy.alerts.repeatTwiceTitle}
+                </Text>
+                <Text style={[styles.profileBestFor, { color: palette.muted }]}>
+                  {copy.alerts.repeatTwiceSub}
+                </Text>
+              </View>
+              <Switch
+                value={preferences.hapticRepeatTwice}
+                onValueChange={(hapticRepeatTwice) => {
+                  stopActiveArc();
+                  onUpdatePreferences((p) => ({ ...p, hapticRepeatTwice }));
+                  onPreviewPhone(
+                    "waktu",
+                    activePhoneProfileId,
+                    "preview",
+                    preferences.hapticStrength,
+                    hapticRepeatTwice
+                  );
+                }}
+                trackColor={{ false: palette.border, true: palette.track }}
+                thumbColor={
+                  preferences.hapticRepeatTwice ? palette.gold : palette.muted
+                }
+              />
+            </View>
+
+            <View
+              style={[styles.innerDivider, { backgroundColor: palette.lineSoft }]}
+            />
+
+            {/* Reduced-Sensory Accessibility Toggle */}
+            <View style={styles.stageHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+                  {copy.alerts.reducedSensoryTitle}
+                </Text>
+                <Text style={[styles.profileBestFor, { color: palette.muted }]}>
+                  {copy.alerts.reducedSensorySub}
+                </Text>
+              </View>
+              <Switch
+                value={preferences.reducedSensoryHaptics}
+                onValueChange={(reducedSensoryHaptics) => {
+                  void playUiMicroTick();
+                  setReducedUnlockStrength(null);
+                  onUpdatePreferences((p) => ({ ...p, reducedSensoryHaptics }));
+                }}
+                trackColor={{ false: palette.border, true: palette.track }}
+                thumbColor={
+                  preferences.reducedSensoryHaptics
+                    ? palette.gold
+                    : palette.muted
+                }
+              />
+            </View>
           </View>
-          <Text style={[styles.dndDetail, { color: palette.muted }]}>
-            {copy.alerts.silentDndDetail}
+
+          {/* 7-Profile Tactile Signature Picker */}
+          <Text
+            style={[
+              styles.sectionHeading,
+              { color: palette.muted, marginTop: 6 },
+            ]}
+          >
+            {copy.alerts.tactileStylesHeading}
           </Text>
-          {Platform.OS === "android" && (
-            <Pressable
-              onPress={onOpenPrayerChannelSettings}
+
+          {showLowFidelityNote && (
+            <View
               style={[
-                styles.dndOverrideBtn,
+                styles.permBanner,
                 {
                   backgroundColor: palette.surface,
                   borderColor: palette.border,
                 },
               ]}
             >
-              <NoonIcon name="settings" size={13} color={palette.gold} />
-              <Text style={[styles.dndOverrideText, { color: palette.gold }]}>
-                {copy.alerts.openChannelOverrideBtn}
+              <NoonIcon name="info" size={15} color={palette.muted} />
+              <Text style={[styles.permText, { color: palette.muted }]}>
+                {copy.alerts.lowFidelityNotice}
               </Text>
-            </Pressable>
+            </View>
           )}
-        </View>
 
-        {Platform.OS === "android" &&
-          preferences.hapticVibrationUsage === "notification" &&
-          phonePermissions.notificationVibrationMuted && (
-            <Pressable
-              onPress={() => {
-                onUpdatePreferences((p) => ({
-                  ...p,
-                  hapticVibrationUsage: "alarm",
-                }));
-                onPreviewPhone("pre", undefined, "alarm");
-              }}
+          <Text style={[styles.groupSubheading, { color: palette.gold }]}>
+            {copy.alerts.signatureGroupHeading}
+          </Text>
+          <View style={styles.profileGrid}>
+            {CLASSIC_SIGNATURE_PROFILE_IDS.map((id) => renderProfileCard(id))}
+          </View>
+
+          <Text
+            style={[
+              styles.groupSubheading,
+              { color: palette.emerald, marginTop: 8 },
+            ]}
+          >
+            {copy.alerts.studioGroupHeading}
+          </Text>
+          <View style={styles.profileGrid}>
+            {STUDIO_MOTIF_PROFILE_IDS.map((id) => renderProfileCard(id))}
+          </View>
+
+          {/* Independent vs Linked Wear OS Watch Style */}
+          <View
+            style={[
+              styles.watchStyleRow,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+                marginTop: 6,
+              },
+            ]}
+          >
+            <View style={styles.watchStyleHeader}>
+              <NoonIcon name="watch" size={15} color={palette.gold} />
+              <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+                {copy.alerts.watchStylePrefix}:{" "}
+                <Text style={{ color: palette.gold }}>
+                  {preferences.watchHapticProfile === "match_phone"
+                    ? `${copy.alerts.matchPhoneLabel} (${activeProfile.name})`
+                    : NOON_HAPTIC_PROFILES[effectiveWatchProfileId].name}
+                </Text>
+              </Text>
+            </View>
+            <View style={styles.watchChipWrap}>
+              <Pressable
+                onPress={() => {
+                  void playUiMicroTick();
+                  onUpdatePreferences((p) => ({
+                    ...p,
+                    watchHapticProfile: "match_phone",
+                  }));
+                }}
+                style={[
+                  styles.miniPill,
+                  {
+                    backgroundColor:
+                      preferences.watchHapticProfile === "match_phone"
+                        ? palette.gold
+                        : palette.raised,
+                    borderColor:
+                      preferences.watchHapticProfile === "match_phone"
+                        ? palette.gold
+                        : palette.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.miniPillText,
+                    {
+                      color:
+                        preferences.watchHapticProfile === "match_phone"
+                          ? palette.onGold
+                          : palette.text,
+                    },
+                  ]}
+                >
+                  {copy.alerts.matchPhoneLabel}
+                </Text>
+              </Pressable>
+              {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
+                const selected = preferences.watchHapticProfile === id;
+                return (
+                  <Pressable
+                    key={`watch-${id}`}
+                    onPress={() => {
+                      onUpdatePreferences((p) => ({
+                        ...p,
+                        watchHapticProfile: id,
+                      }));
+                      onPreviewWatch("waktu", id);
+                    }}
+                    style={[
+                      styles.miniPill,
+                      {
+                        backgroundColor: selected ? palette.gold : palette.raised,
+                        borderColor: selected ? palette.gold : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.miniPillText,
+                        { color: selected ? palette.onGold : palette.text },
+                      ]}
+                    >
+                      {NOON_HAPTIC_PROFILES[id].name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 3: DELIVERY, LIVE TIMER, DND & ANDROID PERMISSIONS        */}
+      {/* ================================================================= */}
+      {subTab === "delivery" && (
+        <>
+          <View
+            style={[
+              styles.stageCard,
+              { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+            ]}
+          >
+            <View style={styles.stageHeader}>
+              <NoonIcon name="phone" size={18} color={palette.gold} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.stageTitle, { color: palette.text }]}>
+                  {copy.alerts.phoneVibrationsTitle}
+                </Text>
+                <Text style={[styles.stageMeta, { color: palette.muted }]}>
+                  {copy.alerts.phoneVibrationsSub}
+                </Text>
+              </View>
+              <Switch
+                value={preferences.phoneAlertsEnabled}
+                onValueChange={(phoneAlertsEnabled) => {
+                  void playUiMicroTick();
+                  onUpdatePreferences((p) => ({ ...p, phoneAlertsEnabled }));
+                }}
+                trackColor={{ false: palette.border, true: palette.track }}
+                thumbColor={
+                  preferences.phoneAlertsEnabled ? palette.gold : palette.muted
+                }
+              />
+            </View>
+
+            <View
+              style={[styles.innerDivider, { backgroundColor: palette.lineSoft }]}
+            />
+
+            <View style={styles.stageHeader}>
+              <NoonIcon name="timer" size={18} color={palette.emerald} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.stageTitle, { color: palette.text }]}>
+                  {copy.alerts.liveCountdownTitle}
+                </Text>
+                <Text style={[styles.stageMeta, { color: palette.muted }]}>
+                  {copy.alerts.liveCountdownSub}
+                </Text>
+              </View>
+              <Switch
+                value={preferences.liveCountdownNotificationEnabled}
+                onValueChange={(liveCountdownNotificationEnabled) => {
+                  void playUiMicroTick();
+                  onUpdatePreferences((p) => ({
+                    ...p,
+                    liveCountdownNotificationEnabled,
+                  }));
+                }}
+                trackColor={{ false: palette.border, true: palette.track }}
+                thumbColor={
+                  preferences.liveCountdownNotificationEnabled
+                    ? palette.gold
+                    : palette.muted
+                }
+              />
+            </View>
+
+            {preferences.liveCountdownNotificationEnabled && (
+              <View style={styles.subSwitchRow}>
+                <Text style={[styles.subSwitchLabel, { color: palette.muted }]}>
+                  {copy.alerts.pinCountdownLabel}
+                </Text>
+                <Switch
+                  value={preferences.liveCountdownPinned}
+                  onValueChange={(liveCountdownPinned) => {
+                    void playUiMicroTick();
+                    onUpdatePreferences((p) => ({ ...p, liveCountdownPinned }));
+                  }}
+                  trackColor={{ false: palette.border, true: palette.track }}
+                  thumbColor={
+                    preferences.liveCountdownPinned ? palette.gold : palette.muted
+                  }
+                />
+              </View>
+            )}
+
+            {/* Vibration channel mode */}
+            <View style={styles.usageRow}>
+              <Text style={[styles.usageLabel, { color: palette.subtle }]}>
+                {copy.alerts.vibrationChannelLabel}
+              </Text>
+              <View style={styles.usagePills}>
+                {(
+                  [
+                    { id: "alarm", label: copy.alerts.channelPocketStrong },
+                    { id: "notification", label: copy.alerts.channelQuietMute },
+                  ] as const
+                ).map((opt) => {
+                  const selected = preferences.hapticVibrationUsage === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => {
+                        onUpdatePreferences((p) => ({
+                          ...p,
+                          hapticVibrationUsage: opt.id,
+                        }));
+                        onPreviewPhone("pre", undefined, opt.id);
+                      }}
+                      style={({ pressed }) => [
+                        styles.miniPill,
+                        {
+                          backgroundColor: selected
+                            ? palette.gold
+                            : palette.raised,
+                          borderColor: selected ? palette.gold : palette.border,
+                          opacity: pressed ? 0.78 : 1,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.miniPillText,
+                          { color: selected ? palette.onGold : palette.text },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Explicit Silent Mode & DND Disclosure */}
+            <View
               style={[
-                styles.permBanner,
+                styles.dndDisclosureBox,
                 {
                   backgroundColor: palette.raised,
-                  borderColor: palette.warning,
+                  borderColor: phonePermissions.prayerChannelCanBypassDnd
+                    ? palette.emerald
+                    : palette.border,
                 },
               ]}
             >
-              <NoonIcon name="warning" size={15} color={palette.warning} />
-              <Text style={[styles.permText, { color: palette.text }]}>
-                {copy.alerts.mutedWarningBanner}
+              <View style={styles.dndHeaderRow}>
+                <NoonIcon
+                  name={
+                    phonePermissions.prayerChannelCanBypassDnd
+                      ? "verified"
+                      : "info"
+                  }
+                  size={15}
+                  color={
+                    phonePermissions.prayerChannelCanBypassDnd
+                      ? palette.emerald
+                      : palette.gold
+                  }
+                />
+                <Text
+                  style={[
+                    styles.dndLead,
+                    {
+                      color: phonePermissions.prayerChannelCanBypassDnd
+                        ? palette.emerald
+                        : palette.text,
+                    },
+                  ]}
+                >
+                  {phonePermissions.prayerChannelCanBypassDnd
+                    ? copy.alerts.dndOverrideGrantedBadge
+                    : copy.alerts.silentDndDisclosure}
+                </Text>
+              </View>
+              <Text style={[styles.dndDetail, { color: palette.muted }]}>
+                {copy.alerts.silentDndDetail}
               </Text>
-              <Text style={[styles.permAction, { color: palette.gold }]}>
-                {copy.alerts.switchActionBtn}
-              </Text>
-            </Pressable>
-          )}
-
-        {/* Android Permission Readiness Prompts */}
-        {Platform.OS === "android" &&
-          (!phonePermissions.notificationsGranted ||
-            !phonePermissions.canScheduleExactAlarms) && (
-            <View style={styles.permStack}>
-              {!phonePermissions.notificationsGranted && (
+              {Platform.OS === "android" && (
                 <Pressable
-                  onPress={onRequestNotificationPermission}
+                  onPress={onOpenPrayerChannelSettings}
+                  style={[
+                    styles.dndOverrideBtn,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                    },
+                  ]}
+                >
+                  <NoonIcon name="settings" size={13} color={palette.gold} />
+                  <Text style={[styles.dndOverrideText, { color: palette.gold }]}>
+                    {copy.alerts.openChannelOverrideBtn}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+
+            {Platform.OS === "android" &&
+              preferences.hapticVibrationUsage === "notification" &&
+              phonePermissions.notificationVibrationMuted && (
+                <Pressable
+                  onPress={() => {
+                    onUpdatePreferences((p) => ({
+                      ...p,
+                      hapticVibrationUsage: "alarm",
+                    }));
+                    onPreviewPhone("pre", undefined, "alarm");
+                  }}
                   style={[
                     styles.permBanner,
                     {
@@ -597,804 +1698,219 @@ export function AlertsScreen({
                 >
                   <NoonIcon name="warning" size={15} color={palette.warning} />
                   <Text style={[styles.permText, { color: palette.text }]}>
-                    {copy.alerts.allowNotifBanner}
+                    {copy.alerts.mutedWarningBanner}
                   </Text>
                   <Text style={[styles.permAction, { color: palette.gold }]}>
-                    {copy.alerts.allowActionBtn}
+                    {copy.alerts.switchActionBtn}
                   </Text>
                 </Pressable>
               )}
-
-              {!phonePermissions.canScheduleExactAlarms && (
-                <Pressable
-                  onPress={onOpenExactAlarmSettings}
-                  style={[
-                    styles.permBanner,
-                    {
-                      backgroundColor: palette.raised,
-                      borderColor: palette.warning,
-                    },
-                  ]}
-                >
-                  <NoonIcon name="timer" size={15} color={palette.warning} />
-                  <Text style={[styles.permText, { color: palette.text }]}>
-                    {copy.alerts.exactAlarmOffBanner}
-                  </Text>
-                  <Text style={[styles.permAction, { color: palette.gold }]}>
-                    {copy.alerts.enableActionBtn}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-      </View>
-
-      {/* Rationalised 6-Profile Tactile Picker (Classic/Signature 3 + Studio Motifs 3) */}
-      <View style={styles.sectionBlock}>
-        <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          {copy.alerts.tactileStylesHeading}
-        </Text>
-
-        {showLowFidelityNote && (
-          <View
-            style={[
-              styles.permBanner,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.border,
-              },
-            ]}
-          >
-            <NoonIcon name="info" size={15} color={palette.muted} />
-            <Text style={[styles.permText, { color: palette.muted }]}>
-              {copy.alerts.lowFidelityNotice}
-            </Text>
           </View>
-        )}
 
-        <Text style={[styles.groupSubheading, { color: palette.gold }]}>
-          {copy.alerts.signatureGroupHeading}
-        </Text>
-        <View style={styles.profileGrid}>
-          {CLASSIC_SIGNATURE_PROFILE_IDS.map((id) => renderProfileCard(id))}
-        </View>
-
-        <Text
-          style={[
-            styles.groupSubheading,
-            { color: palette.emerald, marginTop: 8 },
-          ]}
-        >
-          {copy.alerts.studioGroupHeading}
-        </Text>
-        <View style={styles.profileGrid}>
-          {STUDIO_MOTIF_PROFILE_IDS.map((id) => renderProfileCard(id))}
-        </View>
-
-        {/* Strength Amplification & Reduced-Sensory Accessibility Card */}
-        <View
-          style={[
-            styles.watchStyleRow,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.strengthHeaderRow}>
-            <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
-              {copy.alerts.strengthHeading}
-            </Text>
-            <View style={styles.strengthSegRow}>
-              {STRENGTH_OPTIONS.map((level) => {
-                const selected = preferences.hapticStrength === level;
-                const disabled =
-                  isClassicProfile || !phonePermissions.hasAmplitudeControl;
-                return (
-                  <Pressable
-                    key={level}
-                    disabled={disabled}
-                    onPress={() => {
-                      onUpdatePreferences((p) => ({
-                        ...p,
-                        hapticStrength: level,
-                      }));
-                      onPreviewPhone(
-                        "waktu",
-                        activePhoneProfileId,
-                        "preview",
-                        level
-                      );
-                    }}
-                    style={[
-                      styles.miniPill,
-                      {
-                        backgroundColor:
-                          selected && !disabled ? palette.gold : palette.raised,
-                        borderColor:
-                          selected && !disabled ? palette.gold : palette.border,
-                        opacity: disabled ? 0.45 : 1,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.miniPillText,
-                        {
-                          color:
-                            selected && !disabled
-                              ? palette.onGold
-                              : palette.text,
-                        },
-                      ]}
-                    >
-                      {copy.alerts.strengthLabels[level]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          {isClassicProfile && (
-            <Text style={[styles.profileBestFor, { color: palette.subtle }]}>
-              {copy.alerts.classicFixedStrengthHint}
-            </Text>
-          )}
-
-          <View
-            style={[styles.innerDivider, { backgroundColor: palette.border }]}
-          />
-
-          <View style={styles.stageHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
-                {copy.alerts.reducedSensoryTitle}
+          {/* Live Android Permissions Checklist */}
+          {Platform.OS === "android" && (
+            <View style={styles.sectionBlock}>
+              <Text style={[styles.sectionHeading, { color: palette.muted }]}>
+                {copy.alerts.permissionsHeading}
               </Text>
-              <Text style={[styles.profileBestFor, { color: palette.muted }]}>
-                {copy.alerts.reducedSensorySub}
-              </Text>
-            </View>
-            <Switch
-              value={preferences.reducedSensoryHaptics}
-              onValueChange={(reducedSensoryHaptics) => {
-                void playUiMicroTick();
-                onUpdatePreferences((p) => ({ ...p, reducedSensoryHaptics }));
-              }}
-              trackColor={{ false: palette.border, true: palette.track }}
-              thumbColor={
-                preferences.reducedSensoryHaptics ? palette.gold : palette.muted
-              }
-            />
-          </View>
-        </View>
-
-        {/* Independent vs Linked Wear OS Watch Style */}
-        <View
-          style={[
-            styles.watchStyleRow,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.watchStyleHeader}>
-            <NoonIcon name="watch" size={15} color={palette.gold} />
-            <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
-              {copy.alerts.watchStylePrefix}:{" "}
-              <Text style={{ color: palette.gold }}>
-                {preferences.watchHapticProfile === "match_phone"
-                  ? `${copy.alerts.matchPhoneLabel} (${activeProfile.name})`
-                  : NOON_HAPTIC_PROFILES[effectiveWatchProfileId].name}
-              </Text>
-            </Text>
-          </View>
-          <View style={styles.watchChipWrap}>
-            <Pressable
-              onPress={() => {
-                void playUiMicroTick();
-                onUpdatePreferences((p) => ({
-                  ...p,
-                  watchHapticProfile: "match_phone",
-                }));
-              }}
-              style={[
-                styles.miniPill,
-                {
-                  backgroundColor:
-                    preferences.watchHapticProfile === "match_phone"
-                      ? palette.gold
-                      : palette.raised,
-                  borderColor:
-                    preferences.watchHapticProfile === "match_phone"
-                      ? palette.gold
-                      : palette.border,
-                },
-              ]}
-            >
-              <Text
+              <View
                 style={[
-                  styles.miniPillText,
+                  styles.stageCard,
                   {
-                    color:
-                      preferences.watchHapticProfile === "match_phone"
-                        ? palette.onGold
-                        : palette.text,
+                    backgroundColor: palette.surface,
+                    borderColor: palette.lineSoft,
                   },
                 ]}
               >
-                {copy.alerts.matchPhoneLabel}
-              </Text>
-            </Pressable>
-            {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
-              const selected = preferences.watchHapticProfile === id;
-              return (
-                <Pressable
-                  key={`watch-${id}`}
-                  onPress={() => {
-                    onUpdatePreferences((p) => ({
-                      ...p,
-                      watchHapticProfile: id,
-                    }));
-                    onPreviewWatch("waktu", id);
-                  }}
-                  style={[
-                    styles.miniPill,
-                    {
-                      backgroundColor: selected ? palette.gold : palette.raised,
-                      borderColor: selected ? palette.gold : palette.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.miniPillText,
-                      { color: selected ? palette.onGold : palette.text },
-                    ]}
-                  >
-                    {NOON_HAPTIC_PROFILES[id].name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </View>
-
-      {/* Segmented Switch: All prayers vs Per prayer */}
-      <View
-        style={[
-          styles.segmentedTrack,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Pressable
-          onPress={() => {
-            void playUiMicroTick();
-            onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: true }));
-          }}
-          style={[
-            styles.segmentBtn,
-            preferences.useGlobalOffsets && {
-              backgroundColor: palette.gold,
-            },
-          ]}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: preferences.useGlobalOffsets }}
-        >
-          <Text
-            style={[
-              styles.segmentText,
-              {
-                color: preferences.useGlobalOffsets
-                  ? palette.onGold
-                  : palette.muted,
-              },
-            ]}
-          >
-            {copy.alerts.allPrayersTab}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            void playUiMicroTick();
-            onUpdatePreferences((p) => ({ ...p, useGlobalOffsets: false }));
-          }}
-          style={[
-            styles.segmentBtn,
-            !preferences.useGlobalOffsets && {
-              backgroundColor: palette.gold,
-            },
-          ]}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: !preferences.useGlobalOffsets }}
-        >
-          <Text
-            style={[
-              styles.segmentText,
-              {
-                color: !preferences.useGlobalOffsets
-                  ? palette.onGold
-                  : palette.muted,
-              },
-            ]}
-          >
-            {copy.alerts.perPrayerTab}
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* 3 Stage Cards reflecting the active tactile signature */}
-      <View style={styles.stageStack}>
-        {previewFeedback ? (
-          <View
-            style={[
-              styles.feedbackPill,
-              {
-                backgroundColor: palette.raised,
-                borderColor: palette.gold,
-              },
-            ]}
-          >
-            <NoonIcon name="info" size={14} color={palette.gold} />
-            <Text style={[styles.feedbackText, { color: palette.text }]}>
-              {previewFeedback}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* Pre-Prayer Stage */}
-        <View
-          style={[
-            styles.stageCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.stageHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.stageTitle, { color: palette.text }]}>
-                {copy.alerts.prePrayerTitle}
-              </Text>
-              <Text style={[styles.stageMeta, { color: palette.muted }]}>
-                {activeProfile.name} · {activeProfile.stages.pre.notation} (
-                {activeProfile.stages.pre.durationMs} ms)
-              </Text>
-            </View>
-            {preferences.useGlobalOffsets && (
-              <Switch
-                value={preferences.globalPreEnabled}
-                onValueChange={(globalPreEnabled) => {
-                  void playUiMicroTick();
-                  onUpdatePreferences((p) => ({ ...p, globalPreEnabled }));
-                }}
-                trackColor={{ false: palette.border, true: palette.track }}
-                thumbColor={
-                  preferences.globalPreEnabled ? palette.gold : palette.muted
-                }
-              />
-            )}
-          </View>
-
-          <WaveformVisualizer
-            phase="pre"
-            profileId={activePhoneProfileId}
-            strength={preferences.hapticStrength}
-            palette={palette}
-            active={
-              !preferences.useGlobalOffsets || preferences.globalPreEnabled
-            }
-          />
-
-          {preferences.useGlobalOffsets && preferences.globalPreEnabled && (
-            <>
-              <View style={styles.chipRow}>
-                {MINUTE_CHIPS.map((m) => {
-                  const active = preferences.globalPreMinutes === m;
-                  return (
-                    <Pressable
-                      key={`gpre-${m}`}
-                      onPress={() => {
-                        void playUiMicroTick();
-                        onUpdatePreferences((p) => ({
-                          ...p,
-                          globalPreMinutes: m,
-                        }));
-                      }}
+                {/* Location Permission Row */}
+                <View style={styles.permCheckRow}>
+                  <NoonIcon
+                    name={
+                      locationPermission.precision === "precise"
+                        ? "verified"
+                        : "locate"
+                    }
+                    size={16}
+                    color={
+                      locationPermission.precision === "precise"
+                        ? palette.emerald
+                        : palette.warning
+                    }
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+                      {copy.alerts.locationPermTitle}
+                    </Text>
+                    <Text
                       style={[
-                        styles.chip,
+                        styles.profileBestFor,
                         {
-                          backgroundColor: active
-                            ? palette.gold
-                            : palette.raised,
-                          borderColor: active ? palette.gold : palette.border,
+                          color:
+                            locationPermission.precision === "precise"
+                              ? palette.emerald
+                              : palette.muted,
+                        },
+                      ]}
+                    >
+                      {locationPermission.precision === "precise"
+                        ? copy.alerts.locationPermPrecise
+                        : locationPermission.precision === "approximate"
+                          ? copy.alerts.locationPermApprox
+                          : copy.alerts.locationPermDenied}
+                    </Text>
+                  </View>
+                  {locationPermission.precision !== "precise" && (
+                    <Pressable
+                      onPress={onRequestPreciseLocation}
+                      disabled={detectingLocation}
+                      style={[
+                        styles.compactUnlockBtn,
+                        {
+                          backgroundColor: palette.gold,
+                          opacity: detectingLocation ? 0.6 : 1,
                         },
                       ]}
                     >
                       <Text
                         style={[
-                          styles.chipText,
-                          { color: active ? palette.onGold : palette.text },
+                          styles.miniPillText,
+                          { color: palette.onGold, fontWeight: "700" },
                         ]}
                       >
-                        {m}m
+                        {detectingLocation
+                          ? copy.qibla.locatingBtn
+                          : copy.alerts.allowActionBtn}
                       </Text>
                     </Pressable>
-                  );
-                })}
-                <Text style={[styles.offsetBadge, { color: palette.gold }]}>
-                  {preferences.globalPreMinutes} {copy.alerts.minBeforeSuffix}
-                </Text>
-              </View>
-              <Slider
-                minimumValue={0}
-                maximumValue={60}
-                step={1}
-                value={preferences.globalPreMinutes}
-                onValueChange={(v) =>
-                  onUpdatePreferences((p) => ({
-                    ...p,
-                    globalPreMinutes: Math.round(v),
-                  }))
-                }
-                minimumTrackTintColor={palette.gold}
-                maximumTrackTintColor={palette.track}
-                thumbTintColor={palette.gold}
-                style={styles.slider}
-              />
-              {globalCollision.preCollides && (
+                  )}
+                </View>
+
                 <View
                   style={[
-                    styles.collisionBanner,
-                    { borderColor: palette.warning },
+                    styles.innerDivider,
+                    { backgroundColor: palette.lineSoft },
                   ]}
-                >
-                  <NoonIcon name="warning" size={14} color={palette.warning} />
-                  <Text
-                    style={[styles.collisionText, { color: palette.warning }]}
-                  >
-                    {copy.alerts.collisionHint}
-                  </Text>
-                </View>
-              )}
-            </>
-          )}
+                />
 
-          <View style={styles.actionRow}>
-            <Pressable
-              onPress={() => {
-                stopActiveArc();
-                onPreviewPhone("pre", undefined, "preview");
-              }}
-              style={({ pressed }) => [
-                styles.actionBtn,
-                {
-                  backgroundColor: palette.raised,
-                  borderColor: pressed ? palette.gold : palette.border,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <NoonIcon name="play" size={14} color={palette.gold} />
-              <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                {copy.alerts.feelOnPhone}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => onPreviewWatch("pre")}
-              style={({ pressed }) => [
-                styles.actionBtn,
-                {
-                  backgroundColor: palette.raised,
-                  borderColor: pressed ? palette.gold : palette.border,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <NoonIcon name="watch" size={14} color={palette.gold} />
-              <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                {copy.alerts.feelOnWatch}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Waktu Stage */}
-        <View
-          style={[
-            styles.stageCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.stageHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.stageTitle, { color: palette.text }]}>
-                {copy.alerts.waktuTitle}
-              </Text>
-              <Text style={[styles.stageMeta, { color: palette.muted }]}>
-                {activeProfile.name} · {activeProfile.stages.waktu.notation} (
-                {activeProfile.stages.waktu.durationMs} ms)
-              </Text>
-            </View>
-            {preferences.useGlobalOffsets && (
-              <Switch
-                value={preferences.globalWaktuEnabled}
-                onValueChange={(globalWaktuEnabled) => {
-                  void playUiMicroTick();
-                  onUpdatePreferences((p) => ({ ...p, globalWaktuEnabled }));
-                }}
-                trackColor={{ false: palette.border, true: palette.track }}
-                thumbColor={
-                  preferences.globalWaktuEnabled ? palette.gold : palette.muted
-                }
-              />
-            )}
-          </View>
-
-          <WaveformVisualizer
-            phase="waktu"
-            profileId={activePhoneProfileId}
-            strength={preferences.hapticStrength}
-            palette={palette}
-            active={
-              !preferences.useGlobalOffsets || preferences.globalWaktuEnabled
-            }
-          />
-
-          <View style={styles.actionRow}>
-            <Pressable
-              onPress={() => {
-                stopActiveArc();
-                onPreviewPhone("waktu", undefined, "preview");
-              }}
-              style={({ pressed }) => [
-                styles.actionBtn,
-                {
-                  backgroundColor: palette.raised,
-                  borderColor: pressed ? palette.gold : palette.border,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <NoonIcon name="play" size={14} color={palette.gold} />
-              <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                {copy.alerts.feelOnPhone}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => onPreviewWatch("waktu")}
-              style={({ pressed }) => [
-                styles.actionBtn,
-                {
-                  backgroundColor: palette.raised,
-                  borderColor: pressed ? palette.gold : palette.border,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <NoonIcon name="watch" size={14} color={palette.gold} />
-              <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                {copy.alerts.feelOnWatch}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Post-Prayer Reminder Stage */}
-        <View
-          style={[
-            styles.stageCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          <View style={styles.stageHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.stageTitle, { color: palette.text }]}>
-                {copy.alerts.postPrayerTitle}
-              </Text>
-              <Text style={[styles.stageMeta, { color: palette.muted }]}>
-                {activeProfile.name} · {activeProfile.stages.post.notation} (
-                {activeProfile.stages.post.durationMs} ms)
-              </Text>
-            </View>
-            {preferences.useGlobalOffsets && (
-              <Switch
-                value={preferences.globalPostEnabled}
-                onValueChange={(globalPostEnabled) => {
-                  void playUiMicroTick();
-                  onUpdatePreferences((p) => ({ ...p, globalPostEnabled }));
-                }}
-                trackColor={{ false: palette.border, true: palette.track }}
-                thumbColor={
-                  preferences.globalPostEnabled ? palette.gold : palette.muted
-                }
-              />
-            )}
-          </View>
-
-          <WaveformVisualizer
-            phase="post"
-            profileId={activePhoneProfileId}
-            strength={preferences.hapticStrength}
-            palette={palette}
-            active={
-              !preferences.useGlobalOffsets || preferences.globalPostEnabled
-            }
-          />
-
-          {preferences.useGlobalOffsets && preferences.globalPostEnabled && (
-            <>
-              <View style={styles.chipRow}>
-                {MINUTE_CHIPS.map((m) => {
-                  const active = preferences.globalPostMinutes === m;
-                  return (
-                    <Pressable
-                      key={`gpost-${m}`}
-                      onPress={() => {
-                        void playUiMicroTick();
-                        onUpdatePreferences((p) => ({
-                          ...p,
-                          globalPostMinutes: m,
-                        }));
-                      }}
+                {/* Notifications Permission Row */}
+                <View style={styles.permCheckRow}>
+                  <NoonIcon
+                    name={
+                      phonePermissions.notificationsGranted
+                        ? "verified"
+                        : "warning"
+                    }
+                    size={16}
+                    color={
+                      phonePermissions.notificationsGranted
+                        ? palette.emerald
+                        : palette.warning
+                    }
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+                      {copy.onboarding.stepNotifTitle}
+                    </Text>
+                    <Text
                       style={[
-                        styles.chip,
+                        styles.profileBestFor,
                         {
-                          backgroundColor: active
-                            ? palette.gold
-                            : palette.raised,
-                          borderColor: active ? palette.gold : palette.border,
+                          color: phonePermissions.notificationsGranted
+                            ? palette.emerald
+                            : palette.muted,
                         },
+                      ]}
+                    >
+                      {phonePermissions.notificationsGranted
+                        ? copy.onboarding.notifGranted
+                        : copy.alerts.allowNotifBanner}
+                    </Text>
+                  </View>
+                  {!phonePermissions.notificationsGranted && (
+                    <Pressable
+                      onPress={onRequestNotificationPermission}
+                      style={[
+                        styles.compactUnlockBtn,
+                        { backgroundColor: palette.gold },
                       ]}
                     >
                       <Text
                         style={[
-                          styles.chipText,
-                          { color: active ? palette.onGold : palette.text },
+                          styles.miniPillText,
+                          { color: palette.onGold, fontWeight: "700" },
                         ]}
                       >
-                        {m}m
+                        {copy.alerts.allowActionBtn}
                       </Text>
                     </Pressable>
-                  );
-                })}
-                <Text style={[styles.offsetBadge, { color: palette.gold }]}>
-                  {preferences.globalPostMinutes} {copy.alerts.minAfterSuffix}
-                </Text>
-              </View>
-              <Slider
-                minimumValue={0}
-                maximumValue={60}
-                step={1}
-                value={preferences.globalPostMinutes}
-                onValueChange={(v) =>
-                  onUpdatePreferences((p) => ({
-                    ...p,
-                    globalPostMinutes: Math.round(v),
-                  }))
-                }
-                minimumTrackTintColor={palette.gold}
-                maximumTrackTintColor={palette.track}
-                thumbTintColor={palette.gold}
-                style={styles.slider}
-              />
-              {globalCollision.postCollides && (
+                  )}
+                </View>
+
                 <View
                   style={[
-                    styles.collisionBanner,
-                    { borderColor: palette.warning },
+                    styles.innerDivider,
+                    { backgroundColor: palette.lineSoft },
                   ]}
-                >
-                  <NoonIcon name="warning" size={14} color={palette.warning} />
-                  <Text
-                    style={[styles.collisionText, { color: palette.warning }]}
-                  >
-                    {copy.alerts.collisionHint}
-                  </Text>
+                />
+
+                {/* Exact Alarms Permission Row */}
+                <View style={styles.permCheckRow}>
+                  <NoonIcon
+                    name={
+                      phonePermissions.canScheduleExactAlarms
+                        ? "verified"
+                        : "timer"
+                    }
+                    size={16}
+                    color={
+                      phonePermissions.canScheduleExactAlarms
+                        ? palette.emerald
+                        : palette.warning
+                    }
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.watchStyleLabel, { color: palette.text }]}>
+                      {copy.onboarding.stepAlertsTitle}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.profileBestFor,
+                        {
+                          color: phonePermissions.canScheduleExactAlarms
+                            ? palette.emerald
+                            : palette.muted,
+                        },
+                      ]}
+                    >
+                      {phonePermissions.canScheduleExactAlarms
+                        ? copy.onboarding.exactAlarmGranted
+                        : copy.alerts.exactAlarmOffBanner}
+                    </Text>
+                  </View>
+                  {!phonePermissions.canScheduleExactAlarms && (
+                    <Pressable
+                      onPress={onOpenExactAlarmSettings}
+                      style={[
+                        styles.compactUnlockBtn,
+                        { backgroundColor: palette.gold },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.miniPillText,
+                          { color: palette.onGold, fontWeight: "700" },
+                        ]}
+                      >
+                        {copy.alerts.enableActionBtn}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
-              )}
-            </>
+              </View>
+            </View>
           )}
-
-          <View style={styles.actionRow}>
-            <Pressable
-              onPress={() => {
-                stopActiveArc();
-                onPreviewPhone("post", undefined, "preview");
-              }}
-              style={({ pressed }) => [
-                styles.actionBtn,
-                {
-                  backgroundColor: palette.raised,
-                  borderColor: pressed ? palette.gold : palette.border,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <NoonIcon name="play" size={14} color={palette.gold} />
-              <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                {copy.alerts.feelOnPhone}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => onPreviewWatch("post")}
-              style={({ pressed }) => [
-                styles.actionBtn,
-                {
-                  backgroundColor: palette.raised,
-                  borderColor: pressed ? palette.gold : palette.border,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <NoonIcon name="watch" size={14} color={palette.gold} />
-              <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                {copy.alerts.feelOnWatch}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-
-      {/* Per-Prayer Customization List */}
-      <View style={styles.sectionBlock}>
-        <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-          {copy.alerts.obligatoryHeading}
-        </Text>
-        <View
-          style={[
-            styles.listCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          {OBLIGATORY_PRAYER_KEYS.map((key, idx) =>
-            renderPrayerListRow(key, idx === OBLIGATORY_PRAYER_KEYS.length - 1)
-          )}
-        </View>
-      </View>
-
-      {/* Expandable Optional Events: Imsak & Syuruk */}
-      <View
-        style={[
-          styles.listCard,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Pressable
-          onPress={() => {
-            void playUiMicroTick();
-            setOptionalExpanded((v) => !v);
-          }}
-          style={styles.expandHeader}
-          accessibilityRole="button"
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.rowTitle, { color: palette.text }]}>
-              {copy.alerts.optionalEventsPrefix}:{" "}
-              {resolvePrayerLabel("imsak", preferences)} &{" "}
-              {resolvePrayerLabel("sunrise", preferences)}
-            </Text>
-            <Text style={[styles.rowSubtitle, { color: palette.muted }]}>
-              {copy.alerts.optionalEventsSub}
-            </Text>
-          </View>
-          <NoonIcon
-            name={optionalExpanded ? "chevron-down" : "chevron-right"}
-            size={18}
-            color={palette.muted}
-          />
-        </Pressable>
-
-        {optionalExpanded && (
-          <View
-            style={{
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderTopColor: palette.border,
-            }}
-          >
-            {DISPLAY_ONLY_DEFAULT_PRAYER_KEYS.map((key, idx) =>
-              renderPrayerListRow(
-                key,
-                idx === DISPLAY_ONLY_DEFAULT_PRAYER_KEYS.length - 1
-              )
-            )}
-          </View>
-        )}
-      </View>
+        </>
+      )}
 
       <Text style={[styles.syncFooter, { color: palette.subtle }]}>
         {copy.alerts.wearSyncPrefix}: {wearSyncDetail}
@@ -1411,18 +1927,63 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 32,
-    gap: 16,
+    gap: 14,
   },
   headerBlock: {
     gap: 4,
   },
   screenTitle: {
-    fontSize: 24,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 26,
     fontWeight: "600",
   },
   screenSubtitle: {
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  segmentedTrack: {
+    flexDirection: "row",
+    padding: 4,
+    borderRadius: NOON_RADIUS.pill,
+    borderWidth: 1,
+    gap: 4,
+  },
+  subTabBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    minHeight: 40,
+    paddingHorizontal: 6,
+    borderRadius: NOON_RADIUS.pill,
+  },
+  subTabText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  attentionDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 99,
+  },
+  activeFeelBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: NOON_RADIUS.card,
+    borderWidth: 1,
+  },
+  activeFeelMeta: {
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  activeFeelName: {
     fontSize: 14,
-    lineHeight: 20,
+    fontWeight: "700",
+    marginTop: 1,
   },
   innerDivider: {
     height: StyleSheet.hairlineWidth,
@@ -1456,20 +2017,31 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   miniPill: {
-    minHeight: 32,
-    paddingHorizontal: 10,
+    minHeight: 34,
+    paddingHorizontal: 11,
     borderRadius: NOON_RADIUS.pill,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   miniPillText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "600",
   },
-  permStack: {
+  compactUnlockBtn: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: NOON_RADIUS.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  unlockBar: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
-    paddingTop: 4,
+    padding: 9,
+    borderRadius: NOON_RADIUS.small,
+    borderWidth: 1,
   },
   permBanner: {
     flexDirection: "row",
@@ -1479,6 +2051,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: NOON_RADIUS.small,
     borderWidth: 1,
+  },
+  permCheckRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   permText: {
     flex: 1,
@@ -1530,23 +2107,26 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
   },
+  selectedPreviewBlock: {
+    paddingTop: 6,
+    gap: 6,
+  },
   inlineAuditionRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 7,
-    paddingTop: 6,
   },
   inlineAuditionPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    minHeight: 32,
+    minHeight: 34,
     paddingHorizontal: 10,
     borderRadius: NOON_RADIUS.pill,
     borderWidth: 1,
   },
   inlineAuditionText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "600",
   },
   strengthHeaderRow: {
@@ -1586,14 +2166,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    minHeight: 34,
-    paddingHorizontal: 11,
+    minHeight: 36,
+    paddingHorizontal: 12,
     borderRadius: NOON_RADIUS.pill,
     borderWidth: 1,
     marginTop: 2,
   },
   dndOverrideText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: "700",
   },
   profileBadge: {
@@ -1610,13 +2190,14 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   profileBestFor: {
-    fontSize: 11,
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   watchStyleRow: {
-    borderRadius: NOON_RADIUS.control,
+    borderRadius: NOON_RADIUS.card,
     borderWidth: 1,
-    padding: 12,
-    gap: 8,
+    padding: 14,
+    gap: 10,
   },
   watchStyleHeader: {
     flexDirection: "row",
@@ -1624,7 +2205,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   watchStyleLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "600",
     flex: 1,
   },
@@ -1633,21 +2214,15 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 6,
   },
-  segmentedTrack: {
-    flexDirection: "row",
-    padding: 4,
-    borderRadius: NOON_RADIUS.pill,
-    borderWidth: 1,
-  },
   segmentBtn: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 40,
     borderRadius: NOON_RADIUS.pill,
     alignItems: "center",
     justifyContent: "center",
   },
   segmentText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: "600",
   },
   stageStack: {
@@ -1671,7 +2246,7 @@ const styles = StyleSheet.create({
   stageCard: {
     borderRadius: NOON_RADIUS.card,
     borderWidth: 1,
-    padding: 16,
+    padding: 15,
     gap: 12,
   },
   stageHeader: {
@@ -1680,7 +2255,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   stageTitle: {
-    fontSize: 16,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 16.5,
     fontWeight: "600",
   },
   stageMeta: {
@@ -1749,7 +2325,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   sectionBlock: {
-    gap: 8,
+    gap: 10,
   },
   sectionHeading: {
     fontSize: 11,
@@ -1779,7 +2355,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   rowTitle: {
-    fontSize: 15,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 16,
     fontWeight: "500",
   },
   rowSubtitle: {

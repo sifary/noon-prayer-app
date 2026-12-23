@@ -7,6 +7,12 @@ import {
   Text,
   View,
 } from "react-native";
+import Svg, { Circle } from "react-native-svg";
+import {
+  formatAuthorityShortLabel,
+  formatCompactLocationName,
+  formatFullLocationName,
+} from "@shared/src/location-format";
 import type {
   AppLanguageId,
   MonthlyPrayerSchedule,
@@ -19,6 +25,7 @@ import type {
 import { getNoonCopy } from "../i18n/noonLocale";
 import type { StoredLocationMeta } from "../services/scheduleRepository";
 import {
+  NOON_FONTS,
   NOON_NIGHT_SKY,
   NOON_RADIUS,
   NOON_TOUCH_TARGET,
@@ -78,9 +85,13 @@ export function ScheduleScreen({
         ? "offline"
         : "location";
 
+  const compactArea = formatCompactLocationName(location);
+  const fullLocationName = formatFullLocationName(location);
+  const authorityLabel = formatAuthorityShortLabel(location.authority);
+
   const badgeLabel = isCalculated
-    ? `${location.zone} · ${copy.schedule.estimateTag}`
-    : `${location.zone} · ${location.authority.toUpperCase()}`;
+    ? `${compactArea} · ${copy.schedule.estimateTag}`
+    : `${compactArea} · ${authorityLabel}`;
 
   const useNightHeroAtmosphere =
     palette.mode === "dark" && snapshot?.polarity === "night";
@@ -90,7 +101,10 @@ export function ScheduleScreen({
     : palette.surface;
   const heroBorder = useNightHeroAtmosphere
     ? NOON_NIGHT_SKY.borderTint
-    : palette.border;
+    : palette.lineSoft;
+  const heroRingColor = useNightHeroAtmosphere
+    ? palette.nightHaloRing
+    : palette.goldHaloRing;
 
   const progressPct = Math.round((snapshot?.progress ?? 0) * 100);
 
@@ -121,7 +135,7 @@ export function ScheduleScreen({
         >
           <NoonMark size={30} color={palette.gold} />
           <Text style={[styles.brandWordmark, { color: palette.text }]}>
-            NOON
+            Noon
           </Text>
         </Pressable>
 
@@ -131,11 +145,11 @@ export function ScheduleScreen({
             styles.zonePill,
             {
               backgroundColor: palette.surface,
-              borderColor: palette.border,
+              borderColor: palette.lineSoft,
             },
           ]}
           accessibilityRole="button"
-          accessibilityLabel={`Prayer zone ${badgeLabel}. Tap to change zone.`}
+          accessibilityLabel={`Prayer location ${fullLocationName}, ${authorityLabel}. Tap to change location.`}
         >
           <NoonIcon name={badgeIcon} size={15} color={badgeColor} />
           <Text
@@ -201,27 +215,43 @@ export function ScheduleScreen({
         >
           <NoonIcon name="offline" size={16} color={palette.warning} />
           <Text style={[styles.bannerText, { color: palette.warning }]}>
-            {copy.schedule.cachedBannerBody} ({location.zone})
+            {copy.schedule.cachedBannerBody} ({fullLocationName})
           </Text>
         </View>
       ) : null}
 
-      {/* Dual Gregorian & Hijri Date Line */}
+      {/* Dual Gregorian & Hijri Date Line + Full Area/State/Country Provenance */}
       {snapshot && (
-        <View style={styles.dualDateRow}>
-          <Text style={[styles.gregorianDate, { color: palette.text }]}>
-            {snapshot.gregorianDisplay}
-          </Text>
-          <Text style={[styles.hijriDate, { color: palette.muted }]}>
-            {snapshot.hijri.display}
-            {snapshot.hijri.isManualOffsetApplied
-              ? ` · ${copy.schedule.adjustedTag}`
-              : ""}
-          </Text>
+        <View style={styles.dateMetaBlock}>
+          <View style={styles.dualDateRow}>
+            <Text style={[styles.gregorianDate, { color: palette.text }]}>
+              {snapshot.gregorianDisplay}
+            </Text>
+            <Text style={[styles.hijriDate, { color: palette.muted }]}>
+              {snapshot.hijri.display}
+              {snapshot.hijri.isManualOffsetApplied
+                ? ` · ${copy.schedule.adjustedTag}`
+                : ""}
+            </Text>
+          </View>
+          {fullLocationName !== compactArea && (
+            <Pressable
+              onPress={onPressLocationPill}
+              style={styles.fullLocationRow}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[styles.fullLocationText, { color: palette.subtle }]}
+                numberOfLines={1}
+              >
+                {fullLocationName}
+              </Text>
+            </Pressable>
+          )}
         </View>
       )}
 
-      {/* Hero Countdown Card */}
+      {/* Hero Countdown Card with Brand System 2.0 Zenith Halo Rings */}
       {snapshot ? (
         <View
           style={[
@@ -232,8 +262,37 @@ export function ScheduleScreen({
             },
           ]}
         >
+          <View style={styles.heroHaloWrap} pointerEvents="none">
+            <Svg width={210} height={210} viewBox="0 0 210 210">
+              <Circle
+                cx={162}
+                cy={44}
+                r={120}
+                fill="none"
+                stroke={heroRingColor}
+                strokeWidth={1.1}
+              />
+              <Circle
+                cx={162}
+                cy={44}
+                r={82}
+                fill="none"
+                stroke={heroRingColor}
+                strokeWidth={1.1}
+              />
+              <Circle
+                cx={162}
+                cy={44}
+                r={44}
+                fill="none"
+                stroke={heroRingColor}
+                strokeWidth={1.1}
+              />
+            </Svg>
+          </View>
+
           <View style={styles.heroHeaderRow}>
-            <Text style={[styles.heroOverline, { color: palette.muted }]}>
+            <Text style={[styles.heroOverline, { color: palette.gold }]}>
               {copy.schedule.nextPrayer}
             </Text>
             <View style={styles.polarityTag}>
@@ -322,8 +381,8 @@ export function ScheduleScreen({
             {copy.schedule.unavailableTitle}
           </Text>
           <Text style={[styles.emptyHint, { color: palette.muted }]}>
-            {copy.schedule.pullDownFetchHint} ({location.zone} ·{" "}
-            {location.authority.toUpperCase()})
+            {copy.schedule.pullDownFetchHint} ({fullLocationName} ·{" "}
+            {authorityLabel})
           </Text>
         </View>
       )}
@@ -345,7 +404,7 @@ export function ScheduleScreen({
               styles.timelineCard,
               {
                 backgroundColor: palette.surface,
-                borderColor: palette.border,
+                borderColor: palette.lineSoft,
               },
             ]}
           >
@@ -415,7 +474,7 @@ function PrayerTimelineRow({
               ? palette.raised
               : "transparent",
           borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
-          borderBottomColor: palette.border,
+          borderBottomColor: palette.lineSoft,
         },
       ]}
     >
@@ -514,16 +573,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandWordmark: {
-    fontSize: 16,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 21,
     fontWeight: "600",
-    letterSpacing: 3.5,
+    letterSpacing: 0.4,
   },
   zonePill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     minHeight: 38,
-    maxWidth: "60%",
+    maxWidth: "66%",
     paddingHorizontal: 12,
     borderRadius: NOON_RADIUS.pill,
     borderWidth: 1,
@@ -531,6 +591,7 @@ const styles = StyleSheet.create({
   zonePillText: {
     fontSize: 12,
     fontWeight: "600",
+    flexShrink: 1,
   },
   inlineBanner: {
     flexDirection: "row",
@@ -552,13 +613,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  dateMetaBlock: {
+    gap: 3,
+    paddingHorizontal: 2,
+  },
   dualDateRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "baseline",
     justifyContent: "space-between",
     gap: 6,
-    paddingHorizontal: 2,
+  },
+  fullLocationRow: {
+    alignSelf: "flex-start",
+  },
+  fullLocationText: {
+    fontSize: 12,
+    fontWeight: "500",
   },
   gregorianDate: {
     fontSize: 14,
@@ -573,6 +644,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 20,
     gap: 14,
+    overflow: "hidden",
+  },
+  heroHaloWrap: {
+    position: "absolute",
+    top: -12,
+    right: -14,
   },
   heroHeaderRow: {
     flexDirection: "row",
@@ -581,8 +658,8 @@ const styles = StyleSheet.create({
   },
   heroOverline: {
     fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1.2,
+    fontWeight: "700",
+    letterSpacing: 1.4,
   },
   polarityTag: {
     flexDirection: "row",
@@ -599,13 +676,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   heroPrayerName: {
-    fontSize: 22,
-    fontWeight: "600",
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 28,
+    lineHeight: 33,
+    fontWeight: "500",
   },
   heroCountdown: {
-    fontSize: 40,
-    lineHeight: 44,
-    fontWeight: "600",
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 42,
+    lineHeight: 46,
+    fontWeight: "500",
     fontVariant: ["tabular-nums"],
     marginTop: 2,
   },
@@ -617,7 +697,8 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   heroExactTime: {
-    fontSize: 20,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 22,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
     writingDirection: "ltr",
@@ -694,7 +775,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowLabel: {
-    fontSize: 16,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 17,
   },
   nextPill: {
     paddingHorizontal: 8,
@@ -717,7 +799,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowTime: {
-    fontSize: 16,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 17,
     fontVariant: ["tabular-nums"],
     writingDirection: "ltr",
   },

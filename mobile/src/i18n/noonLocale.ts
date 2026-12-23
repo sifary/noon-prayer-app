@@ -219,10 +219,31 @@ export interface NoonUiCopy {
     istiwaAzamNotice: string;
     refreshGpsBtn: string;
     locatingBtn: string;
+    precisionPreciseLabel: string;
+    precisionApproxLabel: string;
+    precisionSavedLabel: string;
+    approxMapNoticeTitle: string;
+    approxMapNoticeBody: string;
+    enablePreciseBtn: string;
+    howToBtn: string;
+    howToTitle: string;
+    howToSubtitle: string;
+    howToFaceSunTitle: string;
+    howToFaceSunSteps: readonly string[];
+    howToShadowTitle: string;
+    howToShadowSteps: readonly string[];
+    howToCloseBtn: string;
   };
   alerts: {
     screenTitle: string;
     screenSubtitle: string;
+    subTabTiming: string;
+    subTabFeel: string;
+    subTabDelivery: string;
+    activeFeelPrefix: string;
+    changeFeelBtn: string;
+    attentionBannerAlertsOff: string;
+    attentionBannerPermissions: string;
     phoneVibrationsTitle: string;
     phoneVibrationsSub: string;
     liveCountdownTitle: string;
@@ -234,6 +255,12 @@ export interface NoonUiCopy {
     silentDndDisclosure: string;
     silentDndDetail: string;
     openChannelOverrideBtn: string;
+    dndOverrideGrantedBadge: string;
+    permissionsHeading: string;
+    locationPermTitle: string;
+    locationPermPrecise: string;
+    locationPermApprox: string;
+    locationPermDenied: string;
     mutedWarningBanner: string;
     switchActionBtn: string;
     allowNotifBanner: string;
@@ -252,6 +279,11 @@ export interface NoonUiCopy {
     strengthHeading: string;
     strengthLabels: Record<HapticStrengthPreset, string>;
     classicFixedStrengthHint: string;
+    durationOnlyStrengthHint: string;
+    reducedSensoryStrengthHint: string;
+    reducedSensoryUnlockBtn: string;
+    repeatTwiceTitle: string;
+    repeatTwiceSub: string;
     reducedSensoryTitle: string;
     reducedSensorySub: string;
     lowFidelityNotice: string;
@@ -321,7 +353,20 @@ export interface NoonUiCopy {
     eyebrow: string;
     title: string;
     subtitle: string;
+    stepProgressLabel: (step: number, total: number) => string;
+    stepTab1: string;
+    stepTab2: string;
+    stepTab3: string;
     stepLanguageTitle: string;
+    stepLocationTitle: string;
+    stepLocationSub: string;
+    locationPreciseGranted: string;
+    locationApproxGranted: string;
+    locationNotGranted: string;
+    locationAllowBtn: string;
+    locationUpgradeBtn: string;
+    grantMissingPermsBtn: string;
+    allPermsReadyLabel: string;
     stepAlertsTitle: string;
     stepAlertsSub: string;
     exactAlarmGranted: string;
@@ -331,10 +376,16 @@ export interface NoonUiCopy {
     stepNotifSub: string;
     notifGranted: string;
     notifAllowBtn: string;
+    stepDndTitle: string;
+    dndStandardReady: string;
+    dndOverrideActive: string;
     stepHapticTitle: string;
     stepHapticSub: string;
     skipNote: string;
     skipBtn: string;
+    skipShortBtn: string;
+    backBtn: string;
+    nextBtn: string;
     doneBtn: string;
   };
   feedback: {
@@ -343,6 +394,7 @@ export interface NoonUiCopy {
     phoneMotorUnavailable: string;
     gpsDeclined: string;
     gpsFailed: string;
+    updatingLocationNow: string;
     stageName: Record<HapticPhase, string>;
     playingOnPhone: (profileName: string, stageLabel: string) => string;
     playingFullArc: (profileName: string) => string;
@@ -435,11 +487,44 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Istiwa A'zam window (May 28 / Jul 16) — shadows near solar noon align directly with the Kaaba.",
       refreshGpsBtn: "Lock GPS",
       locatingBtn: "Locating...",
+      precisionPreciseLabel: "Precise GPS",
+      precisionApproxLabel: "Approximate GPS",
+      precisionSavedLabel: "Saved zone",
+      approxMapNoticeTitle: "Approximate rooftop anchor",
+      approxMapNoticeBody:
+        "Your phone is currently sharing approximate area coordinates. Lock Precise GPS to pin your exact building, or drag the crosshair onto your roof.",
+      enablePreciseBtn: "Use Precise GPS",
+      howToBtn: "How to",
+      howToTitle: "Verify Qibla with the Sun",
+      howToSubtitle:
+        "100% offline astronomical check — immune to magnets, steel frames, or compass drift.",
+      howToFaceSunTitle: "Option A · Face the Sun",
+      howToFaceSunSteps: [
+        "Hold your phone flat in open sunlight (or near a sunlit window).",
+        "Turn yourself until the golden Sun marker at 12 o'clock points directly toward the real sun.",
+        "Without rotating the phone further, the solid gold Kaaba ray points straight toward Qibla.",
+      ],
+      howToShadowTitle: "Option B · Use a Shadow",
+      howToShadowSteps: [
+        "Place a pen or straight object upright in sunlight so it casts a crisp shadow.",
+        "Switch to Shadow Mode and align the dashed 12 o'clock line parallel with that shadow.",
+        "The solid gold Kaaba ray now points straight toward Qibla.",
+      ],
+      howToCloseBtn: "Got it",
     },
     alerts: {
       screenTitle: "Tactile Nudges & Timer",
       screenSubtitle:
         "Quiet, unmistakable vibrations on your phone and Wear OS watch — no disruptive adhan audio.",
+      subTabTiming: "Prayers & Timing",
+      subTabFeel: "Vibration Feel",
+      subTabDelivery: "Delivery & Timer",
+      activeFeelPrefix: "Active feel",
+      changeFeelBtn: "Change feel",
+      attentionBannerAlertsOff:
+        "Phone prayer vibrations are turned off — tap to review in Delivery & Timer.",
+      attentionBannerPermissions:
+        "Some Android alert permissions need attention — tap to enable.",
       phoneVibrationsTitle: "Phone custom vibrations",
       phoneVibrationsSub:
         "Plays Noon's direct hardware pattern instead of default system buzz",
@@ -455,6 +540,12 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       silentDndDetail:
         "Uses Android's Alarm vibration channel so prayer alerts vibrate through Silent Mode and standard Do Not Disturb (Alarms allowed). On strict \"Total Silence\" DND, tap below to enable Override Do Not Disturb for Noon's prayer channel.",
       openChannelOverrideBtn: "Open DND channel override",
+      dndOverrideGrantedBadge: "Total Silence DND override enabled",
+      permissionsHeading: "ANDROID PERMISSIONS",
+      locationPermTitle: "Location (prayer zone & Qibla map)",
+      locationPermPrecise: "Precise GPS active",
+      locationPermApprox: "Approximate GPS — tap to upgrade to Precise",
+      locationPermDenied: "Location off — tap to detect your local zone",
       mutedWarningBanner:
         "Phone notifications are muted (Silent, DND, or watch phone-mute). Switch to Pocket strong so prayer nudges still vibrate.",
       switchActionBtn: "Switch",
@@ -465,8 +556,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Exact alarm permission off — reminders use battery-saving approximate timing.",
       enableActionBtn: "Enable",
       tactileStylesHeading: "TACTILE SIGNATURE STYLE (TAP TO FEEL)",
-      signatureGroupHeading: "CLASSIC & SIGNATURE (3)",
-      studioGroupHeading: "STUDIO MOTIFS (3)",
+      signatureGroupHeading: "CLASSIC & SIGNATURE (4)",
+      studioGroupHeading: "RHYTHMIC MOTIFS (3)",
       activeBadge: "Active",
       playFullArcBtn: "Play 3-Part Arc",
       stopPreviewBtn: "Stop",
@@ -480,7 +571,15 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Amplified",
       },
       classicFixedStrengthHint:
-        "Noon Classic keeps its locked 970 ms canonical waveform (unaffected by strength or Reduced-Sensory); Wear OS scheduled Classic alerts follow watch Do Not Disturb.",
+        "Balanced keeps Noon Classic's canonical 970 ms waveform; Soft and Amplified adjust intensity & pocket dwell while preserving its silent drops.",
+      durationOnlyStrengthHint:
+        "This motor adjusts pulse duration across Soft, Balanced, and Amplified for clear pocket feel.",
+      reducedSensoryStrengthHint:
+        "Reduced-sensory mode is active and replaces strength scaling with a gentle tap.",
+      reducedSensoryUnlockBtn: "Turn off & apply",
+      repeatTwiceTitle: "Repeat pattern twice on prayer alerts",
+      repeatTwiceSub:
+        "Plays the rhythm twice with a crisp pause between cycles — much easier to notice in pockets or bags",
       reducedSensoryTitle: "Reduced-sensory haptics",
       reducedSensorySub:
         "Replaces expressive curves & spin with a brief, gentle tap",
@@ -508,30 +607,35 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "Canonical 970 ms signature — unmistakable long & short cadence",
           bestFor: "Default · Pocket & wrist clarity",
         },
+        zenith_chime: {
+          category: "Sparse · Airy",
+          tagline: "Sparse resonant bell strikes framed by cathedral-wide silence",
+          bestFor: "Unhurried clarity with wide quiet pauses",
+        },
+        silk_breath: {
+          category: "Soft · Calm",
+          tagline: "Gentle cushioned breath swells separated by true still pauses",
+          bestFor: "Quiet rooms, masjid & soft touch",
+        },
         heartbeat_nudge: {
-          category: "Firm · Clear",
-          tagline: "Warm lub-dub pocket rhythm building gently before prayer and settling after",
-          bestFor: "Active pocket & wrist carry",
+          category: "Paired · Warm",
+          tagline: "Measured lub-dub heartbeat pairs with calm resting pauses",
+          bestFor: "Active pocket & hand carry",
+        },
+        noor: {
+          category: "Staircase · Bold",
+          tagline: "Progressively growing crests climbing into a luminous central arrival",
+          bestFor: "Clear Pre, Prayer & Post progression",
+        },
+        coin_spin: {
+          category: "Motion · Kinetic",
+          tagline: "Accelerating spin ticks, crisp centre catch, and slowing flat settle",
+          bestFor: "Unmistakable motion & tempo feel",
         },
         dewdrop_tap: {
-          category: "Quiet desk & wrist",
-          tagline: "Glassy staccato droplet plinks — silent on desks, crisp on the wrist",
-          bestFor: "Quiet desk & wrist · Lighter in pockets",
-        },
-        mizan: {
-          category: "Studio · Balanced",
-          tagline: "Balanced bell phrase — three rising chimes, framed centre bell, three settling",
-          bestFor: "Everyday refined poise",
-        },
-        sakinah: {
-          category: "Studio · Meditative",
-          tagline: "Breathing wave — unhurried legato inhalation, crest & calm exhalation",
-          bestFor: "Meditative stillness & masjid",
-        },
-        falak: {
-          category: "Studio · Orbital",
-          tagline: "Orbit and return — accelerating pulse to zenith alignment & decelerating landing",
-          bestFor: "Clear Pre vs Post motion feel",
+          category: "Crisp · Light",
+          tagline: "Staccato glassy droplet taps with crisp splash rebound and fading ripple",
+          bestFor: "Desk & light hand carry · Lighter in thick pockets",
         },
       },
     },
@@ -593,25 +697,46 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       eyebrow: "NOON SETUP & READINESS",
       title: "Prayer, quietly present",
       subtitle:
-        "Check your language, permissions, and vibration feel so prayer alerts work reliably even when your screen is locked.",
-      stepLanguageTitle: "1. App language",
-      stepAlertsTitle: "2. Prayer alerts & exact timing",
+        "Set your language, grant location & alert permissions, and pick your vibration feel.",
+      stepProgressLabel: (step, total) => `Step ${step} of ${total}`,
+      stepTab1: "1. Language & GPS",
+      stepTab2: "2. Permissions",
+      stepTab3: "3. Vibration",
+      stepLanguageTitle: "App language",
+      stepLocationTitle: "Location for prayer zone & Qibla",
+      stepLocationSub:
+        "Allow foreground location (Precise recommended) so Noon automatically loads your local official prayer times and pins your exact rooftop on the Qibla Satellite Map.",
+      locationPreciseGranted: "Precise location granted",
+      locationApproxGranted:
+        "Approximate location active — tap below to upgrade to Precise GPS",
+      locationNotGranted: "Location not allowed yet — using default zone",
+      locationAllowBtn: "Allow Precise Location",
+      locationUpgradeBtn: "Upgrade to Precise GPS",
+      grantMissingPermsBtn: "Allow essential permissions",
+      allPermsReadyLabel: "Core alert permissions are ready",
+      stepAlertsTitle: "Exact prayer alarm timing",
       stepAlertsSub:
-        "Allow exact alarms so custom vibrations fire on the exact minute.",
+        "Allow exact alarms so custom vibrations fire on the exact minute even when your screen is locked.",
       exactAlarmGranted: "Exact alarm timing is active",
       exactAlarmNeeded: "Exact alarms off — allow for on-time vibrations",
       exactAlarmAllowBtn: "Allow exact alarms",
-      stepNotifTitle: "3. Notifications & live timer",
+      stepNotifTitle: "Notifications & live timer",
       stepNotifSub:
         "Shows quiet prayer banners and the ticking countdown timer in your notification shade.",
       notifGranted: "Notifications permission granted",
       notifAllowBtn: "Allow notifications",
-      stepHapticTitle: "4. Preferred vibration style",
+      stepDndTitle: "Silent Mode & Do Not Disturb",
+      dndStandardReady: "Active in Silent Mode & standard DND (Alarm channel)",
+      dndOverrideActive: "Total Silence DND override enabled",
+      stepHapticTitle: "Preferred vibration style & strength",
       stepHapticSub:
-        "Defaults to Noon Classic (970 ms). Tap any style to feel it right away.",
+        "Defaults to Noon Classic (970 ms). Adjust strength or tap any style to feel it right away.",
       skipNote:
-        "You can feel and customize all 6 tactile styles, strengths, and per-prayer offsets anytime in the Alerts tab.",
+        "You can customize all 7 tactile styles, strength, 2× repeat, and per-prayer offsets anytime in the Alerts tab.",
       skipBtn: "Skip for now",
+      skipShortBtn: "Skip",
+      backBtn: "Back",
+      nextBtn: "Next",
       doneBtn: "Save & continue",
     },
     feedback: {
@@ -621,6 +746,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       phoneMotorUnavailable: "Phone vibration hardware unavailable",
       gpsDeclined: "Location permission declined — select a zone manually",
       gpsFailed: "Could not lock GPS — keeping current zone",
+      updatingLocationNow: "Updating location & prayer times...",
       stageName: {
         pre: "Pre-prayer",
         waktu: "Waktu",
@@ -717,11 +843,44 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Tempoh Istiwa A'zam (28 Mei / 16 Jul) — bayang tengah hari menghala terus ke Kaabah.",
       refreshGpsBtn: "Kunci GPS",
       locatingBtn: "Mengesan...",
+      precisionPreciseLabel: "GPS Tepat",
+      precisionApproxLabel: "GPS Anggaran",
+      precisionSavedLabel: "Zon tersimpan",
+      approxMapNoticeTitle: "Kedudukan bumbung anggaran",
+      approxMapNoticeBody:
+        "Telefon anda kini berkongsi lokasi kawasan anggaran. Kunci GPS Tepat untuk menanda bangunan sebenar anda, atau seret penanda ke bumbung anda.",
+      enablePreciseBtn: "Guna GPS Tepat",
+      howToBtn: "Cara guna",
+      howToTitle: "Sahkan Kiblat dengan Matahari",
+      howToSubtitle:
+        "Semakan astronomi 100% luar talian — kebal daripada magnet, besi, atau ralat kompas.",
+      howToFaceSunTitle: "Pilihan A · Menghadap Matahari",
+      howToFaceSunSteps: [
+        "Pegang telefon secara mendatar di bawah cahaya matahari atau dekat tingkap bercahaya.",
+        "Pusingkan badan anda sehingga penanda Matahari di pukul 12 menghala tepat ke matahari sebenar.",
+        "Tanpa memusing telefon lagi, garis emas Kaabah menunjukkan arah Kiblat sebenar.",
+      ],
+      howToShadowTitle: "Pilihan B · Guna Bayang-bayang",
+      howToShadowSteps: [
+        "Dirikan sebatang pen atau objek lurus di bawah matahari sehingga terhasil bayang yang jelas.",
+        "Tukar ke Mod Bayang dan jajarkan garisan putus-putus pukul 12 selari dengan bayang tersebut.",
+        "Garis emas Kaabah kini menghala tepat ke arah Kiblat.",
+      ],
+      howToCloseBtn: "Faham",
     },
     alerts: {
       screenTitle: "Getaran Solat & Pemasa",
       screenSubtitle:
         "Getaran senyap yang jelas pada telefon dan jam Wear OS — tanpa bunyi azan yang mengganggu.",
+      subTabTiming: "Solat & Masa",
+      subTabFeel: "Rasa Getaran",
+      subTabDelivery: "Hantaran & Pemasa",
+      activeFeelPrefix: "Gaya aktif",
+      changeFeelBtn: "Ubah gaya",
+      attentionBannerAlertsOff:
+        "Getaran solat telefon dimatikan — sentuh untuk semak di Hantaran & Pemasa.",
+      attentionBannerPermissions:
+        "Beberapa kebenaran isyarat Android perlu perhatian — sentuh untuk aktifkan.",
       phoneVibrationsTitle: "Getaran khas telefon",
       phoneVibrationsSub:
         "Memainkan corak getaran perkakasan Noon menggantikan getaran biasa sistem",
@@ -737,6 +896,12 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       silentDndDetail:
         "Menggunakan saluran getaran Penggera Android supaya isyarat solat tetap bergetar dalam Mod Senyap dan DND biasa (Penggera dibenarkan). Untuk DND \"Senyap Sepenuhnya\", sentuh di bawah untuk hidupkan Abaikan Jangan Ganggu bagi saluran Noon.",
       openChannelOverrideBtn: "Buka tetapan saluran DND",
+      dndOverrideGrantedBadge: "Pengecualian DND Senyap Sepenuhnya aktif",
+      permissionsHeading: "KEBENARAN ANDROID",
+      locationPermTitle: "Lokasi (zon solat & peta Kiblat)",
+      locationPermPrecise: "GPS Tepat aktif",
+      locationPermApprox: "GPS Anggaran — sentuh untuk naik taraf ke GPS Tepat",
+      locationPermDenied: "Lokasi dimatikan — sentuh untuk kesan zon anda",
       mutedWarningBanner:
         "Notifikasi telefon dibisukan (Senyap, DND, atau mod senyap jam). Tukar ke Kuat di poket supaya isyarat solat tetap bergetar.",
       switchActionBtn: "Tukar",
@@ -747,8 +912,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Kebenaran penggera tepat dimatikan — peringatan menggunakan masa anggaran jimat bateri.",
       enableActionBtn: "Aktifkan",
       tactileStylesHeading: "GAYA GETARAN KHAS (SENTUH UNTUK RASA)",
-      signatureGroupHeading: "KLASIK & TANDATANGAN (3)",
-      studioGroupHeading: "MOTIF STUDIO (3)",
+      signatureGroupHeading: "KLASIK & TANDATANGAN (4)",
+      studioGroupHeading: "MOTIF BERIRAMA (3)",
       activeBadge: "Aktif",
       playFullArcBtn: "Mainkan 3 Peringkat",
       stopPreviewBtn: "Henti",
@@ -762,7 +927,15 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Kuat",
       },
       classicFixedStrengthHint:
-        "Noon Classic mengekalkan corak kanonik 970 ms yang tetap (tidak berubah dengan kekuatan atau mod kurang sensori); isyarat jam Wear OS mengikut Jangan Ganggu jam.",
+        "Seimbang mengekalkan corak kanonik 970 ms Noon Classic; Lembut dan Kuat melaras kekuatan serta rasa di poket tanpa menghilangkan jeda senyapnya.",
+      durationOnlyStrengthHint:
+        "Motor telefon ini melaras tempoh getaran merentasi Lembut, Seimbang dan Kuat supaya jelas dirasai di poket.",
+      reducedSensoryStrengthHint:
+        "Mod kurang sensori sedang aktif dan menggantikan kekuatan getaran dengan ketukan lembut.",
+      reducedSensoryUnlockBtn: "Matikan & guna",
+      repeatTwiceTitle: "Ulang corak 2 kali bagi isyarat solat",
+      repeatTwiceSub:
+        "Memainkan rentak penuh dua kali dengan jeda jelas — jauh lebih mudah dirasai dalam poket atau beg",
       reducedSensoryTitle: "Mod getaran lembut (kurang sensori)",
       reducedSensorySub:
         "Menukar lengkung & putaran kepada ketukan ringkas yang tenang",
@@ -791,30 +964,35 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "Corak kanonik 970 ms — rentak panjang & pendek yang amat jelas",
           bestFor: "Lalai · Kejelasan poket & pergelangan tangan",
         },
+        zenith_chime: {
+          category: "Jarang · Lapang",
+          tagline: "Dentingan loceng jarang diapit jeda senyap yang luas dan tenang",
+          bestFor: "Kejelasan santai dengan jeda senyap panjang",
+        },
+        silk_breath: {
+          category: "Lembut · Tenang",
+          tagline: "Alunan nafas lembut yang dipisahkan oleh jeda diam yang nyata",
+          bestFor: "Bilik senyap, masjid & sentuhan halus",
+        },
         heartbeat_nudge: {
-          category: "Tegas · Jelas",
-          tagline: "Rentak degupan hangat yang menaik sebelum solat dan tenang selepasnya",
-          bestFor: "Aktiviti harian, poket & jam tangan",
+          category: "Berpasangan · Hangat",
+          tagline: "Rentak degupan lub-dub teratur dengan jeda rehat yang tenang",
+          bestFor: "Aktiviti harian, poket & genggaman tangan",
+        },
+        noor: {
+          category: "Bertingkat · Jelas",
+          tagline: "Puncak getaran yang kian meningkat menuju ketibaan tengah yang terang",
+          bestFor: "Beza Pra, Waktu & Pasca paling jelas",
+        },
+        coin_spin: {
+          category: "Gerak · Kinetik",
+          tagline: "Putaran semakin laju, hentian tengah tegas, lalu perlahan mendarat",
+          bestFor: "Rasa tempo dan gerakan yang mudah dikenali",
         },
         dewdrop_tap: {
-          category: "Meja & jam senyap",
-          tagline: "Ketukan titisan embun berkilau — senyap di meja, jelas di pergelangan",
-          bestFor: "Meja & jam senyap · Lebih ringan di poket",
-        },
-        mizan: {
-          category: "Studio · Seimbang",
-          tagline: "Frasa loceng seimbang — tiga naik, puncak tengah jelas, tiga mendarat",
-          bestFor: "Keseimbangan halus harian",
-        },
-        sakinah: {
-          category: "Studio · Tenang",
-          tagline: "Ombak nafas — alunan legato perlahan, puncak dan hembusan tenang",
-          bestFor: "Ketenangan mendalam & di masjid",
-        },
-        falak: {
-          category: "Studio · Orbit",
-          tagline: "Orbit dan pulang — denyutan semakin laju ke puncak & perlahan mendarat",
-          bestFor: "Beza Pra & Pasca paling jelas",
+          category: "Tajam · Ringan",
+          tagline: "Ketukan titisan embun ringkas dengan pantulan percikan dan riak pudar",
+          bestFor: "Meja & tangan ringan · Lebih halus di poket tebal",
         },
       },
     },
@@ -876,25 +1054,46 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       eyebrow: "PERSEDIAAN NOON",
       title: "Waktu dirasai, solat diingati",
       subtitle:
-        "Sahkan bahasa, kebenaran dan gaya getaran supaya isyarat solat berfungsi tepat walaupun skrin dikunci.",
-      stepLanguageTitle: "1. Bahasa aplikasi",
-      stepAlertsTitle: "2. Isyarat solat & penggera tepat",
+        "Tetapkan bahasa, benarkan lokasi & kebenaran isyarat, dan pilih gaya getaran anda.",
+      stepProgressLabel: (step, total) => `Langkah ${step} daripada ${total}`,
+      stepTab1: "1. Bahasa & GPS",
+      stepTab2: "2. Kebenaran",
+      stepTab3: "3. Getaran",
+      stepLanguageTitle: "Bahasa aplikasi",
+      stepLocationTitle: "Lokasi untuk zon solat & Kiblat",
+      stepLocationSub:
+        "Benarkan lokasi semasa aplikasi dibuka (GPS Tepat disyorkan) agar Noon mengesan zon rasmi anda secara automatik dan menanda bumbung tepat di Peta Satelit Kiblat.",
+      locationPreciseGranted: "Lokasi GPS Tepat dibenarkan",
+      locationApproxGranted:
+        "Lokasi anggaran aktif — sentuh di bawah untuk naik taraf ke GPS Tepat",
+      locationNotGranted: "Lokasi belum dibenarkan — menggunakan zon lalai",
+      locationAllowBtn: "Benarkan Lokasi Tepat",
+      locationUpgradeBtn: "Naik taraf ke GPS Tepat",
+      grantMissingPermsBtn: "Benarkan kebenaran utama",
+      allPermsReadyLabel: "Kebenaran utama isyarat telah siap",
+      stepAlertsTitle: "Ketepatan masa penggera solat",
       stepAlertsSub:
-        "Benarkan penggera tepat supaya getaran khas berbunyi tepat pada waktunya.",
+        "Benarkan penggera tepat supaya getaran khas berbunyi tepat pada minitnya walaupun skrin dikunci.",
       exactAlarmGranted: "Penggera tepat telah aktif",
       exactAlarmNeeded: "Penggera tepat dimatikan — benarkan untuk ketepatan masa",
       exactAlarmAllowBtn: "Benarkan penggera tepat",
-      stepNotifTitle: "3. Notifikasi & pemasa langsung",
+      stepNotifTitle: "Notifikasi & pemasa langsung",
       stepNotifSub:
         "Memaparkan sepanduk solat senyap dan pemasa kiraan detik langsung.",
       notifGranted: "Kebenaran notifikasi diberikan",
       notifAllowBtn: "Benarkan notifikasi",
-      stepHapticTitle: "4. Gaya getaran pilihan",
+      stepDndTitle: "Mod Senyap & Jangan Ganggu (DND)",
+      dndStandardReady: "Aktif dalam Mod Senyap & DND biasa (saluran Penggera)",
+      dndOverrideActive: "Pengecualian DND Senyap Sepenuhnya aktif",
+      stepHapticTitle: "Gaya & kekuatan getaran pilihan",
       stepHapticSub:
-        "Lalai ialah Noon Classic (970 ms). Sentuh mana-mana gaya untuk merasainya.",
+        "Lalai ialah Noon Classic (970 ms). Laras kekuatan atau sentuh mana-mana gaya untuk merasainya.",
       skipNote:
-        "Anda boleh mencuba dan mengubah semua 6 gaya getaran pada bila-bila masa di tab Isyarat.",
+        "Anda boleh mengubah semua 7 gaya getaran, kekuatan, ulangan 2× dan masa setiap solat pada bila-bila masa di tab Isyarat.",
       skipBtn: "Langkau buat masa ini",
+      skipShortBtn: "Langkau",
+      backBtn: "Kembali",
+      nextBtn: "Seterusnya",
       doneBtn: "Simpan & teruskan",
     },
     feedback: {
@@ -904,6 +1103,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       phoneMotorUnavailable: "Perkakasan getaran telefon tidak tersedia",
       gpsDeclined: "Kebenaran lokasi ditolak — pilih zon secara manual",
       gpsFailed: "Tidak dapat mengunci GPS — mengekalkan zon semasa",
+      updatingLocationNow: "Mengemas kini lokasi & waktu solat...",
       stageName: {
         pre: "Pra-solat",
         waktu: "Waktu",
@@ -1000,11 +1200,44 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Momen Istiwa A'zam (28 Mei / 16 Jul) — bayangan siang hari sejajar langsung menuju Ka'bah.",
       refreshGpsBtn: "Kunci GPS",
       locatingBtn: "Mencari...",
+      precisionPreciseLabel: "GPS Akurat",
+      precisionApproxLabel: "GPS Perkiraan",
+      precisionSavedLabel: "Zona tersimpan",
+      approxMapNoticeTitle: "Posisi atap perkiraan",
+      approxMapNoticeBody:
+        "Ponsel Anda saat ini membagikan lokasi perkiraan area. Kunci GPS Akurat agar pin jatuh tepat di bangunan Anda, atau geser tanda silang ke atap Anda.",
+      enablePreciseBtn: "Gunakan GPS Akurat",
+      howToBtn: "Cara pakai",
+      howToTitle: "Verifikasi Kiblat dengan Matahari",
+      howToSubtitle:
+        "Pemeriksaan astronomi 100% luring — bebas dari gangguan magnet, baja, atau kompas.",
+      howToFaceSunTitle: "Pilihan A · Arahkan ke Matahari",
+      howToFaceSunSteps: [
+        "Pegang ponsel mendatar di bawah sinar matahari atau dekat jendela yang terang.",
+        "Putar tubuh hingga penanda Matahari di arah jam 12 menunjuk langsung ke matahari asli.",
+        "Tanpa memutar ponsel lagi, garis emas Ka'bah menunjuk tepat ke arah Kiblat.",
+      ],
+      howToShadowTitle: "Pilihan B · Gunakan Bayangan",
+      howToShadowSteps: [
+        "Tegakkan pena atau benda lurus di bawah sinar matahari agar menghasilkan bayangan jelas.",
+        "Beralih ke Mode Bayangan dan sejajarkan garis putus-putus jam 12 dengan arah bayangan.",
+        "Garis emas Ka'bah kini menunjuk lurus ke arah Kiblat.",
+      ],
+      howToCloseBtn: "Mengerti",
     },
     alerts: {
       screenTitle: "Getaran Salat & Timer",
       screenSubtitle:
         "Getaran hening yang terasa jelas di ponsel dan jam Wear OS — tanpa suara azan yang mengganggu.",
+      subTabTiming: "Salat & Waktu",
+      subTabFeel: "Rasa Getaran",
+      subTabDelivery: "Pengiriman & Timer",
+      activeFeelPrefix: "Gaya aktif",
+      changeFeelBtn: "Ubah gaya",
+      attentionBannerAlertsOff:
+        "Getaran salat ponsel sedang mati — ketuk untuk cek di Pengiriman & Timer.",
+      attentionBannerPermissions:
+        "Beberapa izin pengingat Android perlu perhatian — ketuk untuk aktifkan.",
       phoneVibrationsTitle: "Getaran khusus ponsel",
       phoneVibrationsSub:
         "Memutar pola getaran perangkat keras Noon menggantikan getaran bawaan sistem",
@@ -1020,6 +1253,12 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       silentDndDetail:
         "Menggunakan saluran getaran Alarm Android agar pengingat salat tetap bergetar saat Mode Hening dan DND standar (Alarm diizinkan). Untuk DND \"Hening Total\", ketuk di bawah untuk mengaktifkan Abaikan Jangan Ganggu pada saluran Noon.",
       openChannelOverrideBtn: "Buka pengaturan saluran DND",
+      dndOverrideGrantedBadge: "Pengecualian DND Hening Total aktif",
+      permissionsHeading: "IZIN ANDROID",
+      locationPermTitle: "Lokasi (zona salat & peta Kiblat)",
+      locationPermPrecise: "GPS Akurat aktif",
+      locationPermApprox: "GPS Perkiraan — ketuk untuk naik ke GPS Akurat",
+      locationPermDenied: "Lokasi nonaktif — ketuk untuk deteksi zona Anda",
       mutedWarningBanner:
         "Notifikasi ponsel dibisukan (Hening, DND, atau mode bisu jam). Ubah ke Kuat di saku agar pengingat salat tetap bergetar.",
       switchActionBtn: "Ubah",
@@ -1030,8 +1269,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Izin alarm tepat nonaktif — pengingat memakai waktu perkiraan hemat baterai.",
       enableActionBtn: "Aktifkan",
       tactileStylesHeading: "GAYA GETARAN KHAS (KETUK UNTUK RASAKAN)",
-      signatureGroupHeading: "KLASIK & TANDA KHAS (3)",
-      studioGroupHeading: "MOTIF STUDIO (3)",
+      signatureGroupHeading: "KLASIK & TANDA KHAS (4)",
+      studioGroupHeading: "MOTIF BERIRAMA (3)",
       activeBadge: "Aktif",
       playFullArcBtn: "Putar 3 Tahap",
       stopPreviewBtn: "Henti",
@@ -1045,7 +1284,15 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Kuat",
       },
       classicFixedStrengthHint:
-        "Noon Classic mempertahankan pola kanonik 970 ms yang tetap (tidak terpengaruh kekuatan atau minim sensori); pengingat jam Wear OS mengikuti Jangan Ganggu jam.",
+        "Seimbang mempertahankan pola kanonik 970 ms Noon Classic; Lembut dan Kuat menyesuaikan intensitas & daya getar saku tanpa mengurangi jeda heningnya.",
+      durationOnlyStrengthHint:
+        "Motor ponsel ini menyesuaikan durasi getar di Lembut, Seimbang, dan Kuat agar terasa jelas di saku.",
+      reducedSensoryStrengthHint:
+        "Mode minim sensori sedang aktif dan mengganti kekuatan getar dengan ketukan lembut.",
+      reducedSensoryUnlockBtn: "Matikan & terapkan",
+      repeatTwiceTitle: "Ulangi pola 2 kali pada pengingat salat",
+      repeatTwiceSub:
+        "Memutar irama penuh dua kali dengan jeda tegas — jauh lebih mudah terasa di saku atau tas",
       reducedSensoryTitle: "Mode getaran lembut (minim sensori)",
       reducedSensorySub:
         "Mengganti kurva & putaran dengan ketukan singkat yang tenang",
@@ -1074,30 +1321,35 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "Pola kanonik 970 ms — irama panjang & pendek yang sangat jelas",
           bestFor: "Bawaan · Kejelasan saku & pergelangan",
         },
+        zenith_chime: {
+          category: "Jarang · Lega",
+          tagline: "Dentang lonceng jarang yang dibingkai jeda hening lebar dan tenang",
+          bestFor: "Kejelasan santai dengan jeda diam lebar",
+        },
+        silk_breath: {
+          category: "Lembut · Teduh",
+          tagline: "Alunan napas lembut yang dipisahkan jeda hening yang nyata",
+          bestFor: "Ruang hening, masjid & sentuhan lembut",
+        },
         heartbeat_nudge: {
-          category: "Mantap · Jelas",
-          tagline: "Irama detak hangat yang naik sebelum salat dan mereda sesudahnya",
-          bestFor: "Mobilitas harian di saku & jam",
+          category: "Berpasangan · Hangat",
+          tagline: "Irama detak lub-dub terukur dengan jeda istirahat yang tenang",
+          bestFor: "Mobilitas harian di saku & genggaman",
+        },
+        noor: {
+          category: "Bertingkat · Tegas",
+          tagline: "Puncak getaran yang kian tumbuh menuju puncak tengah yang terang",
+          bestFor: "Perbedaan Pra, Waktu & Pasca paling jelas",
+        },
+        coin_spin: {
+          category: "Gerak · Kinetik",
+          tagline: "Putaran makin cepat, tangkapan tengah tegas, lalu melambat rata",
+          bestFor: "Rasa tempo dan gerakan yang sangat khas",
         },
         dewdrop_tap: {
-          category: "Meja & jam hening",
-          tagline: "Ketukan tetes embun bening — hening di meja, jernih di pergelangan",
-          bestFor: "Meja & jam hening · Lebih ringan di saku",
-        },
-        mizan: {
-          category: "Studio · Seimbang",
-          tagline: "Frasa lonceng seimbang — tiga naik, pusat tegas, tiga mereda",
-          bestFor: "Keseimbangan harian yang halus",
-        },
-        sakinah: {
-          category: "Studio · Meditatif",
-          tagline: "Gelombang napas — tarikan legato tenang, puncak & hembusan lembut",
-          bestFor: "Ketenangan mendalam & di masjid",
-        },
-        falak: {
-          category: "Studio · Orbital",
-          tagline: "Orbit dan kembali — denyut makin cepat ke puncak & melambat lembut",
-          bestFor: "Perbedaan Pra & Pasca paling jelas",
+          category: "Jernih · Ringan",
+          tagline: "Ketukan tetes embun singkat dengan pantulan percik dan riak mereda",
+          bestFor: "Meja & tangan ringan · Lebih lembut di saku tebal",
         },
       },
     },
@@ -1159,25 +1411,46 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       eyebrow: "PERSIAPAN NOON",
       title: "Waktu terasa, salat terjaga",
       subtitle:
-        "Atur bahasa, izin, dan gaya getaran agar pengingat salat selalu bekerja meski layar terkunci.",
-      stepLanguageTitle: "1. Bahasa aplikasi",
-      stepAlertsTitle: "2. Pengingat salat & alarm tepat",
+        "Atur bahasa, izinkan lokasi & pengingat, dan pilih gaya getaran Anda.",
+      stepProgressLabel: (step, total) => `Langkah ${step} dari ${total}`,
+      stepTab1: "1. Bahasa & GPS",
+      stepTab2: "2. Izin",
+      stepTab3: "3. Getaran",
+      stepLanguageTitle: "Bahasa aplikasi",
+      stepLocationTitle: "Lokasi untuk zona salat & Kiblat",
+      stepLocationSub:
+        "Izinkan lokasi saat aplikasi digunakan (GPS Akurat disarankan) agar Noon otomatis memuat jadwal resmi daerah Anda dan menandai bangunan Anda di Peta Satelit Kiblat.",
+      locationPreciseGranted: "Izin lokasi GPS Akurat aktif",
+      locationApproxGranted:
+        "Lokasi perkiraan aktif — ketuk di bawah untuk naik ke GPS Akurat",
+      locationNotGranted: "Lokasi belum diizinkan — memakai zona bawaan",
+      locationAllowBtn: "Izinkan Lokasi Akurat",
+      locationUpgradeBtn: "Naikkan ke GPS Akurat",
+      grantMissingPermsBtn: "Izinkan akses utama",
+      allPermsReadyLabel: "Izin utama pengingat sudah siap",
+      stepAlertsTitle: "Ketepatan alarm pengingat salat",
       stepAlertsSub:
-        "Izinkan alarm tepat waktu agar getaran khusus berjalan di menit yang akurat.",
+        "Izinkan alarm tepat waktu agar getaran khusus berjalan di menit yang akurat walau layar terkunci.",
       exactAlarmGranted: "Alarm tepat waktu aktif",
       exactAlarmNeeded: "Alarm tepat nonaktif — izinkan untuk ketepatan waktu",
       exactAlarmAllowBtn: "Izinkan alarm tepat",
-      stepNotifTitle: "3. Notifikasi & timer langsung",
+      stepNotifTitle: "Notifikasi & timer langsung",
       stepNotifSub:
         "Menampilkan banner salat hening dan timer hitung mundur langsung.",
       notifGranted: "Izin notifikasi diberikan",
       notifAllowBtn: "Izinkan notifikasi",
-      stepHapticTitle: "4. Gaya getaran pilihan",
+      stepDndTitle: "Mode Hening & Jangan Ganggu (DND)",
+      dndStandardReady: "Aktif di Mode Hening & DND standar (saluran Alarm)",
+      dndOverrideActive: "Pengecualian DND Hening Total aktif",
+      stepHapticTitle: "Gaya & kekuatan getaran pilihan",
       stepHapticSub:
-        "Bawaan adalah Noon Classic (970 ms). Ketuk gaya apa saja untuk merasakannya.",
+        "Bawaan adalah Noon Classic (970 ms). Atur kekuatan atau ketuk gaya apa saja untuk merasakannya.",
       skipNote:
-        "Anda dapat merasakan dan mengubah semua 6 gaya getaran kapan saja di tab Pengingat.",
+        "Anda dapat mengubah semua 7 gaya getaran, kekuatan, pengulangan 2×, dan waktu per salat kapan saja di tab Pengingat.",
       skipBtn: "Lewati dulu",
+      skipShortBtn: "Lewati",
+      backBtn: "Kembali",
+      nextBtn: "Lanjut",
       doneBtn: "Simpan & lanjutkan",
     },
     feedback: {
@@ -1187,6 +1460,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       phoneMotorUnavailable: "Perangkat keras getaran ponsel tidak tersedia",
       gpsDeclined: "Izin lokasi ditolak — pilih zona secara manual",
       gpsFailed: "Tidak dapat mengunci GPS — mempertahankan zona saat ini",
+      updatingLocationNow: "Memperbarui lokasi & waktu salat...",
       stageName: {
         pre: "Pra-salat",
         waktu: "Waktu",
@@ -1283,11 +1557,44 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "موسم تعامد الشمس على الكعبة (28 مايو / 16 يوليو) — الظل وقت الزوال يتجه مباشرة للقبلة.",
       refreshGpsBtn: "تحديد GPS",
       locatingBtn: "جارٍ التحديد...",
+      precisionPreciseLabel: "GPS دقيق",
+      precisionApproxLabel: "GPS تقريبي",
+      precisionSavedLabel: "منطقة محفوظة",
+      approxMapNoticeTitle: "موقع تقريبي على الخريطة",
+      approxMapNoticeBody:
+        "يشارك هاتفك حالياً موقعاً تقريبياً للمنطقة. فعّل GPS الدقيق لتحديد مبناك بدقة، أو اسحب المؤشر فوق السطح.",
+      enablePreciseBtn: "استخدام GPS الدقيق",
+      howToBtn: "طريقة الاستخدام",
+      howToTitle: "التحقق من القبلة عبر الشمس",
+      howToSubtitle:
+        "تحقق فلكي دون اتصال بنسبة 100% — لا يتأثر بالمعادن أو المغناطيس أو أخطاء البوصلة.",
+      howToFaceSunTitle: "الخيار أ · التوجيه نحو الشمس",
+      howToFaceSunSteps: [
+        "أمسك هاتفك أفقياً في ضوء الشمس المباشر أو قرب نافذة مشمسة.",
+        "استدر حتى يشير رمز الشمس عند الساعة 12 مباشرة إلى الشمس الحقيقية.",
+        "دون تدوير الهاتف، يشير الشعاع الذهبي للكعبة مباشرة نحو القبلة.",
+      ],
+      howToShadowTitle: "الخيار ب · استخدام الظل",
+      howToShadowSteps: [
+        "أوقف قلماً عمودياً في الشمس ليرسم ظلاً واضحاً على سطح مستوٍ.",
+        "انتقل إلى وضع الظل وطابق الخط المتقطع عند الساعة 12 بموازاة ذلك الظل.",
+        "يشير الشعاع الذهبي للكعبة الآن مباشرة نحو القبلة.",
+      ],
+      howToCloseBtn: "حسناً",
     },
     alerts: {
       screenTitle: "الاهتزازات والمؤقت",
       screenSubtitle:
         "اهتزازات هادئة ومميزة على هاتفك وساعة Wear OS — دون صوت أذان مزعج.",
+      subTabTiming: "الصلوات والوقت",
+      subTabFeel: "نمط الاهتزاز",
+      subTabDelivery: "التنبيه والمؤقت",
+      activeFeelPrefix: "النمط النشط",
+      changeFeelBtn: "تغيير النمط",
+      attentionBannerAlertsOff:
+        "اهتزازات الصلاة على الهاتف متوقفة — اضغط للمراجعة في التنبيه والمؤقت.",
+      attentionBannerPermissions:
+        "بعض أذونات تنبيهات أندرويد تحتاج تفعيل — اضغط للمراجعة.",
       phoneVibrationsTitle: "اهتزازات الهاتف المخصصة",
       phoneVibrationsSub:
         "تشغيل نمط نون المباشر عبر المحرك بدلاً من اهتزاز النظام المعتاد",
@@ -1303,6 +1610,12 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       silentDndDetail:
         "يستخدم قناة اهتزاز المنبه في أندرويد ليعمل في الوضع الصامت وعدم الإزعاج القياسي (عند السماح بالمنبهات). لوضع «الصمت التام»، اضغط أدناه لتفعيل تجاوز عدم الإزعاج لقناة نون.",
       openChannelOverrideBtn: "فتح إعدادات تجاوز عدم الإزعاج",
+      dndOverrideGrantedBadge: "تم تفعيل تجاوز عدم الإزعاج الكامل",
+      permissionsHeading: "أذونات أندرويد",
+      locationPermTitle: "الموقع (المنطقة وخريطة القبلة)",
+      locationPermPrecise: "GPS الدقيق مفعّل",
+      locationPermApprox: "GPS تقريبي — اضغط للترقية إلى الدقيق",
+      locationPermDenied: "الموقع متوقف — اضغط لتحديد منطقتك",
       mutedWarningBanner:
         "إشعارات الهاتف مكتومة (صامت أو عدم إزعاج). بدّل إلى «واضح في الجيب» لتصل اهتزازات الصلاة.",
       switchActionBtn: "تبديل",
@@ -1313,8 +1626,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "إذن المنبهات الدقيقة متوقف — تستخدم التنبيهات توقيتاً تقريبياً لتوفير البطارية.",
       enableActionBtn: "تفعيل",
       tactileStylesHeading: "أنماط الاهتزاز المميزة (اضغط للتجربة)",
-      signatureGroupHeading: "الأنماط الكلاسيكية والمميزة (3)",
-      studioGroupHeading: "أنماط الاستوديو (3)",
+      signatureGroupHeading: "الأنماط الكلاسيكية والمميزة (4)",
+      studioGroupHeading: "الأنماط الإيقاعية (3)",
       activeBadge: "نشط",
       playFullArcBtn: "تجربة المراحل الثلاث",
       stopPreviewBtn: "إيقاف",
@@ -1328,7 +1641,15 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "قوي",
       },
       classicFixedStrengthHint:
-        "يحافظ «Noon Classic» على موجته الأصلية الثابتة (970 مللي ثانية، دون تأثر بالقوة أو تقليل الحساسية)؛ وتتبع تنبيهات الساعة وضع عدم الإزعاج فيها.",
+        "يحافظ «متوازن» على موجة Noon Classic الأصلية (970 مللي ثانية)؛ بينما يضبط «لطيف» و«قوي» الشدة ووضوح الجيب مع حفظ فواصل السكون.",
+      durationOnlyStrengthHint:
+        "يضبط محرك هذا الهاتف مدة النبضات بين لطيف ومتوازن وقوي لوضوح أفضل في الجيب.",
+      reducedSensoryStrengthHint:
+        "وضع تقليل الحساسية مفعّل ويستبدل قوة الاهتزاز بنقرة لطيفة.",
+      reducedSensoryUnlockBtn: "إيقاف وتطبيق",
+      repeatTwiceTitle: "تكرار النمط مرتين لتنبيهات الصلاة",
+      repeatTwiceSub:
+        "يشغّل الإيقاع الكامل مرتين مع فاصل واضح — أسهل بكثير للشعور به في الجيب أو الحقيبة",
       reducedSensoryTitle: "وضع الاهتزاز اللطيف (تقليل الحساسية)",
       reducedSensorySub:
         "يستبدل المنحنيات والدوران بنقرة قصيرة وهادئة",
@@ -1357,30 +1678,35 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
           tagline: "التوقيع الأصلي (970 مللي ثانية) — إيقاع طويل وقصير لا يُخطأ",
           bestFor: "افتراضي · وضوح في الجيب والمعصم",
         },
+        zenith_chime: {
+          category: "متباعد · رحب",
+          tagline: "رنّات متباعدة يحيط بها صمت واسع وهادئ",
+          bestFor: "وضوح متمهّل مع فواصل سكون واسعة",
+        },
+        silk_breath: {
+          category: "ناعم · هادئ",
+          tagline: "أمواج تنفّس لطيفة تفصلها لحظات سكون حقيقية",
+          bestFor: "الأماكن الهادئة والمسجد واللمس اللطيف",
+        },
         heartbeat_nudge: {
-          category: "ثابت · واضح",
-          tagline: "إيقاع نبض دافئ يتصاعد قبل الصلاة ويهدأ بعدها دون طنين مزعج",
-          bestFor: "الحركة اليومية في الجيب والمعصم",
+          category: "مزدوج · دافئ",
+          tagline: "نبضات قلب متزنة في أزواج مع وقفات راحة هادئة",
+          bestFor: "الحركة اليومية في الجيب واليد",
+        },
+        noor: {
+          category: "متدرّج · واضح",
+          tagline: "قمم متصاعدة تدريجياً تبلغ ذروة مركزية مشرقة ثم تهدأ",
+          bestFor: "أوضح تدرّج بين قبل الصلاة والوقت وبعدها",
+        },
+        coin_spin: {
+          category: "حركي · متسارع",
+          tagline: "دوران متسارع وتوقف مركزي حاسم ثم تباطؤ واستقرار",
+          bestFor: "إحساس واضح بالحركة والإيقاع",
         },
         dewdrop_tap: {
-          category: "مكتب ومعصم هادئ",
-          tagline: "نقرات ندى متقطعة — صامتة على المكتب وواضحة على المعصم",
-          bestFor: "هادئ للمكتب والمعصم · أخف في الجيب",
-        },
-        mizan: {
-          category: "استوديو · متوازن",
-          tagline: "جملة إيقاعية موزونة — ثلاث صاعدة، مركز واضح، ثلاث هابطة",
-          bestFor: "توازن يومي راقٍ ومتقن",
-        },
-        sakinah: {
-          category: "استوديو · تأملي",
-          tagline: "موجة تنفّس — شهيق متصل وذروة وزفير مريح وهادئ",
-          bestFor: "السكينة العميقة وفي المسجد",
-        },
-        falak: {
-          category: "استوديو · مداري",
-          tagline: "مدار وعودة — نبض متسارع نحو الذروة وهبوط متباطئ ناعم",
-          bestFor: "أوضح تمييز بين قبل وبعد الصلاة",
+          category: "خفيف · نقرات",
+          tagline: "نقرات ندى متقطعة مع ارتداد خفيف وتموّج متلاشٍ",
+          bestFor: "للمكتب واليد · أخف في الجيوب السميكة",
         },
       },
     },
@@ -1442,25 +1768,46 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       eyebrow: "إعداد نون وجاهزيته",
       title: "الصلاة، حاضرة بهدوء",
       subtitle:
-        "تأكد من اللغة والأذونات ونمط الاهتزاز لتصل تنبيهات الصلاة بدقة حتى عند قفل الشاشة.",
-      stepLanguageTitle: "1. لغة التطبيق",
-      stepAlertsTitle: "2. تنبيهات الصلاة والتوقيت الدقيق",
+        "اختر اللغة، امنح أذونات الموقع والتنبيهات، وحدد نمط الاهتزاز المناسب لك.",
+      stepProgressLabel: (step, total) => `الخطوة ${step} من ${total}`,
+      stepTab1: "1. اللغة والموقع",
+      stepTab2: "2. الأذونات",
+      stepTab3: "3. الاهتزاز",
+      stepLanguageTitle: "لغة التطبيق",
+      stepLocationTitle: "الموقع لتحديد المنطقة والقبلة",
+      stepLocationSub:
+        "اسمح بالموقع أثناء استخدام التطبيق (يفضّل الموقع الدقيق) لتحديد منطقتك الرسمية تلقائياً وتثبيت مبناك على خريطة القبلة.",
+      locationPreciseGranted: "تم منح الموقع الدقيق",
+      locationApproxGranted:
+        "الموقع التقريبي مفعّل — اضغط أدناه للترقية إلى GPS الدقيق",
+      locationNotGranted: "لم يُمنح إذن الموقع بعد — يتم استخدام المنطقة الافتراضية",
+      locationAllowBtn: "السماح بالموقع الدقيق",
+      locationUpgradeBtn: "الترقية إلى GPS الدقيق",
+      grantMissingPermsBtn: "منح الأذونات الأساسية",
+      allPermsReadyLabel: "أذونات التنبيه الأساسية جاهزة",
+      stepAlertsTitle: "دقة توقيت منبهات الصلاة",
       stepAlertsSub:
-        "اسمح بالمنبهات الدقيقة ليعمل الاهتزاز المخصص في الدقيقة المحددة تماماً.",
+        "اسمح بالمنبهات الدقيقة ليعمل الاهتزاز المخصص في الدقيقة المحددة حتى عند قفل الشاشة.",
       exactAlarmGranted: "المنبهات الدقيقة مفعّلة",
       exactAlarmNeeded: "المنبهات الدقيقة متوقفة — اسمح بها لدقة التوقيت",
       exactAlarmAllowBtn: "السماح بالمنبهات الدقيقة",
-      stepNotifTitle: "3. الإشعارات والمؤقت المباشر",
+      stepNotifTitle: "الإشعارات والمؤقت المباشر",
       stepNotifSub:
         "يعرض إشعارات الصلاة الهادئة ومؤقت العد التنازلي المباشر.",
       notifGranted: "تم منح إذن الإشعارات",
       notifAllowBtn: "السماح بالإشعارات",
-      stepHapticTitle: "4. نمط الاهتزاز المفضّل",
+      stepDndTitle: "الوضع الصامت وعدم الإزعاج",
+      dndStandardReady: "يعمل في الصامت وعدم الإزعاج القياسي (قناة المنبه)",
+      dndOverrideActive: "تجاوز عدم الإزعاج الكامل مفعّل",
+      stepHapticTitle: "نمط وقوة الاهتزاز المفضّل",
       stepHapticSub:
-        "الافتراضي هو Noon Classic (970 مللي ثانية). اضغط لتجربة أي نمط فوراً.",
+        "الافتراضي هو Noon Classic (970 مللي ثانية). اضبط القوة أو اضغط لتجربة أي نمط فوراً.",
       skipNote:
-        "يمكنك تجربة وتخصيص جميع أنماط الاهتزاز الـ 6 وقوتها في أي وقت من تبويب التنبيهات.",
+        "يمكنك تخصيص جميع أنماط الاهتزاز الـ 7 وقوتها والتكرار 2× وأوقات كل صلاة في أي وقت من تبويب التنبيهات.",
       skipBtn: "تخطي الآن",
+      skipShortBtn: "تخطي",
+      backBtn: "رجوع",
+      nextBtn: "التالي",
       doneBtn: "حفظ ومتابعة",
     },
     feedback: {
@@ -1470,6 +1817,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       phoneMotorUnavailable: "محرك اهتزاز الهاتف غير متوفر",
       gpsDeclined: "تم رفض إذن الموقع — اختر المنطقة يدوياً",
       gpsFailed: "تعذّر تحديد موقع GPS — الإبقاء على المنطقة الحالية",
+      updatingLocationNow: "جارٍ تحديث الموقع ومواقيت الصلاة...",
       stageName: {
         pre: "قبل الصلاة",
         waktu: "دخول الوقت",

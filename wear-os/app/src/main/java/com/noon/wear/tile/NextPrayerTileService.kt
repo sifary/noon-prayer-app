@@ -245,7 +245,7 @@ class NextPrayerTileService : TileService() {
 
         val metaLine1 = "${snapshot.next.displayTime} · ${snapshot.gregorianShort}"
         val metaLine2 = buildString {
-            append(snapshot.hijriDisplay.ifBlank { snapshot.zoneCode })
+            append(snapshot.hijriDisplay.ifBlank { snapshot.displayArea })
             if (snapshot.freshness == "expired") {
                 append(" · Cached")
             }

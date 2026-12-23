@@ -7,6 +7,7 @@ export const noon = {
     "surface": "#151A1A",
     "raised": "#1D2423",
     "border": "#384340",
+    "lineSoft": "#26312E",
     "outline": "#74847F",
     "text": "#F4F1E9",
     "muted": "#B3BDB7",

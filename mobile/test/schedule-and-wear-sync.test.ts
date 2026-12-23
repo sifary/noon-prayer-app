@@ -213,6 +213,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     assert.equal(defaultPrefs.appLanguage, "ms");
     assert.equal(defaultPrefs.phoneHapticProfile, "noon_classic");
     assert.equal(defaultPrefs.hapticStrength, "balanced");
+    assert.equal(defaultPrefs.hapticRepeatTwice, false);
     assert.equal(defaultPrefs.reducedSensoryHaptics, false);
     assert.equal(defaultPrefs.hapticVibrationUsage, "alarm");
 
@@ -244,7 +245,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 3. After version update, prompts once if any core alert/permission is disabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.5.0",
+        currentAppVersion: "1.6.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -258,7 +259,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 4. After version update, stays quiet when all core alerts & permissions are already enabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.5.0",
+        currentAppVersion: "1.6.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -288,26 +289,30 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
       },
       "ms"
     );
-    // 7. Migrates retired v1.3.0 haptic profile IDs cleanly on both Phone and Watch
+    // 7. Migrates retired overlapping haptic profile IDs cleanly on both Phone and Watch
     const migratedProfiles = migratePersistedPreferences(
       {
-        phoneHapticProfile: "zenith_chime" as unknown as "mizan",
-        watchHapticProfile: "coin_spin" as unknown as "falak",
+        phoneHapticProfile: "mizan" as unknown as "noor",
+        watchHapticProfile: "falak" as unknown as "coin_spin",
       },
       "ms"
     );
-    assert.equal(migratedProfiles.phoneHapticProfile, "mizan");
-    assert.equal(migratedProfiles.watchHapticProfile, "falak");
+    assert.equal(migratedProfiles.phoneHapticProfile, "noor");
+    assert.equal(migratedProfiles.watchHapticProfile, "coin_spin");
 
-    const migratedSilkAndSafar = migratePersistedPreferences(
+    const migratedSakinahAndSafar = migratePersistedPreferences(
       {
-        phoneHapticProfile: "silk_breath" as unknown as "sakinah",
-        watchHapticProfile: "safar" as unknown as "falak",
+        phoneHapticProfile: "sakinah" as unknown as "silk_breath",
+        watchHapticProfile: "safar" as unknown as "heartbeat_nudge",
       },
       "en"
     );
-    assert.equal(migratedSilkAndSafar.phoneHapticProfile, "sakinah");
-    assert.equal(migratedSilkAndSafar.watchHapticProfile, "falak");
+    assert.equal(migratedSakinahAndSafar.phoneHapticProfile, "silk_breath");
+    assert.equal(migratedSakinahAndSafar.watchHapticProfile, "heartbeat_nudge");
+    assert.equal(migratedSakinahAndSafar.hapticRepeatTwice, false);
+
+    const repeatEnabled = migratePersistedPreferences({ hapticRepeatTwice: true }, "en");
+    assert.equal(repeatEnabled.hapticRepeatTwice, true);
   });
 
   it("enforces >= 10 km quiet travel threshold and matches wear-os Kotlin Data Layer JSON contracts", () => {
@@ -355,13 +360,13 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
 
     const customWatchPrefs = {
       ...defaultPrefs,
-      phoneHapticProfile: "sakinah" as const,
-      watchHapticProfile: "falak" as const,
+      phoneHapticProfile: "silk_breath" as const,
+      watchHapticProfile: "coin_spin" as const,
       hapticStrength: "amplified" as const,
       reducedSensoryHaptics: true,
     };
     const customPayload = toWatchPreferencesPayload(customWatchPrefs);
-    assert.equal(customPayload.hapticProfile, "falak");
+    assert.equal(customPayload.hapticProfile, "coin_spin");
     assert.equal(customPayload.hapticStrength, "amplified");
     assert.equal(customPayload.reducedSensoryHaptics, true);
 
@@ -496,14 +501,23 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
     assert.equal(compromised.canFireLockHaptic, false);
   });
 
-  it("maintains 100% 4-language copy parity (en/ms/id/ar) across all 6 rationalised haptic profiles and Qibla UI", () => {
-    const enKeys = Object.keys(getNoonCopy("en")).sort();
+  it("maintains 100% 4-language copy parity (en/ms/id/ar) across all 7 empirically validated haptic profiles and Qibla UI", () => {
+    const enCopy = getNoonCopy("en");
+    const enKeys = Object.keys(enCopy).sort();
+    const enAlertsKeys = Object.keys(enCopy.alerts).sort();
+    const enOnboardingKeys = Object.keys(enCopy.onboarding).sort();
     for (const lang of ["ms", "id", "en", "ar"] as const) {
       const copy = getNoonCopy(lang);
       assert.deepEqual(Object.keys(copy).sort(), enKeys);
+      assert.deepEqual(Object.keys(copy.alerts).sort(), enAlertsKeys);
+      assert.deepEqual(Object.keys(copy.onboarding).sort(), enOnboardingKeys);
       assert.ok(copy.tabs.qibla.length > 0);
       assert.ok(copy.qibla.screenTitle.length > 0);
       assert.ok(copy.alerts.playFullArcBtn.length > 0);
+      assert.ok(copy.alerts.subTabTiming.length > 0);
+      assert.ok(copy.alerts.subTabFeel.length > 0);
+      assert.ok(copy.alerts.subTabDelivery.length > 0);
+      assert.ok(copy.onboarding.stepProgressLabel(1, 3).length > 0);
       for (const profileId of ORDERED_HAPTIC_PROFILE_IDS) {
         const meta = copy.alerts.profiles[profileId];
         assert.ok(meta && meta.category.length > 0, `Missing ${profileId} category in ${lang}`);
@@ -535,11 +549,11 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
     // Fire stale slow write ("en") followed immediately by newer fast write ("ms")
     await Promise.all([
       repo.savePreferences(enPrefs),
-      repo.savePreferences({ ...msPrefs, phoneHapticProfile: "mizan" }),
+      repo.savePreferences({ ...msPrefs, phoneHapticProfile: "noor" }),
     ]);
 
     const hydrated = await repo.hydrateOnFrameZero(new Date("2026-12-03T04:30:00Z"));
     assert.equal(hydrated.preferences.appLanguage, "ms");
-    assert.equal(hydrated.preferences.phoneHapticProfile, "mizan");
+    assert.equal(hydrated.preferences.phoneHapticProfile, "noor");
   });
 });

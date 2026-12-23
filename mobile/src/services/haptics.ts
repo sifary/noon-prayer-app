@@ -6,6 +6,7 @@ import {
   DEFAULT_HAPTIC_STRENGTH,
   NOON_HAPTIC_PROFILES,
   normalizeHapticProfileId,
+  renderScaledPhoneWaveform,
   type HapticPhase,
   type HapticProfileId,
   type HapticStrengthPreset,
@@ -35,10 +36,10 @@ let activeArcCancelToken = 0;
 
 /**
  * Plays the selected Noon tactile signature directly on the phone's hardware motor:
- * - Android native build: uses `NoonPhoneAlertsModule` (locked Classic 970 ms,
- *   crisp LRA percussive compositions for rhythmic profiles, Android 16 legato
- *   `BasicEnvelopeBuilder` for Sakinah, valley-preserving Tier B waveforms,
- *   soft-knee strength scaling, & reduced-sensory mode).
+ * - Android native build: uses `NoonPhoneAlertsModule` (locked Classic 970 ms plus
+ *   6 empirically validated silence-first sculpted waveforms with true 0-amplitude drops,
+ *   amplitude-controlled Tier B + timings-only fallback, soft-knee strength scaling,
+ *   & reduced-sensory mode).
  * - Expo Go / fallback Android: uses React Native `Vibration.vibrate(timings, false)`.
  * - iOS / Web: uses `expo-haptics` / `navigator.vibrate` fallback (zero double-triggering).
  */
@@ -47,13 +48,23 @@ export async function playNoonPhoneHaptic(
   profileId: HapticProfileId = DEFAULT_HAPTIC_PROFILE_ID,
   usage: PhoneHapticUsageMode = "preview",
   strength: HapticStrengthPreset = DEFAULT_HAPTIC_STRENGTH,
-  reducedSensory = false
+  reducedSensory = false,
+  repeatTwice = false
 ): Promise<boolean> {
   const safeId = normalizeHapticProfileId(profileId, DEFAULT_HAPTIC_PROFILE_ID);
   const profile =
     NOON_HAPTIC_PROFILES[safeId] ??
     NOON_HAPTIC_PROFILES[DEFAULT_HAPTIC_PROFILE_ID];
   const spec = profile.stages[phase];
+  const rendered = renderScaledPhoneWaveform(
+    spec.timingsMs,
+    spec.amplitudes,
+    strength,
+    {
+      isClassic: Boolean(profile.lockedClassic),
+      repeatTwice: !reducedSensory && repeatTwice,
+    }
+  );
 
   if (Platform.OS === "android") {
     const native = getNativeAlertsModule();
@@ -64,7 +75,8 @@ export async function playNoonPhoneHaptic(
           phase,
           usage,
           strength,
-          reducedSensory
+          reducedSensory,
+          repeatTwice
         );
         if (played) return true;
       } catch {
@@ -72,7 +84,7 @@ export async function playNoonPhoneHaptic(
       }
     }
     Vibration.cancel();
-    Vibration.vibrate([...spec.timingsMs], false);
+    Vibration.vibrate([...rendered.timingsMs], false);
     return true;
   }
 
@@ -90,7 +102,7 @@ export async function playNoonPhoneHaptic(
     typeof navigator !== "undefined" &&
     typeof navigator.vibrate === "function"
   ) {
-    navigator.vibrate([...spec.timingsMs.slice(1)]);
+    navigator.vibrate([...rendered.timingsMs.slice(1)]);
     return true;
   }
   return false;
@@ -105,7 +117,8 @@ export function playFullHapticArc(
   profileId: HapticProfileId,
   strength: HapticStrengthPreset = DEFAULT_HAPTIC_STRENGTH,
   reducedSensory = false,
-  onStage?: (stage: HapticPhase | null) => void
+  onStage?: (stage: HapticPhase | null) => void,
+  repeatTwice = false
 ): () => void {
   const token = ++activeArcCancelToken;
   const safeId = normalizeHapticProfileId(profileId, DEFAULT_HAPTIC_PROFILE_ID);
@@ -128,15 +141,32 @@ export function playFullHapticArc(
   let offsetMs = 0;
   for (const stage of stages) {
     const stageStart = offsetMs;
-    const dur = Math.max(400, profile.stages[stage].durationMs);
+    const spec = profile.stages[stage];
+    const scaled = renderScaledPhoneWaveform(
+      spec.timingsMs,
+      spec.amplitudes,
+      strength,
+      {
+        isClassic: Boolean(profile.lockedClassic),
+        repeatTwice: !reducedSensory && repeatTwice,
+      }
+    );
+    const dur = Math.max(500, scaled.durationMs);
     timers.push(
       setTimeout(() => {
         if (activeArcCancelToken !== token) return;
         onStage?.(stage);
-        void playNoonPhoneHaptic(stage, profile.id, "preview", strength, reducedSensory);
+        void playNoonPhoneHaptic(
+          stage,
+          profile.id,
+          "preview",
+          strength,
+          reducedSensory,
+          repeatTwice
+        );
       }, stageStart)
     );
-    offsetMs += dur + 440;
+    offsetMs += dur + 550;
   }
 
   timers.push(

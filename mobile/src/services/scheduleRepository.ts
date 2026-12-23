@@ -1,4 +1,7 @@
 import {
+  enrichLocationFields,
+} from "@shared/src/location-format";
+import {
   DEFAULT_HAPTIC_PROFILE_ID,
   DEFAULT_HAPTIC_STRENGTH,
   normalizeHapticProfileId,
@@ -24,15 +27,27 @@ export interface KeyValueStore {
   setItem(key: string, value: string): Promise<void>;
 }
 
+export type LocationPrecisionMode = "precise" | "approximate" | "manual";
+
+export interface ForegroundLocationPermissionStatus {
+  granted: boolean;
+  precision: "precise" | "approximate" | "none";
+}
+
 export interface StoredLocationMeta {
   lat: number;
   lng: number;
   authority: PrayerAuthority;
   zone: string;
   zoneName: string;
+  locality?: string;
+  state?: string;
   countryCode: string;
+  countryName?: string;
   timezone: string;
   recommendedAladhanMethod?: number;
+  refreshedAtIso?: string;
+  locationPrecision?: LocationPrecisionMode;
 }
 
 export interface HydratedMobileState {
@@ -58,8 +73,11 @@ export const DEFAULT_LOCATION_META: StoredLocationMeta = {
   authority: "jakim",
   zone: "PNG01",
   zoneName: "Pulau Pinang",
+  state: "Pulau Pinang",
   countryCode: "MY",
+  countryName: "Malaysia",
   timezone: "Asia/Kuala_Lumpur",
+  locationPrecision: "manual",
 };
 
 export function createAsyncStorageAdapter(): KeyValueStore {
@@ -143,6 +161,7 @@ export function migratePersistedPreferences(
       parsed.hapticStrength === "amplified"
         ? parsed.hapticStrength
         : DEFAULT_HAPTIC_STRENGTH,
+    hapticRepeatTwice: Boolean(parsed.hapticRepeatTwice),
     reducedSensoryHaptics: Boolean(parsed.reducedSensoryHaptics),
     perPrayer: {
       ...base.perPrayer,
@@ -232,7 +251,13 @@ export class ScheduleRepository {
       try {
         const parsed = JSON.parse(rawLocation) as Partial<StoredLocationMeta>;
         if (parsed.zone && parsed.authority && parsed.timezone) {
-          location = { ...DEFAULT_LOCATION_META, ...parsed };
+          location = enrichLocationFields({
+            ...DEFAULT_LOCATION_META,
+            ...parsed,
+            // Prevent default Penang state/countryName from leaking into non-Penang legacy caches
+            state: parsed.state,
+            countryName: parsed.countryName,
+          });
         }
       } catch {
         location = DEFAULT_LOCATION_META;
@@ -423,19 +448,31 @@ export class ScheduleRepository {
   async detectAndPersistLocation(
     lat: number,
     lng: number,
-    options?: { baseUrl?: string; fetchImpl?: typeof fetch }
+    options?: {
+      baseUrl?: string;
+      fetchImpl?: typeof fetch;
+      locality?: string;
+      stateHint?: string;
+      countryNameHint?: string;
+      locationPrecision?: LocationPrecisionMode;
+    }
   ): Promise<StoredLocationMeta> {
     const detected = await detectPrayerZone(lat, lng, options);
-    const meta: StoredLocationMeta = {
+    const meta: StoredLocationMeta = enrichLocationFields({
       lat,
       lng,
       authority: detected.authority,
       zone: detected.zone,
       zoneName: detected.zoneName,
+      locality: options?.locality,
+      state: detected.state ?? options?.stateHint,
       countryCode: detected.countryCode,
+      countryName: options?.countryNameHint,
       timezone: detected.timezone,
       recommendedAladhanMethod: detected.recommendedAladhanMethod,
-    };
+      refreshedAtIso: new Date().toISOString(),
+      locationPrecision: options?.locationPrecision ?? "approximate",
+    });
     await this.saveLocation(meta);
     return meta;
   }

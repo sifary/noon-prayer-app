@@ -30,6 +30,9 @@ object NoonCountdownNotificationManager {
     const val CHANNEL_LIVE_COUNTDOWN = "noon_live_countdown_v1"
     const val CHANNEL_PRAYER_NUDGES = "noon_prayer_nudges_silent_v1"
     const val CHANNEL_PRAYER_NUDGES_FALLBACK = "noon_prayer_nudges_fallback_v1"
+    const val CHANNEL_PRAYER_NUDGES_FALLBACK_PRE = "noon_prayer_nudges_fallback_pre_v2"
+    const val CHANNEL_PRAYER_NUDGES_FALLBACK_WAKTU = "noon_prayer_nudges_fallback_waktu_v2"
+    const val CHANNEL_PRAYER_NUDGES_FALLBACK_POST = "noon_prayer_nudges_fallback_post_v2"
     const val CHANNEL_SCHEDULE_UPDATES = "noon_schedule_updates_v1"
 
     const val NOTIFICATION_ID_COUNTDOWN = 6801
@@ -45,6 +48,20 @@ object NoonCountdownNotificationManager {
         } else {
             NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
+    }
+
+    /**
+     * Read-only inspection of Noon's own prayer nudge channel (API 26+, zero extra permissions —
+     * never requires ACCESS_NOTIFICATION_POLICY). Returns true when the user enabled
+     * "Override Do Not Disturb" on Noon's prayer channel in Android Settings.
+     */
+    fun canPrayerChannelBypassDnd(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        return runCatching {
+            ensureChannels(context)
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.getNotificationChannel(CHANNEL_PRAYER_NUDGES)?.canBypassDnd() == true
+        }.getOrDefault(false)
     }
 
     fun ensureChannels(context: Context) {
@@ -75,14 +92,40 @@ object NoonCountdownNotificationManager {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
 
-        val fallbackChannel = NotificationChannel(
-            CHANNEL_PRAYER_NUDGES_FALLBACK,
-            "Prayer tactile nudges (backup vibration)",
+        val fallbackPreChannel = NotificationChannel(
+            CHANNEL_PRAYER_NUDGES_FALLBACK_PRE,
+            "Pre-prayer backup vibration",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Silent-sound custom-waveform backup vibration used only when exact alarm background execution is restricted"
+            description = "Silent-sound pre-prayer backup vibration used only if exact alarm foreground execution is restricted"
+            enableVibration(true)
+            vibrationPattern = NoonHapticCatalog.CLASSIC_PRE.timings
+            setSound(null, null)
+            setShowBadge(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+
+        val fallbackWaktuChannel = NotificationChannel(
+            CHANNEL_PRAYER_NUDGES_FALLBACK_WAKTU,
+            "Prayer time backup vibration",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Silent-sound prayer-time backup vibration used only if exact alarm foreground execution is restricted"
             enableVibration(true)
             vibrationPattern = NoonHapticCatalog.CLASSIC_WAKTU.timings
+            setSound(null, null)
+            setShowBadge(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+
+        val fallbackPostChannel = NotificationChannel(
+            CHANNEL_PRAYER_NUDGES_FALLBACK_POST,
+            "Post-prayer backup vibration",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Silent-sound post-prayer backup vibration used only if exact alarm foreground execution is restricted"
+            enableVibration(true)
+            vibrationPattern = NoonHapticCatalog.CLASSIC_POST.timings
             setSound(null, null)
             setShowBadge(true)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -102,7 +145,9 @@ object NoonCountdownNotificationManager {
 
         nm.createNotificationChannel(countdownChannel)
         nm.createNotificationChannel(nudgeChannel)
-        nm.createNotificationChannel(fallbackChannel)
+        nm.createNotificationChannel(fallbackPreChannel)
+        nm.createNotificationChannel(fallbackWaktuChannel)
+        nm.createNotificationChannel(fallbackPostChannel)
         nm.createNotificationChannel(updatesChannel)
     }
 
@@ -113,6 +158,27 @@ object NoonCountdownNotificationManager {
         else -> "$pct% elapsed"
     }
 
+    private fun nextPrayerOverline(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "SOLAT SETERUSNYA"
+        "id" -> "SALAT BERIKUTNYA"
+        "ar" -> "الصلاة القادمة"
+        else -> "NEXT PRAYER"
+    }
+
+    private fun tapToUpdateHint(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "Sentuh untuk kemas kini lokasi & waktu solat"
+        "id" -> "Ketuk untuk perbarui lokasi & waktu salat"
+        "ar" -> "اضغط لتحديث الموقع ومواقيت الصلاة"
+        else -> "Tap to update location & prayer times"
+    }
+
+    private fun updateLocationActionLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "Kemas kini lokasi"
+        "id" -> "Perbarui lokasi"
+        "ar" -> "تحديث الموقع"
+        else -> "Update location"
+    }
+
     fun showLiveCountdown(
         context: Context,
         prayerLabel: String,
@@ -120,7 +186,7 @@ object NoonCountdownNotificationManager {
         previousLabel: String,
         previousDisplayTime: String,
         zoneBadge: String,
-        profileName: String,
+        @Suppress("UNUSED_PARAMETER") profileName: String = "",
         nextEpochMs: Long,
         progressPercent: Int,
         pinned: Boolean,
@@ -135,7 +201,8 @@ object NoonCountdownNotificationManager {
         val clampedPct = progressPercent.coerceIn(0, 100)
 
         val title = "$prayerLabel · $prayerDisplayTime"
-        val subtitle = "$zoneBadge · $profileName"
+        // Keep full readable Area, State, Country · Authority visible without haptic-profile clutter.
+        val subtitle = zoneBadge.ifBlank { "Noon" }
 
         val compact = RemoteViews(context.packageName, R.layout.noon_countdown_notification).apply {
             setTextViewText(R.id.noon_notif_title, title)
@@ -146,6 +213,7 @@ object NoonCountdownNotificationManager {
         }
 
         val expanded = RemoteViews(context.packageName, R.layout.noon_countdown_notification_expanded).apply {
+            setTextViewText(R.id.noon_notif_overline, nextPrayerOverline(appLanguage))
             setTextViewText(R.id.noon_notif_title, title)
             setTextViewText(R.id.noon_notif_subtitle, subtitle)
             setChronometer(R.id.noon_chronometer, chronoBase, null, true)
@@ -153,17 +221,32 @@ object NoonCountdownNotificationManager {
             setProgressBar(R.id.noon_notif_progress, 100, clampedPct, false)
             setTextViewText(R.id.noon_notif_prev, "$previousLabel $previousDisplayTime")
             setTextViewText(R.id.noon_notif_pct, elapsedLabel(appLanguage, clampedPct))
+            setTextViewText(R.id.noon_notif_tap_hint, tapToUpdateHint(appLanguage))
         }
 
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val contentPendingIntent = launchIntent?.let {
-            PendingIntent.getActivity(
-                context,
-                NOTIFICATION_ID_COUNTDOWN,
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val refreshIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("com.noon.prayer://refresh-location?source=countdown")
+        ).apply {
+            setPackage(context.packageName)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
             )
         }
+        val contentPendingIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID_COUNTDOWN,
+            refreshIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val updateActionPendingIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID_COUNTDOWN + 100,
+            refreshIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_LIVE_COUNTDOWN)
             .setSmallIcon(R.drawable.ic_noon_notification)
@@ -182,9 +265,8 @@ object NoonCountdownNotificationManager {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .apply {
-                if (contentPendingIntent != null) setContentIntent(contentPendingIntent)
-            }
+            .setContentIntent(contentPendingIntent)
+            .addAction(0, updateLocationActionLabel(appLanguage), updateActionPendingIntent)
             .build()
 
         runCatching {
@@ -328,9 +410,14 @@ object NoonCountdownNotificationManager {
         appLanguage: String = "en"
     ) {
         if (!hasNotificationPermission(context)) return
+        val fallbackChannelId = when (phase) {
+            PhoneHapticPhase.PRE -> CHANNEL_PRAYER_NUDGES_FALLBACK_PRE
+            PhoneHapticPhase.WAKTU -> CHANNEL_PRAYER_NUDGES_FALLBACK_WAKTU
+            PhoneHapticPhase.POST -> CHANNEL_PRAYER_NUDGES_FALLBACK_POST
+        }
         val notification = buildPrayerStageNudgeNotification(
             context = context,
-            channelId = CHANNEL_PRAYER_NUDGES_FALLBACK,
+            channelId = fallbackChannelId,
             prayerLabel = prayerLabel,
             prayerDisplayTime = prayerDisplayTime,
             phase = phase,

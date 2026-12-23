@@ -35,7 +35,7 @@ class NoonPhoneAlertsModule : Module() {
             PhonePrayerAlarmScheduler.consumeNativeRefreshedSchedule(context)
         }
 
-        AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String, strength: String, reducedSensory: Boolean ->
+        AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String, strength: String, reducedSensory: Boolean, repeatTwice: Boolean? ->
             val context = appContext.reactContext ?: return@AsyncFunction false
             NoonPhoneHapticsEngine.vibrate(
                 context = context,
@@ -43,8 +43,34 @@ class NoonPhoneAlertsModule : Module() {
                 phase = PhoneHapticPhase.fromWire(phase),
                 usage = usage,
                 strength = PhoneHapticStrength.fromWire(strength),
-                reducedSensory = reducedSensory
+                reducedSensory = reducedSensory,
+                sourcePath = "preview",
+                repeatTwice = repeatTwice == true
             )
+        }
+
+        AsyncFunction("getDetailedHapticDiagnostics") {
+            val context = appContext.reactContext ?: return@AsyncFunction "{}"
+            NoonPhoneHapticsEngine.getDiagnosticsBundleJson(context)
+        }
+
+        AsyncFunction("playDiagnosticProbe") { probeId: String, renderMode: String, usage: String ->
+            val context = appContext.reactContext ?: return@AsyncFunction "{}"
+            NoonPhoneHapticsEngine.playDiagnosticProbe(
+                context = context,
+                probeId = probeId,
+                renderMode = renderMode,
+                usage = usage
+            ).toString()
+        }
+
+        AsyncFunction("clearDiagnosticTraces") {
+            NoonPhoneHapticsEngine.clearDiagnosticTraces()
+            true
+        }
+
+        AsyncFunction("logDiagnosticNote") { eventType: String, payloadJson: String ->
+            NoonPhoneHapticsEngine.logDiagnosticNote(eventType, payloadJson)
         }
 
         AsyncFunction("stopHaptic") {
@@ -78,7 +104,8 @@ class NoonPhoneAlertsModule : Module() {
                     "supportsEnvelopes" to false,
                     "fidelityTier" to "unavailable",
                     "osReducedMotion" to false,
-                    "notificationVibrationMuted" to false
+                    "notificationVibrationMuted" to false,
+                    "prayerChannelCanBypassDnd" to false
                 )
             }
             val caps = NoonPhoneHapticsEngine.getCapabilities(context)
@@ -91,7 +118,8 @@ class NoonPhoneAlertsModule : Module() {
                 "supportsEnvelopes" to caps.supportsEnvelopes,
                 "fidelityTier" to caps.fidelityTier,
                 "osReducedMotion" to caps.osReducedMotion,
-                "notificationVibrationMuted" to NoonPhoneHapticsEngine.isNotificationVibrationMuted(context)
+                "notificationVibrationMuted" to NoonPhoneHapticsEngine.isNotificationVibrationMuted(context),
+                "prayerChannelCanBypassDnd" to NoonCountdownNotificationManager.canPrayerChannelBypassDnd(context)
             )
         }
 

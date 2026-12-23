@@ -10,6 +10,8 @@ object NoonTokens {
     val surface = Color(0xFF151A1A)
     val raised = Color(0xFF1D2423)
     val border = Color(0xFF384340)
+    val lineSoft = Color(0xFF26312E)
+    val watchNextRowPill = Color(0xFF1F1B12)
     val outline = Color(0xFF74847F)
     val text = Color(0xFFF4F1E9)
     val muted = Color(0xFFB3BDB7)

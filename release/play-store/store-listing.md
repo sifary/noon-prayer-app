@@ -1,4 +1,4 @@
-# Google Play Store Listing Copy — Noon (نٓ) v1.4.0
+# Google Play Store Listing Copy — Noon (نٓ) v1.4.1 (Phone) / v1.4.0 (Wear OS)
 
 Ready-to-paste copy for Google Play Console (`com.noon.prayer` — Android Phone + Wear OS).
 Voice guardrails enforced: concise, factual, calm, zero moralizing copy, always **"Post-prayer reminder"** (never "prayer ending"), and zero use of deprecated terminology.
@@ -25,14 +25,15 @@ Noon (نٓ) — Time, felt. Faith, remembered.
 
 Unlike prayer apps that interrupt meetings or quiet spaces with loud adhan audio or generic system buzzes, Noon nudges you silently through uniquely pleasant, hardware-crafted vibrations on both your Android phone and Wear OS watch — paired with an Honest Qibla compass and a quiet live countdown timer in your notification shade.
 
-SIX DISTINCT TACTILE PROFILES FOR PHONE & WATCH
-Feel the exact prayer stage — Pre-prayer buildup, Prayer time (Waktu), or Post-prayer reminder settle — without looking at your screen or disturbing anyone around you:
+SEVEN HARDWARE-VALIDATED TACTILE PROFILES
+Feel the exact prayer stage — Pre-prayer buildup, Prayer time (Waktu), or Post-prayer reminder settle — by touch alone, separated by true silent pauses so every pulse stays crisp without turning into a generic buzz:
 • Noon Classic (970 ms · Default): Canonical long-and-short tactile signature (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) built for deep-pocket and wrist clarity.
-• Calm Pulse: Warm, organic lub-dub heartbeat rhythm for active pocket and wrist carry.
-• Mizan (ميزان): Poised, balanced bell arch with framed centre accent and soft settle.
-• Sakinah (سكينة): Meditative legato breathing wave crafted for calm spaces and masjid stillness.
-• Falak (فلك): Celestial orbital rhythm accelerating smoothly into arrival and decelerating gently afterward.
-• Dewdrop Tap (Quiet desk & wrist): Crisp staccato micro-taps — silent on office desks, refined on the wrist.
+• Zenith Chime: Sparse resonant bell strikes framed by cathedral-wide silence.
+• Silk Breath: Gentle cushioned swells with real still pauses for quiet rooms and masjid stillness.
+• Calm Pulse: Warm, organic lub-dub heartbeat pairs for active pocket and hand carry.
+• Noor (نور): Progressively growing staircase crests climbing into a luminous central arrival.
+• Coin Spin: Accelerating spin ticks, crisp centre catch, and slowing flat settle.
+• Dewdrop Tap: Crisp glassy staccato droplet taps with splash rebound and fading ripple (lighter in thick pockets).
 
 Noon drives your phone's vibration actuator directly instead of generic notification buzzes. Independent On/Off toggles stay distinct from 0-minute offsets, and 60-second Waktu deduplication ensures your phone or wrist never double-buzzes.
 
@@ -83,14 +84,15 @@ Noon (نٓ) — Masa dirasai. Iman diingati.
 
 Berbeza daripada aplikasi waktu solat biasa yang bergantung pada bunyi azan kuat atau getaran sistem biasa, Noon mengingatkan anda secara senyap melalui corak getaran halus khas pada telefon Android dan jam tangan Wear OS — dilengkapi Kiblat jujur serta pemasa kiraan detik langsung di panel pemberitahuan.
 
-ENAM GAYA GETARAN KHAS UNTUK TELEFON & JAM
-Kenali fasa waktu solat — Peringatan sebelum waktu yang menaik, Masuk waktu (Waktu), atau Peringatan selepas waktu yang tenang — tanpa perlu melihat skrin:
+TUJUH GAYA GETARAN KHAS YANG DISAHKAN PADA PERKAKASAN
+Kenali fasa waktu solat — Peringatan sebelum waktu yang menaik, Masuk waktu (Waktu), atau Peringatan selepas waktu yang tenang — melalui sentuhan sahaja dengan jeda senyap sebenar antara setiap puncak:
 • Noon Classic (970 ms · Lalai): Rentak klasik panjang-pendek yang amat jelas di poket dan pergelangan tangan (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~).
-• Calm Pulse: Rentak degupan hangat yang mantap di poket dan jam tanpa dengung kasar.
-• Mizan (ميزان): Frasa loceng seimbang dengan puncak tengah jelas dan penutup tenang.
-• Sakinah (سكينة): Ombak nafas legato yang lembut untuk ketenangan dan suasana masjid.
-• Falak (فلك): Irama orbit yang semakin laju menjelang waktu dan perlahan mendarat selepasnya.
-• Dewdrop Tap (Meja & jam senyap): Ketukan halus seperti embun — senyap di atas meja pejabat dan kemas di pergelangan.
+• Zenith Chime: Dentingan loceng jarang diapit jeda senyap yang luas dan tenang.
+• Silk Breath: Alunan nafas lembut dengan jeda diam sebenar untuk bilik senyap dan masjid.
+• Calm Pulse: Rentak degupan lub-dub berpasangan yang hangat dan mantap di poket.
+• Noor (نور): Puncak bertingkat yang kian membesar menuju ketibaan tengah yang terang.
+• Coin Spin: Putaran semakin laju, hentian tengah tegas, lalu perlahan mendarat.
+• Dewdrop Tap: Ketukan titisan embun ringkas dengan pantulan percikan dan riak pudar (lebih halus di poket tebal).
 
 Noon memacu motor getaran telefon anda secara langsung dengan penyahduaan 60 saat supaya telefon atau jam tidak bergetar dua kali.
 
@@ -140,14 +142,15 @@ Noon (نٓ) — Waktu terasa. Iman terjaga.
 
 Berbeda dari aplikasi jadwal salat biasa yang mengandalkan suara azan keras atau getaran notifikasi bawaan, Noon mengingatkan Anda secara senyap lewat pola getaran halus khusus di ponsel Android dan jam Wear OS — dilengkapi Kiblat jujur dan notifikasi timer hitung mundur langsung.
 
-ENAM GAYA GETARAN KHAS UNTUK PONSEL & JAM
-Kenali fase waktu salat — Pengingat sebelum waktu yang menaik, Masuk waktu (Waktu), atau Pengingat setelah waktu yang mereda — cukup dari sentuhan tanpa melihat layar:
+TUJUH GAYA GETARAN KHAS TERUJI PADA PERANGKAT
+Kenali fase waktu salat — Pengingat sebelum waktu yang menaik, Masuk waktu (Waktu), atau Pengingat setelah waktu yang mereda — cukup dari sentuhan dengan jeda hening nyata antar puncak:
 • Noon Classic (970 ms · Bawaan): Pola klasik panjang-pendek yang sangat jelas di saku dan pergelangan (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~).
-• Calm Pulse: Irama detak hangat yang mantap di saku dan jam tanpa dengung kasar.
-• Mizan (ميزان): Frasa lonceng seimbang dengan pusat tegas dan penutup tenang.
-• Sakinah (سكينة): Gelombang napas legato yang damai untuk ketenangan dan suasana masjid.
-• Falak (فلك): Ritme orbit yang makin cepat menjelang waktu lalu melambat lembut sesudahnya.
-• Dewdrop Tap (Meja & jam hening): Ketukan embun jernih — hening di meja kantor dan rapi di pergelangan.
+• Zenith Chime: Dentang lonceng jarang yang dibingkai jeda hening lebar dan tenang.
+• Silk Breath: Alunan napas lembut dengan jeda hening nyata untuk ruang tenang dan masjid.
+• Calm Pulse: Irama detak lub-dub berpasangan yang hangat dan mantap di saku.
+• Noor (نور): Puncak bertingkat yang kian tumbuh menuju puncak tengah yang terang.
+• Coin Spin: Putaran makin cepat, tangkapan tengah tegas, lalu melambat rata.
+• Dewdrop Tap: Ketukan tetes embun jernih dengan pantulan percik dan riak mereda (lebih lembut di saku tebal).
 
 Noon menggerakkan motor getar ponsel secara langsung dengan deduplikasi 60 detik agar ponsel dan jam tidak pernah bergetar ganda.
 
@@ -195,16 +198,17 @@ Noon: مواقيت الصلاة وWear OS
 ```text
 Noon (نٓ) — وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.
 
-على عكس تطبيقات الصلاة التي تعتمد على صوت الأذان المرتفع أو اهتزاز النظام التقليدي، ينبّهك نون (Noon) بسكون عبر ستة أنماط اهتزاز مصمّمة خصيصاً لهاتف Android وساعة Wear OS — مع بوصلة قبلة صادقة وإشعار مؤقت عدّ تنازلي مباشر.
+على عكس تطبيقات الصلاة التي تعتمد على صوت الأذان المرتفع أو اهتزاز النظام التقليدي، ينبّهك نون (Noon) بسكون عبر سبعة أنماط اهتزاز مختبرة فعلياً على هواتف Android وساعات Wear OS — مع بوصلة قبلة صادقة وإشعار مؤقت عدّ تنازلي مباشر.
 
-ستة أنماط اهتزاز متميزة للهاتف والساعة
-ميّز مرحلة وقت الصلاة — تذكير متصاعد قبل الوقت، دخول الوقت، أو تذكير هادئ بعد الوقت — بالإحساس وحده دون النظر إلى الشاشة:
+سبعة أنماط اهتزاز متميزة ومختبرة باللمس
+ميّز مرحلة وقت الصلاة — تذكير متصاعد قبل الوقت، دخول الوقت، أو تذكير هادئ بعد الوقت — بالإحساس وحده بفضل فواصل سكون حقيقية تمنع اندماج النبضات في طنين واحد:
 • Noon Classic (970 ms · افتراضي): الإيقاع الكلاسيكي الواضح طويل-قصير (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) لوضوح فائق في الجيب والمعصم.
-• Calm Pulse: نبض دافئ متوازن ومستقر للحركة اليومية في الجيب والساعة.
-• Mizan (ميزان): جملة إيقاعية موزونة بقمة واضحة وختام هادئ.
-• Sakinah (سكينة): موجة تنفّس هادئة مصممة للسكينة وخشوع المسجد.
-• Falak (فلك): إيقاع مداري متسارع نحو الدخول ومتباطئ بلطف بعده.
-• Dewdrop Tap (مكتب ومعصم هادئ): نقرات ندى دقيقة — صامتة على المكتب وواضحة على المعصم.
+• Zenith Chime: رنّات متباعدة يحيط بها صمت واسع وهادئ.
+• Silk Breath: أمواج تنفّس لطيفة مع وقفات سكون حقيقية للغرف الهادئة والمسجد.
+• Calm Pulse: نبضات قلب مزدوجة دافئة ومتزنة للحركة اليومية في الجيب.
+• Noor (نور): قمم متصاعدة تدريجياً تبلغ ذروة مركزية مشرقة ثم تهدأ.
+• Coin Spin: دوران متسارع وتوقف مركزي حاسم ثم تباطؤ واستقرار.
+• Dewdrop Tap: نقرات ندى متقطعة مع ارتداد خفيف وتموّج متلاشٍ (أخف في الجيوب السميكة).
 
 يشغّل نون محرك الاهتزاز مباشرةً مع منع التكرار خلال 60 ثانية حتى لا يتكرر التنبيه.
 

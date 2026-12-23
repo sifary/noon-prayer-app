@@ -3,52 +3,47 @@ export type HapticPhase = "pre" | "waktu" | "post";
 export type HapticProfileGroup = "signature" | "studio";
 
 /**
- * Rationalised 6-profile active haptic palette (5 core orthogonal families +
- * 1 explicitly badged quiet desk & wrist specialist `dewdrop_tap`).
- * Retired v1.3.0 IDs (`zenith_chime`, `noor`, `silk_breath`, `coin_spin`, `safar`)
- * migrate transparently via `LEGACY_HAPTIC_PROFILE_MIGRATION` / `normalizeHapticProfileId()`.
+ * Empirically Validated 7-Profile Android Phone Haptic Catalogue (derived from
+ * live Samsung Galaxy S9 `SC-02K` physical probes + 55-trial blind touch-only tests):
+ * - Classic & Signature (4): `noon_classic` (Locked positive control, 970 ms),
+ *   `zenith_chime` (5/5 blind), `silk_breath` (5/5 blind, absorbs `sakinah`),
+ *   `heartbeat_nudge` (Calm Pulse, sole paired lub-dub, absorbs `safar`).
+ * - Rhythmic & Precision Motifs (3): `noor` (5/5 blind, absorbs `mizan`),
+ *   `coin_spin` (5/5 blind, absorbs `falak`), `dewdrop_tap` (5/5 unique staccato).
+ *
+ * Retired overlapping IDs (`falak`, `mizan`, `safar`, `sakinah`) migrate deterministically
+ * via `LEGACY_HAPTIC_PROFILE_MIGRATION` / `normalizeHapticProfileId()`.
  */
 export type HapticProfileId =
   | "noon_classic"
-  | "heartbeat_nudge"
-  | "dewdrop_tap"
-  | "mizan"
-  | "sakinah"
-  | "falak";
-
-export type LegacyHapticProfileId =
   | "zenith_chime"
-  | "noor"
   | "silk_breath"
+  | "heartbeat_nudge"
+  | "noor"
   | "coin_spin"
-  | "safar";
+  | "dewdrop_tap";
+
+export type LegacyHapticProfileId = "falak" | "mizan" | "safar" | "sakinah";
 
 export const LEGACY_HAPTIC_PROFILE_MIGRATION: Readonly<
   Record<LegacyHapticProfileId, HapticProfileId>
 > = {
-  zenith_chime: "mizan",
-  noor: "mizan",
-  silk_breath: "sakinah",
-  coin_spin: "falak",
-  safar: "falak",
+  sakinah: "silk_breath",
+  safar: "heartbeat_nudge",
+  mizan: "noor",
+  falak: "coin_spin",
 };
 
 const ACTIVE_HAPTIC_PROFILE_SET: ReadonlySet<string> = new Set<HapticProfileId>([
   "noon_classic",
+  "zenith_chime",
+  "silk_breath",
   "heartbeat_nudge",
+  "noor",
+  "coin_spin",
   "dewdrop_tap",
-  "mizan",
-  "sakinah",
-  "falak",
 ]);
 
-/**
- * Normalises persisted or wire haptic profile IDs across upgrades:
- * - Active 6 IDs pass through untouched.
- * - Retired v1.3.0 IDs migrate deterministically to their consolidated sibling
- *   (`zenith_chime`/`noor` -> `mizan`, `silk_breath` -> `sakinah`, `coin_spin`/`safar` -> `falak`).
- * - Unknown/empty IDs default safely to `noon_classic`.
- */
 export function normalizeHapticProfileId(
   raw: string | null | undefined,
   fallback: HapticProfileId = "noon_classic"
@@ -69,13 +64,21 @@ export type HapticStrengthPreset = "soft" | "balanced" | "amplified";
 export const DEFAULT_HAPTIC_STRENGTH: HapticStrengthPreset = "balanced";
 
 export const HAPTIC_STRENGTH_MULTIPLIERS: Record<HapticStrengthPreset, number> = {
-  soft: 0.72,
+  soft: 0.7,
   balanced: 1.0,
-  amplified: 1.28,
+  amplified: 1.32,
 };
 
-/** Minimum active pulse perceptual startup floor under Soft scaling (prevents silent dropout). */
-export const SOFT_HAPTIC_STARTUP_FLOOR = 0.24;
+/**
+ * Calibrated from SC-02K physical amplitude probes (`32/255 @ 80 ms` feels pleasantly
+ * gentle and clearly distinct; `36/255` = `0.141` preserves gentle softness safely).
+ */
+export const SOFT_HAPTIC_STARTUP_FLOOR = 0.1412;
+export const SOFT_HAPTIC_AMPLITUDE_FLOOR_BYTE = 36;
+export const MIN_EMPIRICAL_PULSE_MS = 42;
+export const MIN_EMPIRICAL_SILENCE_MS = 75;
+export const MIN_WAKTU_SECTION_SILENCE_MS = 150;
+export const HAPTIC_REPEAT_CYCLE_GAP_MS = 480;
 
 export type HapticActuatorClass =
   | "phone_high_fidelity"
@@ -87,6 +90,7 @@ export type HapticFallbackTier =
   | "tier_a_envelope"
   | "tier_a_primitives"
   | "tier_b_amplitude"
+  | "tier_b_timings_only"
   | "tier_c_predefined"
   | "unavailable";
 
@@ -110,48 +114,47 @@ export type HapticPrimitiveName =
 
 export interface HapticPrimitiveStep {
   readonly primitive: HapticPrimitiveName;
-  readonly scale: number; // 0.0..1.0
-  readonly delayMs: number; // pause after previous primitive (Android Composition semantics)
+  readonly scale: number;
+  readonly delayMs: number;
 }
 
-/**
- * Discrete tactile impulse event anchored at an exact timeline offset `timeMs`.
- * Mapped to crisp LRA percussive primitives (`CLICK` / `TICK` / `LOW_TICK` / `THUD`)
- * and valley-preserving short waveform pulses so Android phones feel musical, never buzzy.
- */
 export interface HapticTapPoint {
   readonly timeMs: number;
-  readonly amplitude: number; // 0.0..1.0
-  readonly sharpness: number; // 0.0..1.0
+  readonly amplitude: number;
+  readonly sharpness: number;
   readonly isWarmSettle?: boolean;
 }
 
-/**
- * Normalised continuous envelope control point aligned with Android 16
- * `VibrationEffect.BasicEnvelopeBuilder`.
- */
 export interface HapticEnvelopePoint {
   readonly timeMs: number;
-  readonly intensity: number; // 0.0..1.0
-  readonly sharpness: number; // 0.0..1.0
+  readonly intensity: number;
+  readonly sharpness: number;
+}
+
+export interface SampledWaveform {
+  readonly timingsMs: readonly number[];
+  readonly amplitudes: readonly number[];
+  readonly durationMs: number;
 }
 
 export interface HapticStageDesignTokens {
   readonly durationMs: number;
-  readonly intensity: number; // Peak nominal intensity (0..1)
-  readonly sharpness: number; // Nominal sharpness (0..1)
+  readonly intensity: number;
+  readonly sharpness: number;
   readonly interEventGapMs: number;
   readonly attackMs: number;
   readonly sustainMs: number;
   readonly decelerationMs: number;
-  readonly terminalImpactStrength: number; // 0..1
+  readonly terminalImpactStrength: number;
   readonly repetitionCount: 1;
-  readonly minimumFallbackLevel: "tier_c_predefined";
+  readonly minimumFallbackLevel: "tier_b_timings_only";
   readonly diagramMapping: HapticDiagramMapping;
   readonly preferredTierA: "envelope" | "primitives";
   readonly isLegatoWave?: boolean;
   readonly wristDurationMs: number;
   readonly wristPeakCeiling: number;
+  readonly timingsMs: readonly number[];
+  readonly amplitudes: readonly number[];
   readonly envelopePoints: readonly HapticEnvelopePoint[];
   readonly discreteTaps: readonly HapticTapPoint[];
   readonly primitives: readonly HapticPrimitiveStep[];
@@ -164,579 +167,366 @@ export interface HapticHardwareCapabilities {
   readonly supportsEnvelopes: boolean;
 }
 
-export interface SampledWaveform {
-  readonly timingsMs: readonly number[];
-  readonly amplitudes: readonly number[];
-  readonly durationMs: number;
+export function scaleHapticAmplitudeByte(
+  baseAmp: number,
+  strength: HapticStrengthPreset = "balanced"
+): number {
+  if (baseAmp <= 0) return 0;
+  const clamped = Math.min(255, Math.max(1, Math.round(baseAmp)));
+  if (strength === "soft") {
+    return Math.min(
+      185,
+      Math.max(SOFT_HAPTIC_AMPLITUDE_FLOOR_BYTE, Math.round(clamped * 0.62))
+    );
+  }
+  if (strength === "balanced") return clamped;
+  const norm = Math.min(0.99, clamped / 255);
+  const lifted = Math.round((1 - Math.pow(1 - norm, 2.15)) * 255);
+  return Math.min(255, Math.max(Math.min(255, clamped + 24), lifted));
+}
+
+export function scaleHapticPulseDurationMs(
+  baseDurationMs: number,
+  strength: HapticStrengthPreset = "balanced",
+  isClassic = false
+): number {
+  if (baseDurationMs <= 0) return 0;
+  if (strength === "soft") {
+    return Math.max(44, Math.round(baseDurationMs * 0.85));
+  }
+  if (strength === "balanced") return Math.round(baseDurationMs);
+  const factor = isClassic ? 1.25 : 1.3;
+  return Math.round(baseDurationMs * factor);
 }
 
 /**
- * Shape-preserving soft-knee intensity scaling:
- * - `soft`: gentle 0.72x reduction with a 0.24 startup floor for active pulses above 0.24
- *   (prevents delicate notes from vanishing below actuator dead-zone voltage).
- * - `balanced`: exact authored nominal curve (1.0x).
- * - `amplified`: soft-knee boost (~1.28x mid-range) compressing smoothly below 0.98
- *   so dynamic peaks and deep silent valleys stay crisp without flat buzzing.
+ * Renders a silence-preserving scaled Android phone waveform (1-to-1 mirror of
+ * `NoonHapticCatalog.sculptedWaveform` in Kotlin):
+ * - Keeps `Noon Classic` on `balanced` (with `repeatTwice = false`) 100% byte-for-byte canonical.
+ * - Scales BOTH active pulse amplitudes and active pulse dwell durations across Soft / Balanced / Amplified
+ *   so Amplified delivers genuine extra mechanical punch even at 255 amplitude and on non-amplitude motors.
+ * - Keeps every 0-amplitude silence drop verbatim (never shrinking gaps).
+ * - Optionally appends a crisp 480 ms inter-cycle silence gap + second cycle (`repeatTwice = true`).
  */
+export function renderScaledPhoneWaveform(
+  timingsMs: readonly number[],
+  amplitudes: readonly number[],
+  strength: HapticStrengthPreset = "balanced",
+  options?: { isClassic?: boolean; repeatTwice?: boolean }
+): SampledWaveform {
+  const isClassic = Boolean(options?.isClassic);
+  const repeatTwice = Boolean(options?.repeatTwice);
+
+  let singleTimings: number[];
+  let singleAmps: number[];
+
+  if (isClassic && strength === "balanced") {
+    singleTimings = [...timingsMs];
+    singleAmps = [...amplitudes];
+  } else {
+    singleTimings = [];
+    singleAmps = [];
+    for (let i = 0; i < timingsMs.length; i += 1) {
+      const dur = timingsMs[i] ?? 0;
+      const amp = amplitudes[i] ?? 0;
+      if (amp > 0) {
+        singleTimings.push(scaleHapticPulseDurationMs(dur, strength, isClassic));
+        singleAmps.push(scaleHapticAmplitudeByte(amp, strength));
+      } else {
+        singleTimings.push(dur);
+        singleAmps.push(0);
+      }
+    }
+  }
+
+  let finalTimings = singleTimings;
+  let finalAmps = singleAmps;
+  if (repeatTwice && singleTimings.length >= 2) {
+    const startIdx =
+      singleTimings[0] === 0 && singleAmps[0] === 0 ? 1 : 0;
+    finalTimings = [
+      ...singleTimings,
+      HAPTIC_REPEAT_CYCLE_GAP_MS,
+      ...singleTimings.slice(startIdx),
+    ];
+    finalAmps = [...singleAmps, 0, ...singleAmps.slice(startIdx)];
+  }
+
+  const durationMs = finalTimings.reduce((sum, v) => sum + v, 0);
+  return {
+    timingsMs: finalTimings,
+    amplitudes: finalAmps,
+    durationMs,
+  };
+}
+
 export function scaleHapticIntensity(
   baseIntensity: number,
   strength: HapticStrengthPreset = "balanced"
 ): number {
   const clamped = Math.min(1, Math.max(0, baseIntensity));
   if (clamped <= 0) return 0;
-  if (strength === "soft") {
-    if (clamped <= SOFT_HAPTIC_STARTUP_FLOOR) {
-      return Number(clamped.toFixed(4));
-    }
-    return Number(
-      Math.min(1, Math.max(SOFT_HAPTIC_STARTUP_FLOOR, clamped * 0.72)).toFixed(4)
-    );
-  }
-  if (strength === "balanced") {
-    return Number(clamped.toFixed(4));
-  }
-  const bounded = Math.min(0.98, clamped);
-  const lifted = 1 - Math.pow(1 - bounded, 1.42);
-  return Number(Math.min(0.98, Math.max(clamped, lifted)).toFixed(4));
+  const scaledByte = scaleHapticAmplitudeByte(Math.round(clamped * 255), strength);
+  return Number((scaledByte / 255).toFixed(4));
 }
 
 /**
- * Resolves the highest supported tactile execution tier for a device + profile.
- * - `noon_classic` stays locked to its canonical 970 ms waveform path.
- * - Rhythmic profiles (`heartbeat_nudge`, `dewdrop_tap`, `mizan`, `falak`) prefer crisp LRA
- *   percussive `primitives` FIRST (avoiding continuous-ramp smearing).
- * - Legato breath profile (`sakinah`) prefers Android 16 `BasicEnvelopeBuilder` (`envelope`).
+ * Resolves the silence-first Android phone execution tier:
+ * - Every profile (Noon Classic and all 6 sculpted profiles) renders via
+ *   `createWaveform(timings, amplitudes, -1)` when amplitude control exists (`tier_b_amplitude`),
+ *   and cleanly preserves full rhythmic structure via `createWaveform(timings, -1)` when
+ *   amplitude control is absent (`tier_b_timings_only`), eliminating generic Tier C collapse.
  */
 export function resolveFallbackTier(
   capabilities: HapticHardwareCapabilities,
-  profileId: HapticProfileId,
-  preferredTierA: "envelope" | "primitives" = "primitives"
+  _profileId: HapticProfileId,
+  _preferredTierA: "envelope" | "primitives" = "primitives"
 ): HapticFallbackTier {
   if (!capabilities.hasVibrator) return "unavailable";
-  if (profileId === "noon_classic") {
-    return capabilities.hasAmplitudeControl
-      ? "tier_b_amplitude"
-      : "tier_c_predefined";
-  }
-  if (preferredTierA === "primitives") {
-    if (capabilities.supportsPrimitives) return "tier_a_primitives";
-    if (capabilities.supportsEnvelopes) return "tier_a_envelope";
-  } else {
-    if (capabilities.supportsEnvelopes) return "tier_a_envelope";
-    if (capabilities.supportsPrimitives) return "tier_a_primitives";
-  }
   if (capabilities.hasAmplitudeControl) return "tier_b_amplitude";
-  return "tier_c_predefined";
+  return "tier_b_timings_only";
 }
 
-function estimatedPrimitiveRingMs(prim: HapticPrimitiveName): number {
-  switch (prim) {
-    case "click":
-      return 18;
-    case "tick":
-      return 14;
-    case "low_tick":
-      return 18;
-    case "thud":
-      return 28;
-    default:
-      return 24;
-  }
-}
-
-/**
- * Compiles timestamped musical taps into Android `VibrationEffect.Composition` steps
- * using true start-to-start inter-note spacing (subtracting the preceding primitive's
- * physical ring duration so cardiac beats, bell arches, and orbital accelerations stay in tempo).
- */
-export function compileTapsToPrimitives(
-  taps: readonly HapticTapPoint[]
-): HapticPrimitiveStep[] {
-  const out: HapticPrimitiveStep[] = [];
-  let prevEndMs = 0;
-
-  for (let i = 0; i < taps.length; i++) {
-    const tap = taps[i]!;
-    const primitive: HapticPrimitiveName = tap.isWarmSettle
-      ? "thud"
-      : tap.sharpness >= 0.65
-        ? "click"
-        : tap.sharpness >= 0.44
-          ? "tick"
-          : "low_tick";
-    const scale = Number(Math.min(0.96, Math.max(0.24, tap.amplitude)).toFixed(2));
-    const delayMs =
-      i === 0 ? Math.max(0, tap.timeMs) : Math.max(12, tap.timeMs - prevEndMs);
-    out.push({ primitive, scale, delayMs });
-    const actualStart = i === 0 ? delayMs : prevEndMs + delayMs;
-    prevEndMs = actualStart + estimatedPrimitiveRingMs(primitive);
-  }
-  return out;
-}
-
-/**
- * Valley-preserving discrete pulse waveform builder.
- * Guarantees every note on non-LRA / Tier B motors stays <= 46 ms with genuine 0-amplitude
- * silence between pulses (>= 45 ms on basic ERM motors) so Android phones never buzz.
- */
 export function sampleDiscreteTapsToWaveform(
   taps: readonly HapticTapPoint[],
   strength: HapticStrengthPreset = "balanced",
-  actuator: HapticActuatorClass = "phone_high_fidelity"
+  _actuator: HapticActuatorClass = "phone_high_fidelity"
 ): SampledWaveform {
   if (taps.length === 0) {
-    return { timingsMs: [0, 28], amplitudes: [0, 140], durationMs: 28 };
+    return { timingsMs: [0, 52], amplitudes: [0, 140], durationMs: 52 };
   }
-
-  const timeScale = actuator === "wear_wrist" ? 0.78 : 1.0;
-  const ceiling =
-    actuator === "wear_wrist"
-      ? 0.84
-      : actuator === "phone_basic_motor"
-        ? 0.92
-        : 0.98;
-  const minDur = actuator === "phone_basic_motor" ? 20 : 14;
-  const maxDur = actuator === "phone_basic_motor" ? 46 : 42;
-  const minSilentWait = actuator === "phone_basic_motor" ? 45 : 20;
-
   const timings: number[] = [];
   const amplitudes: number[] = [];
   let cursor = 0;
-
-  for (let i = 0; i < taps.length; i++) {
+  for (let i = 0; i < taps.length; i += 1) {
     const tap = taps[i]!;
-    const targetStart = Math.round(tap.timeMs * timeScale);
-    const scaled = Math.min(
-      ceiling,
-      scaleHapticIntensity(tap.amplitude, strength)
-    );
-    const rawDur = Math.round(16 + scaled * 30 - tap.sharpness * 10);
-    const dur = Math.max(minDur, Math.min(maxDur, rawDur));
-    const wait =
-      i === 0
-        ? Math.max(0, targetStart)
-        : Math.max(minSilentWait, targetStart - cursor);
-    const amp = Math.max(62, Math.min(255, Math.round(scaled * 255)));
-
+    const dur = Math.max(44, Math.round(44 + tap.amplitude * 90));
+    const wait = i === 0 ? Math.max(0, tap.timeMs) : Math.max(85, tap.timeMs - cursor);
+    const amp = scaleHapticAmplitudeByte(Math.round(tap.amplitude * 255), strength);
     timings.push(wait, dur);
     amplitudes.push(0, amp);
     cursor = (i === 0 ? wait : cursor + wait) + dur;
   }
-
   return { timingsMs: timings, amplitudes, durationMs: cursor };
 }
 
-/**
- * Converts a normalised envelope curve (or discrete taps when supplied) into an
- * amplitude-controlled waveform suitable for Tier B playback.
- */
 export function sampleEnvelopeToWaveform(
-  points: readonly HapticEnvelopePoint[],
+  _points: readonly HapticEnvelopePoint[],
   strength: HapticStrengthPreset = "balanced",
   actuator: HapticActuatorClass = "phone_high_fidelity",
   discreteTaps?: readonly HapticTapPoint[],
-  isLegatoWave = false
+  _isLegatoWave = false
 ): SampledWaveform {
-  if (discreteTaps && discreteTaps.length > 0 && !isLegatoWave) {
-    return sampleDiscreteTapsToWaveform(discreteTaps, strength, actuator);
-  }
-  if (points.length < 2) {
-    return { timingsMs: [0, 32], amplitudes: [0, 140], durationMs: 32 };
-  }
-
-  const timeScale = actuator === "wear_wrist" ? 0.76 : 1.0;
-  const ceiling =
-    actuator === "wear_wrist"
-      ? 0.84
-      : actuator === "phone_basic_motor"
-        ? 0.92
-        : 0.98;
-  const minPulseMs = actuator === "phone_basic_motor" ? 24 : 16;
-
-  const timings: number[] = [0];
-  const amplitudes: number[] = [0];
-  let totalMs = 0;
-
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1]!;
-    const curr = points[i]!;
-    const rawDelta = Math.max(0, curr.timeMs - prev.timeMs);
-    if (rawDelta === 0) continue;
-
-    const segMs = Math.max(minPulseMs, Math.round(rawDelta * timeScale));
-    const midIntensity = (prev.intensity + curr.intensity) * 0.5;
-    const isSilent = prev.intensity <= 0.03 && curr.intensity <= 0.03;
-    const amp = isSilent
-      ? 0
-      : Math.max(
-          42,
-          Math.min(
-            255,
-            Math.round(
-              Math.min(ceiling, scaleHapticIntensity(midIntensity, strength)) *
-                255
-            )
-          )
-        );
-
-    if (amp === 0 && amplitudes[amplitudes.length - 1] === 0 && timings.length > 1) {
-      timings[timings.length - 1] = (timings[timings.length - 1] ?? 0) + segMs;
-    } else {
-      timings.push(segMs);
-      amplitudes.push(amp);
-    }
-    totalMs += segMs;
-  }
-
-  while (amplitudes.length > 2 && amplitudes[amplitudes.length - 1] === 0) {
-    totalMs -= timings.pop() ?? 0;
-    amplitudes.pop();
-  }
-
-  return { timingsMs: timings, amplitudes, durationMs: totalMs };
+  return sampleDiscreteTapsToWaveform(discreteTaps ?? [], strength, actuator);
 }
 
-function buildPulseEnvelopes(
-  taps: readonly HapticTapPoint[],
-  halfWidthMs: number,
-  peakScale = 0.52,
-  sharpnessOffset = -0.14
-): HapticEnvelopePoint[] {
-  const env: HapticEnvelopePoint[] = [];
-  taps.forEach((tap, idx) => {
-    const startT = Math.max(0, Math.round(tap.timeMs - halfWidthMs * 0.65));
-    const endT = Math.round(tap.timeMs + halfWidthMs * 1.15);
-    const shp = Math.max(
-      0.15,
-      Math.min(0.9, Number((tap.sharpness + sharpnessOffset).toFixed(2)))
-    );
-    if (idx === 0 && startT > 0) env.push({ timeMs: 0, intensity: 0, sharpness: shp });
-    if (env.length === 0 || env[env.length - 1]!.timeMs < startT) {
-      env.push({ timeMs: startT, intensity: 0, sharpness: shp });
-    }
-    env.push({
-      timeMs: tap.timeMs,
-      intensity: Number((tap.amplitude * peakScale).toFixed(2)),
-      sharpness: Math.min(0.92, Number((shp + 0.08).toFixed(2))),
-    });
-    env.push({
-      timeMs: endT,
-      intensity: 0,
-      sharpness: Math.max(0.15, Number((shp - 0.06).toFixed(2))),
-    });
-  });
-  return env;
-}
-
-function makeStage(params: {
-  durationMs: number;
-  wristDurationMs: number;
-  wristPeakCeiling?: number;
+function makeSculptedStage(params: {
+  timingsMs: readonly number[];
+  amplitudes: readonly number[];
   diagramMapping: HapticDiagramMapping;
-  preferredTierA?: "envelope" | "primitives";
-  isLegatoWave?: boolean;
-  taps: readonly HapticTapPoint[];
-  envelope?: readonly HapticEnvelopePoint[];
-  interEventGapMs?: number;
+  wristDurationMs?: number;
+  sharpness?: number;
 }): HapticStageDesignTokens {
-  const peakAmp = params.taps.reduce((m, t) => Math.max(m, t.amplitude), 0.45);
-  const avgSharp =
-    params.taps.length > 0
-      ? Number(
-          (
-            params.taps.reduce((s, t) => s + t.sharpness, 0) / params.taps.length
-          ).toFixed(2)
-        )
-      : 0.55;
-  const lastTap = params.taps[params.taps.length - 1];
-  const env =
-    params.envelope && params.envelope.length >= 2
-      ? params.envelope
-      : buildPulseEnvelopes(params.taps, 44, 0.55, -0.1);
+  const { timingsMs, amplitudes } = params;
+  const totalMs = timingsMs.reduce((sum, v) => sum + v, 0);
+  const taps: HapticTapPoint[] = [];
+  const env: HapticEnvelopePoint[] = [{ timeMs: 0, intensity: 0, sharpness: params.sharpness ?? 0.55 }];
+  const primitives: HapticPrimitiveStep[] = [];
+  let cursor = 0;
+  let minGap = Number.POSITIVE_INFINITY;
+  let peakByte = 0;
 
+  for (let i = 0; i < timingsMs.length; i += 1) {
+    const dur = timingsMs[i] ?? 0;
+    const amp = amplitudes[i] ?? 0;
+    if (amp > 0) {
+      const norm = Number((amp / 255).toFixed(3));
+      peakByte = Math.max(peakByte, amp);
+      taps.push({
+        timeMs: cursor,
+        amplitude: norm,
+        sharpness: params.sharpness ?? 0.55,
+      });
+      env.push({ timeMs: cursor, intensity: 0, sharpness: params.sharpness ?? 0.55 });
+      env.push({
+        timeMs: cursor + Math.round(dur * 0.5),
+        intensity: norm,
+        sharpness: params.sharpness ?? 0.55,
+      });
+      env.push({ timeMs: cursor + dur, intensity: 0, sharpness: params.sharpness ?? 0.55 });
+      primitives.push({
+        primitive: dur >= 140 ? "thud" : amp >= 200 ? "click" : "tick",
+        scale: Math.min(1, Math.max(0.24, norm)),
+        delayMs: i === 1 ? 0 : Math.max(75, timingsMs[i - 1] ?? 85),
+      });
+    } else if (i > 0 && dur > 0) {
+      minGap = Math.min(minGap, dur);
+    }
+    cursor += dur;
+  }
+
+  const lastTap = taps[taps.length - 1];
   return {
-    durationMs: params.durationMs,
-    intensity: Number(peakAmp.toFixed(2)),
-    sharpness: avgSharp,
-    interEventGapMs: params.interEventGapMs ?? 85,
+    durationMs: totalMs,
+    intensity: Number((peakByte / 255).toFixed(2)),
+    sharpness: params.sharpness ?? 0.55,
+    interEventGapMs: Number.isFinite(minGap) ? minGap : 140,
     attackMs: 14,
-    sustainMs: Math.round(params.durationMs * 0.35),
-    decelerationMs: Math.round(params.durationMs * 0.35),
+    sustainMs: Math.round(totalMs * 0.35),
+    decelerationMs: Math.round(totalMs * 0.35),
     terminalImpactStrength: lastTap ? lastTap.amplitude : 0,
     repetitionCount: 1,
-    minimumFallbackLevel: "tier_c_predefined",
+    minimumFallbackLevel: "tier_b_timings_only",
     diagramMapping: params.diagramMapping,
-    preferredTierA: params.preferredTierA ?? "primitives",
-    isLegatoWave: params.isLegatoWave ?? false,
-    wristDurationMs: params.wristDurationMs,
-    wristPeakCeiling: params.wristPeakCeiling ?? 0.84,
+    preferredTierA: "primitives",
+    isLegatoWave: false,
+    wristDurationMs: params.wristDurationMs ?? Math.min(860, Math.round(totalMs * 0.72)),
+    wristPeakCeiling: 0.84,
+    timingsMs,
+    amplitudes,
     envelopePoints: env,
-    discreteTaps: params.taps,
-    primitives: compileTapsToPrimitives(params.taps),
+    discreteTaps: taps,
+    primitives,
   };
 }
 
 /**
- * Authored tactile design tokens for all 5 active non-Classic profiles after
- * P0 grammar & fallback repairs and 11 -> 6 catalogue rationalisation:
- * - Signature (2): `heartbeat_nudge` (Calm Pulse — repaired ascending Pre / descending Post)
- *   and `dewdrop_tap` (Quiet desk & wrist specialist — repaired ascending Pre / monotonic Post).
- * - Studio Motifs (3): `mizan` (absorbs Noor & Zenith Chime), `sakinah` (absorbs Silk Breath,
- *   trimmed Waktu & 4-pulse decelerating API 31–35 Post sigh), `falak` (absorbs Coin Spin settle
- *   physics & replaces Safar, pruned to >= 80 ms minIOI + framed apex).
- * Note: `noon_classic` stays 100% locked to `NOON_HAPTIC_WAVEFORMS` (`970 ms`).
+ * Exact 1-to-1 TypeScript mirror of `NoonHapticCatalog.kt` for the 6 blind-touch-validated
+ * non-Classic Android phone profiles (keeping `noon_classic` 100% locked in `prayer-types.ts`).
  */
 export const REDESIGNED_HAPTIC_TOKENS: Record<
   Exclude<HapticProfileId, "noon_classic">,
   Record<HapticPhase, HapticStageDesignTokens>
 > = {
-  // =========================================================================
-  // SIGNATURE PROFILES (CALM PULSE + QUIET DESK/WRIST SPECIALIST DEWDROP TAP)
-  // =========================================================================
+  // 1. ZENITH CHIME (5/5 Blind) — Sparse bell strikes + cathedral 340–400 ms voids (pocket-calibrated)
+  zenith_chime: {
+    pre: makeSculptedStage({
+      timingsMs: [0, 72, 340, 145],
+      amplitudes: [0, 112, 0, 245],
+      diagramMapping: "ascending_buildup",
+      sharpness: 0.72,
+    }),
+    waktu: makeSculptedStage({
+      timingsMs: [0, 82, 340, 225, 340, 82],
+      amplitudes: [0, 156, 0, 255, 0, 108],
+      diagramMapping: "centred_arrival",
+      sharpness: 0.76,
+    }),
+    post: makeSculptedStage({
+      timingsMs: [0, 145, 400, 72],
+      amplitudes: [0, 235, 0, 82],
+      diagramMapping: "resolving_settle",
+      sharpness: 0.62,
+    }),
+  },
 
-  // 1. CALM PULSE (`heartbeat_nudge`) — Warm lub-dub pocket rhythm (repaired Pre/Post polarity)
+  // 2. SILK BREATH (5/5 Blind, absorbs Sakinah) — Cushioned softest swells + real breath pauses
+  silk_breath: {
+    pre: makeSculptedStage({
+      timingsMs: [0, 155, 210, 245],
+      amplitudes: [0, 84, 0, 176],
+      diagramMapping: "ascending_buildup",
+      sharpness: 0.34,
+    }),
+    waktu: makeSculptedStage({
+      timingsMs: [0, 175, 215, 310, 235, 190],
+      amplitudes: [0, 96, 0, 196, 0, 84],
+      diagramMapping: "centred_arrival",
+      sharpness: 0.38,
+    }),
+    post: makeSculptedStage({
+      timingsMs: [0, 225, 265, 140],
+      amplitudes: [0, 176, 0, 78],
+      diagramMapping: "resolving_settle",
+      sharpness: 0.3,
+    }),
+  },
+
+  // 3. CALM PULSE (Sole biological lub-dub, absorbs Safar; centred LUB-DUB Waktu + settling pair)
   heartbeat_nudge: {
-    pre: makeStage({
-      durationMs: 520,
-      wristDurationMs: 440,
+    pre: makeSculptedStage({
+      timingsMs: [0, 88, 85, 112, 275, 100, 85, 142],
+      amplitudes: [0, 112, 0, 168, 0, 184, 0, 255],
       diagramMapping: "ascending_buildup",
-      interEventGapMs: 115,
-      taps: [
-        { timeMs: 0, amplitude: 0.54, sharpness: 0.36, isWarmSettle: true },
-        { timeMs: 115, amplitude: 0.64, sharpness: 0.68 },
-        { timeMs: 320, amplitude: 0.78, sharpness: 0.38, isWarmSettle: true },
-        { timeMs: 435, amplitude: 0.88, sharpness: 0.76 },
-      ],
+      sharpness: 0.48,
     }),
-    waktu: makeStage({
-      durationMs: 820,
-      wristDurationMs: 660,
+    waktu: makeSculptedStage({
+      timingsMs: [0, 88, 225, 112, 85, 172, 245, 96, 95, 82],
+      amplitudes: [0, 128, 0, 230, 0, 255, 0, 168, 0, 92],
       diagramMapping: "centred_arrival",
-      interEventGapMs: 105,
-      taps: [
-        { timeMs: 0, amplitude: 0.66, sharpness: 0.7 },
-        { timeMs: 105, amplitude: 0.76, sharpness: 0.36, isWarmSettle: true },
-        { timeMs: 300, amplitude: 0.94, sharpness: 0.38, isWarmSettle: true },
-        { timeMs: 415, amplitude: 0.74, sharpness: 0.74 },
-        { timeMs: 610, amplitude: 0.66, sharpness: 0.66 },
-        { timeMs: 730, amplitude: 0.48, sharpness: 0.42 },
-      ],
+      sharpness: 0.52,
     }),
-    post: makeStage({
-      durationMs: 540,
-      wristDurationMs: 465,
+    post: makeSculptedStage({
+      timingsMs: [0, 112, 95, 88, 315, 98],
+      amplitudes: [0, 232, 0, 152, 0, 84],
       diagramMapping: "resolving_settle",
-      interEventGapMs: 115,
-      taps: [
-        { timeMs: 0, amplitude: 0.78, sharpness: 0.36, isWarmSettle: true },
-        { timeMs: 115, amplitude: 0.62, sharpness: 0.66 },
-        { timeMs: 340, amplitude: 0.5, sharpness: 0.34, isWarmSettle: true },
-        { timeMs: 460, amplitude: 0.34, sharpness: 0.32 },
-      ],
+      sharpness: 0.44,
     }),
   },
 
-  // 2. DEWDROP TAP — Quiet desk & wrist staccato specialist (ascending Pre / monotonic Post)
+  // 4. NOOR (5/5 Blind, absorbs Mizan) — Staircase crescendo & framed luminous zenith arch
+  noor: {
+    pre: makeSculptedStage({
+      timingsMs: [0, 64, 155, 125, 155, 220],
+      amplitudes: [0, 92, 0, 172, 0, 255],
+      diagramMapping: "studio_ascending",
+      sharpness: 0.64,
+    }),
+    waktu: makeSculptedStage({
+      timingsMs: [0, 66, 140, 120, 210, 265, 210, 120, 165, 66],
+      amplitudes: [0, 104, 0, 184, 0, 255, 0, 184, 0, 88],
+      diagramMapping: "studio_centre_accent",
+      sharpness: 0.68,
+    }),
+    post: makeSculptedStage({
+      timingsMs: [0, 210, 145, 112, 230, 64],
+      amplitudes: [0, 245, 0, 156, 0, 82],
+      diagramMapping: "studio_resolved",
+      sharpness: 0.54,
+    }),
+  },
+
+  // 5. COIN SPIN (5/5 Blind, absorbs Falak) — Accelerating spin -> catch -> wobble & flat settle
+  coin_spin: {
+    pre: makeSculptedStage({
+      timingsMs: [0, 56, 210, 58, 140, 62, 85, 84],
+      amplitudes: [0, 112, 0, 164, 0, 216, 0, 255],
+      diagramMapping: "studio_ascending",
+      sharpness: 0.74,
+    }),
+    waktu: makeSculptedStage({
+      timingsMs: [0, 56, 180, 58, 105, 62, 195, 200, 195, 62, 155, 115],
+      amplitudes: [0, 112, 0, 164, 0, 216, 0, 255, 0, 168, 0, 108],
+      diagramMapping: "studio_centre_accent",
+      sharpness: 0.76,
+    }),
+    post: makeSculptedStage({
+      timingsMs: [0, 62, 85, 60, 155, 58, 255, 128],
+      amplitudes: [0, 232, 0, 168, 0, 116, 0, 82],
+      diagramMapping: "studio_resolved",
+      sharpness: 0.62,
+    }),
+  },
+
+  // 6. DEWDROP TAP (5/5 Unique; centred impact+splash Waktu + fading droplet)
   dewdrop_tap: {
-    pre: makeStage({
-      durationMs: 380,
-      wristDurationMs: 260,
+    pre: makeSculptedStage({
+      timingsMs: [0, 54, 210, 66, 125, 86],
+      amplitudes: [0, 88, 0, 168, 0, 255],
       diagramMapping: "ascending_buildup",
-      interEventGapMs: 130,
-      taps: [
-        { timeMs: 0, amplitude: 0.38, sharpness: 0.56 },
-        { timeMs: 175, amplitude: 0.56, sharpness: 0.78 },
-        { timeMs: 305, amplitude: 0.76, sharpness: 0.9 },
-      ],
+      sharpness: 0.84,
     }),
-    waktu: makeStage({
-      durationMs: 650,
-      wristDurationMs: 475,
+    waktu: makeSculptedStage({
+      timingsMs: [0, 56, 135, 68, 215, 98, 85, 64, 220, 56],
+      amplitudes: [0, 112, 0, 172, 0, 255, 0, 178, 0, 96],
       diagramMapping: "centred_arrival",
-      interEventGapMs: 95,
-      taps: [
-        { timeMs: 0, amplitude: 0.54, sharpness: 0.84 },
-        { timeMs: 95, amplitude: 0.68, sharpness: 0.9 },
-        { timeMs: 265, amplitude: 0.84, sharpness: 0.82 },
-        { timeMs: 445, amplitude: 0.6, sharpness: 0.84 },
-        { timeMs: 585, amplitude: 0.4, sharpness: 0.72 },
-      ],
+      sharpness: 0.86,
     }),
-    post: makeStage({
-      durationMs: 380,
-      wristDurationMs: 285,
+    post: makeSculptedStage({
+      timingsMs: [0, 84, 110, 62, 235, 54],
+      amplitudes: [0, 242, 0, 148, 0, 78],
       diagramMapping: "resolving_settle",
-      interEventGapMs: 120,
-      taps: [
-        { timeMs: 0, amplitude: 0.66, sharpness: 0.86 },
-        { timeMs: 120, amplitude: 0.48, sharpness: 0.58 },
-        { timeMs: 305, amplitude: 0.32, sharpness: 0.36 },
-      ],
-    }),
-  },
-
-  // =========================================================================
-  // STUDIO MUSICAL MOTIFS (MIZAN · SAKINAH · FALAK)
-  // =========================================================================
-
-  // 3. MIZAN (ميزان) — Balanced bell phrase (absorbs Noor & Zenith Chime; framed summit + accelerando Pre)
-  mizan: {
-    pre: makeStage({
-      durationMs: 500,
-      wristDurationMs: 295,
-      diagramMapping: "studio_ascending",
-      interEventGapMs: 170,
-      taps: [
-        { timeMs: 40, amplitude: 0.42, sharpness: 0.52 },
-        { timeMs: 260, amplitude: 0.58, sharpness: 0.62 },
-        { timeMs: 430, amplitude: 0.78, sharpness: 0.76 },
-      ],
-    }),
-    waktu: makeStage({
-      durationMs: 1200,
-      wristDurationMs: 890,
-      diagramMapping: "studio_centre_accent",
-      interEventGapMs: 155,
-      taps: [
-        { timeMs: 40, amplitude: 0.42, sharpness: 0.52 },
-        { timeMs: 215, amplitude: 0.56, sharpness: 0.62 },
-        { timeMs: 370, amplitude: 0.7, sharpness: 0.72 },
-        { timeMs: 575, amplitude: 0.9, sharpness: 0.84 },
-        { timeMs: 790, amplitude: 0.7, sharpness: 0.72 },
-        { timeMs: 955, amplitude: 0.56, sharpness: 0.62 },
-        { timeMs: 1140, amplitude: 0.42, sharpness: 0.52 },
-      ],
-    }),
-    post: makeStage({
-      durationMs: 520,
-      wristDurationMs: 350,
-      diagramMapping: "studio_resolved",
-      interEventGapMs: 210,
-      taps: [
-        { timeMs: 0, amplitude: 0.7, sharpness: 0.7 },
-        { timeMs: 210, amplitude: 0.5, sharpness: 0.56 },
-        { timeMs: 450, amplitude: 0.34, sharpness: 0.4, isWarmSettle: true },
-      ],
-    }),
-  },
-
-  // 4. SAKINAH (سكينة) — Breathing wave (absorbs Silk Breath; trimmed 1.24 s Waktu + 4-pulse API 31–35 Post sigh)
-  sakinah: {
-    pre: makeStage({
-      durationMs: 760,
-      wristDurationMs: 440,
-      wristPeakCeiling: 0.78,
-      diagramMapping: "studio_ascending",
-      preferredTierA: "envelope",
-      isLegatoWave: true,
-      interEventGapMs: 220,
-      taps: [
-        { timeMs: 40, amplitude: 0.32, sharpness: 0.3 },
-        { timeMs: 290, amplitude: 0.48, sharpness: 0.4 },
-        { timeMs: 510, amplitude: 0.66, sharpness: 0.52 },
-      ],
-      envelope: [
-        { timeMs: 0, intensity: 0.0, sharpness: 0.18 },
-        { timeMs: 160, intensity: 0.18, sharpness: 0.24 },
-        { timeMs: 360, intensity: 0.36, sharpness: 0.32 },
-        { timeMs: 580, intensity: 0.64, sharpness: 0.46 },
-        { timeMs: 760, intensity: 0.0, sharpness: 0.24 },
-      ],
-    }),
-    waktu: makeStage({
-      durationMs: 1240,
-      wristDurationMs: 795,
-      wristPeakCeiling: 0.84,
-      diagramMapping: "studio_centre_accent",
-      preferredTierA: "envelope",
-      isLegatoWave: true,
-      interEventGapMs: 240,
-      taps: [
-        { timeMs: 40, amplitude: 0.34, sharpness: 0.34 },
-        { timeMs: 320, amplitude: 0.56, sharpness: 0.48 },
-        { timeMs: 560, amplitude: 0.78, sharpness: 0.56, isWarmSettle: true },
-        { timeMs: 820, amplitude: 0.54, sharpness: 0.48 },
-        { timeMs: 1100, amplitude: 0.34, sharpness: 0.34 },
-      ],
-      envelope: [
-        { timeMs: 0, intensity: 0.0, sharpness: 0.18 },
-        { timeMs: 180, intensity: 0.22, sharpness: 0.24 },
-        { timeMs: 420, intensity: 0.48, sharpness: 0.36 },
-        { timeMs: 560, intensity: 0.74, sharpness: 0.5 },
-        { timeMs: 700, intensity: 0.54, sharpness: 0.4 },
-        { timeMs: 960, intensity: 0.32, sharpness: 0.28 },
-        { timeMs: 1240, intensity: 0.0, sharpness: 0.18 },
-      ],
-    }),
-    post: makeStage({
-      durationMs: 740,
-      wristDurationMs: 490,
-      wristPeakCeiling: 0.74,
-      diagramMapping: "studio_resolved",
-      preferredTierA: "envelope",
-      isLegatoWave: true,
-      interEventGapMs: 145,
-      taps: [
-        { timeMs: 0, amplitude: 0.58, sharpness: 0.42, isWarmSettle: true },
-        { timeMs: 145, amplitude: 0.46, sharpness: 0.36 },
-        { timeMs: 320, amplitude: 0.36, sharpness: 0.3 },
-        { timeMs: 535, amplitude: 0.28, sharpness: 0.26 },
-      ],
-      envelope: [
-        { timeMs: 0, intensity: 0.0, sharpness: 0.38 },
-        { timeMs: 70, intensity: 0.56, sharpness: 0.42 },
-        { timeMs: 250, intensity: 0.42, sharpness: 0.34 },
-        { timeMs: 480, intensity: 0.26, sharpness: 0.26 },
-        { timeMs: 740, intensity: 0.0, sharpness: 0.16 },
-      ],
-    }),
-  },
-
-  // 5. FALAK (فلك) — Orbit and return (simplified to 5/9/6 taps with minIOI >= 80 ms & framed apex)
-  falak: {
-    pre: makeStage({
-      durationMs: 570,
-      wristDurationMs: 514,
-      diagramMapping: "studio_ascending",
-      interEventGapMs: 85,
-      taps: [
-        { timeMs: 0, amplitude: 0.32, sharpness: 0.42 },
-        { timeMs: 180, amplitude: 0.46, sharpness: 0.52 },
-        { timeMs: 315, amplitude: 0.6, sharpness: 0.62 },
-        { timeMs: 420, amplitude: 0.74, sharpness: 0.72 },
-        { timeMs: 505, amplitude: 0.84, sharpness: 0.8 },
-      ],
-    }),
-    waktu: makeStage({
-      durationMs: 1090,
-      wristDurationMs: 820,
-      diagramMapping: "studio_centre_accent",
-      interEventGapMs: 85,
-      taps: [
-        { timeMs: 0, amplitude: 0.32, sharpness: 0.42 },
-        { timeMs: 155, amplitude: 0.48, sharpness: 0.54 },
-        { timeMs: 270, amplitude: 0.64, sharpness: 0.66 },
-        { timeMs: 355, amplitude: 0.72, sharpness: 0.74 },
-        { timeMs: 490, amplitude: 0.92, sharpness: 0.84 },
-        { timeMs: 650, amplitude: 0.72, sharpness: 0.74 },
-        { timeMs: 745, amplitude: 0.56, sharpness: 0.62 },
-        { timeMs: 870, amplitude: 0.42, sharpness: 0.52 },
-        { timeMs: 1035, amplitude: 0.34, sharpness: 0.36, isWarmSettle: true },
-      ],
-    }),
-    post: makeStage({
-      durationMs: 730,
-      wristDurationMs: 555,
-      diagramMapping: "studio_resolved",
-      interEventGapMs: 80,
-      taps: [
-        { timeMs: 0, amplitude: 0.76, sharpness: 0.76 },
-        { timeMs: 80, amplitude: 0.64, sharpness: 0.68 },
-        { timeMs: 180, amplitude: 0.54, sharpness: 0.58 },
-        { timeMs: 310, amplitude: 0.44, sharpness: 0.5 },
-        { timeMs: 475, amplitude: 0.34, sharpness: 0.4 },
-        { timeMs: 670, amplitude: 0.36, sharpness: 0.32, isWarmSettle: true },
-      ],
+      sharpness: 0.72,
     }),
   },
 };

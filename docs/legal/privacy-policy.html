@@ -179,7 +179,7 @@
 
     <h1>Privacy Policy</h1>
     <div class="meta">
-      Effective Date: December 3, 2026 &nbsp;·&nbsp; Package ID: <code>com.noon.prayer</code> (Android &amp; Wear OS)
+      Effective Date: December 22, 2026 &nbsp;·&nbsp; Package ID: <code>com.noon.prayer</code> (Android &amp; Wear OS)
     </div>
 
     <p style="color: #F4F1E9;">
@@ -193,8 +193,8 @@
         <span>No advertising IDs, no behavioral profiling, and no third-party analytics SDKs.</span>
       </div>
       <div class="pill-card">
-        <strong>Zone-Only Location</strong>
-        <span>Approximate location is used strictly to identify your prayer zone; never stored as a location history.</span>
+        <strong>Foreground-Only Location</strong>
+        <span>Optional foreground location maps your prayer zone and aligns the Qibla rooftop map; never tracked in the background.</span>
       </div>
       <div class="pill-card">
         <strong>Offline-First Storage</strong>
@@ -207,12 +207,16 @@
       <p>Noon processes the absolute minimum information needed to provide accurate prayer schedules:</p>
       <ul>
         <li>
-          <strong>Approximate Location (Optional, Foreground Only):</strong> When you tap <em>Detect my zone via GPS</em>
-          on your phone, Noon reads your coarse coordinates (<code>ACCESS_COARSE_LOCATION</code>) and sends them over
-          HTTPS to the Noon Prayer API solely to map your area to the correct official prayer authority zone (such as
-          Malaysia JAKIM e-Solat <code>PNG01</code>/<code>WLY01</code>, Indonesia Kemenag RI, or global AlAdhan).
-          Coordinates are not linked to your identity, not logged as a travel history, and never shared with advertisers.
-          You can also select your zone manually without granting location permission.
+          <strong>Approximate &amp; Optional Precise Location (Foreground Only):</strong> When you refresh your prayer zone
+          or tap the live countdown notification, Noon reads your foreground coordinates (<code>ACCESS_COARSE_LOCATION</code>)
+          to map your area to the correct official prayer authority zone (such as Malaysia JAKIM e-Solat, Indonesia Kemenag RI,
+          Singapore MUIS, or global AlAdhan) and display your readable area, state, and country via on-device geocoding.
+          When you open the <em>Qibla Satellite Rooftop Map</em> and tap <em>Lock GPS</em>, Noon may optionally request
+          foreground precise location (<code>ACCESS_FINE_LOCATION</code>) strictly to position the rooftop crosshair on your
+          building. You may choose Android's <em>Approximate</em> option, drag the map crosshair manually, or select your
+          prayer zone manually without granting location permission. Noon never requests background location
+          (<code>ACCESS_BACKGROUND_LOCATION</code>), never builds a location history, and never shares coordinates with
+          advertisers or third-party trackers.
         </li>
         <li>
           <strong>Zero Watch GPS Polling:</strong> The Noon Wear OS app does not request location permissions and never

@@ -17,6 +17,10 @@ import {
   SafeAreaView,
 } from "react-native-safe-area-context";
 import {
+  formatAuthorityShortLabel,
+  formatCompactLocationName,
+} from "@shared/src/location-format";
+import {
   NOON_HAPTIC_PROFILES,
   resolveEffectiveWatchHapticProfile,
   type HapticPhase,
@@ -48,6 +52,8 @@ import {
 import {
   DEFAULT_LOCATION_META,
   ScheduleRepository,
+  type ForegroundLocationPermissionStatus,
+  type LocationPrecisionMode,
   type StoredLocationMeta,
 } from "./src/services/scheduleRepository";
 import {
@@ -78,6 +84,7 @@ import {
 } from "./src/theme/noonTheme";
 import { NoonIcon, type NoonIconName } from "./src/components/NoonIcons";
 import { LaunchOverlay } from "./src/components/LaunchOverlay";
+import { HapticsDiagnosticLabModal } from "./src/components/HapticsDiagnosticLabModal";
 import { OnboardingReadinessModal } from "./src/components/OnboardingReadinessModal";
 import { QuranicVerseMorphModal } from "./src/components/QuranicVerseMorphModal";
 import { QuickPrayerAlertSheet } from "./src/components/QuickPrayerAlertSheet";
@@ -87,6 +94,34 @@ import { AlertsScreen } from "./src/screens/AlertsScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 
 type TabId = "schedule" | "qibla" | "alerts" | "settings";
+
+/**
+ * Best-effort, zero-cost on-device reverse geocoding (Android Geocoder) with a
+ * strict 3-second timeout so offline or slow GPS fixes never block schedule updates.
+ */
+async function reverseGeocodeQuietly(
+  lat: number,
+  lng: number
+): Promise<{ locality?: string; stateHint?: string; countryNameHint?: string }> {
+  try {
+    const result = await Promise.race([
+      Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3_000)),
+    ]);
+    const place = Array.isArray(result) ? result[0] : null;
+    if (!place) return {};
+    const locality =
+      place.district?.trim() ||
+      place.city?.trim() ||
+      place.subregion?.trim() ||
+      undefined;
+    const stateHint = place.region?.trim() || undefined;
+    const countryNameHint = place.country?.trim() || undefined;
+    return { locality, stateHint, countryNameHint };
+  } catch {
+    return {};
+  }
+}
 
 export default function App() {
   return (
@@ -125,6 +160,11 @@ function NoonMobileShell() {
   const [previewFeedback, setPreviewFeedback] = useState<string | null>(null);
   const [phonePermissions, setPhonePermissions] =
     useState<PhoneAlertsPermissionStatus>(DEFAULT_PHONE_PERMISSIONS);
+  const [locationPermission, setLocationPermission] =
+    useState<ForegroundLocationPermissionStatus>({
+      granted: false,
+      precision: "none",
+    });
 
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const phonePermissionsRef = useRef(phonePermissions);
@@ -154,7 +194,14 @@ function NoonMobileShell() {
 
   const [sheetPrayerKey, setSheetPrayerKey] = useState<PrayerKey | null>(null);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
+  const [hapticsLabVisible, setHapticsLabVisible] = useState(false);
   const pendingOnboardingRef = useRef(false);
+  const onboardingVisibleRef = useRef(onboardingVisible);
+  onboardingVisibleRef.current = onboardingVisible;
+  const sheetPrayerKeyRef = useRef(sheetPrayerKey);
+  sheetPrayerKeyRef.current = sheetPrayerKey;
+  const hapticsLabVisibleRef = useRef(hapticsLabVisible);
+  hapticsLabVisibleRef.current = hapticsLabVisible;
 
   const [launchVisible, setLaunchVisible] = useState(true);
   const [launchTier, setLaunchTier] = useState<LaunchTier>("origin_reveal");
@@ -163,6 +210,8 @@ function NoonMobileShell() {
     undefined
   );
   const [morphModalVisible, setMorphModalVisible] = useState(false);
+  const suppressSplashForDeepLinkRef = useRef(false);
+  const lastRefreshDeepLinkMsRef = useRef(0);
 
   const [reducedMotionEnabled, setReducedMotionEnabled] = useState(false);
   const reducedMotionRef = useRef(false);
@@ -206,6 +255,34 @@ function NoonMobileShell() {
     setPhonePermissions(status);
   }, []);
 
+  const refreshLocationPermission = useCallback(async () => {
+    try {
+      const perm = await Location.getForegroundPermissionsAsync();
+      if (perm.status !== "granted") {
+        setLocationPermission({ granted: false, precision: "none" });
+        return;
+      }
+      const androidAcc = (
+        perm as { android?: { accuracy?: string } }
+      ).android?.accuracy;
+      if (androidAcc === "coarse") {
+        setLocationPermission({ granted: true, precision: "approximate" });
+      } else if (androidAcc === "fine") {
+        setLocationPermission({ granted: true, precision: "precise" });
+      } else {
+        setLocationPermission({
+          granted: true,
+          precision:
+            locationRef.current.locationPrecision === "approximate"
+              ? "approximate"
+              : "precise",
+        });
+      }
+    } catch {
+      // Keep previous status quietly
+    }
+  }, []);
+
   const handleUpdatePreferences = useCallback(
     (transform: (prev: NoonUserPreferences) => NoonUserPreferences) => {
       hasUserEditedPrefsRef.current = true;
@@ -228,37 +305,45 @@ function NoonMobileShell() {
   );
 
   const handleSelectZone = useCallback(
-    async (meta: StoredLocationMeta, isAutoTravel = false) => {
+    async (
+      meta: StoredLocationMeta,
+      isAutoTravel = false,
+      alwaysConfirmBanner = false
+    ) => {
       const previousZone = locationRef.current.zone;
-      setLocation(meta);
-      locationRef.current = meta;
-      await repo.saveLocation(meta);
+      const stampedMeta: StoredLocationMeta = {
+        ...meta,
+        refreshedAtIso: meta.refreshedAtIso ?? new Date().toISOString(),
+      };
+      setLocation(stampedMeta);
+      locationRef.current = stampedMeta;
+      await repo.saveLocation(stampedMeta);
       setRefreshing(true);
       try {
         const fresh = await repo.refreshThirtyDaySchedule({
-          location: meta,
+          location: stampedMeta,
           existingSchedule: null,
         });
         setSchedule(fresh);
         setNow(new Date());
-        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current, meta);
+        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current, stampedMeta);
         const curCopy = getNoonCopy(prefsRef.current.appLanguage);
-        if (meta.zone !== previousZone) {
+        const readableArea = formatCompactLocationName(stampedMeta);
+        const authLabel = formatAuthorityShortLabel(stampedMeta.authority);
+        if (stampedMeta.zone !== previousZone) {
           setTravelBanner(
             isAutoTravel
-              ? curCopy.feedback.travelAutoUpdated(
-                  meta.zone,
-                  meta.authority.toUpperCase()
-                )
-              : curCopy.feedback.zoneUpdated(
-                  meta.zone,
-                  meta.authority.toUpperCase()
-                )
+              ? curCopy.feedback.travelAutoUpdated(readableArea, authLabel)
+              : curCopy.feedback.zoneUpdated(readableArea, authLabel)
+          );
+        } else if (alwaysConfirmBanner) {
+          setTravelBanner(
+            curCopy.feedback.zoneConfirmed(readableArea, authLabel)
           );
         }
         const res = await pushScheduleToWatch(
           fresh,
-          meta,
+          stampedMeta,
           prefsRef.current.appLanguage
         );
         setWearSyncDetailOverride(res.detail);
@@ -269,50 +354,110 @@ function NoonMobileShell() {
     [repo]
   );
 
-  const handleDetectGpsLocation = useCallback(async () => {
-    setDetectingLocation(true);
-    try {
-      const curCopy = getNoonCopy(prefsRef.current.appLanguage);
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== "granted") {
-        setTravelBanner(curCopy.feedback.gpsDeclined);
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const coords = {
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-      };
-      const movedSignificantly = shouldTriggerQuietTravelRefresh(
-        { lat: locationRef.current.lat, lng: locationRef.current.lng },
-        coords,
-        10
-      );
-      const detected = await repo.detectAndPersistLocation(
-        coords.lat,
-        coords.lng
-      );
-      if (movedSignificantly || detected.zone !== locationRef.current.zone) {
-        await handleSelectZone(detected, false);
-      } else {
-        setLocation(detected);
-        locationRef.current = detected;
-        setTravelBanner(
-          curCopy.feedback.zoneConfirmed(
-            detected.zone,
-            detected.authority.toUpperCase()
-          )
+  const handleDetectGpsLocation = useCallback(
+    async (options?: {
+      precision?: "balanced" | "high";
+      forceScheduleRefresh?: boolean;
+    }) => {
+      const requestedHigh = options?.precision === "high";
+      setDetectingLocation(true);
+      try {
+        const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+        const perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status !== "granted") {
+          setLocationPermission({ granted: false, precision: "none" });
+          setTravelBanner(curCopy.feedback.gpsDeclined);
+          return;
+        }
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: requestedHigh
+            ? Location.Accuracy.High
+            : Location.Accuracy.Balanced,
+        });
+        const coords = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        const androidAccuracy = (
+          perm as { android?: { accuracy?: string } }
+        ).android?.accuracy;
+        const reportedMeters = pos.coords.accuracy ?? 999;
+        const locationPrecision: LocationPrecisionMode =
+          androidAccuracy === "coarse"
+            ? "approximate"
+            : androidAccuracy === "fine" ||
+                (requestedHigh && reportedMeters <= 65)
+              ? "precise"
+              : reportedMeters <= 45
+                ? "precise"
+                : "approximate";
+        setLocationPermission({
+          granted: true,
+          precision: locationPrecision === "precise" ? "precise" : "approximate",
+        });
+
+        const movedSignificantly = shouldTriggerQuietTravelRefresh(
+          { lat: locationRef.current.lat, lng: locationRef.current.lng },
+          coords,
+          10
         );
+        const [geocoded, detectedBase] = await Promise.all([
+          reverseGeocodeQuietly(coords.lat, coords.lng),
+          repo.detectAndPersistLocation(coords.lat, coords.lng, {
+            locationPrecision,
+          }),
+        ]);
+        const detected: StoredLocationMeta = {
+          ...detectedBase,
+          locality: geocoded.locality ?? detectedBase.locality,
+          state: detectedBase.state ?? geocoded.stateHint,
+          countryName: geocoded.countryNameHint ?? detectedBase.countryName,
+          locationPrecision,
+          refreshedAtIso: new Date().toISOString(),
+        };
+        await repo.saveLocation(detected);
+
+        if (
+          options?.forceScheduleRefresh ||
+          movedSignificantly ||
+          detected.zone !== locationRef.current.zone
+        ) {
+          await handleSelectZone(
+            detected,
+            false,
+            Boolean(options?.forceScheduleRefresh)
+          );
+        } else {
+          setLocation(detected);
+          locationRef.current = detected;
+          void syncPhoneAlertsAndCountdown(
+            scheduleRef.current,
+            prefsRef.current,
+            detected
+          );
+          if (scheduleRef.current) {
+            void pushScheduleToWatch(
+              scheduleRef.current,
+              detected,
+              prefsRef.current.appLanguage
+            ).then((res) => setWearSyncDetailOverride(res.detail));
+          }
+          setTravelBanner(
+            curCopy.feedback.zoneConfirmed(
+              formatCompactLocationName(detected),
+              formatAuthorityShortLabel(detected.authority)
+            )
+          );
+        }
+      } catch {
+        const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+        setTravelBanner(curCopy.feedback.gpsFailed);
+      } finally {
+        setDetectingLocation(false);
       }
-    } catch {
-      const curCopy = getNoonCopy(prefsRef.current.appLanguage);
-      setTravelBanner(curCopy.feedback.gpsFailed);
-    } finally {
-      setDetectingLocation(false);
-    }
-  }, [repo, handleSelectZone]);
+    },
+    [repo, handleSelectZone]
+  );
 
   /**
    * Zero-cost passive last-known GPS travel check on app wake:
@@ -340,10 +485,17 @@ function NoonMobileShell() {
       ) {
         return;
       }
-      const detected = await repo.detectAndPersistLocation(
-        coords.lat,
-        coords.lng
-      );
+      const [geocoded, detectedBase] = await Promise.all([
+        reverseGeocodeQuietly(coords.lat, coords.lng),
+        repo.detectAndPersistLocation(coords.lat, coords.lng),
+      ]);
+      const detected: StoredLocationMeta = {
+        ...detectedBase,
+        locality: geocoded.locality ?? detectedBase.locality,
+        state: detectedBase.state ?? geocoded.stateHint,
+        countryName: geocoded.countryNameHint ?? detectedBase.countryName,
+      };
+      await repo.saveLocation(detected);
       if (detected.zone !== locationRef.current.zone) {
         await handleSelectZone(detected, true);
       }
@@ -352,7 +504,8 @@ function NoonMobileShell() {
     }
   }, [repo, handleSelectZone]);
 
-  // Deep-link router for Wear OS "Verify on Phone Map" (`com.noon.prayer://qibla?mode=map`)
+  // Deep-link router for Wear OS "Verify on Phone Map" (`com.noon.prayer://qibla?mode=map`),
+  // Live Countdown Tap-to-Update (`com.noon.prayer://refresh-location`),
   // and Travel/Expiry notifications (`com.noon.prayer://travel-check`)
   const handleIncomingDeepLink = useCallback(
     (url: string | null) => {
@@ -364,14 +517,36 @@ function NoonMobileShell() {
           : lower.includes("mode=sun")
             ? "sun"
             : "compass";
+        suppressSplashForDeepLinkRef.current = true;
         setQiblaInitialMode(mode);
         setActiveTab("qibla");
         setLaunchVisible(false);
         return;
       }
-      if (lower.includes("://travel-check")) {
+      if (lower.includes("://haptics-lab")) {
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
+        setHapticsLabVisible(true);
+        return;
+      }
+      if (
+        lower.includes("://refresh-location") ||
+        lower.includes("://travel-check")
+      ) {
+        const nowMs = Date.now();
+        if (nowMs - lastRefreshDeepLinkMsRef.current < 2_500) {
+          return;
+        }
+        lastRefreshDeepLinkMsRef.current = nowMs;
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
         setActiveTab("schedule");
-        void handleDetectGpsLocation();
+        const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+        setTravelBanner(curCopy.feedback.updatingLocationNow);
+        void handleDetectGpsLocation({
+          precision: "balanced",
+          forceScheduleRefresh: true,
+        });
       }
     },
     [handleDetectGpsLocation]
@@ -423,6 +598,7 @@ function NoonMobileShell() {
       setLocation(hydrated.location);
       locationRef.current = hydrated.location;
       setPhonePermissions(permStatus);
+      void refreshLocationPermission();
 
       const shouldPrompt = shouldShowOnboardingReadiness({
         currentAppVersion: CURRENT_NOON_APP_VERSION,
@@ -456,8 +632,8 @@ function NoonMobileShell() {
         const curCopy = getNoonCopy(effectivePrefs.appLanguage);
         setLaunchStatusText(
           curCopy.feedback.updatingStatus(
-            hydrated.location.zone,
-            hydrated.location.authority.toUpperCase()
+            formatCompactLocationName(hydrated.location),
+            formatAuthorityShortLabel(hydrated.location.authority)
           )
         );
         const fresh = await repo.refreshThirtyDaySchedule({
@@ -494,7 +670,7 @@ function NoonMobileShell() {
     return () => {
       active = false;
     };
-  }, [repo, deviceLanguage, runPassiveTravelCheck]);
+  }, [repo, deviceLanguage, runPassiveTravelCheck, refreshLocationPermission]);
 
   // Lightweight 30-second live clock tick for in-app countdown & interval progress bar
   useEffect(() => {
@@ -512,6 +688,7 @@ function NoonMobileShell() {
       ) {
         setNow(new Date());
         void refreshPhonePermissions();
+        void refreshLocationPermission();
         void consumeNativeSyncedSchedule().then(async (nativeSched) => {
           if (nativeSched) {
             const adopted = await repo.adoptNativeSyncedSchedule(
@@ -539,23 +716,35 @@ function NoonMobileShell() {
           }
         });
         void runPassiveTravelCheck();
-        const resumeTier = selectLaunchTier({
-          isFirstInstall: false,
-          manualReplay: false,
-          expressLaunch: prefsRef.current.expressLaunch,
-          reducedMotion: reducedMotionRef.current,
-          isWarmResume: true,
-          cacheHydrationMs: 0,
-          needsNetworkFetch: false,
-        });
-        setLaunchTier(resumeTier);
-        setIsDataReady(true);
-        setLaunchVisible(true);
+        // Never flash the warm-resume splash over active modals (especially Onboarding
+        // returning from Android's Location, Notifications, Exact Alarm, or DND settings).
+        if (
+          suppressSplashForDeepLinkRef.current ||
+          onboardingVisibleRef.current ||
+          sheetPrayerKeyRef.current !== null ||
+          hapticsLabVisibleRef.current
+        ) {
+          suppressSplashForDeepLinkRef.current = false;
+          setLaunchVisible(false);
+        } else {
+          const resumeTier = selectLaunchTier({
+            isFirstInstall: false,
+            manualReplay: false,
+            expressLaunch: prefsRef.current.expressLaunch,
+            reducedMotion: reducedMotionRef.current,
+            isWarmResume: true,
+            cacheHydrationMs: 0,
+            needsNetworkFetch: false,
+          });
+          setLaunchTier(resumeTier);
+          setIsDataReady(true);
+          setLaunchVisible(true);
+        }
       }
       previousState = nextState;
     });
     return () => sub.remove();
-  }, [refreshPhonePermissions, repo, runPassiveTravelCheck]);
+  }, [refreshPhonePermissions, refreshLocationPermission, repo, runPassiveTravelCheck]);
 
   const snapshot = useMemo(
     () => resolveMobileScheduleSnapshot(schedule, preferences, now),
@@ -616,13 +805,15 @@ function NoonMobileShell() {
       phase: HapticPhase,
       profileOverride?: HapticProfileId,
       usageOverride: PhoneHapticUsageMode = "preview",
-      strengthOverride?: HapticStrengthPreset
+      strengthOverride?: HapticStrengthPreset,
+      repeatTwiceOverride?: boolean
     ) => {
       const curPrefs = prefsRef.current;
       const curCopy = getNoonCopy(curPrefs.appLanguage);
       const profileId = profileOverride ?? curPrefs.phoneHapticProfile;
       const strength = strengthOverride ?? curPrefs.hapticStrength;
       const reducedSensory = curPrefs.reducedSensoryHaptics;
+      const repeatTwice = repeatTwiceOverride ?? curPrefs.hapticRepeatTwice;
       const profileName =
         NOON_HAPTIC_PROFILES[profileId]?.name ?? "Noon Classic";
       const stageLabel = curCopy.feedback.stageName[phase];
@@ -632,7 +823,8 @@ function NoonMobileShell() {
         profileId,
         usageOverride,
         strength,
-        reducedSensory
+        reducedSensory,
+        repeatTwice
       ).then((ok) => {
         const latestCopy = getNoonCopy(prefsRef.current.appLanguage);
         if (
@@ -774,7 +966,9 @@ function NoonMobileShell() {
             reducedSensory={preferences.reducedSensoryHaptics}
             initialMode={qiblaInitialMode}
             detectingLocation={detectingLocation}
-            onDetectGpsLocation={() => void handleDetectGpsLocation()}
+            onDetectGpsLocation={() =>
+              void handleDetectGpsLocation({ precision: "high" })
+            }
           />
         )}
 
@@ -785,11 +979,19 @@ function NoonMobileShell() {
             wearSyncDetail={wearSyncDetail}
             previewFeedback={previewFeedback}
             phonePermissions={phonePermissions}
+            locationPermission={locationPermission}
+            detectingLocation={detectingLocation}
             onUpdatePreferences={handleUpdatePreferences}
             onOpenPrayerSheet={(key) => setSheetPrayerKey(key)}
             onPreviewPhone={handlePreviewPhone}
             onPreviewWatch={handlePreviewWatch}
             onShowFeedback={showPreviewFeedback}
+            onRequestPreciseLocation={() =>
+              void handleDetectGpsLocation({
+                precision: "high",
+                forceScheduleRefresh: true,
+              })
+            }
             onRequestNotificationPermission={() =>
               void handleRequestNotifications()
             }
@@ -813,23 +1015,24 @@ function NoonMobileShell() {
             onSyncWatchNow={() => void handleSyncWatchNow()}
             onReplayOriginReveal={handleOpenQuranicMorph}
             onOpenReadinessGuide={() => setOnboardingVisible(true)}
+            onOpenHapticsLab={() => setHapticsLabVisible(true)}
           />
         )}
       </View>
 
-      {/* Persistent 4-Tab Thumb-Zone Bottom Bar (>= 48dp touch targets) */}
+      {/* Persistent 4-Tab Brand System 2.0 Thumb-Zone Bottom Bar (>= 48dp touch targets) */}
       <View
         style={[
           styles.tabBar,
           {
-            backgroundColor: palette.surface,
-            borderTopColor: palette.border,
+            backgroundColor: palette.background,
+            borderTopColor: palette.lineSoft,
           },
         ]}
       >
         {tabs.map((tab) => {
           const selected = activeTab === tab.id;
-          const color = selected ? palette.gold : palette.muted;
+          const color = selected ? palette.gold : palette.subtle;
           return (
             <Pressable
               key={tab.id}
@@ -845,7 +1048,7 @@ function NoonMobileShell() {
               accessibilityState={{ selected }}
               accessibilityLabel={tab.label}
             >
-              <NoonIcon name={tab.icon} size={22} color={color} />
+              <NoonIcon name={tab.icon} size={21} color={color} />
               <Text
                 style={[
                   styles.tabLabel,
@@ -855,6 +1058,14 @@ function NoonMobileShell() {
               >
                 {tab.label}
               </Text>
+              <View
+                style={[
+                  styles.tabZenithDot,
+                  {
+                    backgroundColor: selected ? palette.gold : "transparent",
+                  },
+                ]}
+              />
             </Pressable>
           );
         })}
@@ -876,6 +1087,7 @@ function NoonMobileShell() {
         }
         profileId={preferences.phoneHapticProfile}
         strength={preferences.hapticStrength}
+        repeatTwice={preferences.hapticRepeatTwice}
         usingGlobalOffsets={preferences.useGlobalOffsets}
         previewFeedback={previewFeedback}
         palette={palette}
@@ -890,15 +1102,35 @@ function NoonMobileShell() {
         }}
       />
 
-      {/* First-Open & Per-Update Onboarding / Readiness Sheet */}
+      {/* First-Open & Per-Update Guided 3-Step Onboarding / Readiness Wizard */}
       <OnboardingReadinessModal
         visible={onboardingVisible && !launchVisible}
         preferences={preferences}
+        location={location}
+        locationPermission={locationPermission}
+        detectingLocation={detectingLocation}
         phonePermissions={phonePermissions}
         palette={palette}
         onUpdatePreferences={handleUpdatePreferences}
-        onPreviewPhone={(phase, profileOverride, strengthOverride) =>
-          handlePreviewPhone(phase, profileOverride, "preview", strengthOverride)
+        onPreviewPhone={(
+          phase,
+          profileOverride,
+          strengthOverride,
+          repeatTwiceOverride
+        ) =>
+          handlePreviewPhone(
+            phase,
+            profileOverride,
+            "preview",
+            strengthOverride,
+            repeatTwiceOverride
+          )
+        }
+        onRequestPreciseLocation={() =>
+          void handleDetectGpsLocation({
+            precision: "high",
+            forceScheduleRefresh: true,
+          })
         }
         onRequestNotificationPermission={() =>
           void handleRequestNotifications()
@@ -931,6 +1163,15 @@ function NoonMobileShell() {
         reducedSensory={preferences.reducedSensoryHaptics}
         onComplete={() => setMorphModalVisible(false)}
       />
+
+      {/* Hidden Developer Haptics Diagnostic & Blind Test Lab (5-tap About Noon) */}
+      <HapticsDiagnosticLabModal
+        visible={hapticsLabVisible}
+        palette={palette}
+        strength={preferences.hapticStrength}
+        reducedSensory={preferences.reducedSensoryHaptics}
+        onClose={() => setHapticsLabVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -944,8 +1185,8 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: "row",
-    borderTopWidth: 1,
-    paddingTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 7,
     paddingBottom: 6,
   },
   tabButton: {
@@ -953,9 +1194,16 @@ const styles = StyleSheet.create({
     minHeight: NOON_TOUCH_TARGET + 6,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 3,
   },
   tabLabel: {
-    fontSize: 11.5,
+    fontSize: 11,
+    letterSpacing: 0.2,
+  },
+  tabZenithDot: {
+    width: 4.5,
+    height: 4.5,
+    borderRadius: 999,
+    marginTop: 1,
   },
 });

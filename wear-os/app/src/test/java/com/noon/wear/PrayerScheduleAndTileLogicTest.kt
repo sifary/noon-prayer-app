@@ -202,4 +202,34 @@ class PrayerScheduleAndTileLogicTest {
         )
         assertEquals("""{"zone":"PNG01"}""", WearSyncListenerService.extractJsonPayload(null, """{"zone":"PNG01"}""".toByteArray()))
     }
+
+    @Test
+    fun watchDisplayAreaResolvesReadableAreaAndFallsBackSafelyForLegacySchedules() {
+        val prefs = WatchUserPreferences(namingPreset = "malaysia")
+        val midDay = ZonedDateTime.of(LocalDate.of(2026, 12, 3), LocalTime.of(12, 30), myZone).toInstant()
+
+        val withExplicitArea = sampleSchedule().copy(
+            displayArea = "Bayan Lepas",
+            displayLocation = "Bayan Lepas, Pulau Pinang, Malaysia"
+        )
+        val snapExplicit = PrayerScheduleResolver.resolveSnapshot(withExplicitArea, prefs, midDay)!!
+        assertEquals("Bayan Lepas", snapExplicit.displayArea)
+        assertEquals("Bayan Lepas, Pulau Pinang, Malaysia", snapExplicit.displayLocation)
+
+        val legacyMultiDistrict = sampleSchedule().copy(
+            zone = "SGR01",
+            zoneName = "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, Shah Alam",
+            state = "Selangor",
+            displayArea = null
+        )
+        val snapLegacy = PrayerScheduleResolver.resolveSnapshot(legacyMultiDistrict, prefs, midDay)!!
+        assertEquals("Selangor", snapLegacy.displayArea)
+
+        val legacyMelaka = sampleSchedule().copy(
+            zone = "MLK01",
+            zoneName = "Seluruh Negeri Melaka",
+            displayArea = null
+        )
+        assertEquals("Melaka", PrayerScheduleResolver.resolveWatchDisplayArea(legacyMelaka))
+    }
 }

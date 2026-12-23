@@ -1,5 +1,9 @@
 import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
+import {
+  formatCompactLocationName,
+  formatFullLocationName,
+} from "@shared/src/location-format";
 import type {
   MonthlyPrayerSchedule,
   NoonUserPreferences,
@@ -33,6 +37,7 @@ export const DEFAULT_PHONE_PERMISSIONS: PhoneAlertsPermissionStatus = {
   fidelityTier: "tier_a_primitives",
   osReducedMotion: false,
   notificationVibrationMuted: false,
+  prayerChannelCanBypassDnd: false,
 };
 
 export async function getPhoneAlertsPermissionStatus(): Promise<PhoneAlertsPermissionStatus> {
@@ -108,10 +113,17 @@ export async function syncPhoneAlertsAndCountdown(
     return false;
   }
   try {
+    const enrichedLocation = location
+      ? {
+          ...location,
+          displayArea: formatCompactLocationName(location),
+          displayLocation: formatFullLocationName(location),
+        }
+      : null;
     return await mod.syncScheduleAndPreferences(
       JSON.stringify(schedule),
       JSON.stringify(preferences),
-      location ? JSON.stringify(location) : null
+      enrichedLocation ? JSON.stringify(enrichedLocation) : null
     );
   } catch {
     return false;
@@ -135,5 +147,133 @@ export async function consumeNativeSyncedSchedule(): Promise<MonthlyPrayerSchedu
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
+  }
+}
+
+export interface DiagnosticProbeItem {
+  id: string;
+  category: string;
+  label: string;
+  description: string;
+  timingsMs: number[];
+  amplitudes: number[];
+  totalMs: number;
+}
+
+export interface HapticPlaybackTraceItem {
+  timestampMs?: number;
+  sourcePath?: string;
+  probeId?: string;
+  probeLabel?: string;
+  requested?: {
+    profile: string;
+    phase: string;
+    usage: string;
+    strength: string;
+    reducedSensory: boolean;
+    authoredTapCount?: number;
+    authoredEnvelopeCount?: number;
+    prefersEnvelopeTierA?: boolean;
+  };
+  tierChosen?: string;
+  renderedEffect?: string;
+  waveformStats?: {
+    timingsMs?: number[];
+    amplitudes?: number[];
+    totalDurationMs?: number;
+    pulseCount?: number;
+    minPulseMs?: number;
+    maxPulseMs?: number;
+    zeroGapCount?: number;
+    minZeroGapMs?: number;
+    maxZeroGapMs?: number;
+  };
+  dispatched?: boolean;
+  error?: string;
+}
+
+export interface DetailedHapticDiagnosticsBundle {
+  capabilities?: Record<string, unknown>;
+  traces?: HapticPlaybackTraceItem[];
+  probes?: DiagnosticProbeItem[];
+}
+
+export async function getDetailedHapticDiagnostics(): Promise<DetailedHapticDiagnosticsBundle | null> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.getDetailedHapticDiagnostics !== "function") {
+    return null;
+  }
+  try {
+    const raw = await mod.getDetailedHapticDiagnostics();
+    return JSON.parse(raw) as DetailedHapticDiagnosticsBundle;
+  } catch {
+    return null;
+  }
+}
+
+export async function playDiagnosticHapticProbe(
+  probeId: string,
+  renderMode: "auto" | "waveform_amp" | "waveform_timings_only" | "predefined_tier_c" = "auto",
+  usage: "preview" | "alarm" | "notification" = "alarm"
+): Promise<HapticPlaybackTraceItem | null> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.playDiagnosticProbe !== "function") {
+    return null;
+  }
+  try {
+    const raw = await mod.playDiagnosticProbe(probeId, renderMode, usage);
+    return JSON.parse(raw) as HapticPlaybackTraceItem;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearHapticDiagnosticTraces(): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.clearDiagnosticTraces !== "function") {
+    return false;
+  }
+  try {
+    return await mod.clearDiagnosticTraces();
+  } catch {
+    return false;
+  }
+}
+
+export async function logHapticDiagnosticNote(
+  eventType: string,
+  payload: unknown
+): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.logDiagnosticNote !== "function") {
+    return false;
+  }
+  try {
+    return await mod.logDiagnosticNote(eventType, JSON.stringify(payload));
+  } catch {
+    return false;
+  }
+}
+
+export async function playRawCandidatePhoneHaptic(
+  candidateWireId: string,
+  phase: "pre" | "waktu" | "post",
+  strength: "soft" | "balanced" | "amplified" = "balanced",
+  reducedSensory = false,
+  repeatTwice = false
+): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.playHaptic !== "function") return false;
+  try {
+    return await mod.playHaptic(
+      candidateWireId,
+      phase,
+      "preview",
+      strength,
+      reducedSensory,
+      repeatTwice
+    );
+  } catch {
+    return false;
   }
 }

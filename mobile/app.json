@@ -3,7 +3,7 @@
     "name": "Noon",
     "slug": "noon-prayer-times",
     "scheme": "com.noon.prayer",
-    "version": "1.4.0",
+    "version": "1.5.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.noon.prayer",
-      "versionCode": 100400,
+      "versionCode": 100501,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0D1010"
@@ -25,13 +25,15 @@
           "action": "VIEW",
           "data": [
             { "scheme": "com.noon.prayer", "host": "qibla" },
-            { "scheme": "com.noon.prayer", "host": "travel-check" }
+            { "scheme": "com.noon.prayer", "host": "travel-check" },
+            { "scheme": "com.noon.prayer", "host": "refresh-location" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }
       ],
       "permissions": [
         "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
         "VIBRATE",
         "POST_NOTIFICATIONS",
         "SCHEDULE_EXACT_ALARM",
@@ -41,7 +43,6 @@
       ],
       "blockedPermissions": [
         "android.permission.USE_EXACT_ALARM",
-        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.ACCESS_NOTIFICATION_POLICY",
         "android.permission.READ_EXTERNAL_STORAGE",

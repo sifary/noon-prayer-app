@@ -86,6 +86,7 @@ export function createDefaultUserPreferences(
     phoneHapticProfile: DEFAULT_HAPTIC_PROFILE_ID,
     watchHapticProfile: "match_phone",
     hapticStrength: DEFAULT_HAPTIC_STRENGTH,
+    hapticRepeatTwice: false,
     reducedSensoryHaptics: false,
     liveCountdownNotificationEnabled: true,
     liveCountdownPinned: false,

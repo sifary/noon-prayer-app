@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,10 @@ import Svg, {
   Path,
   Text as SvgText,
 } from "react-native-svg";
+import {
+  formatFullLocationName,
+  formatRelativeRefreshAge,
+} from "@shared/src/location-format";
 import type { AppLanguageId } from "@shared/src/prayer-types";
 import {
   computeQiblaGeodesy,
@@ -33,6 +38,7 @@ import {
 import { playChoreographyCue, playUiMicroTick } from "../services/haptics";
 import type { StoredLocationMeta } from "../services/scheduleRepository";
 import {
+  NOON_FONTS,
   NOON_RADIUS,
   NOON_TOUCH_TARGET,
   type NoonPalette,
@@ -101,7 +107,27 @@ export function QiblaScreen({
   const [mode, setMode] = useState<QiblaSubMode>(initialMode);
   const [shadowMode, setShadowMode] = useState(false);
   const [showTelemetry, setShowTelemetry] = useState(false);
+  const [showSunHowTo, setShowSunHowTo] = useState(false);
   const [liveNow, setLiveNow] = useState<Date>(() => new Date());
+
+  const fullLocationName = useMemo(
+    () => formatFullLocationName(location),
+    [location]
+  );
+  const precisionBadge =
+    location.locationPrecision === "precise"
+      ? qCopy.precisionPreciseLabel
+      : location.locationPrecision === "approximate"
+        ? qCopy.precisionApproxLabel
+        : qCopy.precisionSavedLabel;
+  const refreshAge = formatRelativeRefreshAge(
+    location.refreshedAtIso,
+    liveNow.getTime(),
+    appLanguage
+  );
+  const precisionStatusLine = refreshAge
+    ? `${precisionBadge} · ${refreshAge}`
+    : precisionBadge;
 
   // Sync deep-link initialMode switches (e.g. Wear OS "Verify on Phone Map")
   useEffect(() => {
@@ -254,9 +280,28 @@ export function QiblaScreen({
           <Text style={[styles.screenTitle, { color: palette.text }]}>
             {qCopy.screenTitle}
           </Text>
-          <Text style={[styles.zoneSub, { color: palette.muted }]}>
-            {location.zoneName} · {geodesy.dmsLabel} ({geodesy.cardinal})
+          <Text
+            style={[styles.zoneSub, { color: palette.muted }]}
+            numberOfLines={2}
+          >
+            {fullLocationName} · {geodesy.dmsLabel} ({geodesy.cardinal})
           </Text>
+          <View style={styles.precisionRow}>
+            <View
+              style={[
+                styles.precisionDot,
+                {
+                  backgroundColor:
+                    location.locationPrecision === "precise"
+                      ? palette.emerald
+                      : palette.gold,
+                },
+              ]}
+            />
+            <Text style={[styles.precisionSub, { color: palette.subtle }]}>
+              {precisionStatusLine}
+            </Text>
+          </View>
         </View>
         <Pressable
           onPress={() => {
@@ -268,7 +313,7 @@ export function QiblaScreen({
             styles.gpsBtn,
             {
               backgroundColor: palette.surface,
-              borderColor: palette.border,
+              borderColor: palette.lineSoft,
               opacity: detectingLocation ? 0.6 : 1,
             },
           ]}
@@ -284,7 +329,7 @@ export function QiblaScreen({
       <View
         style={[
           styles.segmentedTrack,
-          { backgroundColor: palette.surface, borderColor: palette.border },
+          { backgroundColor: palette.surface, borderColor: palette.lineSoft },
         ]}
       >
         {(
@@ -386,7 +431,7 @@ export function QiblaScreen({
               styles.dialCard,
               {
                 backgroundColor: palette.surface,
-                borderColor: isAlignedEmerald ? palette.emerald : palette.border,
+                borderColor: isAlignedEmerald ? palette.emerald : palette.lineSoft,
               },
             ]}
           >
@@ -675,60 +720,133 @@ export function QiblaScreen({
 
       {/* SUB-TAB 2: ZERO-KEY SATELLITE & STREET ROOFTOP MAP */}
       {mode === "map" && (
-        <SlippyRooftopMap
-          baseLat={location.lat}
-          baseLng={location.lng}
-          palette={palette}
-          qiblaCopy={qCopy}
-        />
+        <View style={styles.sectionStack}>
+          {location.locationPrecision !== "precise" && (
+            <View
+              style={[
+                styles.bannerCard,
+                { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+              ]}
+            >
+              <NoonIcon name="locate" size={18} color={palette.gold} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={[styles.bannerTitle, { color: palette.text }]}>
+                  {qCopy.approxMapNoticeTitle}
+                </Text>
+                <Text style={[styles.bannerBody, { color: palette.muted }]}>
+                  {qCopy.approxMapNoticeBody}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    void playUiMicroTick();
+                    onDetectGpsLocation();
+                  }}
+                  disabled={detectingLocation}
+                  style={[
+                    styles.inlinePrecisionBtn,
+                    {
+                      backgroundColor: palette.gold,
+                      opacity: detectingLocation ? 0.6 : 1,
+                    },
+                  ]}
+                >
+                  <NoonIcon name="locate" size={13} color={palette.onGold} />
+                  <Text
+                    style={[
+                      styles.inlinePrecisionBtnText,
+                      { color: palette.onGold },
+                    ]}
+                  >
+                    {detectingLocation
+                      ? qCopy.locatingBtn
+                      : qCopy.enablePreciseBtn}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+          <SlippyRooftopMap
+            baseLat={location.lat}
+            baseLng={location.lng}
+            palette={palette}
+            qiblaCopy={qCopy}
+          />
+        </View>
       )}
 
       {/* SUB-TAB 3: OFFLINE CELESTIAL SUN & SHADOW VERIFICATION */}
       {mode === "sun" && (
         <View style={styles.sectionStack}>
-          {/* Face Sun vs Shadow Mode Toggle */}
-          <View
-            style={[
-              styles.segmentedTrack,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
+          {/* Face Sun vs Shadow Mode Toggle + Offline Walkthrough Trigger */}
+          <View style={styles.sunToolbarRow}>
+            <View
+              style={[
+                styles.segmentedTrack,
+                {
+                  flex: 1,
+                  backgroundColor: palette.surface,
+                  borderColor: palette.lineSoft,
+                },
+              ]}
+            >
+              <Pressable
+                onPress={() => {
+                  void playUiMicroTick();
+                  setShadowMode(false);
+                }}
+                style={[
+                  styles.segmentBtn,
+                  !shadowMode && { backgroundColor: palette.gold },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: !shadowMode ? palette.onGold : palette.muted },
+                  ]}
+                >
+                  {qCopy.sunModeLabel}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  void playUiMicroTick();
+                  setShadowMode(true);
+                }}
+                style={[
+                  styles.segmentBtn,
+                  shadowMode && { backgroundColor: palette.gold },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: shadowMode ? palette.onGold : palette.muted },
+                  ]}
+                >
+                  {qCopy.shadowModeLabel}
+                </Text>
+              </Pressable>
+            </View>
+
             <Pressable
               onPress={() => {
                 void playUiMicroTick();
-                setShadowMode(false);
+                setShowSunHowTo(true);
               }}
               style={[
-                styles.segmentBtn,
-                !shadowMode && { backgroundColor: palette.gold },
+                styles.howToPill,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.lineSoft,
+                },
               ]}
+              accessibilityRole="button"
+              accessibilityLabel={qCopy.howToTitle}
             >
-              <Text
-                style={[
-                  styles.segmentText,
-                  { color: !shadowMode ? palette.onGold : palette.muted },
-                ]}
-              >
-                {qCopy.sunModeLabel}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                void playUiMicroTick();
-                setShadowMode(true);
-              }}
-              style={[
-                styles.segmentBtn,
-                shadowMode && { backgroundColor: palette.gold },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  { color: shadowMode ? palette.onGold : palette.muted },
-                ]}
-              >
-                {qCopy.shadowModeLabel}
+              <NoonIcon name="info" size={14} color={palette.gold} />
+              <Text style={[styles.howToPillText, { color: palette.text }]}>
+                {qCopy.howToBtn}
               </Text>
             </Pressable>
           </View>
@@ -779,7 +897,7 @@ export function QiblaScreen({
           <View
             style={[
               styles.dialCard,
-              { backgroundColor: palette.surface, borderColor: palette.border },
+              { backgroundColor: palette.surface, borderColor: palette.lineSoft },
             ]}
           >
             <Svg width={DIAL_SIZE} height={DIAL_SIZE} viewBox={`0 0 ${DIAL_SIZE} ${DIAL_SIZE}`}>
@@ -882,6 +1000,139 @@ export function QiblaScreen({
           </View>
         </View>
       )}
+
+      {/* Offline Sun & Shadow "How to" Walkthrough Modal (EN/BM/ID/AR) */}
+      <Modal
+        visible={showSunHowTo}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowSunHowTo(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <Pressable
+            style={styles.modalScrim}
+            onPress={() => setShowSunHowTo(false)}
+          />
+          <View
+            style={[
+              styles.howToSheet,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.lineSoft,
+              },
+            ]}
+          >
+            <View
+              style={[styles.sheetGrabber, { backgroundColor: palette.border }]}
+            />
+            <View style={styles.howToHeaderRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.howToTitle, { color: palette.text }]}>
+                  {qCopy.howToTitle}
+                </Text>
+                <Text style={[styles.howToSubtitle, { color: palette.muted }]}>
+                  {qCopy.howToSubtitle}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setShowSunHowTo(false)}
+                style={[
+                  styles.howToCloseIcon,
+                  { backgroundColor: palette.raised },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={qCopy.howToCloseBtn}
+              >
+                <NoonIcon name="close" size={18} color={palette.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.howToBody}
+            >
+              <View
+                style={[
+                  styles.howToCard,
+                  {
+                    backgroundColor: palette.raised,
+                    borderColor: palette.lineSoft,
+                  },
+                ]}
+              >
+                <View style={styles.howToCardHeader}>
+                  <NoonIcon name="sun" size={16} color={palette.gold} />
+                  <Text style={[styles.howToCardTitle, { color: palette.gold }]}>
+                    {qCopy.howToFaceSunTitle}
+                  </Text>
+                </View>
+                {qCopy.howToFaceSunSteps.map((step, i) => (
+                  <View key={`sun-step-${i}`} style={styles.howToStepRow}>
+                    <Text style={[styles.howToStepNum, { color: palette.gold }]}>
+                      {i + 1}.
+                    </Text>
+                    <Text
+                      style={[styles.howToStepText, { color: palette.text }]}
+                    >
+                      {step}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              <View
+                style={[
+                  styles.howToCard,
+                  {
+                    backgroundColor: palette.raised,
+                    borderColor: palette.lineSoft,
+                  },
+                ]}
+              >
+                <View style={styles.howToCardHeader}>
+                  <NoonIcon name="qibla" size={16} color={palette.emerald} />
+                  <Text
+                    style={[styles.howToCardTitle, { color: palette.emerald }]}
+                  >
+                    {qCopy.howToShadowTitle}
+                  </Text>
+                </View>
+                {qCopy.howToShadowSteps.map((step, i) => (
+                  <View key={`shadow-step-${i}`} style={styles.howToStepRow}>
+                    <Text
+                      style={[styles.howToStepNum, { color: palette.emerald }]}
+                    >
+                      {i + 1}.
+                    </Text>
+                    <Text
+                      style={[styles.howToStepText, { color: palette.text }]}
+                    >
+                      {step}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  void playUiMicroTick();
+                  setShowSunHowTo(false);
+                }}
+                style={[
+                  styles.primaryCta,
+                  { backgroundColor: palette.gold, marginTop: 4 },
+                ]}
+              >
+                <Text
+                  style={[styles.primaryCtaText, { color: palette.onGold }]}
+                >
+                  {qCopy.howToCloseBtn}
+                </Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -903,13 +1154,29 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   screenTitle: {
-    fontSize: 24,
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 26,
     fontWeight: "600",
   },
   zoneSub: {
     fontSize: 12.5,
     marginTop: 2,
     fontVariant: ["tabular-nums"],
+  },
+  precisionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  precisionDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 999,
+  },
+  precisionSub: {
+    fontSize: 11.5,
+    fontWeight: "500",
   },
   gpsBtn: {
     flexDirection: "row",
@@ -978,8 +1245,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   guidanceHeadline: {
-    fontSize: 19,
-    fontWeight: "700",
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 21,
+    fontWeight: "600",
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
@@ -1056,5 +1324,119 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 18,
     textAlign: "center",
+  },
+  inlinePrecisionBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: NOON_RADIUS.pill,
+  },
+  inlinePrecisionBtnText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  sunToolbarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  howToPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: NOON_RADIUS.pill,
+    borderWidth: 1,
+  },
+  howToPillText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0, 0, 0, 0.64)",
+  },
+  modalScrim: {
+    flex: 1,
+  },
+  howToSheet: {
+    maxHeight: "82%",
+    borderTopLeftRadius: NOON_RADIUS.hero,
+    borderTopRightRadius: NOON_RADIUS.hero,
+    borderTopWidth: 1,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 24,
+  },
+  sheetGrabber: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 99,
+    marginBottom: 14,
+  },
+  howToHeaderRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    marginBottom: 14,
+  },
+  howToTitle: {
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 22,
+    fontWeight: "600",
+  },
+  howToSubtitle: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 4,
+  },
+  howToCloseIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: NOON_RADIUS.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  howToBody: {
+    gap: 12,
+    paddingBottom: 8,
+  },
+  howToCard: {
+    borderRadius: NOON_RADIUS.card,
+    borderWidth: 1,
+    padding: 14,
+    gap: 8,
+  },
+  howToCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginBottom: 2,
+  },
+  howToCardTitle: {
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 15.5,
+    fontWeight: "600",
+  },
+  howToStepRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  howToStepNum: {
+    fontSize: 13,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  howToStepText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
   },
 });

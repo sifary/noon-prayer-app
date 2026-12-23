@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +79,7 @@ fun WearQiblaScreen(
     syncedLat: Double?,
     syncedLng: Double?,
     syncedZoneCode: String?,
+    syncedDisplayArea: String? = null,
     reducedSensory: Boolean,
     onClose: () -> Unit
 ) {
@@ -96,7 +98,11 @@ fun WearQiblaScreen(
 
     val activeLat = manualZone?.lat ?: syncedLat ?: initialZone.lat
     val activeLng = manualZone?.lng ?: syncedLng ?: initialZone.lng
-    val activeZoneLabel = manualZone?.code ?: syncedZoneCode ?: initialZone.code
+    val activeZoneCode = manualZone?.code ?: syncedZoneCode ?: initialZone.code
+    val activeAreaLabel = manualZone?.name?.substringBefore(",")?.trim()?.takeIf { it.isNotBlank() }
+        ?: syncedDisplayArea?.takeIf { it.isNotBlank() }
+        ?: initialZone.name.substringBefore(",").trim().takeIf { it.isNotBlank() }
+        ?: activeZoneCode
 
     var viewMode by remember {
         mutableStateOf(if (hasMag) WearQiblaView.COMPASS else WearQiblaView.SUN)
@@ -125,7 +131,7 @@ fun WearQiblaScreen(
     if (viewMode == WearQiblaView.ZONES) {
         OfflineZonePickerView(
             zones = offlineZones,
-            selectedCode = activeZoneLabel,
+            selectedCode = activeZoneCode,
             onSelect = { chosen ->
                 manualZone = chosen
                 viewMode = if (hasMag) WearQiblaView.COMPASS else WearQiblaView.SUN
@@ -205,9 +211,10 @@ fun WearQiblaScreen(
             // Top Status Header
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "$activeZoneLabel · ${geodesy.bearingDeg.roundToInt()}° ${geodesy.cardinal}",
+                    text = "$activeAreaLabel · ${geodesy.bearingDeg.roundToInt()}° ${geodesy.cardinal}",
                     color = NoonTokens.muted,
-                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 10.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
