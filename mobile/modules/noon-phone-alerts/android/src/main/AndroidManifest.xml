@@ -21,6 +21,7 @@
             <intent-filter>
                 <action android:name="com.noon.mobile.ACTION_PRAYER_ALERT" />
                 <action android:name="com.noon.mobile.ACTION_COUNTDOWN_ROLLOVER" />
+                <action android:name="com.noon.mobile.ACTION_SETUP_REMINDER" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />

@@ -36,6 +36,7 @@ object PhonePrayerAlarmScheduler {
 
     const val ACTION_PRAYER_ALERT = "com.noon.mobile.ACTION_PRAYER_ALERT"
     const val ACTION_COUNTDOWN_ROLLOVER = "com.noon.mobile.ACTION_COUNTDOWN_ROLLOVER"
+    const val ACTION_SETUP_REMINDER = "com.noon.mobile.ACTION_SETUP_REMINDER"
 
     const val EXTRA_PRAYER_KEY = "prayer_key"
     const val EXTRA_PRAYER_LABEL = "prayer_label"
@@ -45,7 +46,9 @@ object PhonePrayerAlarmScheduler {
 
     private const val REQUEST_CODE_NEXT_ALERT = 6810
     private const val REQUEST_CODE_COUNTDOWN_ROLLOVER = 6811
+    private const val REQUEST_CODE_SETUP_REMINDER = 6812
     private const val WAKTU_COLLISION_WINDOW_MS = 60_000L
+    private const val TWO_WEEKS_MS = 14L * 24L * 3_600_000L
 
     private val ORDERED_PRAYERS = listOf("imsak", "fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
 
@@ -101,7 +104,10 @@ object PhonePrayerAlarmScheduler {
         val globalWaktuEnabled: Boolean,
         val globalPostEnabled: Boolean,
         val globalPostMinutes: Int,
-        val perPrayer: JSONObject?
+        val perPrayer: JSONObject?,
+        val deferredOnboardingSteps: List<String>,
+        val onboardingReminderStage: Int,
+        val onboardingReminderNextEpochMs: Long
     )
 
     private data class CandidateAlert(
@@ -126,14 +132,52 @@ object PhonePrayerAlarmScheduler {
         prefsJson: String,
         locationJson: String? = null
     ) {
-        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val mergedPrefsJson = preserveNativeSetupReminderProgress(
+            existingPrefsRaw = sp.getString(KEY_PREFS_JSON, null),
+            incomingPrefsRaw = prefsJson,
+            nowEpochMs = System.currentTimeMillis()
+        )
+        val editor = sp
             .edit()
             .putString(KEY_SCHEDULE_JSON, scheduleJson)
-            .putString(KEY_PREFS_JSON, prefsJson)
+            .putString(KEY_PREFS_JSON, mergedPrefsJson)
         if (!locationJson.isNullOrBlank()) {
             editor.putString(KEY_LOCATION_JSON, locationJson)
         }
         editor.apply()
+    }
+
+    /**
+     * Prevents a normal foreground app open from clobbering native stage-2 (+14 day)
+     * setup reminder state with a stale past post-Isyak timestamp from JS AsyncStorage.
+     * If JS clears deferred steps OR supplies a fresh future reminder timestamp, JS wins.
+     */
+    private fun preserveNativeSetupReminderProgress(
+        existingPrefsRaw: String?,
+        incomingPrefsRaw: String,
+        nowEpochMs: Long
+    ): String {
+        if (existingPrefsRaw.isNullOrBlank()) return incomingPrefsRaw
+        val existingObj = runCatching { JSONObject(existingPrefsRaw) }.getOrNull() ?: return incomingPrefsRaw
+        val incomingObj = runCatching { JSONObject(incomingPrefsRaw) }.getOrNull() ?: return incomingPrefsRaw
+
+        val incomingDeferred = incomingObj.optJSONArray("deferredOnboardingSteps")
+        if (incomingDeferred == null || incomingDeferred.length() == 0) {
+            return incomingPrefsRaw
+        }
+        val incomingNextMs = incomingObj.optLong("onboardingReminderNextEpochMs", 0L)
+        if (incomingNextMs > nowEpochMs) {
+            return incomingPrefsRaw
+        }
+        val existingStage = existingObj.optInt("onboardingReminderStage", 0)
+        val existingNextMs = existingObj.optLong("onboardingReminderNextEpochMs", 0L)
+        if (existingStage >= 2) {
+            incomingObj.put("onboardingReminderStage", existingStage)
+            incomingObj.put("onboardingReminderNextEpochMs", existingNextMs)
+            return incomingObj.toString()
+        }
+        return incomingPrefsRaw
     }
 
     fun saveNativeRefreshedSchedule(context: Context, scheduleJson: String) {
@@ -318,6 +362,17 @@ object PhonePrayerAlarmScheduler {
             rawUsage
         }
 
+        val deferredSteps = mutableListOf<String>()
+        val deferredArr = obj.optJSONArray("deferredOnboardingSteps")
+        if (deferredArr != null) {
+            for (i in 0 until deferredArr.length()) {
+                val item = deferredArr.optString(i, "").trim()
+                if ((item == "notifications" || item == "reliability") && !deferredSteps.contains(item)) {
+                    deferredSteps += item
+                }
+            }
+        }
+
         return StoredPrefs(
             appLanguage = obj.optString("appLanguage", "en").ifBlank { "en" },
             phoneAlertsEnabled = phoneAlertsEnabled,
@@ -336,7 +391,10 @@ object PhonePrayerAlarmScheduler {
             globalWaktuEnabled = obj.optBoolean("globalWaktuEnabled", true),
             globalPostEnabled = obj.optBoolean("globalPostEnabled", true),
             globalPostMinutes = obj.optInt("globalPostMinutes", 20).coerceIn(0, 60),
-            perPrayer = obj.optJSONObject("perPrayer")
+            perPrayer = obj.optJSONObject("perPrayer"),
+            deferredOnboardingSteps = deferredSteps,
+            onboardingReminderStage = obj.optInt("onboardingReminderStage", 0).coerceIn(0, 2),
+            onboardingReminderNextEpochMs = obj.optLong("onboardingReminderNextEpochMs", 0L).coerceAtLeast(0L)
         )
     }
 
@@ -421,6 +479,9 @@ object PhonePrayerAlarmScheduler {
             NoonCountdownNotificationManager.cancelLiveCountdown(context)
             cancelRolloverAlarm(context)
         }
+
+        // 3. Deferred onboarding setup reminder (silent post-Isyak + optional 14-day follow-up)
+        syncSetupReminderAlarm(context, prefs, nowEpochMs)
 
         // 2. Single-next-event custom vibration prayer alert (60-second Waktu deduplication)
         if (!prefs.phoneAlertsEnabled) {
@@ -618,9 +679,93 @@ object PhonePrayerAlarmScheduler {
         }
     }
 
+    fun syncSetupReminderAlarm(
+        context: Context,
+        prefs: StoredPrefs = readStoredPrefs(context),
+        nowEpochMs: Long = System.currentTimeMillis()
+    ) {
+        if (prefs.deferredOnboardingSteps.isEmpty() ||
+            prefs.onboardingReminderNextEpochMs <= nowEpochMs ||
+            !NoonCountdownNotificationManager.hasNotificationPermission(context)
+        ) {
+            cancelSetupReminderAlarm(context)
+            if (prefs.deferredOnboardingSteps.isEmpty()) {
+                NoonCountdownNotificationManager.cancelDeferredSetupReminder(context)
+            }
+            return
+        }
+
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+            action = ACTION_SETUP_REMINDER
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_SETUP_REMINDER,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prefs.onboardingReminderNextEpochMs, pi)
+        Log.i(TAG, "Scheduled silent setup reminder (stage=${prefs.onboardingReminderStage}) at ${prefs.onboardingReminderNextEpochMs}")
+    }
+
+    fun handleSetupReminderFired(context: Context, nowEpochMs: Long = System.currentTimeMillis()) {
+        val prefs = readStoredPrefs(context)
+        val stillPending = prefs.deferredOnboardingSteps.filter { step ->
+            when (step) {
+                "notifications" -> !NoonCountdownNotificationManager.hasNotificationPermission(context)
+                "reliability" -> !(canScheduleExactAlarms(context) &&
+                    NoonCountdownNotificationManager.canPrayerChannelBypassDnd(context))
+                else -> false
+            }
+        }
+        if (stillPending.isEmpty()) {
+            cancelSetupReminderAlarm(context)
+            NoonCountdownNotificationManager.cancelDeferredSetupReminder(context)
+            return
+        }
+
+        NoonCountdownNotificationManager.showDeferredSetupReminder(
+            context = context,
+            pendingCount = stillPending.size,
+            appLanguage = prefs.appLanguage
+        )
+
+        // Advance stage 1 (post-Isyak) -> stage 2 (single final 14-day follow-up), then stop
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = sp.getString(KEY_PREFS_JSON, null)
+        val obj = raw?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
+        if (prefs.onboardingReminderStage <= 1) {
+            val nextTwoWeeksMs = nowEpochMs + TWO_WEEKS_MS
+            obj.put("onboardingReminderStage", 2)
+            obj.put("onboardingReminderNextEpochMs", nextTwoWeeksMs)
+            sp.edit().putString(KEY_PREFS_JSON, obj.toString()).apply()
+            syncSetupReminderAlarm(context, readStoredPrefs(context), nowEpochMs)
+        } else {
+            obj.put("onboardingReminderNextEpochMs", 0L)
+            sp.edit().putString(KEY_PREFS_JSON, obj.toString()).apply()
+            cancelSetupReminderAlarm(context)
+        }
+    }
+
     fun cancelPendingAlarms(context: Context) {
         cancelNextAlertAlarm(context)
         cancelRolloverAlarm(context)
+        cancelSetupReminderAlarm(context)
+    }
+
+    private fun cancelSetupReminderAlarm(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+            action = ACTION_SETUP_REMINDER
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_SETUP_REMINDER,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pi != null) am.cancel(pi)
     }
 
     private fun cancelNextAlertAlarm(context: Context) {

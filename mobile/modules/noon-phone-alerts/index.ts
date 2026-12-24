@@ -18,6 +18,8 @@ export interface PhoneAlertsPermissionStatus {
   osReducedMotion: boolean;
   notificationVibrationMuted: boolean;
   prayerChannelCanBypassDnd: boolean;
+  androidApiLevel: number;
+  deviceManufacturer: string;
 }
 
 export interface NoonPhoneAlertsNativeModule {

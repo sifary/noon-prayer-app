@@ -38,6 +38,7 @@ object NoonCountdownNotificationManager {
     const val NOTIFICATION_ID_COUNTDOWN = 6801
     const val NOTIFICATION_ID_NUDGE = 6802
     const val NOTIFICATION_ID_SCHEDULE_HEALTH = 6804
+    const val NOTIFICATION_ID_SETUP_REMINDER = 6805
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -85,7 +86,7 @@ object NoonCountdownNotificationManager {
             "Prayer tactile nudges",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Quiet visual prayer reminders paired with Noon's custom haptic engine (zero default system buzz)"
+            description = "Leave Vibrate OFF here — Noon plays your custom vibration directly. Turn ON Ignore/Override Do Not Disturb for Total Silence mode."
             enableVibration(false)
             setSound(null, null)
             setShowBadge(true)
@@ -498,6 +499,67 @@ object NoonCountdownNotificationManager {
     fun cancelScheduleHealthPrompt(context: Context) {
         runCatching {
             NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_SCHEDULE_HEALTH)
+        }
+    }
+
+    /**
+     * Posts a single silent reminder (`enableVibration(false)`) after Isyak (or 2 weeks later)
+     * inviting the user to finish setup steps they deferred via "Remind me later".
+     * Tapping deep-links directly to `com.noon.prayer://setup-resume`.
+     */
+    fun showDeferredSetupReminder(
+        context: Context,
+        pendingCount: Int,
+        appLanguage: String = "en"
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannels(context)
+        val lang = appLanguage.lowercase(Locale.ROOT)
+        val count = pendingCount.coerceAtLeast(1)
+
+        val (title, body) = when (lang) {
+            "ms" -> "Lengkapkan persediaan Noon" to
+                "Sentuh di sini untuk menghabiskan $count langkah persediaan yang ditangguhkan."
+            "id" -> "Selesaikan persiapan Noon" to
+                "Ketuk di sini untuk menyelesaikan $count langkah persiapan yang ditunda."
+            "ar" -> "أكمل إعداد تطبيق نون" to
+                "اضغط هنا لإكمال $count من خطوات الإعداد المؤجّلة."
+            else -> "Finish setting up Noon" to
+                "Tap here to finish $count remaining setup ${if (count == 1) "step" else "steps"}."
+        }
+
+        val deepLinkIntent = Intent(Intent.ACTION_VIEW, Uri.parse("com.noon.prayer://setup-resume")).apply {
+            setPackage(context.packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID_SETUP_REMINDER,
+            deepLinkIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_SCHEDULE_UPDATES)
+            .setSmallIcon(R.drawable.ic_noon_notification)
+            .setColor(0xFFE8C680.toInt())
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setContentIntent(pi)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_SETUP_REMINDER, notification)
+        }
+    }
+
+    fun cancelDeferredSetupReminder(context: Context) {
+        runCatching {
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_SETUP_REMINDER)
         }
     }
 }

@@ -527,10 +527,10 @@ export function AlertsScreen({
         </Pressable>
       )}
 
-      {/* 3-Way Brand System 2.0 Segmented Pill Bar (mirroring QiblaScreen) */}
+      {/* 3-Way Brand System 2.0 Segmented Pill Bar (2-line wrap, zero ellipsis) */}
       <View
         style={[
-          styles.segmentedTrack,
+          styles.subTabTrack,
           { backgroundColor: palette.surface, borderColor: palette.lineSoft },
         ]}
       >
@@ -562,7 +562,7 @@ export function AlertsScreen({
                   styles.subTabText,
                   { color: selected ? palette.onGold : palette.muted },
                 ]}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {tab.label}
               </Text>
@@ -1948,19 +1948,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 4,
   },
+  subTabTrack: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    padding: 4,
+    borderRadius: 22,
+    borderWidth: 1,
+    gap: 4,
+  },
   subTabBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
-    minHeight: 40,
-    paddingHorizontal: 6,
-    borderRadius: NOON_RADIUS.pill,
+    minHeight: 48,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+    borderRadius: 18,
   },
   subTabText: {
     fontSize: 12,
     fontWeight: "700",
+    lineHeight: 15,
+    textAlign: "center",
+    flexShrink: 1,
   },
   attentionDot: {
     width: 6,

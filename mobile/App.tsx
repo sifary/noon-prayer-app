@@ -23,6 +23,7 @@ import {
 import {
   NOON_HAPTIC_PROFILES,
   resolveEffectiveWatchHapticProfile,
+  type DeferrableOnboardingStepId,
   type HapticPhase,
   type HapticProfileId,
   type HapticStrengthPreset,
@@ -43,6 +44,8 @@ import {
 import { selectLaunchTier } from "./src/engine/launchChoreography";
 import {
   CURRENT_NOON_APP_VERSION,
+  computeNextIsyakReminderEpochMs,
+  shouldShowDeferredSetupCard,
   shouldShowOnboardingReadiness,
 } from "./src/engine/onboardingReadiness";
 import {
@@ -194,8 +197,15 @@ function NoonMobileShell() {
 
   const [sheetPrayerKey, setSheetPrayerKey] = useState<PrayerKey | null>(null);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
+  const [onboardingMode, setOnboardingMode] = useState<
+    "full" | "resume_deferred"
+  >("full");
+  const [deferredCardDismissedForSession, setDeferredCardDismissedForSession] =
+    useState(false);
   const [hapticsLabVisible, setHapticsLabVisible] = useState(false);
   const pendingOnboardingRef = useRef(false);
+  const hydratedRef = useRef(false);
+  const pendingSetupResumeDeepLinkRef = useRef(false);
   const onboardingVisibleRef = useRef(onboardingVisible);
   onboardingVisibleRef.current = onboardingVisible;
   const sheetPrayerKeyRef = useRef(sheetPrayerKey);
@@ -250,10 +260,58 @@ function NoonMobileShell() {
       : preferences.theme;
   const palette = useMemo(() => getNoonPalette(resolvedTheme), [resolvedTheme]);
 
+  const handleUpdatePreferences = useCallback(
+    (transform: (prev: NoonUserPreferences) => NoonUserPreferences) => {
+      hasUserEditedPrefsRef.current = true;
+      setPreferences((prev) => {
+        const next = transform(prev);
+        prefsRef.current = next;
+        void repo.savePreferences(next);
+        void syncPhoneAlertsAndCountdown(
+          scheduleRef.current,
+          next,
+          locationRef.current
+        );
+        void pushPreferencesToWatch(next).then((res) =>
+          setWearSyncDetailOverride(res.detail)
+        );
+        return next;
+      });
+    },
+    [repo]
+  );
+
+  const pruneGrantedDeferredSteps = useCallback(
+    (status: PhoneAlertsPermissionStatus) => {
+      const current = prefsRef.current.deferredOnboardingSteps ?? [];
+      if (current.length === 0) return;
+      const remaining = current.filter((step) => {
+        if (step === "notifications") return !status.notificationsGranted;
+        if (step === "reliability") {
+          const exactOk =
+            status.androidApiLevel < 31 || status.canScheduleExactAlarms;
+          return !(exactOk && status.prayerChannelCanBypassDnd);
+        }
+        return true;
+      });
+      if (remaining.length === current.length) return;
+      handleUpdatePreferences((prev) => ({
+        ...prev,
+        deferredOnboardingSteps: remaining,
+        onboardingReminderStage:
+          remaining.length === 0 ? 0 : prev.onboardingReminderStage,
+        onboardingReminderNextEpochMs:
+          remaining.length === 0 ? null : prev.onboardingReminderNextEpochMs,
+      }));
+    },
+    [handleUpdatePreferences]
+  );
+
   const refreshPhonePermissions = useCallback(async () => {
     const status = await getPhoneAlertsPermissionStatus();
     setPhonePermissions(status);
-  }, []);
+    pruneGrantedDeferredSteps(status);
+  }, [pruneGrantedDeferredSteps]);
 
   const refreshLocationPermission = useCallback(async () => {
     try {
@@ -282,27 +340,6 @@ function NoonMobileShell() {
       // Keep previous status quietly
     }
   }, []);
-
-  const handleUpdatePreferences = useCallback(
-    (transform: (prev: NoonUserPreferences) => NoonUserPreferences) => {
-      hasUserEditedPrefsRef.current = true;
-      setPreferences((prev) => {
-        const next = transform(prev);
-        prefsRef.current = next;
-        void repo.savePreferences(next);
-        void syncPhoneAlertsAndCountdown(
-          scheduleRef.current,
-          next,
-          locationRef.current
-        );
-        void pushPreferencesToWatch(next).then((res) =>
-          setWearSyncDetailOverride(res.detail)
-        );
-        return next;
-      });
-    },
-    [repo]
-  );
 
   const handleSelectZone = useCallback(
     async (
@@ -529,6 +566,19 @@ function NoonMobileShell() {
         setHapticsLabVisible(true);
         return;
       }
+      if (lower.includes("://setup-resume")) {
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
+        setActiveTab("schedule");
+        if (hydratedRef.current) {
+          const deferred = prefsRef.current.deferredOnboardingSteps ?? [];
+          setOnboardingMode(deferred.length > 0 ? "resume_deferred" : "full");
+          setOnboardingVisible(true);
+        } else {
+          pendingSetupResumeDeepLinkRef.current = true;
+        }
+        return;
+      }
       if (
         lower.includes("://refresh-location") ||
         lower.includes("://travel-check")
@@ -586,27 +636,67 @@ function NoonMobileShell() {
         );
       }
 
-      const effectivePrefs = hasUserEditedPrefsRef.current
+      const rawEffectivePrefs = hasUserEditedPrefsRef.current
         ? prefsRef.current
         : hydrated.preferences;
 
+      // Auto-prune any deferred onboarding steps that are already satisfied on launch
+      const currentDeferred = rawEffectivePrefs.deferredOnboardingSteps ?? [];
+      const prunedDeferred = currentDeferred.filter((step) => {
+        if (step === "notifications") return !permStatus.notificationsGranted;
+        if (step === "reliability") {
+          const exactOk =
+            permStatus.androidApiLevel < 31 || permStatus.canScheduleExactAlarms;
+          return !(exactOk && permStatus.prayerChannelCanBypassDnd);
+        }
+        return true;
+      });
+      const effectivePrefs: NoonUserPreferences =
+        prunedDeferred.length !== currentDeferred.length
+          ? {
+              ...rawEffectivePrefs,
+              deferredOnboardingSteps: prunedDeferred,
+              onboardingReminderStage:
+                prunedDeferred.length === 0
+                  ? 0
+                  : rawEffectivePrefs.onboardingReminderStage,
+              onboardingReminderNextEpochMs:
+                prunedDeferred.length === 0
+                  ? null
+                  : rawEffectivePrefs.onboardingReminderNextEpochMs,
+            }
+          : rawEffectivePrefs;
+
       setSchedule(effectiveSchedule);
-      if (!hasUserEditedPrefsRef.current) {
-        setPreferences(hydrated.preferences);
-        prefsRef.current = hydrated.preferences;
+      if (!hasUserEditedPrefsRef.current || prunedDeferred.length !== currentDeferred.length) {
+        setPreferences(effectivePrefs);
+        prefsRef.current = effectivePrefs;
+        if (prunedDeferred.length !== currentDeferred.length) {
+          void repo.savePreferences(effectivePrefs);
+        }
       }
       setLocation(hydrated.location);
       locationRef.current = hydrated.location;
       setPhonePermissions(permStatus);
+      hydratedRef.current = true;
       void refreshLocationPermission();
 
-      const shouldPrompt = shouldShowOnboardingReadiness({
-        currentAppVersion: CURRENT_NOON_APP_VERSION,
-        isFirstInstall: hydrated.isFirstInstall,
-        preferences: effectivePrefs,
-        permissions: permStatus,
-      });
-      pendingOnboardingRef.current = shouldPrompt;
+      if (pendingSetupResumeDeepLinkRef.current) {
+        pendingSetupResumeDeepLinkRef.current = false;
+        pendingOnboardingRef.current = false;
+        const deferred = effectivePrefs.deferredOnboardingSteps ?? [];
+        setOnboardingMode(deferred.length > 0 ? "resume_deferred" : "full");
+        setLaunchVisible(false);
+        setOnboardingVisible(true);
+      } else {
+        const shouldPrompt = shouldShowOnboardingReadiness({
+          currentAppVersion: CURRENT_NOON_APP_VERSION,
+          isFirstInstall: hydrated.isFirstInstall,
+          preferences: effectivePrefs,
+          permissions: permStatus,
+        });
+        pendingOnboardingRef.current = shouldPrompt;
+      }
 
       const tier = selectLaunchTier({
         isFirstInstall: hydrated.isFirstInstall,
@@ -761,6 +851,77 @@ function NoonMobileShell() {
     }));
   }, [handleUpdatePreferences]);
 
+  const handleDeferOnboardingStep = useCallback(
+    (step: DeferrableOnboardingStepId) => {
+      const nowMs = Date.now();
+      const computedNextIsyakMs = computeNextIsyakReminderEpochMs(
+        scheduleRef.current,
+        nowMs
+      );
+      setDeferredCardDismissedForSession(false);
+      handleUpdatePreferences((prev) => {
+        const existing = prev.deferredOnboardingSteps ?? [];
+        const merged = existing.includes(step) ? existing : [...existing, step];
+        const existingFutureEpoch =
+          typeof prev.onboardingReminderNextEpochMs === "number" &&
+          prev.onboardingReminderNextEpochMs > nowMs + 60_000
+            ? prev.onboardingReminderNextEpochMs
+            : null;
+        return {
+          ...prev,
+          deferredOnboardingSteps: merged,
+          onboardingReminderStage: existingFutureEpoch
+            ? prev.onboardingReminderStage || 1
+            : 1,
+          onboardingReminderNextEpochMs:
+            existingFutureEpoch ?? computedNextIsyakMs,
+        };
+      });
+    },
+    [handleUpdatePreferences]
+  );
+
+  const handleClearDeferredStep = useCallback(
+    (step: DeferrableOnboardingStepId) => {
+      handleUpdatePreferences((prev) => {
+        const existing = prev.deferredOnboardingSteps ?? [];
+        if (!existing.includes(step)) return prev;
+        const remaining = existing.filter((s) => s !== step);
+        return {
+          ...prev,
+          deferredOnboardingSteps: remaining,
+          onboardingReminderStage:
+            remaining.length === 0 ? 0 : prev.onboardingReminderStage,
+          onboardingReminderNextEpochMs:
+            remaining.length === 0 ? null : prev.onboardingReminderNextEpochMs,
+        };
+      });
+    },
+    [handleUpdatePreferences]
+  );
+
+  const handleResumeDeferredSetup = useCallback(() => {
+    void playUiMicroTick();
+    setOnboardingMode("resume_deferred");
+    setOnboardingVisible(true);
+  }, []);
+
+  const showDeferredSetupBanner = useMemo(() => {
+    if (deferredCardDismissedForSession) return false;
+    return shouldShowDeferredSetupCard({
+      deferredSteps: preferences.deferredOnboardingSteps,
+      notificationsGranted: phonePermissions.notificationsGranted,
+      reminderNextEpochMs: preferences.onboardingReminderNextEpochMs,
+      nowMs: now.getTime(),
+    });
+  }, [
+    deferredCardDismissedForSession,
+    preferences.deferredOnboardingSteps,
+    preferences.onboardingReminderNextEpochMs,
+    phonePermissions.notificationsGranted,
+    now,
+  ]);
+
   const handleEditSinglePrayer = useCallback(
     (prayer: PrayerKey, updated: PerPrayerReminderConfig) => {
       handleUpdatePreferences((prev) => ({
@@ -912,6 +1073,7 @@ function NoonMobileShell() {
     setLaunchVisible(false);
     void repo.markFirstLaunchCompleted();
     if (pendingOnboardingRef.current) {
+      setOnboardingMode("full");
       setOnboardingVisible(true);
     }
   }, [repo]);
@@ -944,6 +1106,15 @@ function NoonMobileShell() {
             refreshing={refreshing}
             travelBanner={travelBanner}
             onDismissTravelBanner={() => setTravelBanner(null)}
+            deferredSetupCount={
+              showDeferredSetupBanner
+                ? (preferences.deferredOnboardingSteps?.length ?? 0)
+                : 0
+            }
+            onResumeDeferredSetup={handleResumeDeferredSetup}
+            onDismissDeferredSetup={() =>
+              setDeferredCardDismissedForSession(true)
+            }
             onRefresh={() => void handleRefresh()}
             onPressPrayerRow={(row: ResolvedPrayerRow) => {
               void playUiMicroTick();
@@ -1014,7 +1185,10 @@ function NoonMobileShell() {
             onSelectQuickZone={(z) => void handleSelectZone(z)}
             onSyncWatchNow={() => void handleSyncWatchNow()}
             onReplayOriginReveal={handleOpenQuranicMorph}
-            onOpenReadinessGuide={() => setOnboardingVisible(true)}
+            onOpenReadinessGuide={() => {
+              setOnboardingMode("full");
+              setOnboardingVisible(true);
+            }}
             onOpenHapticsLab={() => setHapticsLabVisible(true)}
           />
         )}
@@ -1102,16 +1276,20 @@ function NoonMobileShell() {
         }}
       />
 
-      {/* First-Open & Per-Update Guided 3-Step Onboarding / Readiness Wizard */}
+      {/* Full-Screen Step-by-Step Interactive Onboarding & Deferred Setup Wizard */}
       <OnboardingReadinessModal
         visible={onboardingVisible && !launchVisible}
+        mode={onboardingMode}
         preferences={preferences}
+        snapshot={snapshot}
         location={location}
         locationPermission={locationPermission}
         detectingLocation={detectingLocation}
         phonePermissions={phonePermissions}
+        reducedMotion={reducedMotionEnabled}
         palette={palette}
         onUpdatePreferences={handleUpdatePreferences}
+        onSelectManualZone={(z) => void handleSelectZone(z)}
         onPreviewPhone={(
           phase,
           profileOverride,
@@ -1139,8 +1317,9 @@ function NoonMobileShell() {
         onOpenPrayerChannelSettings={() =>
           void handleOpenPrayerChannelSettings()
         }
+        onDeferStep={handleDeferOnboardingStep}
+        onClearDeferredStep={handleClearDeferredStep}
         onComplete={handleDismissOnboarding}
-        onSkip={handleDismissOnboarding}
       />
 
       {/* Elongated 3.1 s First-Open / 1.35 s Everyday Splash with Stroke Haptics (zero Quranic verse) */}

@@ -28,7 +28,10 @@ import {
   getNoonCopy,
   mapLanguageToNamingPreset,
 } from "../i18n/noonLocale";
-import type { StoredLocationMeta } from "../services/scheduleRepository";
+import {
+  QUICK_ZONES,
+  type StoredLocationMeta,
+} from "../services/scheduleRepository";
 import {
   NOON_FONTS,
   NOON_RADIUS,
@@ -36,58 +39,6 @@ import {
   type NoonPalette,
 } from "../theme/noonTheme";
 import { NoonIcon } from "../components/NoonIcons";
-
-const QUICK_ZONES: readonly StoredLocationMeta[] = [
-  {
-    lat: 5.2946,
-    lng: 100.2593,
-    authority: "jakim",
-    zone: "PNG01",
-    zoneName: "Pulau Pinang",
-    state: "Pulau Pinang",
-    countryCode: "MY",
-    countryName: "Malaysia",
-    timezone: "Asia/Kuala_Lumpur",
-    locationPrecision: "manual",
-  },
-  {
-    lat: 3.1579,
-    lng: 101.7116,
-    authority: "jakim",
-    zone: "WLY01",
-    zoneName: "Kuala Lumpur, Putrajaya",
-    state: "Kuala Lumpur",
-    countryCode: "MY",
-    countryName: "Malaysia",
-    timezone: "Asia/Kuala_Lumpur",
-    locationPrecision: "manual",
-  },
-  {
-    lat: -6.2088,
-    lng: 106.8456,
-    authority: "kemenag",
-    zone: "1301",
-    zoneName: "DKI Jakarta",
-    state: "DKI Jakarta",
-    countryCode: "ID",
-    countryName: "Indonesia",
-    timezone: "Asia/Jakarta",
-    locationPrecision: "manual",
-  },
-  {
-    lat: 1.3521,
-    lng: 103.8198,
-    authority: "aladhan",
-    zone: "SG",
-    zoneName: "Singapore",
-    state: "Singapore",
-    countryCode: "SG",
-    countryName: "Singapore",
-    timezone: "Asia/Singapore",
-    recommendedAladhanMethod: 11,
-    locationPrecision: "manual",
-  },
-];
 
 const NAMING_IDS: readonly NamingPresetId[] = [
   "malaysia",

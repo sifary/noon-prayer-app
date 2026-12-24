@@ -172,6 +172,9 @@ export interface NoonUiCopy {
     offlineEstimateBody: string;
     cachedBannerBody: string;
     dismissNoticeA11y: string;
+    deferredSetupTitle: string;
+    deferredSetupBody: (count: number) => string;
+    deferredSetupBtn: string;
   };
   qibla: {
     screenTitle: string;
@@ -358,13 +361,26 @@ export interface NoonUiCopy {
     stepTab2: string;
     stepTab3: string;
     stepLanguageTitle: string;
+    stepLanguageBody: string;
     stepLocationTitle: string;
     stepLocationSub: string;
+    locationPrivacyNote: string;
+    locationPopupTitle: string;
+    locationPopupPrecise: string;
+    locationPopupApprox: string;
+    locationPopupWhileUsing: string;
+    locationDetectedPrefix: string;
+    locationLoadingLabel: string;
     locationPreciseGranted: string;
     locationApproxGranted: string;
     locationNotGranted: string;
     locationAllowBtn: string;
     locationUpgradeBtn: string;
+    locationSkipModalTitle: string;
+    locationSkipModalBody: string;
+    locationSkipManualHeading: string;
+    locationSkipKeepDefaultBtn: string;
+    locationSkipBackBtn: string;
     grantMissingPermsBtn: string;
     allPermsReadyLabel: string;
     stepAlertsTitle: string;
@@ -376,11 +392,28 @@ export interface NoonUiCopy {
     stepNotifSub: string;
     notifGranted: string;
     notifAllowBtn: string;
+    notifRowTipLabel: string;
+    notifPinToggleTitle: string;
+    notifPinToggleSub: string;
     stepDndTitle: string;
+    stepReliabilityTitle: string;
+    stepReliabilitySub: string;
     dndStandardReady: string;
     dndOverrideActive: string;
+    dndOpenSettingsBtn: string;
+    dndLeaveVibrateOffBadge: string;
+    dndLeaveVibrateOffNote: string;
+    dndTurnOnNote: string;
     stepHapticTitle: string;
     stepHapticSub: string;
+    hapticsEducationLead: string;
+    hapticsPhoneWatchLabel: string;
+    remindMeLaterBtn: string;
+    remindNoticeTitle: string;
+    remindNoticeBodyNotifOn: string;
+    remindNoticeBodyNotifOff: string;
+    remindNoticeConfirmBtn: string;
+    resumeEyebrow: string;
     skipNote: string;
     skipBtn: string;
     skipShortBtn: string;
@@ -430,6 +463,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Offline estimate (Fajr 20° / Isha 18°). Official schedule restores when online.",
       cachedBannerBody: "Showing cached schedule. Pull down to refresh.",
       dismissNoticeA11y: "Dismiss zone update notice",
+      deferredSetupTitle: "Finish setting up Noon",
+      deferredSetupBody: (count) =>
+        `${count} optional setup ${count === 1 ? "step" : "steps"} left — resume anytime.`,
+      deferredSetupBtn: "Continue setup",
     },
     qibla: {
       screenTitle: "Qibla",
@@ -694,50 +731,91 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       reopenSetupBtn: "Open setup & permissions readiness guide",
     },
     onboarding: {
-      eyebrow: "NOON SETUP & READINESS",
+      eyebrow: "NOON SETUP",
       title: "Prayer, quietly present",
       subtitle:
-        "Set your language, grant location & alert permissions, and pick your vibration feel.",
+        "A few quick steps so your prayer times, Qibla map, and quiet vibrations work seamlessly.",
       stepProgressLabel: (step, total) => `Step ${step} of ${total}`,
       stepTab1: "1. Language & GPS",
       stepTab2: "2. Permissions",
       stepTab3: "3. Vibration",
-      stepLanguageTitle: "App language",
-      stepLocationTitle: "Location for prayer zone & Qibla",
+      stepLanguageTitle: "Choose your language",
+      stepLanguageBody:
+        "Updates the interface, prayer naming preset, notifications, and Surah Al-Qalam tafsir immediately.",
+      stepLocationTitle: "Enable precise location",
       stepLocationSub:
-        "Allow foreground location (Precise recommended) so Noon automatically loads your local official prayer times and pins your exact rooftop on the Qibla Satellite Map.",
-      locationPreciseGranted: "Precise location granted",
+        "Choose Precise and While using the app so Noon loads your local official prayer times and pins your exact rooftop on the Qibla Satellite Map.",
+      locationPrivacyNote:
+        "Used only while Noon is open — never tracked in the background.",
+      locationPopupTitle: "Allow Noon to access location?",
+      locationPopupPrecise: "Precise",
+      locationPopupApprox: "Approximate",
+      locationPopupWhileUsing: "While using the app",
+      locationDetectedPrefix: "Location detected",
+      locationLoadingLabel: "Detecting your prayer zone & times...",
+      locationPreciseGranted: "Precise location active",
       locationApproxGranted:
         "Approximate location active — tap below to upgrade to Precise GPS",
       locationNotGranted: "Location not allowed yet — using default zone",
       locationAllowBtn: "Allow Precise Location",
       locationUpgradeBtn: "Upgrade to Precise GPS",
+      locationSkipModalTitle: "Skip location access?",
+      locationSkipModalBody:
+        "Without location, prayer times will default to Pulau Pinang (PNG01) and Qibla direction may be inaccurate for your area. You can pick a city manually below or continue.",
+      locationSkipManualHeading: "Pick a zone manually",
+      locationSkipKeepDefaultBtn: "Continue with Penang",
+      locationSkipBackBtn: "Back to GPS",
       grantMissingPermsBtn: "Allow essential permissions",
       allPermsReadyLabel: "Core alert permissions are ready",
-      stepAlertsTitle: "Exact prayer alarm timing",
+      stepAlertsTitle: "On-time exact alarms",
       stepAlertsSub:
-        "Allow exact alarms so custom vibrations fire on the exact minute even when your screen is locked.",
+        "Allow exact alarms so your custom vibrations fire on the exact minute even when your screen is locked.",
       exactAlarmGranted: "Exact alarm timing is active",
       exactAlarmNeeded: "Exact alarms off — allow for on-time vibrations",
-      exactAlarmAllowBtn: "Allow exact alarms",
+      exactAlarmAllowBtn: "Open Exact Alarms",
       stepNotifTitle: "Notifications & live timer",
       stepNotifSub:
-        "Shows quiet prayer banners and the ticking countdown timer in your notification shade.",
+        "Allow quiet prayer notifications for Pre-prayer, Waktu, Post-prayer, and the live ticking countdown timer in your shade.",
       notifGranted: "Notifications permission granted",
       notifAllowBtn: "Allow notifications",
-      stepDndTitle: "Silent Mode & Do Not Disturb",
-      dndStandardReady: "Active in Silent Mode & standard DND (Alarm channel)",
-      dndOverrideActive: "Total Silence DND override enabled",
-      stepHapticTitle: "Preferred vibration style & strength",
+      notifRowTipLabel:
+        "Tip: Tap any prayer row in Today's Timetable to toggle Pre, Waktu, or Post individually.",
+      notifPinToggleTitle: "Show & pin live countdown timer",
+      notifPinToggleSub:
+        "Keeps your ticking countdown anchored on the lock screen & shade (Android 14+ allows swiping when unlocked).",
+      stepDndTitle: "Allow vibration during Do Not Disturb",
+      stepReliabilityTitle: "On-time alerts & Do Not Disturb",
+      stepReliabilitySub:
+        "Ensure vibrations fire on the exact minute and remain felt even during strict Total Silence Do Not Disturb.",
+      dndStandardReady:
+        "Works in Silent Mode & standard Do Not Disturb automatically (Alarm channel).",
+      dndOverrideActive: "Total Silence Do Not Disturb override enabled",
+      dndOpenSettingsBtn: "Open Do Not Disturb settings",
+      dndLeaveVibrateOffBadge: "Leave OFF",
+      dndLeaveVibrateOffNote:
+        "Leave Vibrate OFF on this page — Noon plays your custom pattern directly on the motor.",
+      dndTurnOnNote:
+        "Turn this ON only if you want prayer alerts to break through strict Total Silence.",
+      stepHapticTitle: "Choose your vibration feel",
       stepHapticSub:
-        "Defaults to Noon Classic (970 ms). Adjust strength or tap any style to feel it right away.",
+        "Each style plays 3 distinct rhythms for Pre-prayer, Prayer time (Waktu), and Post-prayer. Tap to feel right away.",
+      hapticsEducationLead: "3 distinct stages per style",
+      hapticsPhoneWatchLabel: "Phone & Wear OS Watch",
+      remindMeLaterBtn: "Remind me later",
+      remindNoticeTitle: "We'll remind you quietly",
+      remindNoticeBodyNotifOn:
+        "We'll send one silent reminder 5 minutes after your next Isyak (and one final reminder in 2 weeks if still unfinished). Any other skipped items will bundle into the same reminder.",
+      remindNoticeBodyNotifOff:
+        "Since notifications aren't enabled yet, we'll show one quiet card at the top of Schedule so you can finish whenever you're ready.",
+      remindNoticeConfirmBtn: "Got it",
+      resumeEyebrow: "FINISH NOON SETUP",
       skipNote:
-        "You can customize all 7 tactile styles, strength, 2× repeat, and per-prayer offsets anytime in the Alerts tab.",
+        "You can customize all 7 tactile styles, strength, 2× repeat, and per-prayer offsets anytime in Alerts.",
       skipBtn: "Skip for now",
       skipShortBtn: "Skip",
       backBtn: "Back",
       nextBtn: "Next",
-      doneBtn: "Save & continue",
+      doneBtn: "Finish setup",
     },
     feedback: {
       wearReadyDefault: "Ready to sync with Wear OS",
@@ -786,6 +864,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Anggaran luar talian (Subuh 20° / Isyak 18°). Jadual rasmi pulih apabila dalam talian.",
       cachedBannerBody: "Memaparkan jadual tersimpan. Tarik ke bawah untuk segar semula.",
       dismissNoticeA11y: "Tutup notis perubahan zon",
+      deferredSetupTitle: "Lengkapkan persediaan Noon",
+      deferredSetupBody: (count) =>
+        `${count} langkah persediaan pilihan masih tinggal — sambung bila-bila masa.`,
+      deferredSetupBtn: "Sambung persediaan",
     },
     qibla: {
       screenTitle: "Arah Kiblat",
@@ -1054,47 +1136,88 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       eyebrow: "PERSEDIAAN NOON",
       title: "Waktu dirasai, solat diingati",
       subtitle:
-        "Tetapkan bahasa, benarkan lokasi & kebenaran isyarat, dan pilih gaya getaran anda.",
+        "Beberapa langkah ringkas supaya waktu solat, peta Kiblat dan getaran senyap berfungsi lancar.",
       stepProgressLabel: (step, total) => `Langkah ${step} daripada ${total}`,
       stepTab1: "1. Bahasa & GPS",
       stepTab2: "2. Kebenaran",
       stepTab3: "3. Getaran",
-      stepLanguageTitle: "Bahasa aplikasi",
-      stepLocationTitle: "Lokasi untuk zon solat & Kiblat",
+      stepLanguageTitle: "Pilih bahasa aplikasi",
+      stepLanguageBody:
+        "Mengemas kini antaramuka, nama waktu solat, notifikasi serta tafsir Surah Al-Qalam serta-merta.",
+      stepLocationTitle: "Aktifkan lokasi tepat",
       stepLocationSub:
-        "Benarkan lokasi semasa aplikasi dibuka (GPS Tepat disyorkan) agar Noon mengesan zon rasmi anda secara automatik dan menanda bumbung tepat di Peta Satelit Kiblat.",
-      locationPreciseGranted: "Lokasi GPS Tepat dibenarkan",
+        "Pilih Tepat dan Semasa menggunakan aplikasi supaya Noon memuatkan waktu solat rasmi setempat dan menanda bumbung tepat di Peta Satelit Kiblat.",
+      locationPrivacyNote:
+        "Digunakan hanya semasa Noon dibuka — tidak pernah dijejak di latar belakang.",
+      locationPopupTitle: "Benarkan Noon mengakses lokasi?",
+      locationPopupPrecise: "Tepat",
+      locationPopupApprox: "Anggaran",
+      locationPopupWhileUsing: "Semasa menggunakan aplikasi",
+      locationDetectedPrefix: "Lokasi dikesan",
+      locationLoadingLabel: "Mengesan zon & waktu solat anda...",
+      locationPreciseGranted: "Lokasi tepat aktif",
       locationApproxGranted:
         "Lokasi anggaran aktif — sentuh di bawah untuk naik taraf ke GPS Tepat",
       locationNotGranted: "Lokasi belum dibenarkan — menggunakan zon lalai",
       locationAllowBtn: "Benarkan Lokasi Tepat",
       locationUpgradeBtn: "Naik taraf ke GPS Tepat",
+      locationSkipModalTitle: "Langkau akses lokasi?",
+      locationSkipModalBody:
+        "Tanpa lokasi, waktu solat akan ditetapkan kepada Pulau Pinang (PNG01) dan arah Kiblat mungkin tidak tepat bagi kawasan anda. Pilih bandar secara manual di bawah atau teruskan.",
+      locationSkipManualHeading: "Pilih zon secara manual",
+      locationSkipKeepDefaultBtn: "Teruskan dengan Pulau Pinang",
+      locationSkipBackBtn: "Kembali ke GPS",
       grantMissingPermsBtn: "Benarkan kebenaran utama",
       allPermsReadyLabel: "Kebenaran utama isyarat telah siap",
-      stepAlertsTitle: "Ketepatan masa penggera solat",
+      stepAlertsTitle: "Penggera tepat pada waktunya",
       stepAlertsSub:
         "Benarkan penggera tepat supaya getaran khas berbunyi tepat pada minitnya walaupun skrin dikunci.",
       exactAlarmGranted: "Penggera tepat telah aktif",
       exactAlarmNeeded: "Penggera tepat dimatikan — benarkan untuk ketepatan masa",
-      exactAlarmAllowBtn: "Benarkan penggera tepat",
+      exactAlarmAllowBtn: "Buka Penggera Tepat",
       stepNotifTitle: "Notifikasi & pemasa langsung",
       stepNotifSub:
-        "Memaparkan sepanduk solat senyap dan pemasa kiraan detik langsung.",
+        "Benarkan notifikasi senyap untuk Pra-solat, Waktu, Pasca-solat serta pemasa kiraan detik langsung di ruang notifikasi.",
       notifGranted: "Kebenaran notifikasi diberikan",
       notifAllowBtn: "Benarkan notifikasi",
-      stepDndTitle: "Mod Senyap & Jangan Ganggu (DND)",
-      dndStandardReady: "Aktif dalam Mod Senyap & DND biasa (saluran Penggera)",
-      dndOverrideActive: "Pengecualian DND Senyap Sepenuhnya aktif",
-      stepHapticTitle: "Gaya & kekuatan getaran pilihan",
+      notifRowTipLabel:
+        "Tip: Sentuh mana-mana baris solat di Jadual Hari Ini untuk matikan Pra, Waktu atau Pasca secara berasingan.",
+      notifPinToggleTitle: "Papar & semat pemasa kiraan detik",
+      notifPinToggleSub:
+        "Mengekalkan pemasa pada skrin kunci & ruang notifikasi (Android 14+ membolehkan sapu buang apabila skrin dibuka).",
+      stepDndTitle: "Benarkan getaran semasa Jangan Ganggu",
+      stepReliabilityTitle: "Ketepatan masa & Jangan Ganggu",
+      stepReliabilitySub:
+        "Pastikan getaran tepat pada minitnya dan tetap dirasai walaupun dalam mod Jangan Ganggu Senyap Sepenuhnya.",
+      dndStandardReady:
+        "Berfungsi secara automatik dalam Mod Senyap & Jangan Ganggu biasa (saluran Penggera).",
+      dndOverrideActive: "Pengecualian Jangan Ganggu Senyap Sepenuhnya aktif",
+      dndOpenSettingsBtn: "Buka tetapan Jangan Ganggu",
+      dndLeaveVibrateOffBadge: "Biarkan MATI",
+      dndLeaveVibrateOffNote:
+        "Biarkan Getar MATI di halaman ini — Noon memainkan corak khas anda terus melalui motor telefon.",
+      dndTurnOnNote:
+        "Hidupkan ini hanya jika anda mahu isyarat solat menembusi mod Senyap Sepenuhnya.",
+      stepHapticTitle: "Pilih rasa getaran anda",
       stepHapticSub:
-        "Lalai ialah Noon Classic (970 ms). Laras kekuatan atau sentuh mana-mana gaya untuk merasainya.",
+        "Setiap gaya mempunyai 3 rentak berbeza untuk Pra-solat, Masuk Waktu dan Pasca-solat. Sentuh untuk rasainya segera.",
+      hapticsEducationLead: "3 peringkat berbeza bagi setiap gaya",
+      hapticsPhoneWatchLabel: "Telefon & Jam Wear OS",
+      remindMeLaterBtn: "Ingatkan kemudian",
+      remindNoticeTitle: "Kami akan ingatkan dengan tenang",
+      remindNoticeBodyNotifOn:
+        "Kami akan menghantar satu peringatan senyap 5 minit selepas Isyak seterusnya (dan satu peringatan terakhir 2 minggu kemudian jika belum selesai). Pilihan lain akan digabungkan dalam peringatan yang sama.",
+      remindNoticeBodyNotifOff:
+        "Memandangkan notifikasi belum dibenarkan, kami akan memaparkan satu kad ringkas di bahagian atas Jadual supaya anda boleh sambung bila-bila masa.",
+      remindNoticeConfirmBtn: "Faham",
+      resumeEyebrow: "LENGKAPKAN PERSEDIAAN NOON",
       skipNote:
         "Anda boleh mengubah semua 7 gaya getaran, kekuatan, ulangan 2× dan masa setiap solat pada bila-bila masa di tab Isyarat.",
       skipBtn: "Langkau buat masa ini",
       skipShortBtn: "Langkau",
       backBtn: "Kembali",
       nextBtn: "Seterusnya",
-      doneBtn: "Simpan & teruskan",
+      doneBtn: "Selesai persediaan",
     },
     feedback: {
       wearReadyDefault: "Sedia disegerak dengan Wear OS",
@@ -1143,6 +1266,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Estimasi luring (Subuh 20° / Isya 18°). Jadwal resmi kembali saat terhubung.",
       cachedBannerBody: "Menampilkan jadwal tersimpan. Tarik ke bawah untuk perbarui.",
       dismissNoticeA11y: "Tutup pemberitahuan perubahan zona",
+      deferredSetupTitle: "Selesaikan persiapan Noon",
+      deferredSetupBody: (count) =>
+        `${count} langkah persiapan opsional tersisa — lanjutkan kapan saja.`,
+      deferredSetupBtn: "Lanjutkan persiapan",
     },
     qibla: {
       screenTitle: "Arah Kiblat",
@@ -1411,47 +1538,88 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       eyebrow: "PERSIAPAN NOON",
       title: "Waktu terasa, salat terjaga",
       subtitle:
-        "Atur bahasa, izinkan lokasi & pengingat, dan pilih gaya getaran Anda.",
+        "Beberapa langkah singkat agar waktu salat, peta Kiblat, dan getaran hening bekerja lancar.",
       stepProgressLabel: (step, total) => `Langkah ${step} dari ${total}`,
       stepTab1: "1. Bahasa & GPS",
       stepTab2: "2. Izin",
       stepTab3: "3. Getaran",
-      stepLanguageTitle: "Bahasa aplikasi",
-      stepLocationTitle: "Lokasi untuk zona salat & Kiblat",
+      stepLanguageTitle: "Pilih bahasa aplikasi",
+      stepLanguageBody:
+        "Langsung memperbarui tampilan, nama waktu salat, notifikasi, dan tafsir Surah Al-Qalam.",
+      stepLocationTitle: "Aktifkan lokasi akurat",
       stepLocationSub:
-        "Izinkan lokasi saat aplikasi digunakan (GPS Akurat disarankan) agar Noon otomatis memuat jadwal resmi daerah Anda dan menandai bangunan Anda di Peta Satelit Kiblat.",
-      locationPreciseGranted: "Izin lokasi GPS Akurat aktif",
+        "Pilih Akurat dan Saat aplikasi digunakan agar Noon memuat jadwal resmi daerah Anda dan menandai atap Anda di Peta Satelit Kiblat.",
+      locationPrivacyNote:
+        "Hanya dipakai saat Noon dibuka — tidak pernah dilacak di latar belakang.",
+      locationPopupTitle: "Izinkan Noon mengakses lokasi?",
+      locationPopupPrecise: "Akurat",
+      locationPopupApprox: "Perkiraan",
+      locationPopupWhileUsing: "Saat aplikasi digunakan",
+      locationDetectedPrefix: "Lokasi terdeteksi",
+      locationLoadingLabel: "Mendeteksi zona & jadwal salat Anda...",
+      locationPreciseGranted: "Lokasi akurat aktif",
       locationApproxGranted:
         "Lokasi perkiraan aktif — ketuk di bawah untuk naik ke GPS Akurat",
       locationNotGranted: "Lokasi belum diizinkan — memakai zona bawaan",
       locationAllowBtn: "Izinkan Lokasi Akurat",
       locationUpgradeBtn: "Naikkan ke GPS Akurat",
+      locationSkipModalTitle: "Lewati izin lokasi?",
+      locationSkipModalBody:
+        "Tanpa lokasi, jadwal salat memakai Pulau Pinang (PNG01) secara bawaan dan arah Kiblat mungkin tidak sesuai daerah Anda. Pilih kota secara manual di bawah atau lanjutkan.",
+      locationSkipManualHeading: "Pilih zona secara manual",
+      locationSkipKeepDefaultBtn: "Lanjut dengan Pulau Pinang",
+      locationSkipBackBtn: "Kembali ke GPS",
       grantMissingPermsBtn: "Izinkan akses utama",
       allPermsReadyLabel: "Izin utama pengingat sudah siap",
-      stepAlertsTitle: "Ketepatan alarm pengingat salat",
+      stepAlertsTitle: "Alarm tepat waktu",
       stepAlertsSub:
         "Izinkan alarm tepat waktu agar getaran khusus berjalan di menit yang akurat walau layar terkunci.",
       exactAlarmGranted: "Alarm tepat waktu aktif",
       exactAlarmNeeded: "Alarm tepat nonaktif — izinkan untuk ketepatan waktu",
-      exactAlarmAllowBtn: "Izinkan alarm tepat",
+      exactAlarmAllowBtn: "Buka Alarm Tepat",
       stepNotifTitle: "Notifikasi & timer langsung",
       stepNotifSub:
-        "Menampilkan banner salat hening dan timer hitung mundur langsung.",
+        "Izinkan notifikasi hening untuk Pra-salat, Waktu, Pasca-salat, serta timer hitung mundur langsung di bilah notifikasi.",
       notifGranted: "Izin notifikasi diberikan",
       notifAllowBtn: "Izinkan notifikasi",
-      stepDndTitle: "Mode Hening & Jangan Ganggu (DND)",
-      dndStandardReady: "Aktif di Mode Hening & DND standar (saluran Alarm)",
-      dndOverrideActive: "Pengecualian DND Hening Total aktif",
-      stepHapticTitle: "Gaya & kekuatan getaran pilihan",
+      notifRowTipLabel:
+        "Tips: Ketuk baris salat mana saja di Jadwal Hari Ini untuk mematikan Pra, Waktu, atau Pasca satu per satu.",
+      notifPinToggleTitle: "Tampilkan & sematkan timer langsung",
+      notifPinToggleSub:
+        "Menjaga timer tetap tampil di layar kunci & bilah notifikasi (Android 14+ mengizinkan geser hapus saat layar terbuka).",
+      stepDndTitle: "Izinkan getaran saat Jangan Ganggu",
+      stepReliabilityTitle: "Ketepatan waktu & Jangan Ganggu",
+      stepReliabilitySub:
+        "Pastikan getaran berjalan tepat pada menitnya dan tetap terasa meski dalam mode Jangan Ganggu Hening Total.",
+      dndStandardReady:
+        "Otomatis aktif di Mode Hening & Jangan Ganggu standar (saluran Alarm).",
+      dndOverrideActive: "Pengecualian Jangan Ganggu Hening Total aktif",
+      dndOpenSettingsBtn: "Buka pengaturan Jangan Ganggu",
+      dndLeaveVibrateOffBadge: "Biarkan MATI",
+      dndLeaveVibrateOffNote:
+        "Biarkan Getar MATI di halaman ini — Noon memutar pola khusus Anda langsung lewat motor ponsel.",
+      dndTurnOnNote:
+        "Aktifkan ini hanya jika ingin pengingat salat tetap masuk saat mode Hening Total.",
+      stepHapticTitle: "Pilih rasa getaran Anda",
       stepHapticSub:
-        "Bawaan adalah Noon Classic (970 ms). Atur kekuatan atau ketuk gaya apa saja untuk merasakannya.",
+        "Setiap gaya memiliki 3 irama berbeda untuk Pra-salat, Masuk Waktu, dan Pasca-salat. Ketuk untuk langsung merasakan.",
+      hapticsEducationLead: "3 tahap berbeda di setiap gaya",
+      hapticsPhoneWatchLabel: "Ponsel & Jam Wear OS",
+      remindMeLaterBtn: "Ingatkan nanti",
+      remindNoticeTitle: "Kami akan mengingatkan dengan tenang",
+      remindNoticeBodyNotifOn:
+        "Kami akan mengirim satu pengingat hening 5 menit setelah Isya berikutnya (dan satu pengingat terakhir 2 minggu kemudian jika belum selesai). Item lain yang ditunda digabung dalam pengingat yang sama.",
+      remindNoticeBodyNotifOff:
+        "Karena notifikasi belum aktif, kami akan menampilkan satu kartu tenang di bagian atas Jadwal agar Anda bisa melanjutkan kapan saja.",
+      remindNoticeConfirmBtn: "Mengerti",
+      resumeEyebrow: "SELESAIKAN PERSIAPAN NOON",
       skipNote:
         "Anda dapat mengubah semua 7 gaya getaran, kekuatan, pengulangan 2×, dan waktu per salat kapan saja di tab Pengingat.",
       skipBtn: "Lewati dulu",
       skipShortBtn: "Lewati",
       backBtn: "Kembali",
       nextBtn: "Lanjut",
-      doneBtn: "Simpan & lanjutkan",
+      doneBtn: "Selesai persiapan",
     },
     feedback: {
       wearReadyDefault: "Siap disinkronkan ke Wear OS",
@@ -1500,6 +1668,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "تقدير دون اتصال (الفجر 20° / العشاء 18°). سيعود الجدول الرسمي عند الاتصال.",
       cachedBannerBody: "عرض الجدول المحفوظ. اسحب للأسفل للتحديث.",
       dismissNoticeA11y: "إغلاق إشعار تغيير المنطقة",
+      deferredSetupTitle: "أكمل إعداد نون",
+      deferredSetupBody: (count) =>
+        `تبقّت ${count} من خطوات الإعداد الاختيارية — يمكنك المتابعة في أي وقت.`,
+      deferredSetupBtn: "متابعة الإعداد",
     },
     qibla: {
       screenTitle: "اتجاه القبلة",
@@ -1765,50 +1937,91 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       reopenSetupBtn: "فتح دليل الإعداد والأذونات",
     },
     onboarding: {
-      eyebrow: "إعداد نون وجاهزيته",
+      eyebrow: "إعداد نون",
       title: "الصلاة، حاضرة بهدوء",
       subtitle:
-        "اختر اللغة، امنح أذونات الموقع والتنبيهات، وحدد نمط الاهتزاز المناسب لك.",
+        "بضع خطوات سريعة لتعمل مواقيت الصلاة وخريطة القبلة والاهتزازات الهادئة بدقة.",
       stepProgressLabel: (step, total) => `الخطوة ${step} من ${total}`,
       stepTab1: "1. اللغة والموقع",
       stepTab2: "2. الأذونات",
       stepTab3: "3. الاهتزاز",
-      stepLanguageTitle: "لغة التطبيق",
-      stepLocationTitle: "الموقع لتحديد المنطقة والقبلة",
+      stepLanguageTitle: "اختر لغة التطبيق",
+      stepLanguageBody:
+        "يحدّث الواجهة وتسمية الصلوات والإشعارات وتفسير سورة القلم فوراً.",
+      stepLocationTitle: "تفعيل الموقع الدقيق",
       stepLocationSub:
-        "اسمح بالموقع أثناء استخدام التطبيق (يفضّل الموقع الدقيق) لتحديد منطقتك الرسمية تلقائياً وتثبيت مبناك على خريطة القبلة.",
-      locationPreciseGranted: "تم منح الموقع الدقيق",
+        "اختر «دقيق» و«أثناء استخدام التطبيق» ليحمّل نون مواقيت منطقتك الرسمية ويحدد موقع مبناك بدقة على خريطة القبلة.",
+      locationPrivacyNote:
+        "يُستخدم فقط أثناء فتح نون — ولا يتم تتبعك في الخلفية أبداً.",
+      locationPopupTitle: "السماح لنون بالوصول إلى الموقع؟",
+      locationPopupPrecise: "دقيق",
+      locationPopupApprox: "تقريبي",
+      locationPopupWhileUsing: "أثناء استخدام التطبيق",
+      locationDetectedPrefix: "تم رصد الموقع",
+      locationLoadingLabel: "جارٍ تحديد منطقتك ومواقيت الصلاة...",
+      locationPreciseGranted: "الموقع الدقيق مفعّل",
       locationApproxGranted:
         "الموقع التقريبي مفعّل — اضغط أدناه للترقية إلى GPS الدقيق",
       locationNotGranted: "لم يُمنح إذن الموقع بعد — يتم استخدام المنطقة الافتراضية",
       locationAllowBtn: "السماح بالموقع الدقيق",
       locationUpgradeBtn: "الترقية إلى GPS الدقيق",
+      locationSkipModalTitle: "تخطي إذن الموقع؟",
+      locationSkipModalBody:
+        "بدون الموقع ستُعرض مواقيت بينانغ (PNG01) افتراضياً وقد يكون اتجاه القبلة غير دقيق لمنطقتك. يمكنك اختيار مدينة يدوياً أدناه أو المتابعة.",
+      locationSkipManualHeading: "اختر منطقة يدوياً",
+      locationSkipKeepDefaultBtn: "المتابعة بمنطقة بينانغ",
+      locationSkipBackBtn: "العودة إلى GPS",
       grantMissingPermsBtn: "منح الأذونات الأساسية",
       allPermsReadyLabel: "أذونات التنبيه الأساسية جاهزة",
-      stepAlertsTitle: "دقة توقيت منبهات الصلاة",
+      stepAlertsTitle: "منبهات دقيقة في الوقت المحدد",
       stepAlertsSub:
         "اسمح بالمنبهات الدقيقة ليعمل الاهتزاز المخصص في الدقيقة المحددة حتى عند قفل الشاشة.",
       exactAlarmGranted: "المنبهات الدقيقة مفعّلة",
       exactAlarmNeeded: "المنبهات الدقيقة متوقفة — اسمح بها لدقة التوقيت",
-      exactAlarmAllowBtn: "السماح بالمنبهات الدقيقة",
+      exactAlarmAllowBtn: "فتح المنبهات الدقيقة",
       stepNotifTitle: "الإشعارات والمؤقت المباشر",
       stepNotifSub:
-        "يعرض إشعارات الصلاة الهادئة ومؤقت العد التنازلي المباشر.",
+        "اسمح بالإشعارات الهادئة لتنبيهات قبل الصلاة والوقت وبعد الصلاة ومؤقت العد التنازلي المباشر.",
       notifGranted: "تم منح إذن الإشعارات",
       notifAllowBtn: "السماح بالإشعارات",
-      stepDndTitle: "الوضع الصامت وعدم الإزعاج",
-      dndStandardReady: "يعمل في الصامت وعدم الإزعاج القياسي (قناة المنبه)",
-      dndOverrideActive: "تجاوز عدم الإزعاج الكامل مفعّل",
-      stepHapticTitle: "نمط وقوة الاهتزاز المفضّل",
+      notifRowTipLabel:
+        "تلميح: اضغط على أي صلاة في جدول اليوم لإيقاف أو تعديل تنبيه قبل/الوقت/بعد بشكل مستقل.",
+      notifPinToggleTitle: "عرض وتثبيت مؤقت العد التنازلي",
+      notifPinToggleSub:
+        "يبقي المؤقت ظاهراً على شاشة القفل وشريط الإشعارات (يتيح أندرويد 14+ سحبه عند فتح القفل).",
+      stepDndTitle: "السماح بالاهتزاز أثناء عدم الإزعاج",
+      stepReliabilityTitle: "دقة التوقيت وعدم الإزعاج",
+      stepReliabilitySub:
+        "اضمن وصول الاهتزازات في الدقيقة المحددة واستمرارها حتى أثناء وضع الصمت التام في عدم الإزعاج.",
+      dndStandardReady:
+        "يعمل تلقائياً في الوضع الصامت وعدم الإزعاج القياسي (قناة المنبه).",
+      dndOverrideActive: "تم تفعيل تجاوز عدم الإزعاج الكامل",
+      dndOpenSettingsBtn: "فتح إعدادات عدم الإزعاج",
+      dndLeaveVibrateOffBadge: "اتركه متوقفاً",
+      dndLeaveVibrateOffNote:
+        "اترك خيار الاهتزاز متوقفاً في هذه الصفحة — نون يشغّل نمطك المخصص مباشرة على المحرك.",
+      dndTurnOnNote:
+        "فعّل هذا الخيار فقط إذا أردت وصول تنبيهات الصلاة أثناء وضع الصمت التام.",
+      stepHapticTitle: "اختر نمط الاهتزاز المناسب",
       stepHapticSub:
-        "الافتراضي هو Noon Classic (970 مللي ثانية). اضبط القوة أو اضغط لتجربة أي نمط فوراً.",
+        "لكل نمط 3 إيقاعات مميزة لقبل الصلاة ودخول الوقت وبعد الصلاة. اضغط للتجربة فوراً.",
+      hapticsEducationLead: "3 مراحل مميزة لكل نمط",
+      hapticsPhoneWatchLabel: "الهاتف وساعة Wear OS",
+      remindMeLaterBtn: "ذكّرني لاحقاً",
+      remindNoticeTitle: "سنذكّرك بهدوء",
+      remindNoticeBodyNotifOn:
+        "سنرسل تذكيراً صامتاً واحداً بعد 5 دقائق من صلاة العشاء القادمة (وتذكيراً أخيراً بعد أسبوعين إن لم يكتمل). أي عناصر مؤجّلة أخرى ستُجمع في التذكير نفسه.",
+      remindNoticeBodyNotifOff:
+        "بما أن الإشعارات غير مفعّلة بعد، سنعرض بطاقة هادئة واحدة أعلى جدول المواقيت لتكمل متى شئت.",
+      remindNoticeConfirmBtn: "حسناً",
+      resumeEyebrow: "إكمال إعداد نون",
       skipNote:
         "يمكنك تخصيص جميع أنماط الاهتزاز الـ 7 وقوتها والتكرار 2× وأوقات كل صلاة في أي وقت من تبويب التنبيهات.",
       skipBtn: "تخطي الآن",
       skipShortBtn: "تخطي",
       backBtn: "رجوع",
       nextBtn: "التالي",
-      doneBtn: "حفظ ومتابعة",
+      doneBtn: "إنهاء الإعداد",
     },
     feedback: {
       wearReadyDefault: "جاهز للمزامنة مع Wear OS",

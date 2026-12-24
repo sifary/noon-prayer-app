@@ -23,8 +23,8 @@ android {
         applicationId = "com.noon.prayer"
         minSdk = 30
         targetSdk = 35
-        versionCode = 200501
-        versionName = "1.5.1"
+        versionCode = 200600
+        versionName = "1.6.0"
 
         ndk {
             // Pixel Watch 1/2/3 & Galaxy Watch 4-7 run 32-bit armeabi-v7a userspace;

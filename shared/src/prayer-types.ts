@@ -124,6 +124,15 @@ export type LaunchTier =
   | "zenith_loading_cycle"
   | "express";
 
+export type OnboardingStepId =
+  | "language"
+  | "location"
+  | "notifications"
+  | "haptics"
+  | "reliability";
+
+export type DeferrableOnboardingStepId = "notifications" | "reliability";
+
 export const DEFAULT_HAPTIC_PROFILE_ID: HapticProfileId = "noon_classic";
 
 export const CLASSIC_SIGNATURE_PROFILE_IDS: readonly HapticProfileId[] = [
@@ -528,6 +537,9 @@ export const DEFAULT_PER_PRAYER_REMINDERS: Record<
 export interface NoonUserPreferences {
   appLanguage: AppLanguageId;
   lastPromptedAppVersion?: string;
+  deferredOnboardingSteps?: DeferrableOnboardingStepId[];
+  onboardingReminderStage?: 0 | 1 | 2;
+  onboardingReminderNextEpochMs?: number | null;
   namingPreset: NamingPresetId;
   customNames?: Partial<PrayerNamesMap>;
   hijriOffsetDays: -2 | -1 | 0 | 1 | 2;

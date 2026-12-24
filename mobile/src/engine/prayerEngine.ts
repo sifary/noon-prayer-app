@@ -75,6 +75,9 @@ export function createDefaultUserPreferences(
 ): NoonUserPreferences {
   return {
     appLanguage,
+    deferredOnboardingSteps: [],
+    onboardingReminderStage: 0,
+    onboardingReminderNextEpochMs: null,
     namingPreset: "malaysia",
     customNames: {},
     hijriOffsetDays: 0,

@@ -6,6 +6,7 @@ import {
   DEFAULT_HAPTIC_STRENGTH,
   normalizeHapticProfileId,
   type AppLanguageId,
+  type DeferrableOnboardingStepId,
   type MonthlyPrayerSchedule,
   type NoonUserPreferences,
   type PrayerAuthority,
@@ -79,6 +80,48 @@ export const DEFAULT_LOCATION_META: StoredLocationMeta = {
   timezone: "Asia/Kuala_Lumpur",
   locationPrecision: "manual",
 };
+
+/** Shared quick-select prayer zones for Settings and Onboarding manual location fallback. */
+export const QUICK_ZONES: readonly StoredLocationMeta[] = [
+  DEFAULT_LOCATION_META,
+  {
+    lat: 3.1579,
+    lng: 101.7116,
+    authority: "jakim",
+    zone: "WLY01",
+    zoneName: "Kuala Lumpur, Putrajaya",
+    state: "Kuala Lumpur",
+    countryCode: "MY",
+    countryName: "Malaysia",
+    timezone: "Asia/Kuala_Lumpur",
+    locationPrecision: "manual",
+  },
+  {
+    lat: -6.2088,
+    lng: 106.8456,
+    authority: "kemenag",
+    zone: "1301",
+    zoneName: "DKI Jakarta",
+    state: "DKI Jakarta",
+    countryCode: "ID",
+    countryName: "Indonesia",
+    timezone: "Asia/Jakarta",
+    locationPrecision: "manual",
+  },
+  {
+    lat: 1.3521,
+    lng: 103.8198,
+    authority: "aladhan",
+    zone: "SG",
+    zoneName: "Singapore",
+    state: "Singapore",
+    countryCode: "SG",
+    countryName: "Singapore",
+    timezone: "Asia/Singapore",
+    recommendedAladhanMethod: 11,
+    locationPrecision: "manual",
+  },
+];
 
 export function createAsyncStorageAdapter(): KeyValueStore {
   // Lazy require keeps ScheduleRepository testable in pure Node unit tests
@@ -163,6 +206,26 @@ export function migratePersistedPreferences(
         : DEFAULT_HAPTIC_STRENGTH,
     hapticRepeatTwice: Boolean(parsed.hapticRepeatTwice),
     reducedSensoryHaptics: Boolean(parsed.reducedSensoryHaptics),
+    deferredOnboardingSteps: Array.isArray(parsed.deferredOnboardingSteps)
+      ? Array.from(
+          new Set(
+            parsed.deferredOnboardingSteps.filter(
+              (s): s is DeferrableOnboardingStepId =>
+                s === "notifications" || s === "reliability"
+            )
+          )
+        )
+      : [],
+    onboardingReminderStage:
+      parsed.onboardingReminderStage === 1 || parsed.onboardingReminderStage === 2
+        ? parsed.onboardingReminderStage
+        : 0,
+    onboardingReminderNextEpochMs:
+      typeof parsed.onboardingReminderNextEpochMs === "number" &&
+      Number.isFinite(parsed.onboardingReminderNextEpochMs) &&
+      parsed.onboardingReminderNextEpochMs > 0
+        ? parsed.onboardingReminderNextEpochMs
+        : null,
     perPrayer: {
       ...base.perPrayer,
       ...(parsed.perPrayer ?? {}),

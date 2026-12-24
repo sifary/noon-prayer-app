@@ -43,6 +43,9 @@ interface ScheduleScreenProps {
   refreshing: boolean;
   travelBanner: string | null;
   onDismissTravelBanner: () => void;
+  deferredSetupCount?: number;
+  onResumeDeferredSetup?: () => void;
+  onDismissDeferredSetup?: () => void;
   onRefresh: () => void;
   onPressPrayerRow: (row: ResolvedPrayerRow) => void;
   onPressLocationPill: () => void;
@@ -59,6 +62,9 @@ export function ScheduleScreen({
   refreshing,
   travelBanner,
   onDismissTravelBanner,
+  deferredSetupCount,
+  onResumeDeferredSetup,
+  onDismissDeferredSetup,
   onRefresh,
   onPressPrayerRow,
   onPressLocationPill,
@@ -183,6 +189,58 @@ export function ScheduleScreen({
             accessibilityLabel={copy.schedule.dismissNoticeA11y}
           >
             <NoonIcon name="close" size={16} color={palette.muted} />
+          </Pressable>
+        </View>
+      )}
+
+      {/* Calm Dismissible Deferred Setup Resume Card (Brand System 2.0) */}
+      {(deferredSetupCount ?? 0) > 0 && onResumeDeferredSetup && (
+        <View
+          style={[
+            styles.deferredCard,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.gold,
+            },
+          ]}
+        >
+          <View style={styles.deferredCardTop}>
+            <NoonIcon name="alerts" size={16} color={palette.gold} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.deferredTitle, { color: palette.text }]}>
+                {copy.schedule.deferredSetupTitle}
+              </Text>
+              <Text style={[styles.deferredBody, { color: palette.muted }]}>
+                {copy.schedule.deferredSetupBody(deferredSetupCount ?? 1)}
+              </Text>
+            </View>
+            {onDismissDeferredSetup && (
+              <Pressable
+                onPress={onDismissDeferredSetup}
+                style={styles.bannerDismiss}
+                accessibilityRole="button"
+                accessibilityLabel={copy.schedule.dismissNoticeA11y}
+              >
+                <NoonIcon name="close" size={16} color={palette.muted} />
+              </Pressable>
+            )}
+          </View>
+          <Pressable
+            onPress={onResumeDeferredSetup}
+            style={({ pressed }) => [
+              styles.deferredCtaBtn,
+              {
+                backgroundColor: palette.gold,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={copy.schedule.deferredSetupBtn}
+          >
+            <Text style={[styles.deferredCtaText, { color: palette.onGold }]}>
+              {copy.schedule.deferredSetupBtn}
+            </Text>
+            <NoonIcon name="chevron-right" size={15} color={palette.onGold} />
           </Pressable>
         </View>
       )}
@@ -612,6 +670,41 @@ const styles = StyleSheet.create({
     height: 32,
     alignItems: "center",
     justifyContent: "center",
+  },
+  deferredCard: {
+    borderRadius: NOON_RADIUS.card,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  deferredCardTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  deferredTitle: {
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  deferredBody: {
+    fontSize: 12.5,
+    lineHeight: 17,
+  },
+  deferredCtaBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 38,
+    paddingHorizontal: 14,
+    borderRadius: NOON_RADIUS.pill,
+  },
+  deferredCtaText: {
+    fontSize: 12.5,
+    fontWeight: "700",
   },
   dateMetaBlock: {
     gap: 3,

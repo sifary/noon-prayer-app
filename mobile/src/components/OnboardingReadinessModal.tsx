@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Animated,
   Modal,
   Platform,
   Pressable,
@@ -10,27 +11,32 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { formatFullLocationName } from "@shared/src/location-format";
+import { formatQuickZoneChipLabel } from "@shared/src/location-format";
 import {
   DEFAULT_HAPTIC_PROFILE_ID,
   NOON_HAPTIC_PROFILES,
   ORDERED_HAPTIC_PROFILE_IDS,
   normalizeHapticProfileId,
   type AppLanguageId,
+  type DeferrableOnboardingStepId,
   type HapticPhase,
   type HapticProfileId,
   type HapticStrengthPreset,
   type NoonUserPreferences,
+  type OnboardingStepId,
 } from "@shared/src/prayer-types";
+import type { MobileScheduleSnapshot } from "../engine/prayerEngine";
+import { resolveOnboardingSteps } from "../engine/onboardingReadiness";
 import {
   APP_LANGUAGE_OPTIONS,
   getNoonCopy,
   mapLanguageToNamingPreset,
 } from "../i18n/noonLocale";
 import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
-import type {
-  ForegroundLocationPermissionStatus,
-  StoredLocationMeta,
+import {
+  QUICK_ZONES,
+  type ForegroundLocationPermissionStatus,
+  type StoredLocationMeta,
 } from "../services/scheduleRepository";
 import { playUiMicroTick } from "../services/haptics";
 import {
@@ -40,7 +46,12 @@ import {
   type NoonPalette,
 } from "../theme/noonTheme";
 import { NoonIcon, NoonMark } from "./NoonIcons";
-import { WaveformVisualizer } from "./WaveformVisualizer";
+import {
+  NotificationAndTimerMockup,
+  ReliabilitySettingsMockup,
+  TimetableOnboardingMockup,
+  VibrationEducationMockup,
+} from "./OnboardingMockups";
 
 const STRENGTH_OPTIONS: readonly HapticStrengthPreset[] = [
   "soft",
@@ -48,19 +59,21 @@ const STRENGTH_OPTIONS: readonly HapticStrengthPreset[] = [
   "amplified",
 ];
 
-type WizardStep = 0 | 1 | 2;
-
 interface OnboardingReadinessModalProps {
   visible: boolean;
+  mode: "full" | "resume_deferred";
   preferences: NoonUserPreferences;
+  snapshot: MobileScheduleSnapshot | null;
   location: StoredLocationMeta;
   locationPermission: ForegroundLocationPermissionStatus;
   detectingLocation: boolean;
   phonePermissions: PhoneAlertsPermissionStatus;
+  reducedMotion: boolean;
   palette: NoonPalette;
   onUpdatePreferences: (
     transform: (prev: NoonUserPreferences) => NoonUserPreferences
   ) => void;
+  onSelectManualZone: (meta: StoredLocationMeta) => void;
   onPreviewPhone: (
     phase: HapticPhase,
     profileOverride?: HapticProfileId,
@@ -71,63 +84,165 @@ interface OnboardingReadinessModalProps {
   onRequestNotificationPermission: () => void;
   onOpenExactAlarmSettings: () => void;
   onOpenPrayerChannelSettings: () => void;
+  onDeferStep: (step: DeferrableOnboardingStepId) => void;
+  onClearDeferredStep: (step: DeferrableOnboardingStepId) => void;
   onComplete: () => void;
-  onSkip: () => void;
 }
 
 /**
- * First-open & once-per-update Guided 3-Step Onboarding & Readiness Wizard:
- * - Step 1: App UI Language (`ms`, `id`, `en`, `ar`) & Proactive Foreground Location (Precise GPS)
- * - Step 2: Essential Alert Permissions (Notifications, Exact Alarms & Silent/DND Channel Override)
- * - Step 3: Vibration Style, Unlocked Strength (`Soft`/`Balanced`/`Amplified`), & 2x Pocket Repeat
- *
- * Strictly SafeArea-padded (`useSafeAreaInsets()`) so footer buttons stay cleanly above
- * Android 15/16 (`targetSdk 36`) system navigation bars on the very first render.
+ * Full-Screen Step-by-Step Interactive Onboarding & Deferred-Resume Wizard:
+ * - Animated top progress bar + dynamic `Step X of Y` counter
+ * - Real-time Brand System 2.0 interactive mockups on every step
+ * - Foreground Precise Location ("While using the app") + factual skip modal with manual zone picker
+ * - Smart bundled "Remind me later" deferral (silent post-Isyak + 14-day follow-up or Schedule card)
+ * - Strictly SafeArea-padded (`useSafeAreaInsets()`) across Android 10–16 (`targetSdk 36`)
  */
 export function OnboardingReadinessModal({
   visible,
+  mode,
   preferences,
+  snapshot,
   location,
   locationPermission,
   detectingLocation,
   phonePermissions,
+  reducedMotion,
   palette,
   onUpdatePreferences,
+  onSelectManualZone,
   onPreviewPhone,
   onRequestPreciseLocation,
   onRequestNotificationPermission,
   onOpenExactAlarmSettings,
   onOpenPrayerChannelSettings,
+  onDeferStep,
+  onClearDeferredStep,
   onComplete,
-  onSkip,
 }: OnboardingReadinessModalProps) {
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<WizardStep>(0);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const progressAnim = useRef(new Animated.Value(0)).current;
+
+  const isAndroid = Platform.OS === "android";
+  const androidApiLevel = phonePermissions.androidApiLevel || 34;
+
+  // Snapshot the active step list when the wizard opens so granting a deferred permission
+  // mid-session doesn't shift array indices out from under the user.
+  const [sessionSteps, setSessionSteps] = useState<OnboardingStepId[]>(() =>
+    resolveOnboardingSteps({
+      mode,
+      isAndroid,
+      androidApiLevel,
+      deferredSteps: preferences.deferredOnboardingSteps,
+    })
+  );
+  const [stepIndex, setStepIndex] = useState(0);
+  const [eduStage, setEduStage] = useState<HapticPhase>("waktu");
+  const [userTouchedHaptics, setUserTouchedHaptics] = useState(false);
   const [reducedUnlockStrength, setReducedUnlockStrength] =
     useState<HapticStrengthPreset | null>(null);
+  const [showLocationSkipModal, setShowLocationSkipModal] = useState(false);
+  const [showRemindInfoModal, setShowRemindInfoModal] = useState(false);
+  const [hasShownRemindNoticeInSession, setHasShownRemindNoticeInSession] =
+    useState(false);
+  const [pendingRemindStep, setPendingRemindStep] =
+    useState<DeferrableOnboardingStepId | null>(null);
 
   useEffect(() => {
-    if (visible) {
-      setStep(0);
-      setReducedUnlockStrength(null);
+    if (!visible) return;
+    const computed = resolveOnboardingSteps({
+      mode,
+      isAndroid,
+      androidApiLevel,
+      deferredSteps: preferences.deferredOnboardingSteps,
+    });
+    const fallbackSteps =
+      computed.length > 0
+        ? computed
+        : resolveOnboardingSteps({
+            mode: "full",
+            isAndroid,
+            androidApiLevel,
+          });
+    setSessionSteps(fallbackSteps);
+    setStepIndex(0);
+    setEduStage("waktu");
+    setUserTouchedHaptics(false);
+    setReducedUnlockStrength(null);
+    setShowLocationSkipModal(false);
+    setShowRemindInfoModal(false);
+    setHasShownRemindNoticeInSession(false);
+    setPendingRemindStep(null);
+  }, [visible, mode, isAndroid, androidApiLevel]);
+
+  const totalSteps = Math.max(1, sessionSteps.length);
+  const safeIndex = Math.min(stepIndex, totalSteps - 1);
+  const activeStep: OnboardingStepId = sessionSteps[safeIndex] ?? "language";
+  const isLastStep = safeIndex >= totalSteps - 1;
+
+  // Smooth top progress bar animation
+  useEffect(() => {
+    if (!visible) return;
+    const ratio = (safeIndex + 1) / totalSteps;
+    if (reducedMotion) {
+      progressAnim.setValue(ratio);
+      return;
     }
-  }, [visible]);
+    Animated.timing(progressAnim, {
+      toValue: ratio,
+      duration: 280,
+      useNativeDriver: false,
+    }).start();
+  }, [visible, safeIndex, totalSteps, reducedMotion, progressAnim]);
+
+  // Auto-cycle the Step 4 visual stage demo gently (visual only, zero unrequested buzzes!)
+  useEffect(() => {
+    if (!visible || activeStep !== "haptics" || userTouchedHaptics || reducedMotion) {
+      return;
+    }
+    const order: readonly HapticPhase[] = ["pre", "waktu", "post"];
+    let cursor = 0;
+    const id = setInterval(() => {
+      cursor = (cursor + 1) % order.length;
+      setEduStage(order[cursor]!);
+    }, 2200);
+    return () => clearInterval(id);
+  }, [visible, activeStep, userTouchedHaptics, reducedMotion]);
+
+  const copy = useMemo(
+    () => getNoonCopy(preferences.appLanguage),
+    [preferences.appLanguage]
+  );
 
   if (!visible) return null;
 
-  const copy = getNoonCopy(preferences.appLanguage);
   const safeProfileId = normalizeHapticProfileId(
     preferences.phoneHapticProfile,
     DEFAULT_HAPTIC_PROFILE_ID
   );
   const activeProfile = NOON_HAPTIC_PROFILES[safeProfileId];
   const isClassic = Boolean(activeProfile?.lockedClassic);
-  const fullLocationName = formatFullLocationName(location);
+  const needsNotifRuntimePrompt =
+    isAndroid && androidApiLevel >= 33 && !phonePermissions.notificationsGranted;
+  const showExactAlarmsCard = isAndroid && androidApiLevel >= 31;
 
-  const coreAlertPermsReady =
-    Platform.OS !== "android" ||
-    (phonePermissions.notificationsGranted &&
-      phonePermissions.canScheduleExactAlarms);
+  const goNextOrFinish = () => {
+    void playUiMicroTick();
+    if (isLastStep) {
+      onComplete();
+    } else {
+      setStepIndex((prev) => Math.min(totalSteps - 1, prev + 1));
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  };
+
+  const goBack = () => {
+    void playUiMicroTick();
+    if (safeIndex > 0) {
+      setStepIndex((prev) => Math.max(0, prev - 1));
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  };
 
   const handleSelectLanguage = (lang: AppLanguageId) => {
     void playUiMicroTick();
@@ -139,297 +254,261 @@ export function OnboardingReadinessModal({
     }));
   };
 
-  const handleGrantMissingCorePermissions = () => {
+  const handleTriggerRemindMeLater = (step: DeferrableOnboardingStepId) => {
     void playUiMicroTick();
-    if (!phonePermissions.notificationsGranted) {
-      onRequestNotificationPermission();
+    onDeferStep(step);
+    if (!hasShownRemindNoticeInSession) {
+      setHasShownRemindNoticeInSession(true);
+      setPendingRemindStep(step);
+      setShowRemindInfoModal(true);
       return;
     }
-    if (!phonePermissions.canScheduleExactAlarms) {
-      onOpenExactAlarmSettings();
-    }
+    goNextOrFinish();
+  };
+
+  const handleSkipOptionalStep = (step: DeferrableOnboardingStepId) => {
+    void playUiMicroTick();
+    onClearDeferredStep(step);
+    goNextOrFinish();
   };
 
   const handlePressStrength = (level: HapticStrengthPreset) => {
+    setUserTouchedHaptics(true);
     if (preferences.reducedSensoryHaptics) {
       void playUiMicroTick();
       setReducedUnlockStrength(level);
       return;
     }
     setReducedUnlockStrength(null);
-    onUpdatePreferences((p) => ({
-      ...p,
-      hapticStrength: level,
-    }));
-    onPreviewPhone("waktu", safeProfileId, level, preferences.hapticRepeatTwice);
+    onUpdatePreferences((p) => ({ ...p, hapticStrength: level }));
+    onPreviewPhone(eduStage, safeProfileId, level, preferences.hapticRepeatTwice);
   };
 
   const handleUnlockReducedAndApply = (level: HapticStrengthPreset) => {
+    setUserTouchedHaptics(true);
     setReducedUnlockStrength(null);
     onUpdatePreferences((p) => ({
       ...p,
       reducedSensoryHaptics: false,
       hapticStrength: level,
     }));
-    onPreviewPhone("waktu", safeProfileId, level, preferences.hapticRepeatTwice);
+    onPreviewPhone(eduStage, safeProfileId, level, preferences.hapticRepeatTwice);
   };
 
-  const stepTabs: readonly { id: WizardStep; label: string; ready?: boolean }[] = [
-    {
-      id: 0,
-      label: copy.onboarding.stepTab1,
-      ready: locationPermission.granted,
-    },
-    {
-      id: 1,
-      label: copy.onboarding.stepTab2,
-      ready: coreAlertPermsReady,
-    },
-    {
-      id: 2,
-      label: copy.onboarding.stepTab3,
-      ready: false,
-    },
-  ];
+  const progressWidth = progressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0%", "100%"],
+  });
+
+  const reliabilityNeedsAttention =
+    (showExactAlarmsCard && !phonePermissions.canScheduleExactAlarms) ||
+    !phonePermissions.prayerChannelCanBypassDnd;
 
   const footerBottomPad = Math.max(insets.bottom, 16) + 12;
 
   return (
     <Modal
       visible={visible}
-      transparent
+      animationType="fade"
       statusBarTranslucent
-      animationType="slide"
-      onRequestClose={onSkip}
+      onRequestClose={() => {
+        if (safeIndex > 0) {
+          goBack();
+        } else {
+          onComplete();
+        }
+      }}
     >
       <View
         style={[
-          styles.backdrop,
-          { paddingTop: Math.max(insets.top, 16) },
+          styles.root,
+          {
+            backgroundColor: palette.background,
+            paddingTop: Math.max(insets.top, 14),
+          },
         ]}
       >
-        <View
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: palette.background,
-              borderColor: palette.lineSoft,
-            },
-          ]}
-        >
-          {/* Header with top-right 1-tap Skip */}
-          <View style={styles.headerRow}>
-            <View style={styles.brandTopBar}>
-              <View style={styles.brandRow}>
-                <NoonMark size={26} color={palette.gold} />
-                <View>
-                  <Text style={[styles.eyebrow, { color: palette.gold }]}>
-                    {copy.onboarding.eyebrow}
-                  </Text>
-                  <Text style={[styles.stepCounter, { color: palette.subtle }]}>
-                    {copy.onboarding.stepProgressLabel(step + 1, 3)}
-                  </Text>
-                </View>
-              </View>
+        {/* Top Progress Chrome: Back + Brand + X/Y + Progress Bar */}
+        <View style={styles.topChrome}>
+          <View style={styles.topRow}>
+            {safeIndex > 0 ? (
               <Pressable
-                onPress={onSkip}
-                hitSlop={8}
+                onPress={goBack}
+                hitSlop={10}
                 style={[
-                  styles.topSkipBtn,
+                  styles.iconBackBtn,
                   {
                     backgroundColor: palette.surface,
                     borderColor: palette.lineSoft,
                   },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel={copy.onboarding.skipBtn}
+                accessibilityLabel={copy.onboarding.backBtn}
               >
-                <Text style={[styles.topSkipText, { color: palette.muted }]}>
-                  {copy.onboarding.skipShortBtn}
+                <Text style={[styles.backGlyph, { color: palette.text }]}>
+                  ‹
                 </Text>
               </Pressable>
+            ) : (
+              <NoonMark size={26} color={palette.gold} />
+            )}
+
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.eyebrow, { color: palette.gold }]}>
+                {mode === "resume_deferred"
+                  ? copy.onboarding.resumeEyebrow
+                  : copy.onboarding.eyebrow}
+              </Text>
+              <Text style={[styles.stepCounter, { color: palette.muted }]}>
+                {copy.onboarding.stepProgressLabel(safeIndex + 1, totalSteps)}
+              </Text>
             </View>
 
-            <Text style={[styles.title, { color: palette.text }]}>
-              {copy.onboarding.title}
-            </Text>
-            <Text style={[styles.subtitle, { color: palette.muted }]}>
-              {copy.onboarding.subtitle}
-            </Text>
-
-            {/* Interactive 3-step indicator strip */}
             <View
               style={[
-                styles.stepStrip,
+                styles.fractionBadge,
                 {
                   backgroundColor: palette.surface,
                   borderColor: palette.lineSoft,
                 },
               ]}
             >
-              {stepTabs.map((t) => {
-                const active = step === t.id;
-                return (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => {
-                      void playUiMicroTick();
-                      setStep(t.id);
-                    }}
-                    style={[
-                      styles.stepPill,
-                      active && { backgroundColor: palette.gold },
-                    ]}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text
-                      style={[
-                        styles.stepPillText,
-                        { color: active ? palette.onGold : palette.muted },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {t.label}
-                    </Text>
-                    {t.ready && !active ? (
-                      <View
-                        style={[
-                          styles.readyDot,
-                          { backgroundColor: palette.emerald },
-                        ]}
-                      />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
+              <Text style={[styles.fractionText, { color: palette.gold }]}>
+                {safeIndex + 1} / {totalSteps}
+              </Text>
             </View>
           </View>
 
-          <ScrollView
-            style={styles.scroll}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.scrollBody}
-          >
-            {/* STEP 1: Language & Proactive Foreground Location (Precise GPS) */}
-            {step === 0 && (
-              <>
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.lineSoft,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.cardHeading, { color: palette.text }]}>
-                    {copy.onboarding.stepLanguageTitle}
-                  </Text>
-                  <View style={styles.chipWrap}>
-                    {APP_LANGUAGE_OPTIONS.map((opt) => {
-                      const selected = preferences.appLanguage === opt.id;
-                      return (
-                        <Pressable
-                          key={opt.id}
-                          onPress={() => handleSelectLanguage(opt.id)}
-                          style={[
-                            styles.langChip,
-                            {
-                              backgroundColor: selected
-                                ? palette.gold
-                                : palette.raised,
-                              borderColor: selected
-                                ? palette.gold
-                                : palette.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.chipText,
-                              { color: selected ? palette.onGold : palette.text },
-                            ]}
-                          >
-                            {opt.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
+          <View style={[styles.progressTrack, { backgroundColor: palette.track }]}>
+            <Animated.View
+              style={[
+                styles.progressFill,
+                { backgroundColor: palette.gold, width: progressWidth },
+              ]}
+            />
+          </View>
+        </View>
 
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.lineSoft,
-                    },
-                  ]}
-                >
-                  <View style={styles.rowHeader}>
-                    <NoonIcon name="locate" size={18} color={palette.gold} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.cardHeading, { color: palette.text }]}>
-                        {copy.onboarding.stepLocationTitle}
-                      </Text>
-                      <Text style={[styles.cardSub, { color: palette.muted }]}>
-                        {copy.onboarding.stepLocationSub}
-                      </Text>
-                    </View>
-                  </View>
+        {/* Scrollable Step Canvas */}
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollBody}
+        >
+          {/* =============================================================== */}
+          {/* STEP 1: LANGUAGE SELECTION + LIVE TIMETABLE NAMES REVEAL        */}
+          {/* =============================================================== */}
+          {activeStep === "language" && (
+            <>
+              <View style={styles.stepTitleBlock}>
+                <Text style={[styles.stepTitle, { color: palette.text }]}>
+                  {copy.onboarding.stepLanguageTitle}
+                </Text>
+                <Text style={[styles.stepBody, { color: palette.muted }]}>
+                  {copy.onboarding.stepLanguageBody}
+                </Text>
+              </View>
 
-                  <View
-                    style={[
-                      styles.locationPreviewBox,
-                      {
-                        backgroundColor: palette.raised,
-                        borderColor:
-                          locationPermission.precision === "precise"
-                            ? palette.emerald
-                            : palette.border,
-                      },
-                    ]}
-                  >
-                    <View style={styles.statusRow}>
-                      <NoonIcon
-                        name={
-                          locationPermission.precision === "precise"
-                            ? "verified"
-                            : "locate"
-                        }
-                        size={16}
-                        color={
-                          locationPermission.precision === "precise"
-                            ? palette.emerald
-                            : palette.warning
-                        }
-                      />
+              <TimetableOnboardingMockup
+                mode="language"
+                preferences={preferences}
+                snapshot={snapshot}
+                location={location}
+                locationGranted={locationPermission.granted}
+                detectingLocation={detectingLocation}
+                palette={palette}
+                reducedMotion={reducedMotion}
+              />
+
+              <View style={styles.langGrid}>
+                {APP_LANGUAGE_OPTIONS.map((opt) => {
+                  const selected = preferences.appLanguage === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => handleSelectLanguage(opt.id)}
+                      style={[
+                        styles.langTile,
+                        {
+                          backgroundColor: selected
+                            ? palette.gold
+                            : palette.surface,
+                          borderColor: selected
+                            ? palette.gold
+                            : palette.lineSoft,
+                        },
+                      ]}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                    >
                       <Text
                         style={[
-                          styles.statusText,
-                          {
-                            color:
-                              locationPermission.precision === "precise"
-                                ? palette.emerald
-                                : palette.warning,
-                          },
+                          styles.langShort,
+                          { color: selected ? palette.onGold : palette.gold },
                         ]}
                       >
-                        {locationPermission.precision === "precise"
-                          ? copy.onboarding.locationPreciseGranted
-                          : locationPermission.precision === "approximate"
-                            ? copy.onboarding.locationApproxGranted
-                            : copy.onboarding.locationNotGranted}
+                        {opt.shortLabel}
                       </Text>
-                    </View>
-                    <Text style={[styles.areaReadout, { color: palette.text }]}>
-                      {fullLocationName}
-                    </Text>
-                  </View>
+                      <Text
+                        style={[
+                          styles.langLabel,
+                          { color: selected ? palette.onGold : palette.text },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
+          {/* =============================================================== */}
+          {/* STEP 2: FOREGROUND PRECISE LOCATION + LIVE TIMES REVEAL         */}
+          {/* =============================================================== */}
+          {activeStep === "location" && (
+            <>
+              <View style={styles.stepTitleBlock}>
+                <Text style={[styles.stepTitle, { color: palette.text }]}>
+                  {copy.onboarding.stepLocationTitle}
+                </Text>
+                <Text style={[styles.stepBody, { color: palette.muted }]}>
+                  {copy.onboarding.stepLocationSub}
+                </Text>
+              </View>
+
+              <TimetableOnboardingMockup
+                mode="location"
+                preferences={preferences}
+                snapshot={snapshot}
+                location={location}
+                locationGranted={locationPermission.granted}
+                detectingLocation={detectingLocation}
+                palette={palette}
+                reducedMotion={reducedMotion}
+              />
+
+              <View
+                style={[
+                  styles.privacyNoteBox,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.lineSoft,
+                  },
+                ]}
+              >
+                <NoonIcon name="verified" size={15} color={palette.emerald} />
+                <Text style={[styles.privacyNoteText, { color: palette.muted }]}>
+                  {copy.onboarding.locationPrivacyNote}
+                </Text>
+              </View>
+
+              {locationPermission.granted &&
+                locationPermission.precision === "approximate" && (
                   <Pressable
                     onPress={() => {
                       void playUiMicroTick();
@@ -437,561 +516,175 @@ export function OnboardingReadinessModal({
                     }}
                     disabled={detectingLocation}
                     style={[
-                      styles.primaryInlineBtn,
-                      {
-                        backgroundColor:
-                          locationPermission.precision === "precise"
-                            ? palette.raised
-                            : palette.gold,
-                        borderColor:
-                          locationPermission.precision === "precise"
-                            ? palette.border
-                            : palette.gold,
-                        opacity: detectingLocation ? 0.65 : 1,
-                      },
-                    ]}
-                  >
-                    <NoonIcon
-                      name="locate"
-                      size={15}
-                      color={
-                        locationPermission.precision === "precise"
-                          ? palette.gold
-                          : palette.onGold
-                      }
-                    />
-                    <Text
-                      style={[
-                        styles.primaryInlineText,
-                        {
-                          color:
-                            locationPermission.precision === "precise"
-                              ? palette.text
-                              : palette.onGold,
-                        },
-                      ]}
-                    >
-                      {detectingLocation
-                        ? copy.qibla.locatingBtn
-                        : locationPermission.precision === "approximate"
-                          ? copy.onboarding.locationUpgradeBtn
-                          : copy.onboarding.locationAllowBtn}
-                    </Text>
-                  </Pressable>
-                </View>
-              </>
-            )}
-
-            {/* STEP 2: Essential Alert Permissions (Notifications, Exact Alarms & Silent/DND) */}
-            {step === 1 && (
-              <>
-                {Platform.OS === "android" && (
-                  <View
-                    style={[
-                      styles.readinessBanner,
+                      styles.secondaryOutlineBtn,
                       {
                         backgroundColor: palette.surface,
-                        borderColor: coreAlertPermsReady
-                          ? palette.emerald
-                          : palette.gold,
+                        borderColor: palette.gold,
                       },
                     ]}
                   >
-                    <View style={styles.statusRow}>
-                      <NoonIcon
-                        name={coreAlertPermsReady ? "verified" : "alerts"}
-                        size={16}
-                        color={
-                          coreAlertPermsReady ? palette.emerald : palette.gold
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.statusText,
-                          {
-                            color: coreAlertPermsReady
-                              ? palette.emerald
-                              : palette.text,
-                          },
-                        ]}
-                      >
-                        {coreAlertPermsReady
-                          ? copy.onboarding.allPermsReadyLabel
-                          : copy.onboarding.subtitle}
-                      </Text>
-                    </View>
-                    {!coreAlertPermsReady && (
-                      <Pressable
-                        onPress={handleGrantMissingCorePermissions}
-                        style={[
-                          styles.primaryInlineBtn,
-                          {
-                            backgroundColor: palette.gold,
-                            borderColor: palette.gold,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.primaryInlineText,
-                            { color: palette.onGold },
-                          ]}
-                        >
-                          {copy.onboarding.grantMissingPermsBtn}
-                        </Text>
-                      </Pressable>
-                    )}
-                  </View>
-                )}
-
-                {/* 2A. Notifications & Live Countdown Permission */}
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.lineSoft,
-                    },
-                  ]}
-                >
-                  <View style={styles.rowHeader}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.cardHeading, { color: palette.text }]}>
-                        {copy.onboarding.stepNotifTitle}
-                      </Text>
-                      <Text style={[styles.cardSub, { color: palette.muted }]}>
-                        {copy.onboarding.stepNotifSub}
-                      </Text>
-                    </View>
-                    <Switch
-                      value={preferences.liveCountdownNotificationEnabled}
-                      onValueChange={(liveCountdownNotificationEnabled) => {
-                        void playUiMicroTick();
-                        onUpdatePreferences((p) => ({
-                          ...p,
-                          liveCountdownNotificationEnabled,
-                        }));
-                      }}
-                      trackColor={{ false: palette.border, true: palette.track }}
-                      thumbColor={
-                        preferences.liveCountdownNotificationEnabled
-                          ? palette.gold
-                          : palette.muted
-                      }
-                    />
-                  </View>
-
-                  {Platform.OS === "android" && (
-                    <View style={styles.statusActionRow}>
-                      <NoonIcon
-                        name={
-                          phonePermissions.notificationsGranted
-                            ? "verified"
-                            : "warning"
-                        }
-                        size={16}
-                        color={
-                          phonePermissions.notificationsGranted
-                            ? palette.emerald
-                            : palette.warning
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.statusText,
-                          {
-                            color: phonePermissions.notificationsGranted
-                              ? palette.emerald
-                              : palette.warning,
-                          },
-                        ]}
-                      >
-                        {phonePermissions.notificationsGranted
-                          ? copy.onboarding.notifGranted
-                          : copy.onboarding.notifAllowBtn}
-                      </Text>
-                      {!phonePermissions.notificationsGranted && (
-                        <Pressable
-                          onPress={onRequestNotificationPermission}
-                          style={[
-                            styles.compactGoldBtn,
-                            { backgroundColor: palette.gold },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.inlineActionText,
-                              { color: palette.onGold },
-                            ]}
-                          >
-                            {copy.onboarding.notifAllowBtn}
-                          </Text>
-                        </Pressable>
-                      )}
-                    </View>
-                  )}
-                </View>
-
-                {/* 2B. Prayer Alerts & Exact Alarm Permission */}
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.lineSoft,
-                    },
-                  ]}
-                >
-                  <View style={styles.rowHeader}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.cardHeading, { color: palette.text }]}>
-                        {copy.onboarding.stepAlertsTitle}
-                      </Text>
-                      <Text style={[styles.cardSub, { color: palette.muted }]}>
-                        {copy.onboarding.stepAlertsSub}
-                      </Text>
-                    </View>
-                    <Switch
-                      value={preferences.phoneAlertsEnabled}
-                      onValueChange={(phoneAlertsEnabled) => {
-                        void playUiMicroTick();
-                        onUpdatePreferences((p) => ({
-                          ...p,
-                          phoneAlertsEnabled,
-                          hapticVibrationUsage: phoneAlertsEnabled
-                            ? "alarm"
-                            : p.hapticVibrationUsage,
-                        }));
-                      }}
-                      trackColor={{ false: palette.border, true: palette.track }}
-                      thumbColor={
-                        preferences.phoneAlertsEnabled
-                          ? palette.gold
-                          : palette.muted
-                      }
-                    />
-                  </View>
-
-                  {Platform.OS === "android" && (
-                    <View style={styles.statusActionRow}>
-                      <NoonIcon
-                        name={
-                          phonePermissions.canScheduleExactAlarms
-                            ? "verified"
-                            : "timer"
-                        }
-                        size={16}
-                        color={
-                          phonePermissions.canScheduleExactAlarms
-                            ? palette.emerald
-                            : palette.warning
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.statusText,
-                          {
-                            color: phonePermissions.canScheduleExactAlarms
-                              ? palette.emerald
-                              : palette.warning,
-                          },
-                        ]}
-                      >
-                        {phonePermissions.canScheduleExactAlarms
-                          ? copy.onboarding.exactAlarmGranted
-                          : copy.onboarding.exactAlarmNeeded}
-                      </Text>
-                      {!phonePermissions.canScheduleExactAlarms && (
-                        <Pressable
-                          onPress={onOpenExactAlarmSettings}
-                          style={[
-                            styles.compactGoldBtn,
-                            { backgroundColor: palette.gold },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.inlineActionText,
-                              { color: palette.onGold },
-                            ]}
-                          >
-                            {copy.onboarding.exactAlarmAllowBtn}
-                          </Text>
-                        </Pressable>
-                      )}
-                    </View>
-                  )}
-                </View>
-
-                {/* 2C. Silent Mode & Do Not Disturb Vibration Override */}
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.lineSoft,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.cardHeading, { color: palette.text }]}>
-                    {copy.onboarding.stepDndTitle}
-                  </Text>
-                  <View
-                    style={[
-                      styles.disclosureBox,
-                      {
-                        backgroundColor: palette.raised,
-                        borderColor: phonePermissions.prayerChannelCanBypassDnd
-                          ? palette.emerald
-                          : palette.gold,
-                      },
-                    ]}
-                  >
-                    <NoonIcon
-                      name={
-                        phonePermissions.prayerChannelCanBypassDnd
-                          ? "verified"
-                          : "info"
-                      }
-                      size={16}
-                      color={
-                        phonePermissions.prayerChannelCanBypassDnd
-                          ? palette.emerald
-                          : palette.gold
-                      }
-                    />
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text
-                        style={[
-                          styles.disclosureLead,
-                          {
-                            color: phonePermissions.prayerChannelCanBypassDnd
-                              ? palette.emerald
-                              : palette.text,
-                          },
-                        ]}
-                      >
-                        {phonePermissions.prayerChannelCanBypassDnd
-                          ? copy.onboarding.dndOverrideActive
-                          : copy.onboarding.dndStandardReady}
-                      </Text>
-                      <Text
-                        style={[styles.disclosureSub, { color: palette.muted }]}
-                      >
-                        {copy.alerts.silentDndDetail}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {Platform.OS === "android" && (
-                    <Pressable
-                      onPress={onOpenPrayerChannelSettings}
+                    <NoonIcon name="locate" size={15} color={palette.gold} />
+                    <Text
                       style={[
-                        styles.inlineActionBtn,
-                        {
-                          backgroundColor: palette.raised,
-                          borderColor: palette.border,
-                        },
+                        styles.secondaryOutlineText,
+                        { color: palette.gold },
                       ]}
                     >
-                      <NoonIcon
-                        name="settings"
-                        size={14}
-                        color={palette.gold}
-                      />
-                      <Text
-                        style={[
-                          styles.inlineActionText,
-                          { color: palette.text },
-                        ]}
-                      >
-                        {copy.alerts.openChannelOverrideBtn}
-                      </Text>
-                    </Pressable>
-                  )}
-                </View>
-              </>
-            )}
-
-            {/* STEP 3: Preferred Vibration Style, Unlocked Strength & 2x Pocket Repeat */}
-            {step === 2 && (
-              <>
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.lineSoft,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.cardHeading, { color: palette.text }]}>
-                    {copy.onboarding.stepHapticTitle}
-                  </Text>
-                  <Text style={[styles.cardSub, { color: palette.muted }]}>
-                    {copy.onboarding.stepHapticSub}
-                  </Text>
-
-                  {/* Strength selector — UNLOCKED across all 7 profiles including Noon Classic */}
-                  <View style={styles.strengthRow}>
-                    <Text style={[styles.cardSub, { color: palette.muted }]}>
-                      {copy.alerts.strengthHeading}
+                      {copy.onboarding.locationUpgradeBtn}
                     </Text>
-                    <View style={styles.strengthPills}>
-                      {STRENGTH_OPTIONS.map((level) => {
-                        const selected =
-                          !preferences.reducedSensoryHaptics &&
-                          preferences.hapticStrength === level;
-                        return (
-                          <Pressable
-                            key={level}
-                            onPress={() => handlePressStrength(level)}
-                            style={[
-                              styles.strengthPill,
-                              {
-                                backgroundColor: selected
-                                  ? palette.gold
-                                  : palette.raised,
-                                borderColor: selected
-                                  ? palette.gold
-                                  : palette.border,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.strengthPillText,
-                                {
-                                  color: selected
-                                    ? palette.onGold
-                                    : palette.text,
-                                },
-                              ]}
-                            >
-                              {copy.alerts.strengthLabels[level]}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                    {isClassic && !preferences.reducedSensoryHaptics && (
-                      <Text style={[styles.microHint, { color: palette.subtle }]}>
-                        {copy.alerts.classicFixedStrengthHint}
-                      </Text>
-                    )}
-                    {!phonePermissions.hasAmplitudeControl &&
-                      !preferences.reducedSensoryHaptics && (
-                        <Text
-                          style={[styles.microHint, { color: palette.subtle }]}
-                        >
-                          {copy.alerts.durationOnlyStrengthHint}
-                        </Text>
-                      )}
-                    {preferences.reducedSensoryHaptics && (
-                      <View
-                        style={[
-                          styles.unlockBar,
-                          {
-                            backgroundColor: palette.raised,
-                            borderColor: palette.gold,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[styles.microHint, { color: palette.text, flex: 1 }]}
-                        >
-                          {copy.alerts.reducedSensoryStrengthHint}
-                        </Text>
-                        <Pressable
-                          onPress={() =>
-                            handleUnlockReducedAndApply(
-                              reducedUnlockStrength ?? preferences.hapticStrength
-                            )
-                          }
-                          style={[
-                            styles.compactGoldBtn,
-                            { backgroundColor: palette.gold },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.inlineActionText,
-                              { color: palette.onGold },
-                            ]}
-                          >
-                            {copy.alerts.reducedSensoryUnlockBtn}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    )}
-                  </View>
+                  </Pressable>
+                )}
+            </>
+          )}
 
-                  {/* 2x Pocket Repeat toggle */}
-                  <View
-                    style={[
-                      styles.repeatRow,
-                      {
-                        borderTopColor: palette.lineSoft,
-                      },
-                    ]}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.repeatTitle, { color: palette.text }]}>
-                        {copy.alerts.repeatTwiceTitle}
-                      </Text>
-                      <Text style={[styles.microHint, { color: palette.muted }]}>
-                        {copy.alerts.repeatTwiceSub}
-                      </Text>
-                    </View>
-                    <Switch
-                      value={preferences.hapticRepeatTwice}
-                      onValueChange={(hapticRepeatTwice) => {
-                        onUpdatePreferences((p) => ({
-                          ...p,
-                          hapticRepeatTwice,
-                        }));
-                        onPreviewPhone(
-                          "waktu",
-                          safeProfileId,
-                          preferences.hapticStrength,
-                          hapticRepeatTwice
-                        );
-                      }}
-                      trackColor={{ false: palette.border, true: palette.track }}
-                      thumbColor={
-                        preferences.hapticRepeatTwice
-                          ? palette.gold
-                          : palette.muted
-                      }
-                    />
-                  </View>
+          {/* =============================================================== */}
+          {/* STEP 3: PRAYER NOTIFICATIONS & LIVE COUNTDOWN TIMER             */}
+          {/* =============================================================== */}
+          {activeStep === "notifications" && (
+            <>
+              <View style={styles.stepTitleBlock}>
+                <Text style={[styles.stepTitle, { color: palette.text }]}>
+                  {copy.onboarding.stepNotifTitle}
+                </Text>
+                <Text style={[styles.stepBody, { color: palette.muted }]}>
+                  {copy.onboarding.stepNotifSub}
+                </Text>
+              </View>
 
-                  {/* 7-profile tactile grid */}
-                  <View style={styles.profileChipGrid}>
-                    {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
-                      const prof = NOON_HAPTIC_PROFILES[id];
-                      const locProf = copy.alerts.profiles[id];
-                      const selected = safeProfileId === id;
+              <NotificationAndTimerMockup
+                snapshot={snapshot}
+                location={location}
+                appLanguage={preferences.appLanguage}
+                pinEnabled={
+                  preferences.liveCountdownNotificationEnabled &&
+                  preferences.liveCountdownPinned
+                }
+                palette={palette}
+                reducedMotion={reducedMotion}
+              />
+
+              {/* Live Countdown + Pin Toggle Card */}
+              <View
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.lineSoft,
+                  },
+                ]}
+              >
+                <View style={styles.rowHeader}>
+                  <NoonIcon name="timer" size={18} color={palette.emerald} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardHeading, { color: palette.text }]}>
+                      {copy.onboarding.notifPinToggleTitle}
+                    </Text>
+                    <Text style={[styles.cardSub, { color: palette.muted }]}>
+                      {copy.onboarding.notifPinToggleSub}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={
+                      preferences.liveCountdownNotificationEnabled &&
+                      preferences.liveCountdownPinned
+                    }
+                    onValueChange={(enabled) => {
+                      void playUiMicroTick();
+                      onUpdatePreferences((p) => ({
+                        ...p,
+                        liveCountdownNotificationEnabled: enabled,
+                        liveCountdownPinned: enabled,
+                      }));
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      preferences.liveCountdownNotificationEnabled &&
+                      preferences.liveCountdownPinned
+                        ? palette.gold
+                        : palette.muted
+                    }
+                  />
+                </View>
+
+                {isAndroid && phonePermissions.notificationsGranted && (
+                  <View style={styles.statusRow}>
+                    <NoonIcon name="verified" size={15} color={palette.emerald} />
+                    <Text
+                      style={[styles.statusText, { color: palette.emerald }]}
+                    >
+                      {copy.onboarding.notifGranted}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </>
+          )}
+
+          {/* =============================================================== */}
+          {/* STEP 4: 3-STAGE VIBRATION EDUCATION + PROFILE & STRENGTH        */}
+          {/* =============================================================== */}
+          {activeStep === "haptics" && (
+            <>
+              <View style={styles.stepTitleBlock}>
+                <Text style={[styles.stepTitle, { color: palette.text }]}>
+                  {copy.onboarding.stepHapticTitle}
+                </Text>
+                <Text style={[styles.stepBody, { color: palette.muted }]}>
+                  {copy.onboarding.stepHapticSub}
+                </Text>
+              </View>
+
+              <VibrationEducationMockup
+                profileId={safeProfileId}
+                strength={preferences.hapticStrength}
+                repeatTwice={
+                  !preferences.reducedSensoryHaptics &&
+                  preferences.hapticRepeatTwice
+                }
+                activeStage={eduStage}
+                onSelectStage={(stage) => {
+                  setUserTouchedHaptics(true);
+                  setEduStage(stage);
+                  onPreviewPhone(
+                    stage,
+                    safeProfileId,
+                    preferences.hapticStrength,
+                    preferences.hapticRepeatTwice
+                  );
+                }}
+                appLanguage={preferences.appLanguage}
+                palette={palette}
+                reducedMotion={reducedMotion}
+              />
+
+              {/* Unlocked Strength + 2x Pocket Repeat Card */}
+              <View
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.lineSoft,
+                  },
+                ]}
+              >
+                <View style={styles.strengthRow}>
+                  <Text style={[styles.cardSub, { color: palette.muted }]}>
+                    {copy.alerts.strengthHeading}
+                  </Text>
+                  <View style={styles.strengthPills}>
+                    {STRENGTH_OPTIONS.map((level) => {
+                      const selected =
+                        !preferences.reducedSensoryHaptics &&
+                        preferences.hapticStrength === level;
                       return (
                         <Pressable
-                          key={id}
-                          onPress={() => {
-                            onUpdatePreferences((p) => ({
-                              ...p,
-                              phoneHapticProfile: id,
-                            }));
-                            onPreviewPhone(
-                              "waktu",
-                              id,
-                              preferences.hapticStrength,
-                              preferences.hapticRepeatTwice
-                            );
-                          }}
+                          key={level}
+                          onPress={() => handlePressStrength(level)}
                           style={[
-                            styles.profileChip,
+                            styles.strengthPill,
                             {
                               backgroundColor: selected
-                                ? palette.activeRow
+                                ? palette.gold
                                 : palette.raised,
                               borderColor: selected
                                 ? palette.gold
@@ -1001,209 +694,648 @@ export function OnboardingReadinessModal({
                         >
                           <Text
                             style={[
-                              styles.profileChipTitle,
-                              { color: selected ? palette.gold : palette.text },
+                              styles.strengthPillText,
+                              {
+                                color: selected ? palette.onGold : palette.text,
+                              },
                             ]}
-                            numberOfLines={1}
                           >
-                            {prof.arabicName
-                              ? `${prof.name} · ${prof.arabicName}`
-                              : prof.name}
-                          </Text>
-                          <Text
-                            style={[
-                              styles.profileChipMeta,
-                              { color: palette.subtle },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {locProf.category}
+                            {copy.alerts.strengthLabels[level]}
                           </Text>
                         </Pressable>
                       );
                     })}
                   </View>
-
-                  <View style={styles.previewStrip}>
-                    <WaveformVisualizer
-                      phase="waktu"
-                      profileId={safeProfileId}
-                      strength={preferences.hapticStrength}
-                      repeatTwice={preferences.hapticRepeatTwice}
-                      palette={palette}
-                      compact
-                    />
-                    <View style={styles.miniStageRow}>
-                      {(["pre", "waktu", "post"] as const).map((ph) => (
-                        <Pressable
-                          key={ph}
-                          onPress={() =>
-                            onPreviewPhone(
-                              ph,
-                              safeProfileId,
-                              preferences.hapticStrength,
-                              preferences.hapticRepeatTwice
-                            )
-                          }
+                  {isClassic && !preferences.reducedSensoryHaptics && (
+                    <Text style={[styles.microHint, { color: palette.subtle }]}>
+                      {copy.alerts.classicFixedStrengthHint}
+                    </Text>
+                  )}
+                  {preferences.reducedSensoryHaptics && (
+                    <View
+                      style={[
+                        styles.unlockBar,
+                        {
+                          backgroundColor: palette.raised,
+                          borderColor: palette.gold,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.microHint,
+                          { color: palette.text, flex: 1 },
+                        ]}
+                      >
+                        {copy.alerts.reducedSensoryStrengthHint}
+                      </Text>
+                      <Pressable
+                        onPress={() =>
+                          handleUnlockReducedAndApply(
+                            reducedUnlockStrength ?? preferences.hapticStrength
+                          )
+                        }
+                        style={[
+                          styles.compactGoldBtn,
+                          { backgroundColor: palette.gold },
+                        ]}
+                      >
+                        <Text
                           style={[
-                            styles.miniStageBtn,
-                            {
-                              backgroundColor: palette.raised,
-                              borderColor: palette.border,
-                            },
+                            styles.inlineActionText,
+                            { color: palette.onGold },
                           ]}
                         >
-                          <Text
-                            style={[
-                              styles.miniStageText,
-                              { color: palette.gold },
-                            ]}
-                          >
-                            {ph === "pre"
-                              ? copy.alerts.stageShortPre
-                              : ph === "waktu"
-                                ? copy.alerts.stageShortWaktu
-                                : copy.alerts.stageShortPost}
-                          </Text>
-                        </Pressable>
-                      ))}
+                          {copy.alerts.reducedSensoryUnlockBtn}
+                        </Text>
+                      </Pressable>
                     </View>
+                  )}
+                </View>
+
+                <View
+                  style={[
+                    styles.repeatRow,
+                    { borderTopColor: palette.lineSoft },
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.repeatTitle, { color: palette.text }]}>
+                      {copy.alerts.repeatTwiceTitle}
+                    </Text>
+                    <Text style={[styles.microHint, { color: palette.muted }]}>
+                      {copy.alerts.repeatTwiceSub}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={preferences.hapticRepeatTwice}
+                    onValueChange={(hapticRepeatTwice) => {
+                      setUserTouchedHaptics(true);
+                      onUpdatePreferences((p) => ({ ...p, hapticRepeatTwice }));
+                      onPreviewPhone(
+                        eduStage,
+                        safeProfileId,
+                        preferences.hapticStrength,
+                        hapticRepeatTwice
+                      );
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      preferences.hapticRepeatTwice
+                        ? palette.gold
+                        : palette.muted
+                    }
+                  />
+                </View>
+              </View>
+
+              {/* Compact 7-Profile Picker */}
+              <View style={styles.profileChipGrid}>
+                {ORDERED_HAPTIC_PROFILE_IDS.map((id) => {
+                  const prof = NOON_HAPTIC_PROFILES[id];
+                  const locProf = copy.alerts.profiles[id];
+                  const selected = safeProfileId === id;
+                  return (
+                    <Pressable
+                      key={id}
+                      onPress={() => {
+                        setUserTouchedHaptics(true);
+                        onUpdatePreferences((p) => ({
+                          ...p,
+                          phoneHapticProfile: id,
+                        }));
+                        onPreviewPhone(
+                          eduStage,
+                          id,
+                          preferences.hapticStrength,
+                          preferences.hapticRepeatTwice
+                        );
+                      }}
+                      style={[
+                        styles.profileChip,
+                        {
+                          backgroundColor: selected
+                            ? palette.activeRow
+                            : palette.surface,
+                          borderColor: selected
+                            ? palette.gold
+                            : palette.lineSoft,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.profileChipTitle,
+                          { color: selected ? palette.gold : palette.text },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {prof.arabicName
+                          ? `${prof.name} · ${prof.arabicName}`
+                          : prof.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.profileChipMeta,
+                          { color: palette.subtle },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {locProf.category}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          )}
+
+          {/* =============================================================== */}
+          {/* STEP 5: EXACT ALARMS + OEM-AWARE DO NOT DISTURB GUIDE           */}
+          {/* =============================================================== */}
+          {activeStep === "reliability" && (
+            <>
+              <View style={styles.stepTitleBlock}>
+                <Text style={[styles.stepTitle, { color: palette.text }]}>
+                  {copy.onboarding.stepReliabilityTitle}
+                </Text>
+                <Text style={[styles.stepBody, { color: palette.muted }]}>
+                  {copy.onboarding.stepReliabilitySub}
+                </Text>
+              </View>
+
+              {/* Card A: Exact Alarms (Android 12+ / API 31+) */}
+              {showExactAlarmsCard && (
+                <View
+                  style={[
+                    styles.card,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: phonePermissions.canScheduleExactAlarms
+                        ? palette.emerald
+                        : palette.lineSoft,
+                    },
+                  ]}
+                >
+                  <View style={styles.rowHeader}>
+                    <NoonIcon
+                      name={
+                        phonePermissions.canScheduleExactAlarms
+                          ? "verified"
+                          : "timer"
+                      }
+                      size={18}
+                      color={
+                        phonePermissions.canScheduleExactAlarms
+                          ? palette.emerald
+                          : palette.gold
+                      }
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.cardHeading, { color: palette.text }]}>
+                        {copy.onboarding.stepAlertsTitle}
+                      </Text>
+                      <Text style={[styles.cardSub, { color: palette.muted }]}>
+                        {phonePermissions.canScheduleExactAlarms
+                          ? copy.onboarding.exactAlarmGranted
+                          : copy.onboarding.stepAlertsSub}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {!phonePermissions.canScheduleExactAlarms && (
+                    <Pressable
+                      onPress={() => {
+                        void playUiMicroTick();
+                        onOpenExactAlarmSettings();
+                      }}
+                      style={[
+                        styles.secondaryOutlineBtn,
+                        {
+                          backgroundColor: palette.gold,
+                          borderColor: palette.gold,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.secondaryOutlineText,
+                          { color: palette.onGold },
+                        ]}
+                      >
+                        {copy.onboarding.exactAlarmAllowBtn}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+
+              {/* Card B: OEM-Aware Do Not Disturb Channel Override (Vibrate OFF!) */}
+              <View
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: phonePermissions.prayerChannelCanBypassDnd
+                      ? palette.emerald
+                      : palette.lineSoft,
+                  },
+                ]}
+              >
+                <View style={styles.rowHeader}>
+                  <NoonIcon
+                    name={
+                      phonePermissions.prayerChannelCanBypassDnd
+                        ? "verified"
+                        : "alerts"
+                    }
+                    size={18}
+                    color={
+                      phonePermissions.prayerChannelCanBypassDnd
+                        ? palette.emerald
+                        : palette.gold
+                    }
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardHeading, { color: palette.text }]}>
+                      {copy.onboarding.stepDndTitle}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.cardSub,
+                        {
+                          color: phonePermissions.prayerChannelCanBypassDnd
+                            ? palette.emerald
+                            : palette.muted,
+                        },
+                      ]}
+                    >
+                      {phonePermissions.prayerChannelCanBypassDnd
+                        ? copy.onboarding.dndOverrideActive
+                        : copy.onboarding.dndStandardReady}
+                    </Text>
                   </View>
                 </View>
 
-                <Text style={[styles.skipHelper, { color: palette.subtle }]}>
-                  {copy.onboarding.skipNote}
-                </Text>
-              </>
-            )}
-          </ScrollView>
+                <ReliabilitySettingsMockup
+                  manufacturer={phonePermissions.deviceManufacturer}
+                  appLanguage={preferences.appLanguage}
+                  alreadyBypassed={phonePermissions.prayerChannelCanBypassDnd}
+                  palette={palette}
+                  reducedMotion={reducedMotion}
+                />
 
-          {/* SafeArea-padded Footer CTA Row (always clear of Android 15/16 system nav bars) */}
-          <View
-            style={[
-              styles.footerRow,
-              {
-                borderTopColor: palette.border,
-                backgroundColor: palette.background,
-                paddingBottom: footerBottomPad,
-              },
-            ]}
-          >
-            {step === 0 ? (
+                <Pressable
+                  onPress={() => {
+                    void playUiMicroTick();
+                    onOpenPrayerChannelSettings();
+                  }}
+                  style={[
+                    styles.secondaryOutlineBtn,
+                    {
+                      backgroundColor:
+                        phonePermissions.prayerChannelCanBypassDnd
+                          ? palette.raised
+                          : palette.gold,
+                      borderColor:
+                        phonePermissions.prayerChannelCanBypassDnd
+                          ? palette.border
+                          : palette.gold,
+                    },
+                  ]}
+                >
+                  <NoonIcon
+                    name="settings"
+                    size={15}
+                    color={
+                      phonePermissions.prayerChannelCanBypassDnd
+                        ? palette.gold
+                        : palette.onGold
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.secondaryOutlineText,
+                      {
+                        color: phonePermissions.prayerChannelCanBypassDnd
+                          ? palette.text
+                          : palette.onGold,
+                      },
+                    ]}
+                  >
+                    {copy.onboarding.dndOpenSettingsBtn}
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </ScrollView>
+
+        {/* SafeArea-Padded Action Footer */}
+        <View
+          style={[
+            styles.footer,
+            {
+              borderTopColor: palette.lineSoft,
+              backgroundColor: palette.background,
+              paddingBottom: footerBottomPad,
+            },
+          ]}
+        >
+          {/* Primary Full-Width CTA */}
+          {activeStep === "location" && !locationPermission.granted ? (
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                onRequestPreciseLocation();
+              }}
+              disabled={detectingLocation}
+              hitSlop={6}
+              style={[
+                styles.primaryCta,
+                {
+                  backgroundColor: palette.gold,
+                  opacity: detectingLocation ? 0.65 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+            >
+              <NoonIcon name="locate" size={16} color={palette.onGold} />
+              <Text style={[styles.primaryCtaText, { color: palette.onGold }]}>
+                {detectingLocation
+                  ? copy.qibla.locatingBtn
+                  : copy.onboarding.locationAllowBtn}
+              </Text>
+            </Pressable>
+          ) : activeStep === "notifications" && needsNotifRuntimePrompt ? (
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                onRequestNotificationPermission();
+              }}
+              hitSlop={6}
+              style={[styles.primaryCta, { backgroundColor: palette.gold }]}
+              accessibilityRole="button"
+            >
+              <NoonIcon name="alerts" size={16} color={palette.onGold} />
+              <Text style={[styles.primaryCtaText, { color: palette.onGold }]}>
+                {copy.onboarding.notifAllowBtn}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={goNextOrFinish}
+              hitSlop={6}
+              style={[styles.primaryCta, { backgroundColor: palette.gold }]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.primaryCtaText, { color: palette.onGold }]}>
+                {isLastStep
+                  ? copy.onboarding.doneBtn
+                  : copy.onboarding.nextBtn}
+              </Text>
+            </Pressable>
+          )}
+
+          {/* Contextual Secondary Actions */}
+          {activeStep === "location" && !locationPermission.granted && (
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                setShowLocationSkipModal(true);
+              }}
+              hitSlop={8}
+              style={styles.singleLinkBtn}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.linkBtnText, { color: palette.muted }]}>
+                {copy.onboarding.skipBtn}
+              </Text>
+            </Pressable>
+          )}
+
+          {activeStep === "notifications" && needsNotifRuntimePrompt && (
+            <View style={styles.secondaryPairRow}>
               <Pressable
-                onPress={onSkip}
-                hitSlop={6}
-                style={[
-                  styles.skipBtn,
-                  {
-                    backgroundColor: palette.surface,
-                    borderColor: palette.lineSoft,
-                  },
-                ]}
+                onPress={() => handleTriggerRemindMeLater("notifications")}
+                hitSlop={8}
+                style={styles.pairLinkBtn}
                 accessibilityRole="button"
               >
-                <Text
-                  style={[styles.skipBtnText, { color: palette.muted }]}
-                  numberOfLines={1}
-                >
+                <Text style={[styles.linkBtnText, { color: palette.gold }]}>
+                  {copy.onboarding.remindMeLaterBtn}
+                </Text>
+              </Pressable>
+              <View
+                style={[styles.pairDot, { backgroundColor: palette.border }]}
+              />
+              <Pressable
+                onPress={() => handleSkipOptionalStep("notifications")}
+                hitSlop={8}
+                style={styles.pairLinkBtn}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.linkBtnText, { color: palette.muted }]}>
                   {copy.onboarding.skipBtn}
                 </Text>
               </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => {
-                  void playUiMicroTick();
-                  setStep((prev) => (prev > 0 ? ((prev - 1) as WizardStep) : 0));
-                }}
-                hitSlop={6}
-                style={[
-                  styles.skipBtn,
-                  {
-                    backgroundColor: palette.surface,
-                    borderColor: palette.lineSoft,
-                  },
-                ]}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={[styles.skipBtnText, { color: palette.text }]}
-                  numberOfLines={1}
-                >
-                  {copy.onboarding.backBtn}
-                </Text>
-              </Pressable>
-            )}
+            </View>
+          )}
 
-            {step < 2 ? (
+          {activeStep === "reliability" && reliabilityNeedsAttention && (
+            <View style={styles.secondaryPairRow}>
+              <Pressable
+                onPress={() => handleTriggerRemindMeLater("reliability")}
+                hitSlop={8}
+                style={styles.pairLinkBtn}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.linkBtnText, { color: palette.gold }]}>
+                  {copy.onboarding.remindMeLaterBtn}
+                </Text>
+              </Pressable>
+              <View
+                style={[styles.pairDot, { backgroundColor: palette.border }]}
+              />
+              <Pressable
+                onPress={() => handleSkipOptionalStep("reliability")}
+                hitSlop={8}
+                style={styles.pairLinkBtn}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.linkBtnText, { color: palette.muted }]}>
+                  {copy.onboarding.skipBtn}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+
+        {/* Factual Location Skip Confirmation Overlay (with Manual Zone Fallback) */}
+        {showLocationSkipModal && (
+          <View style={styles.dialogScrim}>
+            <View
+              style={[
+                styles.dialogCard,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.lineSoft,
+                },
+              ]}
+            >
+              <Text style={[styles.dialogTitle, { color: palette.text }]}>
+                {copy.onboarding.locationSkipModalTitle}
+              </Text>
+              <Text style={[styles.dialogBody, { color: palette.muted }]}>
+                {copy.onboarding.locationSkipModalBody}
+              </Text>
+
+              <Text style={[styles.dialogOverline, { color: palette.subtle }]}>
+                {copy.onboarding.locationSkipManualHeading}
+              </Text>
+              <View style={styles.quickZoneWrap}>
+                {QUICK_ZONES.map((zoneMeta) => (
+                  <Pressable
+                    key={zoneMeta.zone}
+                    onPress={() => {
+                      void playUiMicroTick();
+                      setShowLocationSkipModal(false);
+                      onSelectManualZone(zoneMeta);
+                      goNextOrFinish();
+                    }}
+                    style={[
+                      styles.zoneChip,
+                      {
+                        backgroundColor: palette.raised,
+                        borderColor: palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.zoneChipText, { color: palette.text }]}
+                    >
+                      {formatQuickZoneChipLabel(zoneMeta)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <View style={styles.dialogBtnRow}>
+                <Pressable
+                  onPress={() => {
+                    void playUiMicroTick();
+                    setShowLocationSkipModal(false);
+                  }}
+                  style={[
+                    styles.dialogGhostBtn,
+                    {
+                      backgroundColor: palette.raised,
+                      borderColor: palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[styles.dialogGhostText, { color: palette.text }]}
+                  >
+                    {copy.onboarding.locationSkipBackBtn}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    void playUiMicroTick();
+                    setShowLocationSkipModal(false);
+                    goNextOrFinish();
+                  }}
+                  style={[
+                    styles.dialogPrimaryBtn,
+                    { backgroundColor: palette.gold },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.dialogPrimaryText,
+                      { color: palette.onGold },
+                    ]}
+                  >
+                    {copy.onboarding.locationSkipKeepDefaultBtn}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* One-Time "Remind Me Later" Calm Explanation Overlay */}
+        {showRemindInfoModal && (
+          <View style={styles.dialogScrim}>
+            <View
+              style={[
+                styles.dialogCard,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.gold,
+                },
+              ]}
+            >
+              <View style={styles.rowHeader}>
+                <NoonIcon name="timer" size={18} color={palette.gold} />
+                <Text style={[styles.dialogTitle, { color: palette.text }]}>
+                  {copy.onboarding.remindNoticeTitle}
+                </Text>
+              </View>
+              <Text style={[styles.dialogBody, { color: palette.muted }]}>
+                {phonePermissions.notificationsGranted &&
+                pendingRemindStep !== "notifications"
+                  ? copy.onboarding.remindNoticeBodyNotifOn
+                  : copy.onboarding.remindNoticeBodyNotifOff}
+              </Text>
               <Pressable
                 onPress={() => {
-                  void playUiMicroTick();
-                  setStep((prev) => (prev < 2 ? ((prev + 1) as WizardStep) : 2));
+                  setShowRemindInfoModal(false);
+                  setPendingRemindStep(null);
+                  goNextOrFinish();
                 }}
-                hitSlop={6}
-                style={[styles.doneBtn, { backgroundColor: palette.gold }]}
-                accessibilityRole="button"
+                style={[styles.primaryCta, { backgroundColor: palette.gold }]}
               >
-                <Text
-                  style={[styles.doneBtnText, { color: palette.onGold }]}
-                  numberOfLines={1}
-                >
-                  {copy.onboarding.nextBtn}
+                <Text style={[styles.primaryCtaText, { color: palette.onGold }]}>
+                  {copy.onboarding.remindNoticeConfirmBtn}
                 </Text>
               </Pressable>
-            ) : (
-              <Pressable
-                onPress={onComplete}
-                hitSlop={6}
-                style={[styles.doneBtn, { backgroundColor: palette.gold }]}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={[styles.doneBtnText, { color: palette.onGold }]}
-                  numberOfLines={1}
-                >
-                  {copy.onboarding.doneBtn}
-                </Text>
-              </Pressable>
-            )}
+            </View>
           </View>
-        </View>
+        )}
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  root: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.72)",
-    justifyContent: "flex-end",
   },
-  sheet: {
-    maxHeight: "92%",
-    width: "100%",
-    flexShrink: 1,
-    overflow: "hidden",
-    borderTopLeftRadius: NOON_RADIUS.hero,
-    borderTopRightRadius: NOON_RADIUS.hero,
-    borderTopWidth: 1,
-    paddingTop: 16,
-  },
-  headerRow: {
+  topChrome: {
     paddingHorizontal: 18,
-    paddingBottom: 10,
-    gap: 6,
-  },
-  brandTopBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    paddingBottom: 12,
     gap: 10,
   },
-  brandRow: {
+  topRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+  },
+  iconBackBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 99,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backGlyph: {
+    fontSize: 22,
+    fontWeight: "600",
+    lineHeight: 24,
+    marginTop: -2,
   },
   eyebrow: {
     fontSize: 10.5,
@@ -1211,78 +1343,94 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
   },
   stepCounter: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     marginTop: 1,
   },
-  topSkipBtn: {
-    minHeight: 34,
-    paddingHorizontal: 12,
+  fractionBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: NOON_RADIUS.pill,
     borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  topSkipText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  title: {
-    fontFamily: NOON_FONTS.serif,
-    fontSize: 22,
-    fontWeight: "600",
-  },
-  subtitle: {
-    fontSize: 12.5,
-    lineHeight: 18,
-  },
-  stepStrip: {
-    flexDirection: "row",
-    padding: 3,
-    borderRadius: NOON_RADIUS.pill,
-    borderWidth: 1,
-    marginTop: 4,
-    gap: 4,
-  },
-  stepPill: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    minHeight: 34,
-    paddingHorizontal: 6,
-    borderRadius: NOON_RADIUS.pill,
-  },
-  stepPillText: {
-    fontSize: 11,
+  fractionText: {
+    fontSize: 11.5,
     fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
-  readyDot: {
-    width: 6,
-    height: 6,
+  progressTrack: {
+    height: 4,
+    borderRadius: 99,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
     borderRadius: 99,
   },
   scroll: {
-    flexShrink: 1,
+    flex: 1,
   },
   scrollBody: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingTop: 4,
-    paddingBottom: 18,
-    gap: 12,
+    paddingBottom: 22,
+    gap: 14,
+  },
+  stepTitleBlock: {
+    gap: 5,
+  },
+  stepTitle: {
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 24,
+    fontWeight: "600",
+  },
+  stepBody: {
+    fontSize: 13.5,
+    lineHeight: 19.5,
+  },
+  langGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  langTile: {
+    width: "48%",
+    minHeight: 58,
+    borderRadius: NOON_RADIUS.card,
+    borderWidth: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    justifyContent: "center",
+    gap: 2,
+  },
+  langShort: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+  },
+  langLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  privacyNoteBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: NOON_RADIUS.control,
+    borderWidth: 1,
+  },
+  privacyNoteText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
   },
   card: {
     borderRadius: NOON_RADIUS.card,
     borderWidth: 1,
     padding: 14,
-    gap: 10,
-  },
-  readinessBanner: {
-    borderRadius: NOON_RADIUS.card,
-    borderWidth: 1,
-    padding: 13,
-    gap: 10,
+    gap: 11,
   },
   rowHeader: {
     flexDirection: "row",
@@ -1299,35 +1447,17 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 2,
   },
-  chipWrap: {
+  statusRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  langChip: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: NOON_RADIUS.pill,
-    borderWidth: 1,
     alignItems: "center",
-    justifyContent: "center",
+    gap: 7,
   },
-  chipText: {
-    fontSize: 13,
+  statusText: {
+    flex: 1,
+    fontSize: 12,
     fontWeight: "600",
   },
-  locationPreviewBox: {
-    borderRadius: NOON_RADIUS.control,
-    borderWidth: 1,
-    padding: 11,
-    gap: 5,
-  },
-  areaReadout: {
-    fontSize: 13.5,
-    fontWeight: "600",
-    lineHeight: 19,
-  },
-  primaryInlineBtn: {
+  secondaryOutlineBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1337,63 +1467,8 @@ const styles = StyleSheet.create({
     borderRadius: NOON_RADIUS.control,
     borderWidth: 1,
   },
-  primaryInlineText: {
+  secondaryOutlineText: {
     fontSize: 13,
-    fontWeight: "700",
-  },
-  disclosureBox: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    padding: 11,
-    borderRadius: NOON_RADIUS.control,
-    borderWidth: 1,
-  },
-  disclosureLead: {
-    fontSize: 12.5,
-    fontWeight: "600",
-    lineHeight: 18,
-  },
-  disclosureSub: {
-    fontSize: 11.5,
-    lineHeight: 16,
-  },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-  },
-  statusActionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap",
-  },
-  statusText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17,
-  },
-  inlineActionBtn: {
-    flexDirection: "row",
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: NOON_RADIUS.control,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-  },
-  compactGoldBtn: {
-    minHeight: 34,
-    paddingHorizontal: 12,
-    borderRadius: NOON_RADIUS.pill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  inlineActionText: {
-    fontSize: 12,
     fontWeight: "700",
   },
   strengthRow: {
@@ -1424,6 +1499,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: 2,
   },
+  compactGoldBtn: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: NOON_RADIUS.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inlineActionText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
   repeatRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1434,6 +1520,10 @@ const styles = StyleSheet.create({
   repeatTitle: {
     fontSize: 13,
     fontWeight: "600",
+  },
+  microHint: {
+    fontSize: 11,
+    lineHeight: 15,
   },
   profileChipGrid: {
     flexDirection: "row",
@@ -1455,69 +1545,123 @@ const styles = StyleSheet.create({
   profileChipMeta: {
     fontSize: 11,
   },
-  previewStrip: {
+  footer: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  primaryCta: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     gap: 8,
-    paddingTop: 2,
+    minHeight: NOON_TOUCH_TARGET + 2,
+    paddingHorizontal: 16,
+    borderRadius: NOON_RADIUS.control,
   },
-  miniStageRow: {
+  primaryCtaText: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  singleLinkBtn: {
+    minHeight: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryPairRow: {
     flexDirection: "row",
-    gap: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    minHeight: 36,
   },
-  miniStageBtn: {
-    minHeight: 34,
-    paddingHorizontal: 10,
+  pairLinkBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  pairDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 99,
+  },
+  linkBtnText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  dialogScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    zIndex: 30,
+  },
+  dialogCard: {
+    borderRadius: NOON_RADIUS.hero,
+    borderWidth: 1,
+    padding: 18,
+    gap: 12,
+  },
+  dialogTitle: {
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 19,
+    fontWeight: "600",
+  },
+  dialogBody: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  dialogOverline: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.7,
+    marginTop: 2,
+  },
+  quickZoneWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  zoneChip: {
+    minHeight: 36,
+    paddingHorizontal: 11,
     borderRadius: NOON_RADIUS.pill,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  miniStageText: {
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  microHint: {
-    fontSize: 11,
-    lineHeight: 15,
-  },
-  skipHelper: {
+  zoneChipText: {
     fontSize: 12,
-    lineHeight: 17,
-    textAlign: "center",
-    paddingHorizontal: 8,
+    fontWeight: "600",
   },
-  footerRow: {
+  dialogBtnRow: {
     flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
+    gap: 8,
+    marginTop: 4,
   },
-  skipBtn: {
+  dialogGhostBtn: {
     flex: 1,
-    minHeight: NOON_TOUCH_TARGET,
-    paddingHorizontal: 10,
+    minHeight: 44,
     borderRadius: NOON_RADIUS.control,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  skipBtnText: {
-    fontSize: 14,
+  dialogGhostText: {
+    fontSize: 12.5,
     fontWeight: "600",
   },
-  doneBtn: {
-    flex: 1.4,
-    minHeight: NOON_TOUCH_TARGET,
-    paddingHorizontal: 12,
+  dialogPrimaryBtn: {
+    flex: 1.3,
+    minHeight: 44,
     borderRadius: NOON_RADIUS.control,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  doneBtnText: {
-    fontSize: 14,
+  dialogPrimaryText: {
+    fontSize: 12.5,
     fontWeight: "700",
   },
 });

@@ -178,6 +178,11 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                 }
             }
 
+            PhonePrayerAlarmScheduler.ACTION_SETUP_REMINDER -> {
+                Log.i(TAG, "Handling silent deferred setup reminder alarm")
+                PhonePrayerAlarmScheduler.handleSetupReminderFired(appContext)
+            }
+
             PhonePrayerAlarmScheduler.ACTION_COUNTDOWN_ROLLOVER,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIMEZONE_CHANGED,

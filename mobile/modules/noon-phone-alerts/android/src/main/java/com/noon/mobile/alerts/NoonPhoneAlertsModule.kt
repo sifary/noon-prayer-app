@@ -105,7 +105,9 @@ class NoonPhoneAlertsModule : Module() {
                     "fidelityTier" to "unavailable",
                     "osReducedMotion" to false,
                     "notificationVibrationMuted" to false,
-                    "prayerChannelCanBypassDnd" to false
+                    "prayerChannelCanBypassDnd" to false,
+                    "androidApiLevel" to Build.VERSION.SDK_INT,
+                    "deviceManufacturer" to (Build.MANUFACTURER ?: "")
                 )
             }
             val caps = NoonPhoneHapticsEngine.getCapabilities(context)
@@ -119,7 +121,9 @@ class NoonPhoneAlertsModule : Module() {
                 "fidelityTier" to caps.fidelityTier,
                 "osReducedMotion" to caps.osReducedMotion,
                 "notificationVibrationMuted" to NoonPhoneHapticsEngine.isNotificationVibrationMuted(context),
-                "prayerChannelCanBypassDnd" to NoonCountdownNotificationManager.canPrayerChannelBypassDnd(context)
+                "prayerChannelCanBypassDnd" to NoonCountdownNotificationManager.canPrayerChannelBypassDnd(context),
+                "androidApiLevel" to Build.VERSION.SDK_INT,
+                "deviceManufacturer" to (Build.MANUFACTURER ?: "")
             )
         }
 

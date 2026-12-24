@@ -3,7 +3,7 @@
     "name": "Noon",
     "slug": "noon-prayer-times",
     "scheme": "com.noon.prayer",
-    "version": "1.5.1",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.noon.prayer",
-      "versionCode": 100501,
+      "versionCode": 100600,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0D1010"
@@ -26,7 +26,8 @@
           "data": [
             { "scheme": "com.noon.prayer", "host": "qibla" },
             { "scheme": "com.noon.prayer", "host": "travel-check" },
-            { "scheme": "com.noon.prayer", "host": "refresh-location" }
+            { "scheme": "com.noon.prayer", "host": "refresh-location" },
+            { "scheme": "com.noon.prayer", "host": "setup-resume" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }

@@ -38,6 +38,13 @@ export const DEFAULT_PHONE_PERMISSIONS: PhoneAlertsPermissionStatus = {
   osReducedMotion: false,
   notificationVibrationMuted: false,
   prayerChannelCanBypassDnd: false,
+  androidApiLevel:
+    Platform.OS === "android"
+      ? typeof Platform.Version === "number"
+        ? Platform.Version
+        : Number(Platform.Version) || 34
+      : 0,
+  deviceManufacturer: "",
 };
 
 export async function getPhoneAlertsPermissionStatus(): Promise<PhoneAlertsPermissionStatus> {

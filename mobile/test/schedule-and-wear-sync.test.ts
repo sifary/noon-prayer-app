@@ -21,6 +21,13 @@ import {
 } from "../src/engine/prayerEngine";
 import {
   CURRENT_NOON_APP_VERSION,
+  SETUP_REMINDER_AFTER_ISYAK_OFFSET_MS,
+  SETUP_REMINDER_TWO_WEEKS_MS,
+  computeNextIsyakReminderEpochMs,
+  computeTwoWeekReminderEpochMs,
+  resolveOemDndSettingLabel,
+  resolveOnboardingSteps,
+  shouldShowDeferredSetupCard,
   shouldShowOnboardingReadiness,
 } from "../src/engine/onboardingReadiness";
 import { buildOfflineCalculatedSchedule } from "../src/services/offlineFallback";
@@ -245,7 +252,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 3. After version update, prompts once if any core alert/permission is disabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.6.0",
+        currentAppVersion: "1.7.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -259,7 +266,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 4. After version update, stays quiet when all core alerts & permissions are already enabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.6.0",
+        currentAppVersion: "1.7.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -506,18 +513,22 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
     const enKeys = Object.keys(enCopy).sort();
     const enAlertsKeys = Object.keys(enCopy.alerts).sort();
     const enOnboardingKeys = Object.keys(enCopy.onboarding).sort();
+    const enScheduleKeys = Object.keys(enCopy.schedule).sort();
     for (const lang of ["ms", "id", "en", "ar"] as const) {
       const copy = getNoonCopy(lang);
       assert.deepEqual(Object.keys(copy).sort(), enKeys);
+      assert.deepEqual(Object.keys(copy.schedule).sort(), enScheduleKeys);
       assert.deepEqual(Object.keys(copy.alerts).sort(), enAlertsKeys);
       assert.deepEqual(Object.keys(copy.onboarding).sort(), enOnboardingKeys);
       assert.ok(copy.tabs.qibla.length > 0);
       assert.ok(copy.qibla.screenTitle.length > 0);
+      assert.ok(copy.schedule.deferredSetupTitle.length > 0);
+      assert.ok(copy.schedule.deferredSetupBody(2).length > 0);
       assert.ok(copy.alerts.playFullArcBtn.length > 0);
       assert.ok(copy.alerts.subTabTiming.length > 0);
       assert.ok(copy.alerts.subTabFeel.length > 0);
       assert.ok(copy.alerts.subTabDelivery.length > 0);
-      assert.ok(copy.onboarding.stepProgressLabel(1, 3).length > 0);
+      assert.ok(copy.onboarding.stepProgressLabel(1, 5).length > 0);
       for (const profileId of ORDERED_HAPTIC_PROFILE_IDS) {
         const meta = copy.alerts.profiles[profileId];
         assert.ok(meta && meta.category.length > 0, `Missing ${profileId} category in ${lang}`);
@@ -525,6 +536,8 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
         assert.ok(meta.bestFor.length > 0, `Missing ${profileId} bestFor in ${lang}`);
       }
       assert.doesNotMatch(JSON.stringify(copy).toLowerCase(), /prayer ending/);
+      // Onboarding spells out "Do Not Disturb" clearly without raw "DND" abbreviation
+      assert.doesNotMatch(JSON.stringify(copy.onboarding), /\bDND\b/);
     }
   });
 
@@ -555,5 +568,177 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
     const hydrated = await repo.hydrateOnFrameZero(new Date("2026-12-03T04:30:00Z"));
     assert.equal(hydrated.preferences.appLanguage, "ms");
     assert.equal(hydrated.preferences.phoneHapticProfile, "noor");
+  });
+});
+
+describe("v1.6.0 Step-by-Step Onboarding, Deferred Reminders & OEM Do Not Disturb Copy", () => {
+  it("resolves dynamic onboarding steps for full mode and resume_deferred mode", () => {
+    assert.deepEqual(
+      resolveOnboardingSteps({ mode: "full", isAndroid: true, androidApiLevel: 35 }),
+      ["language", "location", "notifications", "haptics", "reliability"]
+    );
+    assert.deepEqual(
+      resolveOnboardingSteps({ mode: "full", isAndroid: false, androidApiLevel: 0 }),
+      ["language", "location", "notifications", "haptics"]
+    );
+    assert.deepEqual(
+      resolveOnboardingSteps({
+        mode: "resume_deferred",
+        isAndroid: true,
+        androidApiLevel: 35,
+        deferredSteps: ["reliability", "notifications", "reliability"],
+      }),
+      ["notifications", "reliability"]
+    );
+    assert.deepEqual(
+      resolveOnboardingSteps({
+        mode: "resume_deferred",
+        isAndroid: true,
+        androidApiLevel: 35,
+        deferredSteps: ["reliability"],
+      }),
+      ["reliability"]
+    );
+    assert.deepEqual(
+      resolveOnboardingSteps({
+        mode: "resume_deferred",
+        isAndroid: true,
+        androidApiLevel: 35,
+        deferredSteps: [],
+      }),
+      []
+    );
+  });
+
+  it("schedules deferred setup reminder strictly +5 min after next Isyak and +14 days for follow-up", () => {
+    const schedule = makeSampleSchedule();
+    // 2026-12-03 12:30 MYT == 04:30Z -> Day 1 Isyak is 20:19 MYT (12:19Z) -> reminder at 20:24 MYT (12:24Z)
+    const middayMs = Date.parse("2026-12-03T04:30:00Z");
+    const afterDay1Isyak = computeNextIsyakReminderEpochMs(schedule, middayMs);
+    assert.equal(
+      afterDay1Isyak,
+      Date.parse("2026-12-03T12:19:00Z") + SETUP_REMINDER_AFTER_ISYAK_OFFSET_MS
+    );
+
+    // 2026-12-03 20:30 MYT == 12:30Z -> past Day 1 Isyak +5m, so rolls to Day 2 Isyak (20:20 MYT + 5m = 12:25Z)
+    const lateEveningMs = Date.parse("2026-12-03T12:30:00Z");
+    const afterDay2Isyak = computeNextIsyakReminderEpochMs(schedule, lateEveningMs);
+    assert.equal(
+      afterDay2Isyak,
+      Date.parse("2026-12-04T12:20:00Z") + SETUP_REMINDER_AFTER_ISYAK_OFFSET_MS
+    );
+
+    // Null schedule falls back safely to a future timestamp
+    const fallbackMs = computeNextIsyakReminderEpochMs(null, middayMs);
+    assert.ok(fallbackMs > middayMs + 60_000);
+
+    // 2-week follow-up matches exactly 14 days
+    assert.equal(
+      computeTwoWeekReminderEpochMs(middayMs),
+      middayMs + SETUP_REMINDER_TWO_WEEKS_MS
+    );
+  });
+
+  it("adapts OEM Do Not Disturb toggle copy for Samsung One UI vs Pixel/AOSP across 4 languages", () => {
+    const samEn = resolveOemDndSettingLabel("samsung", "en");
+    assert.equal(samEn.oemFamily, "samsung");
+    assert.equal(samEn.toggleLabel, "Ignore Do not disturb");
+    assert.equal(samEn.vibrateLabel, "Vibrate");
+
+    const pixelEn = resolveOemDndSettingLabel("Google", "en");
+    assert.equal(pixelEn.oemFamily, "standard");
+    assert.equal(pixelEn.toggleLabel, "Override Do Not Disturb");
+    assert.equal(pixelEn.vibrateLabel, "Vibration");
+
+    const samMs = resolveOemDndSettingLabel("Samsung", "ms");
+    assert.equal(samMs.toggleLabel, "Abaikan Jangan ganggu");
+
+    const pixelId = resolveOemDndSettingLabel("Xiaomi", "id");
+    assert.equal(pixelId.toggleLabel, "Ganti Jangan Ganggu");
+
+    const samAr = resolveOemDndSettingLabel("SAMSUNG", "ar");
+    assert.equal(samAr.toggleLabel, "تجاهل عدم الإزعاج");
+  });
+
+  it("enforces two-tier deferred setup banner visibility and sanitizes persisted deferral fields", () => {
+    const nowMs = Date.parse("2026-12-03T04:30:00Z");
+    const futureMs = nowMs + 4 * 3_600_000;
+    const pastMs = nowMs - 60_000;
+
+    // Empty deferred list -> never shown
+    assert.equal(
+      shouldShowDeferredSetupCard({
+        deferredSteps: [],
+        notificationsGranted: false,
+        reminderNextEpochMs: null,
+        nowMs,
+      }),
+      false
+    );
+
+    // Notifications NOT granted -> immediate calm ScheduleScreen fallback card
+    assert.equal(
+      shouldShowDeferredSetupCard({
+        deferredSteps: ["notifications"],
+        notificationsGranted: false,
+        reminderNextEpochMs: futureMs,
+        nowMs,
+      }),
+      true
+    );
+
+    // Notifications granted + reminder still in future -> wait quietly for post-Isyak reminder
+    assert.equal(
+      shouldShowDeferredSetupCard({
+        deferredSteps: ["reliability"],
+        notificationsGranted: true,
+        reminderNextEpochMs: futureMs,
+        nowMs,
+      }),
+      false
+    );
+
+    // Notifications granted + reminder window reached -> surface ScheduleScreen card
+    assert.equal(
+      shouldShowDeferredSetupCard({
+        deferredSteps: ["reliability"],
+        notificationsGranted: true,
+        reminderNextEpochMs: pastMs,
+        nowMs,
+      }),
+      true
+    );
+
+    // Migration sanitizes unknown step names, duplicates, out-of-range stages, and invalid epochs
+    const sanitized = migratePersistedPreferences(
+      {
+        deferredOnboardingSteps: [
+          "notifications",
+          "bogus" as unknown as "notifications",
+          "reliability",
+          "notifications",
+        ],
+        onboardingReminderStage: 9 as unknown as 2,
+        onboardingReminderNextEpochMs: -500,
+      },
+      "en"
+    );
+    assert.deepEqual(sanitized.deferredOnboardingSteps, [
+      "notifications",
+      "reliability",
+    ]);
+    assert.equal(sanitized.onboardingReminderStage, 0);
+    assert.equal(sanitized.onboardingReminderNextEpochMs, null);
+
+    const validStage = migratePersistedPreferences(
+      {
+        deferredOnboardingSteps: ["reliability"],
+        onboardingReminderStage: 2,
+        onboardingReminderNextEpochMs: futureMs,
+      },
+      "ms"
+    );
+    assert.equal(validStage.onboardingReminderStage, 2);
+    assert.equal(validStage.onboardingReminderNextEpochMs, futureMs);
   });
 });
