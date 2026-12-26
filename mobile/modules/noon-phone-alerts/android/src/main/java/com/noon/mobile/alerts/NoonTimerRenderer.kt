@@ -103,8 +103,7 @@ object NoonTimerRenderer {
             cy = cy,
             sunRadiusPx = 13f * dp,
             moonDiameterPx = 30f * dp,
-            starDiameterPx = 22f * dp,
-            isCollapsed = false
+            starDiameterPx = 22f * dp
         )
 
         // 5. Inner gold prayer halo (12 dashes, clockwise from top, NEVER mirrored)
@@ -140,73 +139,8 @@ object NoonTimerRenderer {
         return bmp
     }
 
-    fun renderCincinCollapsed(context: Context, input: CincinRenderInput): Bitmap {
-        val dp = scaleFor(context)
-        val wDp = 312f
-        val hDp = 48f
-        val bmp = Bitmap.createBitmap((wDp * dp).toInt(), (hDp * dp).toInt(), Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        clipRoundedPanel(canvas, wDp * dp, hDp * dp, 14f * dp)
-
-        // 1. Collapsed sky (420x48 anchored to end edge)
-        drawAnchoredSky(context, canvas, collapsedSkyRes(input.sky), 420f, hDp, wDp, dp, input.isRtl)
-
-        // Centre: 105dp from end edge, 24dp from top (matches README.md & H-*.png)
-        val cx = (if (input.isRtl) 105f else (wDp - 105f)) * dp
-        val cy = 24f * dp
-
-        // Subtle dark track behind inner ring only (README: outer track none in collapsed)
-        NoonLight.track(canvas, cx, cy, 11f * dp, 6.0f * dp, 0.40f)
-
-        // Celestial body (sun / real moon 11.6dp / star)
-        drawCelestialBody(
-            context = context,
-            canvas = canvas,
-            sky = input.sky,
-            moon = input.moon,
-            cx = cx,
-            cy = cy,
-            sunRadiusPx = 6.2f * dp,
-            moonDiameterPx = 11.6f * dp,
-            starDiameterPx = 10f * dp,
-            isCollapsed = true
-        )
-
-        // Inner halo (small = true -> no joints, no ripples)
-        NoonLight.draw(
-            canvas = canvas,
-            at = NoonLight.circle(cx, cy, 11f * dp),
-            dashes = 12,
-            left = input.innerHalo.left,
-            width = 1.6f * dp,
-            style = NoonLight.GOLD,
-            whole = input.innerHalo.whole,
-            lastUnconfirmed = false,
-            small = true,
-            showNow = true
-        )
-
-        // Outer halo if active
-        if (input.season.showOuterHalo) {
-            NoonLight.draw(
-                canvas = canvas,
-                at = NoonLight.circle(cx, cy, 17f * dp),
-                dashes = 30,
-                left = input.season.outerLeft,
-                width = 1.15f * dp,
-                style = if (input.season.outerIsGold) NoonLight.GOLD else NoonLight.MINT,
-                whole = input.season.outerWhole,
-                lastUnconfirmed = input.season.lastUnconfirmed,
-                small = true,
-                showNow = true
-            )
-        }
-
-        return bmp
-    }
-
     // =========================================================================
-    // SEHARI — EXPANDED (312 x 116 dp, 16dp corners) & COLLAPSED (312 x 48 dp, 14dp corners)
+    // SEHARI — EXPANDED (312 x 116 dp, 16dp corners)
     // =========================================================================
 
     fun renderSehariExpanded(context: Context, input: SehariRenderInput): Bitmap {
@@ -286,69 +220,6 @@ object NoonTimerRenderer {
             diameterPx = 13f * dp,
             dp = dp
         )
-
-        return bmp
-    }
-
-    fun renderSehariCollapsed(context: Context, input: SehariRenderInput): Bitmap {
-        val dp = scaleFor(context)
-        val wDp = 312f
-        val hDp = 48f
-        val bmp = Bitmap.createBitmap((wDp * dp).toInt(), (hDp * dp).toInt(), Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        clipRoundedPanel(canvas, wDp * dp, hDp * dp, 14f * dp)
-
-        // Clean gradient upper half + dark bottom strip for location & season line
-        drawSehariSky(canvas, input.sky, input.isNightLine, wDp * dp, hDp * dp, dp, stripTopDp = 22.5f)
-
-        val stops = input.stops
-        val intervals = max(1, stops.size - 1)
-        val totalDashes = intervals * 6
-        val (dayLeft, nowT) = computeSehariProgress(stops, input.nowMs, totalDashes)
-
-        // Day line at 22.5dp from top, 1.9dp wide (leaves clear room below for place + bottom season line)
-        val dayLine = NoonLight.curve(16f * dp, 22.5f * dp, 156f * dp, 22.5f * dp, 296f * dp, 22.5f * dp)
-        NoonLight.draw(
-            canvas = canvas,
-            at = dayLine,
-            dashes = totalDashes,
-            left = dayLeft,
-            width = 1.9f * dp,
-            style = NoonLight.GOLD,
-            whole = dayLeft == 0,
-            lastUnconfirmed = false,
-            small = true,
-            showNow = true
-        )
-
-        // Compact diamonds on the collapsed day line
-        for (i in stops.indices) {
-            val t = if (stops.size <= 1) 0f else i.toFloat() / (stops.size - 1).toFloat()
-            val pt = dayLine(t)
-            drawPrayerDiamond(canvas, pt, stops[i], dp, compact = true)
-        }
-        // Subtle glow dot at current progress when not already exact on a stop
-        if (dayLeft > 0) {
-            val p = dayLine(nowT)
-            NoonLight.radiate(canvas, p, 2.2f * dp, NoonLight.GOLD, ripples = false)
-        }
-
-        // Season line along the bottom at 43.2dp from top, 1.9dp wide (unclipped & clear below place row)
-        if (input.season.showOuterHalo) {
-            val seasonLine = NoonLight.curve(16f * dp, 43.2f * dp, 156f * dp, 43.2f * dp, 296f * dp, 43.2f * dp)
-            NoonLight.draw(
-                canvas = canvas,
-                at = seasonLine,
-                dashes = 30,
-                left = input.season.outerLeft,
-                width = 1.9f * dp,
-                style = if (input.season.outerIsGold) NoonLight.GOLD else NoonLight.MINT,
-                whole = input.season.outerWhole,
-                lastUnconfirmed = input.season.lastUnconfirmed,
-                small = true,
-                showNow = true
-            )
-        }
 
         return bmp
     }
@@ -535,8 +406,7 @@ object NoonTimerRenderer {
         cy: Float,
         sunRadiusPx: Float,
         moonDiameterPx: Float,
-        starDiameterPx: Float,
-        isCollapsed: Boolean
+        starDiameterPx: Float
     ) {
         when {
             sky.showSun -> {
@@ -558,9 +428,8 @@ object NoonTimerRenderer {
                 if (moon.isAboveHorizon) {
                     drawRealMoon(canvas, cx, cy, moonDiameterPx / 2f, moon.litFraction, moon.brightSideDeg)
                 } else {
-                    val res = if (isCollapsed) R.drawable.noon_star_small else R.drawable.noon_star
                     val half = starDiameterPx / 2f
-                    drawCenteredVector(context, canvas, res, cx - half, cy - half, cx + half, cy + half, false)
+                    drawCenteredVector(context, canvas, R.drawable.noon_star, cx - half, cy - half, cx + half, cy + half, false)
                 }
             }
             else -> {
@@ -977,8 +846,7 @@ object NoonTimerRenderer {
             cy = cy,
             sunRadiusPx = 15f * dp,
             moonDiameterPx = 34f * dp,
-            starDiameterPx = 22f * dp,
-            isCollapsed = false
+            starDiameterPx = 22f * dp
         )
 
         NoonLight.draw(
@@ -1055,20 +923,6 @@ object NoonTimerRenderer {
         NoonSeasonEngine.SkyId.ISYAK -> R.drawable.noon_sky_isyak
         NoonSeasonEngine.SkyId.NIGHT -> R.drawable.noon_sky_night
         NoonSeasonEngine.SkyId.NIGHT_LATE -> R.drawable.noon_sky_night_late
-    }
-
-    private fun collapsedSkyRes(sky: NoonSeasonEngine.SkyId): Int = when (sky) {
-        NoonSeasonEngine.SkyId.SYURUK -> R.drawable.noon_sky_syuruk_small
-        NoonSeasonEngine.SkyId.ZOHOR -> R.drawable.noon_sky_zohor_small
-        NoonSeasonEngine.SkyId.ASAR -> R.drawable.noon_sky_asar_small
-        NoonSeasonEngine.SkyId.MAGHRIB_60 -> R.drawable.noon_sky_maghrib_60_small
-        NoonSeasonEngine.SkyId.MAGHRIB_30 -> R.drawable.noon_sky_maghrib_30_small
-        NoonSeasonEngine.SkyId.MAGHRIB_10 -> R.drawable.noon_sky_maghrib_10_small
-        NoonSeasonEngine.SkyId.AFTERGLOW -> R.drawable.noon_sky_afterglow_small
-        NoonSeasonEngine.SkyId.DUSK -> R.drawable.noon_sky_dusk_small
-        NoonSeasonEngine.SkyId.ISYAK -> R.drawable.noon_sky_isyak_small
-        NoonSeasonEngine.SkyId.NIGHT -> R.drawable.noon_sky_night_small
-        NoonSeasonEngine.SkyId.NIGHT_LATE -> R.drawable.noon_sky_night_late_small
     }
 
     private fun pelitaRes(litCount0To7: Int): Int = when (litCount0To7.coerceIn(0, 7)) {

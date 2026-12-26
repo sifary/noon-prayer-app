@@ -520,6 +520,12 @@ object NoonSeasonEngine {
                     isNuzul -> copyNuzulSehari(lc, rDay)
                     else -> copyRamadanDayOnly(lc, rDay)
                 }
+                val collapsedTagStr = when {
+                    !showOuter -> ""
+                    isBerbukaAfterglow -> copySelamatBerbukaCollapsed(lc)
+                    isNuzul -> copyNuzulCollapsed(lc)
+                    else -> copyRamadanDayOnly(lc, rDay)
+                }
                 SeasonState(
                     phase = phase,
                     showOuterHalo = showOuter,
@@ -535,7 +541,7 @@ object NoonSeasonEngine {
                     daysToRaya = left,
                     expandedCincinLine = cincinLine,
                     expandedSehariLine = sehariLine,
-                    collapsedTag = if (showOuter) copyRamadanDayOnly(lc, rDay) else "",
+                    collapsedTag = collapsedTagStr,
                     isBerbukaAfterglow = isBerbukaAfterglow,
                     isNuzulDay = isNuzul,
                     lastTenStarCount = computeLastTenStars(rDay),
@@ -771,8 +777,20 @@ object NoonSeasonEngine {
         else -> "Have a peaceful iftar"
     }
 
+    private fun copySelamatBerbukaCollapsed(lc: String): String = when (lc) {
+        "ms", "id" -> "Selamat berbuka"
+        "ar" -> "إفطاراً هنيئاً"
+        else -> "Peaceful iftar"
+    }
+
     private fun copyNuzulExpanded(lc: String, day: Int): String =
         if (lc == "ar") "$day رمضان · نزول القرآن" else "$day Ramadan · Nuzul Al-Quran"
+
+    private fun copyNuzulCollapsed(lc: String): String = when (lc) {
+        "id" -> "Nuzulul Qur'an"
+        "ar" -> "نزول القرآن"
+        else -> "Nuzul Al-Quran"
+    }
 
     private fun copyNuzulSehari(lc: String, day: Int): String =
         if (lc == "ar") "نزول القرآن" else "$day Ram · Nuzul Al-Quran"

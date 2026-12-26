@@ -8,11 +8,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
@@ -251,7 +252,8 @@ object NoonCountdownNotificationManager {
         val sourceLine: String,
         val season: NoonSeasonEngine.SeasonState,
         val expandedBitmap: Bitmap,
-        val collapsedBitmap: Bitmap,
+        val collapsedOnDark: Bitmap,
+        val collapsedOnLight: Bitmap,
         val staleCheckShortPlace: String?,
         val pinned: Boolean,
         val showLetStayHiddenAction: Boolean,
@@ -264,6 +266,16 @@ object NoonCountdownNotificationManager {
         val gentleGlowMode: String = "none" // "none" | "sun" | "moon" (NEVER before Subuh or Reduce Motion)
     )
 
+    /** The place wins. The tag shows only when both fit. The outer ring still tells the season. */
+    private fun tagFits(context: Context, place: String, tag: String, sehari: Boolean): Boolean {
+        val cfg = context.resources.configuration
+        val density = context.resources.displayMetrics.density
+        val paint = Paint().apply { textSize = 11.5f * cfg.fontScale.coerceAtMost(1.3f) * density }
+        // 144 and 196 are what Android and the rings use up on each side.
+        val room = (cfg.smallestScreenWidthDp - if (sehari) 144 else 196) * density
+        return paint.measureText(place) + paint.measureText(tag) + 20f * density <= room
+    }
+
     fun showLiveCountdownV2(context: Context, payload: LiveCountdownV2Payload) {
         if (!isCountdownChannelEnabled(context)) return
         ensureChannels(context)
@@ -271,43 +283,78 @@ object NoonCountdownNotificationManager {
         val remainingMs = payload.remainingMs.coerceAtLeast(1_000L)
         val chronoBase = SystemClock.elapsedRealtime() + remainingMs
         val estimateWord = NoonPlaceFormatter.localizeEstimateWord(payload.appLanguage)
-        val title = if (payload.isEstimate) {
-            "${payload.prayerLabel} · ${payload.prayerDisplayTime} ($estimateWord)"
-        } else {
-            "${payload.prayerLabel} · ${payload.prayerDisplayTime}"
+        // Phase 8: Keep title clean so prayer + time are never cut; estimate moves to source/tag.
+        val title = "${payload.prayerLabel} · ${payload.prayerDisplayTime}"
+        val expandedSource = when {
+            payload.isEstimate && payload.sourceLine.isNotBlank() &&
+                !payload.sourceLine.contains(estimateWord, ignoreCase = true) ->
+                "$estimateWord · ${payload.sourceLine}"
+            payload.isEstimate && payload.sourceLine.isBlank() -> estimateWord
+            else -> payload.sourceLine
         }
 
-        // Narrow screen (<= 330dp) or large accessibility font scale (>= 1.45x):
+        // Narrow screen (<= 335dp) or large accessibility font scale (>= 1.45x):
         // prioritize Location visibility by shortening/hiding seasonal text first.
         val cfg = context.resources.configuration
-        val isTightLayout = cfg.fontScale >= 1.45f || (cfg.smallestScreenWidthDp in 1..335)
-        val isDarkShade =
-            (cfg.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val font = cfg.fontScale
+        val isTightLayout = font >= 1.45f || (cfg.smallestScreenWidthDp in 1..335)
 
-        // Colors inside the dark art panel always sit on deep sky tones
-        val seasonColor = when {
+        // Over-sky text inside Cincin expanded always sits on the dark sky panel (light tones only).
+        val overSkySeasonColor = when {
             payload.season.outerIsGold -> 0xFFE8C680.toInt()
             payload.season.showOuterHalo -> 0xFF83DDB9.toInt()
             else -> 0xFFC8D1CE.toInt()
         }
-        // Colors below the art panel (Sehari expanded right tag) adapt to Light/Dark shade for WCAG AA contrast
-        val surfaceSeasonColor = when {
-            payload.season.outerIsGold -> if (isDarkShade) 0xFFE8C680.toInt() else 0xFF795714.toInt()
-            payload.season.showOuterHalo -> if (isDarkShade) 0xFF83DDB9.toInt() else 0xFF006B4F.toInt()
-            else -> if (isDarkShade) 0xFFB3BDB7.toInt() else 0xFF4F5D57.toInt()
+
+        // Collapsed tag: Estimate wins over season; place always wins over tag via tagFits().
+        val isSehari = payload.timerStyle == "sehari"
+        val rawCollapsedTag = if (payload.isEstimate) estimateWord else payload.season.collapsedTag
+        val useGoldCollapsedTag = payload.isEstimate || payload.season.outerIsGold
+        val showCollapsedTag = rawCollapsedTag.isNotBlank() &&
+            tagFits(context, payload.collapsedPlace, rawCollapsedTag, sehari = isSehari)
+
+        val compactLayout = if (isSehari) {
+            R.layout.noon_countdown_sehari_collapsed
+        } else {
+            R.layout.noon_countdown_cincin_collapsed
+        }
+        val compact = RemoteViews(context.packageName, compactLayout).apply {
+            setImageViewBitmap(R.id.noon_art_on_dark, payload.collapsedOnDark)
+            setImageViewBitmap(R.id.noon_art_on_light, payload.collapsedOnLight)
+            setTextViewText(R.id.noon_notif_title, title)
+            setChronometer(R.id.noon_chronometer, chronoBase, null, true)
+            setChronometerCountDown(R.id.noon_chronometer, true)
+            setTextViewText(R.id.noon_place_text, payload.collapsedPlace)
+            setTextViewText(R.id.noon_season_tag, rawCollapsedTag)
+            setTextViewText(R.id.noon_season_tag_raya, rawCollapsedTag)
+            setViewVisibility(
+                R.id.noon_season_tag,
+                if (showCollapsedTag && !useGoldCollapsedTag) View.VISIBLE else View.GONE
+            )
+            setViewVisibility(
+                R.id.noon_season_tag_raya,
+                if (showCollapsedTag && useGoldCollapsedTag) View.VISIBLE else View.GONE
+            )
+            // 48dp is Android's limit, so collapsed text stops growing at 1.3. Expanded grows fully.
+            if (font > 1.3f) {
+                mapOf(
+                    R.id.noon_notif_title to 14f,
+                    R.id.noon_chronometer to 15.5f,
+                    R.id.noon_place_text to 11.5f,
+                    R.id.noon_season_tag to 11.5f,
+                    R.id.noon_season_tag_raya to 11.5f
+                ).forEach { (id, sp) ->
+                    setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, sp * 1.3f)
+                }
+            }
+            // Sehari: with larger text the words need the room more than the line does.
+            if (isSehari && font > 1.05f) {
+                setViewVisibility(R.id.noon_art_frame, View.GONE)
+            }
         }
 
-        val compact: RemoteViews
         val expanded: RemoteViews
-
-        if (payload.timerStyle == "sehari") {
-            compact = RemoteViews(context.packageName, R.layout.noon_countdown_sehari_collapsed).apply {
-                setImageViewBitmap(R.id.noon_art_bg, payload.collapsedBitmap)
-                setTextViewText(R.id.noon_notif_title, title)
-                setChronometer(R.id.noon_chronometer, chronoBase, null, true)
-                setChronometerCountDown(R.id.noon_chronometer, true)
-                setTextViewText(R.id.noon_place_text, payload.collapsedPlace)
-            }
+        if (isSehari) {
             expanded = RemoteViews(context.packageName, R.layout.noon_countdown_sehari_expanded).apply {
                 setImageViewBitmap(R.id.noon_art_bg, payload.expandedBitmap)
                 setTextViewText(R.id.noon_notif_title, title)
@@ -319,34 +366,19 @@ object NoonCountdownNotificationManager {
                 } else {
                     payload.season.expandedSehariLine
                 }
-                if (seasonRight.isNotBlank() && cfg.fontScale < 1.85f) {
-                    setViewVisibility(R.id.noon_season_line, View.VISIBLE)
-                    setTextViewText(R.id.noon_season_line, seasonRight)
-                    setTextColor(R.id.noon_season_line, surfaceSeasonColor)
-                } else if (payload.sourceLine.isNotBlank() && !isTightLayout) {
-                    setViewVisibility(R.id.noon_season_line, View.VISIBLE)
-                    setTextViewText(R.id.noon_season_line, payload.sourceLine)
-                    setTextColor(R.id.noon_season_line, surfaceSeasonColor)
-                } else {
-                    setViewVisibility(R.id.noon_season_line, View.GONE)
-                }
+                // Three resource-coloured views below the sky: show one, hide two. Zero setTextColor.
+                val showSeason = !payload.isEstimate && seasonRight.isNotBlank() && font < 1.85f
+                val showMint = showSeason && !payload.season.outerIsGold
+                val showRaya = showSeason && payload.season.outerIsGold
+                val showSource = !showSeason && expandedSource.isNotBlank() && (!isTightLayout || payload.isEstimate)
+                setTextViewText(R.id.noon_season_line, seasonRight)
+                setTextViewText(R.id.noon_season_line_raya, seasonRight)
+                setTextViewText(R.id.noon_source_text, expandedSource)
+                setViewVisibility(R.id.noon_season_line, if (showMint) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.noon_season_line_raya, if (showRaya) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.noon_source_text, if (showSource) View.VISIBLE else View.GONE)
             }
         } else {
-            compact = RemoteViews(context.packageName, R.layout.noon_countdown_cincin_collapsed).apply {
-                setImageViewBitmap(R.id.noon_art_bg, payload.collapsedBitmap)
-                setTextViewText(R.id.noon_notif_title, title)
-                setTextViewText(R.id.noon_place_text, payload.collapsedPlace)
-                setChronometer(R.id.noon_chronometer, chronoBase, null, true)
-                setChronometerCountDown(R.id.noon_chronometer, true)
-                val tag = payload.season.collapsedTag
-                if (tag.isNotBlank() && !isTightLayout) {
-                    setViewVisibility(R.id.noon_season_tag, View.VISIBLE)
-                    setTextViewText(R.id.noon_season_tag, tag)
-                    setTextColor(R.id.noon_season_tag, seasonColor)
-                } else {
-                    setViewVisibility(R.id.noon_season_tag, View.GONE)
-                }
-            }
             expanded = RemoteViews(context.packageName, R.layout.noon_countdown_cincin_expanded).apply {
                 setImageViewBitmap(R.id.noon_art_bg, payload.expandedBitmap)
                 // Phase 7 Gentle Glow: 3 slow breaths then rests (NEVER before Subuh or Reduce Motion)
@@ -365,14 +397,14 @@ object NoonCountdownNotificationManager {
                         payload.season.expandedCincinLine
                     }
                 setTextViewText(R.id.noon_season_line, overline)
-                setTextColor(R.id.noon_season_line, seasonColor)
+                setTextColor(R.id.noon_season_line, overSkySeasonColor)
                 setTextViewText(R.id.noon_notif_title, title)
                 setChronometer(R.id.noon_chronometer, chronoBase, null, true)
                 setChronometerCountDown(R.id.noon_chronometer, true)
                 setTextViewText(R.id.noon_place_text, payload.expandedPlace)
-                if (payload.sourceLine.isNotBlank()) {
+                if (expandedSource.isNotBlank()) {
                     setViewVisibility(R.id.noon_source_text, View.VISIBLE)
-                    setTextViewText(R.id.noon_source_text, "· ${payload.sourceLine}")
+                    setTextViewText(R.id.noon_source_text, "· $expandedSource")
                 } else {
                     setViewVisibility(R.id.noon_source_text, View.GONE)
                 }

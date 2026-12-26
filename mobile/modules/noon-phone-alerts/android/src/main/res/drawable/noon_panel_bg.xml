@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind the expanded sky. If large text makes the row taller than the picture, white text still sits on dark. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#101A2E" />
+    <corners android:radius="16dp" />
+</shape>

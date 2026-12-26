@@ -1,83 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Noon 2.0 Sehari Collapsed Notification (strictly 48dp inside DecoratedCustomViewStyle) -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Collapsed Sehari. No panel: Android's own card is the background. 48dp high at most. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="48dp">
-
-    <ImageView
-        android:id="@+id/noon_art_bg"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:contentDescription="@null"
-        android:scaleType="fitXY" />
+    android:layout_height="48dp"
+    android:gravity="top"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:orientation="vertical"
-        android:paddingStart="10dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="7dp">
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/noon_notif_title"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/noon_notif_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="serif"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:paddingEnd="6dp"
-                android:text="Maghrib · 19:31"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Chronometer
-                android:id="@+id/noon_chronometer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:countDown="true"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:textColor="#E8C680"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
             android:layout_weight="1"
-            android:gravity="bottom|start"
-            android:orientation="horizontal"
-            android:paddingBottom="1dp">
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
 
-            <ImageView
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:layout_marginEnd="3dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_noon_pin" />
-
-            <TextView
-                android:id="@+id/noon_place_text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="George Town, P. Pinang"
-                android:textColor="#F4F1E9"
-                android:textSize="10.5sp" />
-        </LinearLayout>
+        <Chronometer
+            android:id="@+id/noon_chronometer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:countDown="true"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:textColor="@color/noon_notif_gold"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
-</FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/noon_art_frame"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <!-- Both pictures are always sent. Android shows one of them, through values/ and values-night/. -->
+        <ImageView
+            android:id="@+id/noon_art_on_light"
+            style="@style/NoonArtOnLight"
+            android:layout_width="match_parent"
+            android:layout_height="11dp"
+            android:adjustViewBounds="true"
+            android:maxHeight="11dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <ImageView
+            android:id="@+id/noon_art_on_dark"
+            style="@style/NoonArtOnDark"
+            android:layout_width="match_parent"
+            android:layout_height="11dp"
+            android:adjustViewBounds="true"
+            android:maxHeight="11dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:layout_marginEnd="3dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_noon_pin" />
+
+        <!-- The place takes the room first. Kotlin hides the tag when both don't fit. -->
+        <TextView
+            android:id="@+id/noon_place_text"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textSize="11sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/noon_season_tag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/noon_notif_mint"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <!-- The same tag on Raya, in gold. Two views, so the colour can stay a resource. -->
+        <TextView
+            android:id="@+id/noon_season_tag_raya"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/noon_notif_gold"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

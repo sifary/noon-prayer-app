@@ -43,6 +43,9 @@ object PhonePrayerAlarmScheduler {
     private const val KEY_TESTER_PREVIEW_EPOCH_MS = "tester_preview_epoch_ms"
     private const val KEY_PELITA_DATE = "pelita_lit_date"
     private const val KEY_PELITA_COUNT = "pelita_lit_count"
+
+    @Volatile
+    private var loggedCollapsedAllocOnce = false
     private const val KEY_PELITA_GREETING_UNTIL_MS = "pelita_greeting_until_ms"
 
     const val ACTION_PRAYER_ALERT = "com.noon.mobile.ACTION_PRAYER_ALERT"
@@ -1079,7 +1082,8 @@ object PhonePrayerAlarmScheduler {
         )
         val (_, _, sehariNextTickMs) = NoonTimerRenderer.computeSehariProgressAndNextTick(sehariStops, effectiveNowMs)
 
-        val (expandedBmp, collapsedBmp) = if (prefs.timerStyle == "sehari") {
+        val density = context.resources.displayMetrics.density
+        val (expandedBmp, collapsedOnDark, collapsedOnLight) = if (prefs.timerStyle == "sehari") {
             val sInput = NoonTimerRenderer.SehariRenderInput(
                 sky = sky,
                 season = season,
@@ -1090,8 +1094,11 @@ object PhonePrayerAlarmScheduler {
                 isRtl = isRtl,
                 lang = prefs.appLanguage
             )
-            NoonTimerRenderer.renderSehariExpanded(context, sInput) to
-                NoonTimerRenderer.renderSehariCollapsed(context, sInput)
+            Triple(
+                NoonTimerRenderer.renderSehariExpanded(context, sInput),
+                NoonCollapsedArt.sehari(density, sInput, NoonCollapsedArt.Card.DARK),
+                NoonCollapsedArt.sehari(density, sInput, NoonCollapsedArt.Card.LIGHT)
+            )
         } else {
             val cInput = NoonTimerRenderer.CincinRenderInput(
                 sky = sky,
@@ -1102,8 +1109,36 @@ object PhonePrayerAlarmScheduler {
                 lang = prefs.appLanguage,
                 litPelitaCount = effectivePelitaCount
             )
-            NoonTimerRenderer.renderCincinExpanded(context, cInput) to
-                NoonTimerRenderer.renderCincinCollapsed(context, cInput)
+            Triple(
+                NoonTimerRenderer.renderCincinExpanded(context, cInput),
+                NoonCollapsedArt.cincin(density, cInput, NoonCollapsedArt.Card.DARK),
+                NoonCollapsedArt.cincin(density, cInput, NoonCollapsedArt.Card.LIGHT)
+            )
+        }
+
+        // Phase 8 debug checks: verify outermost pixels stay clear (no clipped glow) & log bitmap footprint once
+        val isDebuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (isDebuggable || isPreviewMode) {
+            if (!NoonCollapsedArt.edgeIsClear(collapsedOnDark)) {
+                Log.e(
+                    TAG,
+                    "NoonCollapsedArt.edgeIsClear FAILED (DARK, style=${prefs.timerStyle}, sky=$sky, phase=${season.phase})"
+                )
+            }
+            if (!NoonCollapsedArt.edgeIsClear(collapsedOnLight)) {
+                Log.e(
+                    TAG,
+                    "NoonCollapsedArt.edgeIsClear FAILED (LIGHT, style=${prefs.timerStyle}, sky=$sky, phase=${season.phase})"
+                )
+            }
+            if ((isDebuggable || isPreviewMode) && !loggedCollapsedAllocOnce) {
+                loggedCollapsedAllocOnce = true
+                val totalBytes = collapsedOnDark.allocationByteCount + collapsedOnLight.allocationByteCount
+                Log.i(
+                    TAG,
+                    "Phase 8 collapsed art (${prefs.timerStyle}): dark=${collapsedOnDark.allocationByteCount}B + light=${collapsedOnLight.allocationByteCount}B = ${totalBytes}B (${totalBytes / 1024} KB)"
+                )
+            }
         }
 
         val sourceStr = if (isEstimate) "calculated" else validSchedObj.optString("source", "official_authority")
@@ -1160,7 +1195,8 @@ object PhonePrayerAlarmScheduler {
                     sourceLine = expandedFormatted.sourceLine,
                     season = season,
                     expandedBitmap = expandedBmp,
-                    collapsedBitmap = collapsedBmp,
+                    collapsedOnDark = collapsedOnDark,
+                    collapsedOnLight = collapsedOnLight,
                     staleCheckShortPlace = staleCheckShortPlace,
                     pinned = prefs.liveCountdownPinned,
                     showLetStayHiddenAction = showLetStayHiddenAction,

@@ -5,17 +5,20 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <!-- 116dp rounded art panel with day/night arc, season arc, diamonds & bottom prayer strip -->
+    <!-- Kept from 2.0. Only change: the picture keeps its proportions instead of being stretched.
+         Rounded art panel with day/night arc, season arc, diamonds & bottom prayer strip -->
     <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="116dp">
+        style="@style/NoonPanel"
+        android:layout_height="wrap_content"
+        android:background="@drawable/noon_panel_bg">
 
         <ImageView
             android:id="@+id/noon_art_bg"
             android:layout_width="match_parent"
-            android:layout_height="116dp"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
             android:contentDescription="@null"
-            android:scaleType="fitXY" />
+            android:scaleType="fitCenter" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -80,6 +83,7 @@
             android:text="George Town, P. Pinang"
             android:textSize="13sp" />
 
+        <!-- One of these three shows. Their colours come from resources, never from Kotlin. -->
         <TextView
             android:id="@+id/noon_season_line"
             android:layout_width="wrap_content"
@@ -88,9 +92,33 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:textColor="#83DDB9"
+            android:textColor="@color/noon_notif_mint"
             android:textSize="12sp"
             android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/noon_season_line_raya"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:textColor="@color/noon_notif_gold"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            style="@style/TextAppearance.Compat.Notification.Info"
+            android:id="@+id/noon_source_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

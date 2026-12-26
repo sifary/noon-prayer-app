@@ -615,9 +615,8 @@ private fun WatchHaloHero(
                             style = seasonOverlay.style,
                             whole = seasonOverlay.whole,
                             lastUnconfirmed = seasonOverlay.lastUnconfirmed,
-                            small = false,
-                            showNow = !seasonOverlay.whole,
-                            ripples = false
+                            small = true,
+                            showNow = !seasonOverlay.whole
                         )
                     }
                     val innerR = if (seasonOverlay != null) maxR * 0.84f else maxR * 0.90f
@@ -629,9 +628,8 @@ private fun WatchHaloHero(
                         width = innerStrokePx,
                         style = NoonLight.GOLD,
                         whole = false,
-                        small = false,
-                        showNow = true,
-                        ripples = false
+                        small = true,
+                        showNow = true
                     )
                 }
             }
@@ -1509,6 +1507,23 @@ private fun WatchMoreScreen(
                         onClick = onCycleDebugSensorOverride
                     )
                 }
+            }
+
+            item {
+                val installedVersion = remember(context) {
+                    runCatching {
+                        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "2.1.0"
+                }
+                Text(
+                    text = "${strings.aboutNoonLabel} · $installedVersion",
+                    color = NoonTokens.subtle,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp, bottom = 2.dp)
+                )
             }
 
             item {

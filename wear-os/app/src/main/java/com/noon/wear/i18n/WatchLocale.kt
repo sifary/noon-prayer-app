@@ -85,7 +85,8 @@ data class WatchStrings(
     val qiblaTryAgainBtn: String,
     val qiblaFromNorthText: (Int) -> String,
     val qiblaAccuracyPlusMinus: (Int) -> String,
-    val qiblaOldLocationHint: String
+    val qiblaOldLocationHint: String,
+    val aboutNoonLabel: String
 )
 
 object WatchLocale {
@@ -177,7 +178,8 @@ object WatchLocale {
         qiblaTryAgainBtn = "Cuba lagi",
         qiblaFromNorthText = { deg -> "Kiblat ${deg}° dari utara" },
         qiblaAccuracyPlusMinus = { deg -> "tepat ±${deg}°" },
-        qiblaOldLocationHint = "Lokasi > 24j · Kemas kini"
+        qiblaOldLocationHint = "Lokasi > 24j · Kemas kini",
+        aboutNoonLabel = "Tentang Noon"
     )
 
     private val EN = WatchStrings(
@@ -259,7 +261,8 @@ object WatchLocale {
         qiblaTryAgainBtn = "Try again",
         qiblaFromNorthText = { deg -> "Qibla ${deg}° from north" },
         qiblaAccuracyPlusMinus = { deg -> "within ±${deg}°" },
-        qiblaOldLocationHint = "Location > 24h · Update"
+        qiblaOldLocationHint = "Location > 24h · Update",
+        aboutNoonLabel = "About Noon"
     )
 
     private val ID = WatchStrings(
@@ -341,7 +344,8 @@ object WatchLocale {
         qiblaTryAgainBtn = "Coba lagi",
         qiblaFromNorthText = { deg -> "Kiblat ${deg}° dari utara" },
         qiblaAccuracyPlusMinus = { deg -> "tepat ±${deg}°" },
-        qiblaOldLocationHint = "Lokasi > 24j · Perbarui"
+        qiblaOldLocationHint = "Lokasi > 24j · Perbarui",
+        aboutNoonLabel = "Tentang Noon"
     )
 
     private val AR = WatchStrings(
@@ -423,6 +427,7 @@ object WatchLocale {
         qiblaTryAgainBtn = "أعد المحاولة",
         qiblaFromNorthText = { deg -> "القبلة ${deg}° من الشمال" },
         qiblaAccuracyPlusMinus = { deg -> "بدقة ±${deg}°" },
-        qiblaOldLocationHint = "الموقع > 24 ساعة · تحديث"
+        qiblaOldLocationHint = "الموقع > 24 ساعة · تحديث",
+        aboutNoonLabel = "عن نون"
     )
 }

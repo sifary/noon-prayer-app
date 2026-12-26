@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which picture shows. This file is for a light card. Don't set these views' visibility in Kotlin. -->
+<resources>
+    <color name="noon_notif_gold">#795714</color>
+    <color name="noon_notif_mint">#006B4F</color>
+
+    <style name="NoonArtOnLight">
+        <item name="android:visibility">visible</item>
+    </style>
+    <style name="NoonArtOnDark">
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- The expanded sky panel: as wide as the card on phones. values-sw600dp stops it growing on tablets. -->
+    <style name="NoonPanel">
+        <item name="android:layout_width">match_parent</item>
+    </style>
+</resources>
