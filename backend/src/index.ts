@@ -5,9 +5,14 @@ import { Storage } from "@google-cloud/storage";
 import { z, ZodError } from "zod";
 import { fetchJakimMonthly, scheduleCoversMonth } from "./providers/jakim.js";
 import { fetchKemenagMonthly, kemenagTimezone } from "./providers/kemenag.js";
+import { fetchMuisMonthly } from "./providers/muis.js";
 import { computeCalculatedHijriIso } from "./providers/hijri-fallback.js";
-import { fetchAlAdhanMonthly } from "./providers/aladhan.js";
-import { detectZone } from "./zones/detector.js";
+import {
+  fetchAlAdhanMonthly,
+  resolveAlAdhanLocationMeta,
+  roundCoordinate2,
+} from "./providers/aladhan.js";
+import { detectZone, type ZoneDetectionResponse } from "./zones/detector.js";
 
 const PORT = Number(process.env.PORT || 8080);
 const GCS_BUCKET = process.env.GCS_BUCKET || "";
@@ -15,7 +20,7 @@ const SYNC_SECRET = process.env.SYNC_SECRET || "";
 const MEMORY_FRESH_TTL_MS = 6 * 3600_000;
 
 export const ScheduleQuerySchema = z.object({
-  authority: z.enum(["jakim", "kemenag", "aladhan"]).default("jakim"),
+  authority: z.enum(["jakim", "kemenag", "muis", "aladhan"]).default("jakim"),
   zone: z.string().min(2).max(32).default("PNG01"),
   year: z.coerce.number().int().min(2024).max(2035).optional(),
   month: z.coerce.number().int().min(1).max(12).optional(),
@@ -47,10 +52,64 @@ export interface NoonServerDeps {
   cacheStore?: CacheStore;
   fetchJakim?: typeof fetchJakimMonthly;
   fetchKemenag?: typeof fetchKemenagMonthly;
+  fetchMuis?: typeof fetchMuisMonthly;
   fetchAlAdhan?: typeof fetchAlAdhanMonthly;
+  resolveGlobalMeta?: typeof resolveAlAdhanLocationMeta;
+  now?: () => Date;
   log?: LoggerFn;
   syncSecret?: string;
   gcsEnabled?: boolean;
+}
+
+/**
+ * Resolves the current calendar year & month in Malaysia (`Asia/Kuala_Lumpur`, UTC+8)
+ * so monthly syncs at 00:05 MYT on the 1st (= 16:05 UTC on the previous day) always
+ * warm the NEW month rather than the old UTC month.
+ */
+export function getMalaysiaYearMonth(now: Date = new Date()): {
+  year: number;
+  month: number;
+} {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kuala_Lumpur",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(now);
+  const year = Number(parts.find((p) => p.type === "year")?.value ?? now.getUTCFullYear());
+  const month = Number(
+    parts.find((p) => p.type === "month")?.value ?? now.getUTCMonth() + 1
+  );
+  return { year, month };
+}
+
+/**
+ * Resolves a location's prayer zone. Outside Malaysia, Indonesia, Singapore, and Brunei,
+ * queries AlAdhan (using 2-decimal rounded coordinates) to return the real IANA timezone
+ * and nearest governing authority instead of "UTC".
+ */
+export async function detectZoneWithGlobalMeta(
+  lat: number,
+  lng: number,
+  resolveGlobalMeta: typeof resolveAlAdhanLocationMeta = resolveAlAdhanLocationMeta
+): Promise<ZoneDetectionResponse> {
+  const base = detectZone(lat, lng);
+  if (base.countryCode !== "GLOBAL") {
+    return base;
+  }
+
+  const rLat = roundCoordinate2(lat);
+  const rLng = roundCoordinate2(lng);
+  const meta = await resolveGlobalMeta(rLat, rLng);
+  if (!meta) {
+    return base;
+  }
+
+  return {
+    ...base,
+    timezone: meta.timezone,
+    recommendedAladhanMethod: meta.methodId ?? base.recommendedAladhanMethod,
+    ...(meta.methodName ? { methodName: meta.methodName } : {}),
+  };
 }
 
 export class ValidationError extends Error {
@@ -238,13 +297,34 @@ export async function resolveSchedule(
       NoonServerDeps,
       "cacheStore" | "fetchJakim" | "fetchKemenag" | "fetchAlAdhan" | "log"
     >
-  >
+  > &
+    Pick<NoonServerDeps, "fetchMuis" | "now">
 ): Promise<{ payload: string; cacheState: "HIT" | "MISS" | "STALE" }> {
-  const now = new Date();
-  const year = params.year ?? now.getUTCFullYear();
-  const month = params.month ?? now.getUTCMonth() + 1;
-  const normalizedZone =
-    params.authority === "jakim" ? params.zone.toUpperCase() : params.zone;
+  const currentNow = deps.now ? deps.now() : new Date();
+  const defaultYm = getMalaysiaYearMonth(currentNow);
+  const year = params.year ?? defaultYm.year;
+  const month = params.month ?? defaultYm.month;
+
+  // Round global AlAdhan coordinates to 2 decimals (~1.1 km) for privacy & cache deduplication
+  const roundedLat =
+    params.lat !== undefined ? roundCoordinate2(params.lat) : undefined;
+  const roundedLng =
+    params.lng !== undefined ? roundCoordinate2(params.lng) : undefined;
+
+  let normalizedZone: string;
+  if (params.authority === "jakim" || params.authority === "muis") {
+    normalizedZone = params.zone.toUpperCase();
+  } else if (
+    params.authority === "aladhan" &&
+    roundedLat !== undefined &&
+    roundedLng !== undefined &&
+    params.zone.toUpperCase() !== "SG" &&
+    params.zone.toUpperCase() !== "BN"
+  ) {
+    normalizedZone = `${roundedLat.toFixed(2)},${roundedLng.toFixed(2)}`;
+  } else {
+    normalizedZone = params.zone;
+  }
 
   if (params.authority === "jakim" && !/^[A-Z]{3}0[1-9]$/.test(normalizedZone)) {
     throw new ValidationError(`Invalid JAKIM zone code: ${params.zone}`);
@@ -254,17 +334,38 @@ export async function resolveSchedule(
       `Invalid Kemenag/MyQuran kotaId: ${params.zone}`
     );
   }
-  if (
-    params.authority === "aladhan" &&
-    (params.lat === undefined || params.lng === undefined)
-  ) {
-    throw new ValidationError(
-      "aladhan authority requires lat and lng query parameters"
-    );
+  if (params.authority === "muis" && normalizedZone !== "SG") {
+    throw new ValidationError(`Invalid MUIS zone code: ${params.zone}`);
   }
 
+  // Legacy v1.6.0 Singapore/Brunei AlAdhan fallback support when lat/lng are omitted
+  let effectiveLat = roundedLat;
+  let effectiveLng = roundedLng;
+  if (params.authority === "aladhan") {
+    if (effectiveLat === undefined || effectiveLng === undefined) {
+      if (normalizedZone.toUpperCase() === "SG") {
+        effectiveLat = 1.35;
+        effectiveLng = 103.82;
+      } else if (normalizedZone.toUpperCase() === "BN") {
+        effectiveLat = 4.9;
+        effectiveLng = 114.94;
+      } else {
+        throw new ValidationError(
+          "aladhan authority requires lat and lng query parameters"
+        );
+      }
+    }
+  }
+
+  const methodCacheSuffix =
+    params.authority === "aladhan" && params.method !== undefined
+      ? `_m${params.method}`
+      : "";
   const zonePrefix = `schedules/${params.authority}/${normalizedZone}/`;
-  const cacheKey = `${zonePrefix}${year}-${String(month).padStart(2, "0")}.json`;
+  const cacheKey = `${zonePrefix}${year}-${String(month).padStart(
+    2,
+    "0"
+  )}${methodCacheSuffix}.json`;
 
   const cacheParams = {
     authority: params.authority,
@@ -291,13 +392,18 @@ export async function resolveSchedule(
       });
     } else if (params.authority === "kemenag") {
       data = await deps.fetchKemenag(normalizedZone, year, month);
+    } else if (params.authority === "muis") {
+      const muisFetcher = deps.fetchMuis ?? fetchMuisMonthly;
+      data = await muisFetcher(year, month, {
+        onWarning: (msg, meta) => deps.log("WARNING", msg, meta),
+      });
     } else {
       data = await deps.fetchAlAdhan(
-        params.lat as number,
-        params.lng as number,
+        effectiveLat as number,
+        effectiveLng as number,
         year,
         month,
-        params.method ?? 17
+        params.method
       );
     }
 
@@ -342,7 +448,11 @@ export function createNoonServer(customDeps: NoonServerDeps = {}): http.Server {
       customDeps.cacheStore ?? createDefaultCacheStore(GCS_BUCKET, log),
     fetchJakim: customDeps.fetchJakim ?? fetchJakimMonthly,
     fetchKemenag: customDeps.fetchKemenag ?? fetchKemenagMonthly,
+    fetchMuis: customDeps.fetchMuis ?? fetchMuisMonthly,
     fetchAlAdhan: customDeps.fetchAlAdhan ?? fetchAlAdhanMonthly,
+    resolveGlobalMeta:
+      customDeps.resolveGlobalMeta ?? resolveAlAdhanLocationMeta,
+    now: customDeps.now ?? (() => new Date()),
     log,
   };
 
@@ -378,7 +488,11 @@ export function createNoonServer(customDeps: NoonServerDeps = {}): http.Server {
           lat: rawLat,
           lng: rawLng,
         });
-        const detected = detectZone(lat, lng);
+        const detected = await detectZoneWithGlobalMeta(
+          lat,
+          lng,
+          resolvedDeps.resolveGlobalMeta
+        );
         res.writeHead(200, {
           "Content-Type": "application/json",
           "Cache-Control": "public, max-age=86400",
@@ -440,12 +554,14 @@ export function createNoonServer(customDeps: NoonServerDeps = {}): http.Server {
         return;
       }
 
+      const myYm = getMalaysiaYearMonth(resolvedDeps.now());
       const popularZones: ScheduleQuery[] = [
-        { authority: "jakim", zone: "PNG01" },
-        { authority: "jakim", zone: "WLY01" },
-        { authority: "jakim", zone: "SGR01" },
-        { authority: "jakim", zone: "JHR02" },
-        { authority: "kemenag", zone: "1301" },
+        { authority: "jakim", zone: "PNG01", year: myYm.year, month: myYm.month },
+        { authority: "jakim", zone: "WLY01", year: myYm.year, month: myYm.month },
+        { authority: "jakim", zone: "SGR01", year: myYm.year, month: myYm.month },
+        { authority: "jakim", zone: "JHR02", year: myYm.year, month: myYm.month },
+        { authority: "kemenag", zone: "1301", year: myYm.year, month: myYm.month },
+        { authority: "muis", zone: "SG", year: myYm.year, month: myYm.month },
       ];
 
       const results = await Promise.allSettled(
@@ -453,12 +569,21 @@ export function createNoonServer(customDeps: NoonServerDeps = {}): http.Server {
       );
       const synced = results.filter((r) => r.status === "fulfilled").length;
       log("INFO", "Monthly prayer cache sync complete", {
+        year: myYm.year,
+        month: myYm.month,
         synced,
         total: popularZones.length,
       });
 
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ synced, total: popularZones.length }));
+      res.end(
+        JSON.stringify({
+          year: myYm.year,
+          month: myYm.month,
+          synced,
+          total: popularZones.length,
+        })
+      );
       return;
     }
 

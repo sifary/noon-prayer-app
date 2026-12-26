@@ -131,12 +131,14 @@ describe("detectZone — Slice 6A required coordinates & edge cases", () => {
     assert.equal(jayapura.timezone, "Asia/Jayapura");
   });
 
-  it("carves out Singapore (method 11) and routes global coordinates to AlAdhan", () => {
+  it("carves out Singapore (official MUIS) and routes global coordinates to AlAdhan", () => {
     const sg = detectZone(1.3521, 103.8198);
-    assert.equal(sg.authority, "aladhan");
-    assert.equal(sg.source, "global_api");
+    assert.equal(sg.authority, "muis");
+    assert.equal(sg.source, "official_authority");
     assert.equal(sg.countryCode, "SG");
+    assert.equal(sg.timezone, "Asia/Singapore");
     assert.equal(sg.recommendedAladhanMethod, 11);
+    assert.ok(sg.attribution?.includes("Singapore Open Data Licence"));
 
     const london = detectZone(51.5072, -0.1276);
     assert.equal(london.authority, "aladhan");

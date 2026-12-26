@@ -66,6 +66,8 @@ export const MALAYSIA_DISTRICT_ATTRIBUTION =
   "District boundaries adapted from open data by the Department of Statistics Malaysia.";
 export const INDONESIA_COORDS_ATTRIBUTION =
   "Indonesian regency coordinates adapted from cahyadsn/wilayah (MIT License).";
+export const SINGAPORE_MUIS_ATTRIBUTION =
+  "Contains information from Muslim Prayer Timetable accessed from data.gov.sg under the Singapore Open Data Licence.";
 
 const malaysiaZonesUrl = new URL("../data/malaysia-zones.json", import.meta.url);
 const malaysiaDistrictsUrl = new URL(
@@ -224,13 +226,14 @@ export function detectZone(lat: number, lng: number): ZoneDetectionResponse {
   if (isSingapore(lat, lng)) {
     const dist = Number(haversineKm(lat, lng, 1.3521, 103.8198).toFixed(1));
     return {
-      authority: "aladhan",
-      source: "global_api",
+      authority: "muis",
+      source: "official_authority",
       zone: "SG",
-      zoneName: "Singapore (MUIS Method)",
+      zoneName: "Singapore",
       countryCode: "SG",
       timezone: "Asia/Singapore",
       recommendedAladhanMethod: 11,
+      attribution: SINGAPORE_MUIS_ATTRIBUTION,
       confidence: "high",
       distanceKm: dist,
     };
@@ -306,13 +309,15 @@ export function detectZone(lat: number, lng: number): ZoneDetectionResponse {
     };
   }
 
-  // 5. Global fallback — AlAdhan API
-  const method = recommendGlobalAladhanMethod(lat, lng);
+  // 5. Global fallback — AlAdhan API (2-decimal rounded zone; live server enriches via AlAdhan auto meta)
+  const rLat = Math.round(lat * 100) / 100;
+  const rLng = Math.round(lng * 100) / 100;
+  const method = recommendGlobalAladhanMethod(rLat, rLng);
   return {
     authority: "aladhan",
     source: "global_api",
-    zone: `${lat.toFixed(2)},${lng.toFixed(2)}`,
-    zoneName: `Global (${lat.toFixed(2)}, ${lng.toFixed(2)})`,
+    zone: `${rLat.toFixed(2)},${rLng.toFixed(2)}`,
+    zoneName: `Global (${rLat.toFixed(2)}, ${rLng.toFixed(2)})`,
     countryCode: "GLOBAL",
     timezone: "UTC",
     recommendedAladhanMethod: method,
