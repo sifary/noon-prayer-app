@@ -5,6 +5,7 @@ import type {
   HapticStrengthPreset,
   NamingPresetId,
 } from "@shared/src/prayer-types";
+import { PHASE3_COPY_BY_LANG, type Phase3UiCopy } from "./phase3Locale";
 
 export const APP_LANGUAGE_OPTIONS: readonly {
   id: AppLanguageId;
@@ -48,7 +49,7 @@ export interface LocalizedHapticProfileCopy {
   bestFor: string;
 }
 
-export interface NoonUiCopy {
+export interface NoonUiCopy extends Phase3UiCopy {
   emblemReveal: {
     tagline: string;
     tapToReturnHint: string;
@@ -374,7 +375,10 @@ export interface NoonUiCopy {
   };
 }
 
-const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
+const COPY_BY_LANG: Record<
+  AppLanguageId,
+  Omit<NoonUiCopy, keyof Phase3UiCopy>
+> = {
   en: {
     emblemReveal: {
       tagline: "Time, felt. Faith, remembered.",
@@ -530,22 +534,22 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       seasonalHaloTitle: "Ramadan & Eid halo",
       seasonalHaloSub:
         "Shows the 30-day outer halo before and during Ramadan and on Eid",
-      vibrationChannelLabel: "Vibration channel",
-      channelPocketStrong: "Pocket strong",
-      channelQuietMute: "Quiet (follows mute)",
+      vibrationChannelLabel: "Silent mode behaviour",
+      channelPocketStrong: "Vibrate while silent",
+      channelQuietMute: "Follow phone mute",
       silentDndDisclosure:
-        "When enabled, your phone will vibrate for prayer alerts even when Silent Mode or Do Not Disturb is turned on.",
+        "Noon uses its own vibration so prayer reminders can still be felt in Silent mode.",
       silentDndDetail:
-        "Uses Android's Alarm vibration channel so prayer alerts vibrate through Silent Mode and standard Do Not Disturb (Alarms allowed). On strict \"Total Silence\" DND, tap below to enable Override Do Not Disturb for Noon's prayer channel.",
-      openChannelOverrideBtn: "Open DND channel override",
-      dndOverrideGrantedBadge: "Total Silence DND override enabled",
+        "Noon plays its own alarm vibration directly. If you use Do Not Disturb, tap below to review Android's notification exception for Noon.",
+      openChannelOverrideBtn: "Open Do Not Disturb settings",
+      dndOverrideGrantedBadge: "Do Not Disturb exception enabled",
       permissionsHeading: "ANDROID PERMISSIONS",
       locationPermTitle: "Location (prayer zone & Qibla map)",
       locationPermPrecise: "Precise GPS active",
       locationPermApprox: "Approximate GPS — tap to upgrade to Precise",
       locationPermDenied: "Location off — tap to detect your local zone",
       mutedWarningBanner:
-        "Phone notifications are muted (Silent, DND, or watch phone-mute). Switch to Pocket strong so prayer nudges still vibrate.",
+        "Phone notifications are muted. Turn on Vibrate while silent so prayer reminders still vibrate.",
       switchActionBtn: "Switch",
       allowNotifBanner:
         "Allow notifications to show the live countdown timer & quiet prayer banners.",
@@ -569,18 +573,18 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Amplified",
       },
       classicFixedStrengthHint:
-        "Balanced keeps Noon Classic's canonical 970 ms waveform; Soft and Amplified adjust intensity & pocket dwell while preserving its silent drops.",
+        "Medium keeps Noon Classic's original rhythm; Soft and Strong adjust pocket feel while preserving its silent pauses.",
       durationOnlyStrengthHint:
-        "This motor adjusts pulse duration across Soft, Balanced, and Amplified for clear pocket feel.",
+        "This motor adjusts pulse length across Soft, Medium, and Strong for clear pocket feel.",
       reducedSensoryStrengthHint:
-        "Reduced-sensory mode is active and replaces strength scaling with a gentle tap.",
+        "Gentle tap mode is active and replaces strength scaling with a brief tap.",
       reducedSensoryUnlockBtn: "Turn off & apply",
       repeatTwiceTitle: "Repeat pattern twice on prayer alerts",
       repeatTwiceSub:
         "Plays the rhythm twice with a crisp pause between cycles — much easier to notice in pockets or bags",
-      reducedSensoryTitle: "Reduced-sensory haptics",
+      reducedSensoryTitle: "Gentle tap mode",
       reducedSensorySub:
-        "Replaces expressive curves & spin with a brief, gentle tap",
+        "Replaces long rhythms with a brief, quiet tap",
       lowFidelityNotice:
         "This phone's vibration motor uses basic playback — Noon automatically adapts patterns for crispness without harsh buzzing.",
       watchStylePrefix: "Wear OS watch style",
@@ -602,7 +606,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       profiles: {
         noon_classic: {
           category: "Classic · Default",
-          tagline: "Canonical 970 ms signature — unmistakable long & short cadence",
+          tagline: "Original Noon rhythm — unmistakable long & short cadence",
           bestFor: "Default · Pocket & wrist clarity",
         },
         zenith_chime: {
@@ -679,10 +683,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       themeDark: "Dark Obsidian",
       themeLight: "Light Paper",
       themeSystem: "System",
-      expressLaunchTitle: "Express instant launch",
-      expressLaunchSub: "Skip launch breath and open Schedule in under 300 ms",
-      wearCompanionHeading: "WEAR OS COMPANION",
-      watchDataLayerTitle: "Watch Data Layer Sync",
+      expressLaunchTitle: "Open Schedule straight away",
+      expressLaunchSub: "Skip the opening animation when opening Noon",
+      wearCompanionHeading: "WEAR OS WATCH",
+      watchDataLayerTitle: "Watch sync",
       syncWatchNowBtn: "Push 30-day schedule & alerts to Watch",
       aboutHeading: "ABOUT NOON",
       aboutTitle: "Noon (نٓ) · Time, felt. Faith, remembered.",
@@ -747,16 +751,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepDndTitle: "Allow vibration during Do Not Disturb",
       stepReliabilityTitle: "On-time alerts & Do Not Disturb",
       stepReliabilitySub:
-        "Ensure vibrations fire on the exact minute and remain felt even during strict Total Silence Do Not Disturb.",
+        "Help vibrations arrive on the exact minute and review Do Not Disturb settings.",
       dndStandardReady:
-        "Works in Silent Mode & standard Do Not Disturb automatically (Alarm channel).",
-      dndOverrideActive: "Total Silence Do Not Disturb override enabled",
+        "Noon uses its own vibration directly so it can be felt in Silent mode.",
+      dndOverrideActive: "Do Not Disturb exception enabled",
       dndOpenSettingsBtn: "Open Do Not Disturb settings",
       dndLeaveVibrateOffBadge: "Leave OFF",
       dndLeaveVibrateOffNote:
-        "Leave Vibrate OFF on this page — Noon plays your custom pattern directly on the motor.",
+        "You do not need to turn on Android notification vibration — Noon uses its own vibration.",
       dndTurnOnNote:
-        "Turn this ON only if you want prayer alerts to break through strict Total Silence.",
+        "Review Android's Do Not Disturb exception if you want Noon reminders to appear during Do Not Disturb.",
       stepHapticTitle: "Choose your vibration feel",
       stepHapticSub:
         "Each style plays 3 distinct rhythms for Pre-prayer, Prayer time (Waktu), and Post-prayer. Tap to feel right away.",
@@ -971,22 +975,22 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       seasonalHaloTitle: "Halo Ramadan dan Raya",
       seasonalHaloSub:
         "Memaparkan halo luar 30 hari sebelum dan sepanjang Ramadan serta Raya",
-      vibrationChannelLabel: "Saluran getaran",
-      channelPocketStrong: "Kuat di poket",
-      channelQuietMute: "Senyap (ikut bisu)",
+      vibrationChannelLabel: "Ketika telefon senyap",
+      channelPocketStrong: "Bergetar walau senyap",
+      channelQuietMute: "Ikut mod bisu",
       silentDndDisclosure:
-        "Apabila diaktifkan, telefon anda akan bergetar untuk isyarat solat walaupun Mod Senyap atau Jangan Ganggu (DND) dihidupkan.",
+        "Noon guna getarannya sendiri supaya peringatan solat tetap dirasai semasa mod senyap.",
       silentDndDetail:
-        "Menggunakan saluran getaran Penggera Android supaya isyarat solat tetap bergetar dalam Mod Senyap dan DND biasa (Penggera dibenarkan). Untuk DND \"Senyap Sepenuhnya\", sentuh di bawah untuk hidupkan Abaikan Jangan Ganggu bagi saluran Noon.",
-      openChannelOverrideBtn: "Buka tetapan saluran DND",
-      dndOverrideGrantedBadge: "Pengecualian DND Senyap Sepenuhnya aktif",
+        "Noon memainkan getarannya sendiri. Jika anda menggunakan Jangan Ganggu, sentuh di bawah untuk semak tetapan notifikasi Noon di Android.",
+      openChannelOverrideBtn: "Buka tetapan Jangan Ganggu",
+      dndOverrideGrantedBadge: "Pengecualian Jangan Ganggu aktif",
       permissionsHeading: "KEBENARAN ANDROID",
       locationPermTitle: "Lokasi (zon solat & peta Kiblat)",
       locationPermPrecise: "GPS Tepat aktif",
       locationPermApprox: "GPS Anggaran — sentuh untuk naik taraf ke GPS Tepat",
       locationPermDenied: "Lokasi dimatikan — sentuh untuk kesan zon anda",
       mutedWarningBanner:
-        "Notifikasi telefon dibisukan (Senyap, DND, atau mod senyap jam). Tukar ke Kuat di poket supaya isyarat solat tetap bergetar.",
+        "Notifikasi telefon dibisukan. Hidupkan Bergetar walau senyap supaya isyarat solat tetap bergetar.",
       switchActionBtn: "Tukar",
       allowNotifBanner:
         "Benarkan notifikasi untuk memaparkan pemasa langsung & sepanduk solat senyap.",
@@ -1010,7 +1014,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Kuat",
       },
       classicFixedStrengthHint:
-        "Seimbang mengekalkan corak kanonik 970 ms Noon Classic; Lembut dan Kuat melaras kekuatan serta rasa di poket tanpa menghilangkan jeda senyapnya.",
+        "Sederhana mengekalkan corak asal Noon Classic; Lembut dan Kuat melaras rasa di poket tanpa menghilangkan jeda senyapnya.",
       durationOnlyStrengthHint:
         "Motor telefon ini melaras tempoh getaran merentasi Lembut, Seimbang dan Kuat supaya jelas dirasai di poket.",
       reducedSensoryStrengthHint:
@@ -1044,7 +1048,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       profiles: {
         noon_classic: {
           category: "Klasik · Lalai",
-          tagline: "Corak kanonik 970 ms — rentak panjang & pendek yang amat jelas",
+          tagline: "Rentak asal Noon — irama panjang & pendek yang amat jelas",
           bestFor: "Lalai · Kejelasan poket & pergelangan tangan",
         },
         zenith_chime: {
@@ -1121,10 +1125,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       themeDark: "Obsidian Gelap",
       themeLight: "Kertas Cerah",
       themeSystem: "Sistem",
-      expressLaunchTitle: "Pelancaran pantas",
-      expressLaunchSub: "Langkau animasi pelancaran dan buka Jadual (< 300 ms)",
+      expressLaunchTitle: "Buka Jadual terus",
+      expressLaunchSub: "Langkau animasi pembukaan apabila membuka Noon",
       wearCompanionHeading: "JAM WEAR OS",
-      watchDataLayerTitle: "Segerak Lapisan Data Jam",
+      watchDataLayerTitle: "Segerak Jam",
       syncWatchNowBtn: "Hantar jadual 30 hari & isyarat ke Jam",
       aboutHeading: "TENTANG NOON",
       aboutTitle: "Noon (نٓ) · Waktu dirasai, solat diingati.",
@@ -1189,16 +1193,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepDndTitle: "Benarkan getaran semasa Jangan Ganggu",
       stepReliabilityTitle: "Ketepatan masa & Jangan Ganggu",
       stepReliabilitySub:
-        "Pastikan getaran tepat pada minitnya dan tetap dirasai walaupun dalam mod Jangan Ganggu Senyap Sepenuhnya.",
+        "Pastikan getaran tepat pada minitnya dan semak tetapan Jangan Ganggu.",
       dndStandardReady:
-        "Berfungsi secara automatik dalam Mod Senyap & Jangan Ganggu biasa (saluran Penggera).",
-      dndOverrideActive: "Pengecualian Jangan Ganggu Senyap Sepenuhnya aktif",
+        "Noon menggunakan getarannya sendiri supaya tetap dirasai dalam mod senyap.",
+      dndOverrideActive: "Pengecualian Jangan Ganggu aktif",
       dndOpenSettingsBtn: "Buka tetapan Jangan Ganggu",
-      dndLeaveVibrateOffBadge: "Biarkan MATI",
+      dndLeaveVibrateOffBadge: "Tidak perlu ubah",
       dndLeaveVibrateOffNote:
-        "Biarkan Getar MATI di halaman ini — Noon memainkan corak khas anda terus melalui motor telefon.",
+        "Anda tidak perlu ubah getaran notifikasi Android — Noon guna getarannya sendiri.",
       dndTurnOnNote:
-        "Hidupkan ini hanya jika anda mahu isyarat solat menembusi mod Senyap Sepenuhnya.",
+        "Semak pengecualian Jangan Ganggu Android jika anda mahu peringatan Noon muncul semasa Jangan Ganggu.",
       stepHapticTitle: "Pilih rasa getaran anda",
       stepHapticSub:
         "Setiap gaya mempunyai 3 rentak berbeza untuk Pra-solat, Masuk Waktu dan Pasca-solat. Sentuh untuk rasainya segera.",
@@ -1413,22 +1417,22 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       seasonalHaloTitle: "Halo Ramadan dan Lebaran",
       seasonalHaloSub:
         "Menampilkan halo luar 30 hari sebelum dan selama Ramadan serta Lebaran",
-      vibrationChannelLabel: "Saluran getaran",
-      channelPocketStrong: "Kuat di saku",
-      channelQuietMute: "Hening (ikuti bisu)",
+      vibrationChannelLabel: "Saat ponsel hening",
+      channelPocketStrong: "Bergetar walau hening",
+      channelQuietMute: "Ikuti mode bisu",
       silentDndDisclosure:
-        "Saat diaktifkan, ponsel Anda akan bergetar untuk pengingat salat meskipun Mode Hening atau Jangan Ganggu (DND) aktif.",
+        "Noon memakai getarannya sendiri agar pengingat salat tetap terasa saat mode hening.",
       silentDndDetail:
-        "Menggunakan saluran getaran Alarm Android agar pengingat salat tetap bergetar saat Mode Hening dan DND standar (Alarm diizinkan). Untuk DND \"Hening Total\", ketuk di bawah untuk mengaktifkan Abaikan Jangan Ganggu pada saluran Noon.",
-      openChannelOverrideBtn: "Buka pengaturan saluran DND",
-      dndOverrideGrantedBadge: "Pengecualian DND Hening Total aktif",
+        "Noon memutar getarannya sendiri. Jika memakai Jangan Ganggu, ketuk di bawah untuk memeriksa pengaturan notifikasi Noon di Android.",
+      openChannelOverrideBtn: "Buka pengaturan Jangan Ganggu",
+      dndOverrideGrantedBadge: "Pengecualian Jangan Ganggu aktif",
       permissionsHeading: "IZIN ANDROID",
       locationPermTitle: "Lokasi (zona salat & peta Kiblat)",
       locationPermPrecise: "GPS Akurat aktif",
       locationPermApprox: "GPS Perkiraan — ketuk untuk naik ke GPS Akurat",
       locationPermDenied: "Lokasi nonaktif — ketuk untuk deteksi zona Anda",
       mutedWarningBanner:
-        "Notifikasi ponsel dibisukan (Hening, DND, atau mode bisu jam). Ubah ke Kuat di saku agar pengingat salat tetap bergetar.",
+        "Notifikasi ponsel dibisukan. Aktifkan Bergetar walau hening agar pengingat salat tetap bergetar.",
       switchActionBtn: "Ubah",
       allowNotifBanner:
         "Izinkan notifikasi untuk menampilkan timer hitung mundur & banner salat hening.",
@@ -1452,7 +1456,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "Kuat",
       },
       classicFixedStrengthHint:
-        "Seimbang mempertahankan pola kanonik 970 ms Noon Classic; Lembut dan Kuat menyesuaikan intensitas & daya getar saku tanpa mengurangi jeda heningnya.",
+        "Sedang mempertahankan pola asli Noon Classic; Lembut dan Kuat menyesuaikan rasa di saku tanpa mengurangi jeda heningnya.",
       durationOnlyStrengthHint:
         "Motor ponsel ini menyesuaikan durasi getar di Lembut, Seimbang, dan Kuat agar terasa jelas di saku.",
       reducedSensoryStrengthHint:
@@ -1486,7 +1490,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       profiles: {
         noon_classic: {
           category: "Klasik · Bawaan",
-          tagline: "Pola kanonik 970 ms — irama panjang & pendek yang sangat jelas",
+          tagline: "Irama asli Noon — pola panjang & pendek yang sangat jelas",
           bestFor: "Bawaan · Kejelasan saku & pergelangan",
         },
         zenith_chime: {
@@ -1563,8 +1567,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       themeDark: "Obsidian Gelap",
       themeLight: "Kertas Terang",
       themeSystem: "Sistem",
-      expressLaunchTitle: "Peluncuran instan",
-      expressLaunchSub: "Lewati animasi pembuka dan buka Jadwal (< 300 ms)",
+      expressLaunchTitle: "Langsung buka Jadwal",
+      expressLaunchSub: "Lewati animasi pembuka saat membuka Noon",
       wearCompanionHeading: "JAM WEAR OS",
       watchDataLayerTitle: "Sinkronisasi Data Jam",
       syncWatchNowBtn: "Kirim jadwal 30 hari & pengingat ke Jam",
@@ -1631,16 +1635,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepDndTitle: "Izinkan getaran saat Jangan Ganggu",
       stepReliabilityTitle: "Ketepatan waktu & Jangan Ganggu",
       stepReliabilitySub:
-        "Pastikan getaran berjalan tepat pada menitnya dan tetap terasa meski dalam mode Jangan Ganggu Hening Total.",
+        "Pastikan getaran berjalan tepat pada menitnya dan periksa pengaturan Jangan Ganggu.",
       dndStandardReady:
-        "Otomatis aktif di Mode Hening & Jangan Ganggu standar (saluran Alarm).",
-      dndOverrideActive: "Pengecualian Jangan Ganggu Hening Total aktif",
+        "Noon memakai getarannya sendiri agar tetap terasa di mode hening.",
+      dndOverrideActive: "Pengecualian Jangan Ganggu aktif",
       dndOpenSettingsBtn: "Buka pengaturan Jangan Ganggu",
-      dndLeaveVibrateOffBadge: "Biarkan MATI",
+      dndLeaveVibrateOffBadge: "Tidak perlu diubah",
       dndLeaveVibrateOffNote:
-        "Biarkan Getar MATI di halaman ini — Noon memutar pola khusus Anda langsung lewat motor ponsel.",
+        "Anda tidak perlu mengubah getaran notifikasi Android — Noon memakai getarannya sendiri.",
       dndTurnOnNote:
-        "Aktifkan ini hanya jika ingin pengingat salat tetap masuk saat mode Hening Total.",
+        "Periksa pengecualian Jangan Ganggu Android jika ingin pengingat Noon tetap tampil saat Jangan Ganggu.",
       stepHapticTitle: "Pilih rasa getaran Anda",
       stepHapticSub:
         "Setiap gaya memiliki 3 irama berbeda untuk Pra-salat, Masuk Waktu, dan Pasca-salat. Ketuk untuk langsung merasakan.",
@@ -1855,15 +1859,15 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       seasonalHaloTitle: "هالة رمضان والعيد",
       seasonalHaloSub:
         "يعرض الهالة الخارجية لـ 30 يوماً قبل رمضان وخلاله وفي العيد",
-      vibrationChannelLabel: "قناة الاهتزاز",
-      channelPocketStrong: "واضح في الجيب",
-      channelQuietMute: "هادئ (يتبع الصامت)",
+      vibrationChannelLabel: "الاهتزاز في الوضع الصامت",
+      channelPocketStrong: "اهتزاز حتى في الصامت",
+      channelQuietMute: "يتبع الوضع الصامت",
       silentDndDisclosure:
-        "عند التفعيل، سيهتز هاتفك لتنبيهات الصلاة حتى عند تفعيل الوضع الصامت أو عدم الإزعاج.",
+        "يستخدم نون اهتزازه الخاص ليصل تنبيه الصلاة حتى في الوضع الصامت.",
       silentDndDetail:
-        "يستخدم قناة اهتزاز المنبه في أندرويد ليعمل في الوضع الصامت وعدم الإزعاج القياسي (عند السماح بالمنبهات). لوضع «الصمت التام»، اضغط أدناه لتفعيل تجاوز عدم الإزعاج لقناة نون.",
-      openChannelOverrideBtn: "فتح إعدادات تجاوز عدم الإزعاج",
-      dndOverrideGrantedBadge: "تم تفعيل تجاوز عدم الإزعاج الكامل",
+        "يشغّل نون اهتزازه الخاص مباشرة. إذا كنت تستخدم عدم الإزعاج، اضغط أدناه لمراجعة إعدادات إشعارات نون في أندرويد.",
+      openChannelOverrideBtn: "فتح إعدادات عدم الإزعاج",
+      dndOverrideGrantedBadge: "تم تفعيل استثناء عدم الإزعاج",
       permissionsHeading: "أذونات أندرويد",
       locationPermTitle: "الموقع (المنطقة وخريطة القبلة)",
       locationPermPrecise: "GPS الدقيق مفعّل",
@@ -1894,7 +1898,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         amplified: "قوي",
       },
       classicFixedStrengthHint:
-        "يحافظ «متوازن» على موجة Noon Classic الأصلية (970 مللي ثانية)؛ بينما يضبط «لطيف» و«قوي» الشدة ووضوح الجيب مع حفظ فواصل السكون.",
+        "يحافظ «متوسط» على إيقاع Noon Classic الأصلي؛ بينما يضبط «لطيف» و«قوي» الوضوح في الجيب مع حفظ فواصل السكون.",
       durationOnlyStrengthHint:
         "يضبط محرك هذا الهاتف مدة النبضات بين لطيف ومتوازن وقوي لوضوح أفضل في الجيب.",
       reducedSensoryStrengthHint:
@@ -1928,7 +1932,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       profiles: {
         noon_classic: {
           category: "كلاسيكي · افتراضي",
-          tagline: "التوقيع الأصلي (970 مللي ثانية) — إيقاع طويل وقصير لا يُخطأ",
+          tagline: "الإيقاع الأصلي لنون — نبض طويل وقصير لا يُخطأ",
           bestFor: "افتراضي · وضوح في الجيب والمعصم",
         },
         zenith_chime: {
@@ -2005,8 +2009,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       themeDark: "أسود أوبسيديان",
       themeLight: "ورقي فاتح",
       themeSystem: "النظام",
-      expressLaunchTitle: "تشغيل فوري سريع",
-      expressLaunchSub: "تخطي حركة الافتتاح وفتح المواقيت في أقل من 300 مللي ثانية",
+      expressLaunchTitle: "فتح المواقيت مباشرة",
+      expressLaunchSub: "تخطي حركة الافتتاح عند فتح نون",
       wearCompanionHeading: "ساعة Wear OS",
       watchDataLayerTitle: "مزامنة بيانات الساعة",
       syncWatchNowBtn: "مزامنة جدول 30 يوماً والتنبيهات مع الساعة",
@@ -2073,16 +2077,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepDndTitle: "السماح بالاهتزاز أثناء عدم الإزعاج",
       stepReliabilityTitle: "دقة التوقيت وعدم الإزعاج",
       stepReliabilitySub:
-        "اضمن وصول الاهتزازات في الدقيقة المحددة واستمرارها حتى أثناء وضع الصمت التام في عدم الإزعاج.",
+        "اضمن وصول الاهتزازات في الدقيقة المحددة وراجع إعدادات عدم الإزعاج.",
       dndStandardReady:
-        "يعمل تلقائياً في الوضع الصامت وعدم الإزعاج القياسي (قناة المنبه).",
-      dndOverrideActive: "تم تفعيل تجاوز عدم الإزعاج الكامل",
+        "يستخدم نون اهتزازه الخاص ليبقى واضحاً في الوضع الصامت.",
+      dndOverrideActive: "تم تفعيل استثناء عدم الإزعاج",
       dndOpenSettingsBtn: "فتح إعدادات عدم الإزعاج",
-      dndLeaveVibrateOffBadge: "اتركه متوقفاً",
+      dndLeaveVibrateOffBadge: "لا حاجة لتغييره",
       dndLeaveVibrateOffNote:
-        "اترك خيار الاهتزاز متوقفاً في هذه الصفحة — نون يشغّل نمطك المخصص مباشرة على المحرك.",
+        "لا تحتاج إلى تغيير اهتزاز إشعارات أندرويد — يستخدم نون اهتزازه الخاص.",
       dndTurnOnNote:
-        "فعّل هذا الخيار فقط إذا أردت وصول تنبيهات الصلاة أثناء وضع الصمت التام.",
+        "راجع استثناء عدم الإزعاج في أندرويد إذا أردت ظهور تنبيهات نون أثناء عدم الإزعاج.",
       stepHapticTitle: "اختر نمط الاهتزاز المناسب",
       stepHapticSub:
         "لكل نمط 3 إيقاعات مميزة لقبل الصلاة ودخول الوقت وبعد الصلاة. اضغط للتجربة فوراً.",
@@ -2144,5 +2148,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
 };
 
 export function getNoonCopy(lang: AppLanguageId): NoonUiCopy {
-  return COPY_BY_LANG[lang] ?? COPY_BY_LANG.en;
+  const safeLang: AppLanguageId =
+    lang === "ms" || lang === "id" || lang === "ar" ? lang : "en";
+  return {
+    ...COPY_BY_LANG[safeLang],
+    ...PHASE3_COPY_BY_LANG[safeLang],
+  };
 }

@@ -78,6 +78,7 @@ import {
   findMalaysiaZoneOfflineNative,
   getCountdownHealthStatus,
   getPhoneAlertsPermissionStatus,
+  openPhoneBatterySettings,
   openPhoneExactAlarmSettings,
   openPhoneNotificationSettings,
   openPhonePrayerChannelSettings,
@@ -87,9 +88,11 @@ import {
   type PhoneAlertsPermissionStatus,
 } from "./src/services/phoneAlertsBridge";
 import {
+  getWearWatchStatus,
   pushPreferencesToWatch,
   pushScheduleToWatch,
   sendWatchHapticPreview,
+  type WearWatchStatus,
 } from "./src/services/wearSyncBridge";
 import {
   getNoonPalette,
@@ -105,8 +108,11 @@ import { NoonEmblemRevealModal } from "./src/components/NoonEmblemRevealModal";
 import { QuickPrayerAlertSheet } from "./src/components/QuickPrayerAlertSheet";
 import { ScheduleScreen } from "./src/screens/ScheduleScreen";
 import { QiblaScreen, type QiblaSubMode } from "./src/screens/QiblaScreen";
-import { AlertsScreen } from "./src/screens/AlertsScreen";
-import { SettingsScreen } from "./src/screens/SettingsScreen";
+import { AlertsScreen, type AlertsSubPage } from "./src/screens/AlertsScreen";
+import {
+  SettingsScreen,
+  type SettingsSubPage,
+} from "./src/screens/SettingsScreen";
 
 type TabId = "schedule" | "qibla" | "alerts" | "settings";
 type TimerMissingCause =
@@ -194,6 +200,18 @@ function NoonMobileShell() {
   const [activeTab, setActiveTab] = useState<TabId>("schedule");
   const [qiblaInitialMode, setQiblaInitialMode] =
     useState<QiblaSubMode>("compass");
+  const [alertsInitialSubPage, setAlertsInitialSubPage] =
+    useState<AlertsSubPage>("main");
+  const [settingsInitialSubPage, setSettingsInitialSubPage] =
+    useState<SettingsSubPage>("main");
+  const [watchStatus, setWatchStatus] = useState<WearWatchStatus>({
+    connectedNodes: 0,
+    watchAppInstalled: false,
+    watchName: "",
+  });
+  const [lastWatchSyncEpochMs, setLastWatchSyncEpochMs] = useState<
+    number | null
+  >(null);
   const [schedule, setSchedule] = useState<MonthlyPrayerSchedule | null>(null);
   const [preferences, setPreferences] = useState<NoonUserPreferences>(() =>
     createDefaultUserPreferences(deviceLanguage)
@@ -366,8 +384,12 @@ function NoonMobileShell() {
   );
 
   const refreshPhonePermissions = useCallback(async () => {
-    const status = await getPhoneAlertsPermissionStatus();
+    const [status, watch] = await Promise.all([
+      getPhoneAlertsPermissionStatus(),
+      getWearWatchStatus(),
+    ]);
     setPhonePermissions(status);
+    setWatchStatus(watch);
     pruneGrantedDeferredSteps(status);
   }, [pruneGrantedDeferredSteps]);
 
@@ -476,6 +498,7 @@ function NoonMobileShell() {
         );
         if (scheduleRequestGuardRef.current.isCurrent(reqToken)) {
           setWearSyncDetailOverride(res.detail);
+          if (res.connectedNodes > 0) setLastWatchSyncEpochMs(Date.now());
         }
       } finally {
         if (scheduleRequestGuardRef.current.isCurrent(reqToken)) {
@@ -735,6 +758,7 @@ function NoonMobileShell() {
       if (lower.includes("://pick-location")) {
         suppressSplashForDeepLinkRef.current = true;
         setLaunchVisible(false);
+        setSettingsInitialSubPage("location");
         setActiveTab("settings");
         return;
       }
@@ -808,6 +832,7 @@ function NoonMobileShell() {
       const [
         hydrated,
         permStatus,
+        initialWatch,
         nativeRefreshed,
         nativeLocation,
         nativePrefUpdates,
@@ -815,6 +840,7 @@ function NoonMobileShell() {
       ] = await Promise.all([
         repo.hydrateOnFrameZero(new Date(), deviceLanguage),
         getPhoneAlertsPermissionStatus(),
+        getWearWatchStatus(),
         consumeNativeSyncedSchedule(),
         consumeNativeSyncedLocation(),
         consumeNativePrefUpdates(),
@@ -901,6 +927,7 @@ function NoonMobileShell() {
       setLocation(effectiveLocation);
       locationRef.current = effectiveLocation;
       setPhonePermissions(permStatus);
+      setWatchStatus(initialWatch);
       setTimerMissingCause(initialMissingCause);
       hydratedRef.current = true;
       void refreshLocationPermission();
@@ -916,6 +943,7 @@ function NoonMobileShell() {
         const shouldPrompt = shouldShowOnboardingReadiness({
           currentAppVersion: CURRENT_NOON_APP_VERSION,
           isFirstInstall: hydrated.isFirstInstall,
+          hasExistingLocation: effectiveLocation !== null,
           preferences: effectivePrefs,
           permissions: permStatus,
         });
@@ -1338,9 +1366,13 @@ function NoonMobileShell() {
         preferences.appLanguage
       );
       setWearSyncDetailOverride(schedRes.detail);
+      if (schedRes.connectedNodes > 0) setLastWatchSyncEpochMs(Date.now());
     } else {
       setWearSyncDetailOverride(prefRes.detail);
+      if (prefRes.connectedNodes > 0) setLastWatchSyncEpochMs(Date.now());
     }
+    const latestWatch = await getWearWatchStatus();
+    setWatchStatus(latestWatch);
   }, [preferences, schedule, location]);
 
   const handleOpenEmblemReveal = useCallback(() => {
@@ -1469,6 +1501,7 @@ function NoonMobileShell() {
             onPressLocationPill={() => {
               void stopNoonPhoneHaptic();
               void playUiMicroTick();
+              setSettingsInitialSubPage("location");
               setActiveTab("settings");
             }}
             onPressBrandLogo={handleOpenEmblemReveal}
@@ -1489,6 +1522,7 @@ function NoonMobileShell() {
             onChooseManualLocation={() => {
               void stopNoonPhoneHaptic();
               void playUiMicroTick();
+              setSettingsInitialSubPage("location");
               setActiveTab("settings");
             }}
           />
@@ -1498,29 +1532,20 @@ function NoonMobileShell() {
           <AlertsScreen
             preferences={preferences}
             palette={palette}
-            wearSyncDetail={wearSyncDetail}
+            watchStatus={watchStatus}
             previewFeedback={previewFeedback}
-            phonePermissions={phonePermissions}
-            locationPermission={locationPermission}
-            detectingLocation={detectingLocation}
+            initialSubPage={alertsInitialSubPage}
+            onConsumeInitialSubPage={() => setAlertsInitialSubPage("main")}
             onUpdatePreferences={handleUpdatePreferences}
             onOpenPrayerSheet={(key) => setSheetPrayerKey(key)}
+            onOpenWatchSettings={() => {
+              void stopNoonPhoneHaptic();
+              void playUiMicroTick();
+              setSettingsInitialSubPage("watch");
+              setActiveTab("settings");
+            }}
             onPreviewPhone={handlePreviewPhone}
-            onPreviewWatch={handlePreviewWatch}
             onShowFeedback={showPreviewFeedback}
-            onRequestPreciseLocation={() =>
-              void handleDetectGpsLocation({
-                precision: "high",
-                forceScheduleRefresh: true,
-              })
-            }
-            onRequestNotificationPermission={() =>
-              void handleRequestNotifications()
-            }
-            onOpenExactAlarmSettings={() => void handleOpenExactAlarms()}
-            onOpenPrayerChannelSettings={() =>
-              void handleOpenPrayerChannelSettings()
-            }
           />
         )}
 
@@ -1528,13 +1553,36 @@ function NoonMobileShell() {
           <SettingsScreen
             preferences={preferences}
             location={location}
+            schedule={schedule}
+            snapshot={snapshot}
+            phonePermissions={phonePermissions}
+            watchStatus={watchStatus}
+            lastWatchSyncEpochMs={lastWatchSyncEpochMs}
             palette={palette}
             detectingLocation={detectingLocation}
             wearSyncDetail={wearSyncDetail}
+            initialSubPage={settingsInitialSubPage}
+            onConsumeInitialSubPage={() => setSettingsInitialSubPage("main")}
             onUpdatePreferences={handleUpdatePreferences}
             onDetectGpsLocation={() => void handleDetectGpsLocation()}
-            onSelectQuickZone={(z) => void handleSelectZone(z)}
+            onSelectLocation={(z) => void handleSelectZone(z)}
+            onRefreshSchedule={() => void handleRefresh()}
             onSyncWatchNow={() => void handleSyncWatchNow()}
+            onPreviewWatch={handlePreviewWatch}
+            onSendTestVibration={() => handlePreviewPhone("waktu", undefined, "preview")}
+            onOpenVibrationStyle={() => {
+              void stopNoonPhoneHaptic();
+              void playUiMicroTick();
+              setAlertsInitialSubPage("style");
+              setActiveTab("alerts");
+            }}
+            onRequestNotifications={() => void handleRequestNotifications()}
+            onOpenNotificationSettings={() => void openPhoneNotificationSettings()}
+            onOpenExactAlarmSettings={() => void handleOpenExactAlarms()}
+            onOpenPrayerChannelSettings={() =>
+              void handleOpenPrayerChannelSettings()
+            }
+            onOpenBatterySettings={() => void openPhoneBatterySettings()}
             onReplayOriginReveal={handleOpenEmblemReveal}
             onOpenReadinessGuide={() => {
               setOnboardingMode("full");

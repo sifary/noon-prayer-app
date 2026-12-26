@@ -144,19 +144,19 @@ export async function pushScheduleToWatch(
       const detail =
         nodes > 0
           ? lang === "ms"
-            ? `${watchArea} (${schedule.days.length} hari) disegerak ke Wear OS`
+            ? `${watchArea} (${schedule.days.length} hari) disegerak ke jam`
             : lang === "id"
-              ? `${watchArea} (${schedule.days.length} hari) tersinkron ke Wear OS`
+              ? `${watchArea} (${schedule.days.length} hari) tersinkron ke jam`
               : lang === "ar"
-                ? `تمت مزامنة ${watchArea} (${schedule.days.length} يوماً) مع Wear OS`
-                : `Synced ${watchArea} (${schedule.days.length}d) to Wear OS`
+                ? `تمت مزامنة ${watchArea} (${schedule.days.length} يوماً) مع الساعة`
+                : `Synced ${watchArea} (${schedule.days.length} days) to watch`
           : lang === "ms"
-            ? "Dijadualkan untuk jam melalui Wearable DataClient"
+            ? "Sedia dihantar apabila jam bersambung"
             : lang === "id"
-              ? "Antre ke jam melalui Wearable DataClient"
+              ? "Siap dikirim saat jam terhubung"
               : lang === "ar"
-                ? "بانتظار المزامنة مع الساعة عبر Wearable DataClient"
-                : "Queued for watch via Wearable DataClient";
+                ? "جاهز للإرسال عند اتصال الساعة"
+                : "Ready to send when watch connects";
       return {
         mode: "native_wearable",
         syncedAtIso: nowIso,
@@ -170,12 +170,12 @@ export async function pushScheduleToWatch(
         connectedNodes: 0,
         detail:
           lang === "ms"
-            ? "Lapisan Data Wear OS tidak tersedia pada peranti ini"
+            ? "Tiada jam bersambung pada peranti ini"
             : lang === "id"
-              ? "Wearable Data Layer tidak tersedia di perangkat ini"
+              ? "Tidak ada jam terhubung di perangkat ini"
               : lang === "ar"
-                ? "خدمة مزامنة Wear OS غير متوفرة على هذا الجهاز"
-                : "Wearable Data Layer unavailable on this device",
+                ? "لا توجد ساعة متصلة بهذا الجهاز"
+                : "No watch connected on this device",
       };
     }
   }
@@ -186,12 +186,12 @@ export async function pushScheduleToWatch(
     connectedNodes: 0,
     detail:
       lang === "ms"
-        ? `Data sedia (${watchArea}, ${schedule.days.length}h) · Sambung jam Wear OS`
+        ? `Jadual sedia (${watchArea}) · Sambung jam Wear OS`
         : lang === "id"
-          ? `Data siap (${watchArea}, ${schedule.days.length}h) · Hubungkan jam Wear OS`
+          ? `Jadwal siap (${watchArea}) · Hubungkan jam Wear OS`
           : lang === "ar"
-            ? `البيانات جاهزة (${watchArea}) · وصّل ساعة Wear OS`
-            : `Payload ready (${watchArea}, ${schedule.days.length}d) · Link native Dev Client for live watch sync`,
+            ? `الجدول جاهز (${watchArea}) · وصّل ساعة Wear OS`
+            : `Schedule ready (${watchArea}) · Connect a Wear OS watch`,
   };
 }
 
@@ -219,12 +219,12 @@ export async function pushPreferencesToWatch(
                 ? "تمت مزامنة التنبيهات والاهتزازات مع الساعة"
                 : "Alert rules & preset synced to watch"
           : lang === "ms"
-            ? "Tetapan dijadualkan untuk jam melalui Wearable DataClient"
+            ? "Tetapan sedia dihantar apabila jam bersambung"
             : lang === "id"
-              ? "Pengaturan diantrekan melalui Wearable DataClient"
+              ? "Pengaturan siap dikirim saat jam terhubung"
               : lang === "ar"
-                ? "تمت جدولة التفضيلات للساعة"
-                : "Preferences queued via Wearable DataClient";
+                ? "الإعدادات جاهزة للإرسال عند اتصال الساعة"
+                : "Preferences ready when watch connects";
       return {
         mode: "native_wearable",
         syncedAtIso: nowIso,
@@ -238,12 +238,12 @@ export async function pushPreferencesToWatch(
         connectedNodes: 0,
         detail:
           lang === "ms"
-            ? "Lapisan Data Wear OS tidak tersedia pada peranti ini"
+            ? "Tiada jam bersambung pada peranti ini"
             : lang === "id"
-              ? "Wearable Data Layer tidak tersedia di perangkat ini"
+              ? "Tidak ada jam terhubung di perangkat ini"
               : lang === "ar"
-                ? "خدمة مزامنة Wear OS غير متوفرة على هذا الجهاز"
-                : "Wearable Data Layer unavailable on this device",
+                ? "لا توجد ساعة متصلة بهذا الجهاز"
+                : "No watch connected on this device",
       };
     }
   }
@@ -259,7 +259,7 @@ export async function pushPreferencesToWatch(
           ? "Pengaturan siap untuk jam Wear OS"
           : lang === "ar"
             ? "التفضيلات جاهزة لساعة Wear OS"
-            : "Preferences queued · Link native Dev Client for live watch sync",
+            : "Preferences ready · Connect a Wear OS watch",
   };
 }
 
