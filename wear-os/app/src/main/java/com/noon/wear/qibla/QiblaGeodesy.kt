@@ -383,4 +383,48 @@ object QiblaGeodesy {
         if (zoneCode.isNullOrBlank()) return null
         return zones.firstOrNull { it.code.equals(zoneCode.trim(), ignoreCase = true) }
     }
+
+    /**
+     * Phase 6 Watch 5-Tier Sensor Ladder:
+     * 1. COMPASS (location + compass + steady reading)
+     * 2. SUN (location + daylight, sun >= 5° high and < 82°)
+     * 3. MOON (location + moon usable by phone rule: 10°..75° and >= 3% lit)
+     * 4. PHONE_MAP (connected phone)
+     * 5. NORTH_BEARING (fallback requiring nothing)
+     */
+    fun selectBestWatchQiblaMethod(
+        hasLocation: Boolean,
+        hasCompass: Boolean,
+        compassSteady: Boolean,
+        sunElevationDeg: Double,
+        moonUsable: Boolean,
+        phoneConnected: Boolean
+    ): WearQiblaMethod {
+        if (hasLocation && hasCompass && compassSteady) return WearQiblaMethod.COMPASS
+        if (hasLocation && sunElevationDeg >= 5.0 && sunElevationDeg < 82.0) return WearQiblaMethod.SUN
+        if (hasLocation && moonUsable) return WearQiblaMethod.MOON
+        if (phoneConnected) return WearQiblaMethod.PHONE_MAP
+        return WearQiblaMethod.NORTH_BEARING
+    }
+}
+
+enum class WearQiblaMethod {
+    COMPASS,
+    SUN,
+    SHADOW,
+    MOON,
+    PHONE_MAP,
+    NORTH_BEARING
+}
+
+enum class DebugQiblaSensorOverride(val label: String) {
+    NONE("Real sensors"),
+    NO_COMPASS("Sim: No compass"),
+    STRAP_INTERFERENCE("Sim: Magnetic strap"),
+    NO_COMPASS_NO_PHONE("Sim: No compass + offline");
+
+    fun next(): DebugQiblaSensorOverride {
+        val list = entries
+        return list[(ordinal + 1) % list.size]
+    }
 }

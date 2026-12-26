@@ -1,8 +1,9 @@
 /**
- * Moon position for Noon's "Moon" Qiblat mode and the notification's real moon.
- * Pure TypeScript, offline, no dependencies. Truncated Meeus (ch. 47/48).
- * Checked against PyEphem values in design/noon-2/data/moon-test-values.json.
+ * Offline lunar position & usability engine for Noon 2.0 (Phase 6: Kiblat by Moon).
+ * Pure TypeScript, zero dependencies. Truncated Meeus (ch. 47/48), verified against
+ * PyEphem reference values in `design/noon-2/data/moon-test-values.json`.
  */
+
 const D2R = Math.PI / 180;
 const R2D = 180 / Math.PI;
 const norm = (d: number) => ((d % 360) + 360) % 360;
@@ -11,10 +12,20 @@ const cos = (d: number) => Math.cos(d * D2R);
 
 export type MoonAvailability = "usable" | "below_horizon" | "too_low" | "overhead";
 
+export type MoonUnusableReason =
+  | "usable"
+  | "below_horizon"
+  | "set"
+  | "too_low"
+  | "overhead"
+  | "too_thin";
+
 /** Below this, trees and buildings usually hide the moon. */
 export const MOON_MIN_ALTITUDE_DEG = 10;
 /** Above this, small aiming errors turn into large direction errors. */
 export const MOON_MAX_ALTITUDE_DEG = 75;
+/** Below 3% lit, the crescent is too thin to spot reliably with the naked eye. */
+export const MOON_MIN_LIT_FRACTION = 0.03;
 
 export interface LunarPositionResult {
   /** True-north azimuth, 0..360. */
@@ -28,6 +39,13 @@ export interface LunarPositionResult {
   /** Clockwise angle from the Moon marker to the Qiblat line on the dial, 0..360. */
   moonToQiblaOffsetDeg: number;
   availability: MoonAvailability;
+}
+
+export interface MoonUsabilityEvaluation {
+  usable: boolean;
+  reason: MoonUnusableReason;
+  nextUsefulDate: Date | null;
+  nextUsefulTimeLabel: string | null;
 }
 
 // Longitude (1e-6 deg) and distance (1e-3 km) terms: D, M, M', F, sinL, cosR
@@ -46,6 +64,7 @@ const LR: ReadonlyArray<readonly number[]> = [
   [1, 1, 0, 0, 4987, -16675], [2, -1, 1, 0, 4036, -12831],
   [2, 0, 2, 0, 3994, -10445], [4, 0, 0, 0, 3861, -11650],
 ];
+
 // Latitude (1e-6 deg) terms: D, M, M', F, sinB
 const B: ReadonlyArray<readonly number[]> = [
   [0, 0, 0, 1, 5128122], [0, 0, 1, 1, 280602], [0, 0, 1, -1, 277693],
@@ -60,10 +79,10 @@ export function computeLunarPosition(
   latDeg: number,
   lngDeg: number,
   date: Date,
-  qiblaBearingDeg: number = 0
+  qiblaBearingDeg: number
 ): LunarPositionResult {
   const jdUt = date.getTime() / 86400000 + 2440587.5;
-  const jde = jdUt + 69.2 / 86400; // UT -> TT, good enough through the 2030s
+  const jde = jdUt + 69.2 / 86400; // UT -> TT, accurate through the 2030s
   const T = (jde - 2451545) / 36525;
   const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T;
   const D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T * T;
@@ -86,7 +105,11 @@ export function computeLunarPosition(
   }
   const A1 = 119.75 + 131.849 * T;
   sl += 3958 * sin(A1) + 1962 * sin(Lp - F) + 318 * sin(53.09 + 479264.29 * T);
-  sb += -2235 * sin(Lp) + 382 * sin(313.45 + 481266.484 * T) + 175 * sin(A1 - F) + 175 * sin(A1 + F);
+  sb +=
+    -2235 * sin(Lp) +
+    382 * sin(313.45 + 481266.484 * T) +
+    175 * sin(A1 - F) +
+    175 * sin(A1 + F);
 
   const om = 125.04452 - 1934.136261 * T;
   const nut = -0.00478 * sin(om) - 0.00037 * sin(2 * (280.4665 + 36000.7698 * T));
@@ -95,21 +118,26 @@ export function computeLunarPosition(
   const lat = sb / 1e6;
   const distKm = 385000.56 + sr / 1000;
 
-  // Ecliptic -> equatorial
   const eq = (L: number, b: number) => ({
     ra: norm(Math.atan2(sin(L) * cos(eps) - Math.tan(b * D2R) * sin(eps), cos(L)) * R2D),
     dec: Math.asin(sin(b) * cos(eps) + cos(b) * sin(eps) * sin(L)) * R2D,
   });
   const moon = eq(lon, lat);
 
-  // Sun, for the lit side
-  const C = (1.914602 - 0.004817 * T) * sin(M) + 0.019993 * sin(2 * M) + 0.000289 * sin(3 * M);
+  const C =
+    (1.914602 - 0.004817 * T) * sin(M) +
+    0.019993 * sin(2 * M) +
+    0.000289 * sin(3 * M);
   const sunLon = 280.46646 + 36000.76983 * T + C - 0.00569 + nut;
   const sun = eq(sunLon, 0);
 
-  // Hour angle and topocentric correction (parallax up to 1 deg)
   const Tu = (jdUt - 2451545) / 36525;
-  const gst = norm(280.46061837 + 360.98564736629 * (jdUt - 2451545) + 0.000387933 * Tu * Tu + nut * cos(eps));
+  const gst = norm(
+    280.46061837 +
+      360.98564736629 * (jdUt - 2451545) +
+      0.000387933 * Tu * Tu +
+      nut * cos(eps)
+  );
   const H = norm(gst + lngDeg - moon.ra);
   const u = Math.atan(0.99664719 * Math.tan(latDeg * D2R));
   const rs = 0.99664719 * Math.sin(u);
@@ -121,33 +149,162 @@ export function computeLunarPosition(
   const Ht = Math.atan2(y, x) * R2D;
   const dect = Math.atan2(z, Math.hypot(x, y)) * R2D;
 
-  const alt = Math.asin(sin(latDeg) * sin(dect) + cos(latDeg) * cos(dect) * cos(Ht)) * R2D;
-  const az = norm(Math.atan2(sin(Ht), cos(Ht) * sin(latDeg) - Math.tan(dect * D2R) * cos(latDeg)) * R2D + 180);
+  const alt =
+    Math.asin(sin(latDeg) * sin(dect) + cos(latDeg) * cos(dect) * cos(Ht)) * R2D;
+  const az = norm(
+    Math.atan2(
+      sin(Ht),
+      cos(Ht) * sin(latDeg) - Math.tan(dect * D2R) * cos(latDeg)
+    ) *
+      R2D +
+      180
+  );
 
-  const psi = Math.acos(Math.max(-1, Math.min(1,
-    sin(sun.dec) * sin(moon.dec) + cos(sun.dec) * cos(moon.dec) * cos(sun.ra - moon.ra)))) * R2D;
+  const psi =
+    Math.acos(
+      Math.max(
+        -1,
+        Math.min(
+          1,
+          sin(sun.dec) * sin(moon.dec) +
+            cos(sun.dec) * cos(moon.dec) * cos(sun.ra - moon.ra)
+        )
+      )
+    ) * R2D;
   const i = Math.atan2(149597870 * sin(psi), distKm - 149597870 * cos(psi)) * R2D;
   const lit = (1 + cos(i)) / 2;
-  // Bright limb from celestial north, then rotate to the user's "up"
-  const chi = Math.atan2(
-    cos(sun.dec) * sin(sun.ra - moon.ra),
-    sin(sun.dec) * cos(moon.dec) - cos(sun.dec) * sin(moon.dec) * cos(sun.ra - moon.ra)
-  ) * R2D;
-  const q = Math.atan2(sin(Ht), Math.tan(latDeg * D2R) * cos(dect) - sin(dect) * cos(Ht)) * R2D;
+
+  const chi =
+    Math.atan2(
+      cos(sun.dec) * sin(sun.ra - moon.ra),
+      sin(sun.dec) * cos(moon.dec) -
+        cos(sun.dec) * sin(moon.dec) * cos(sun.ra - moon.ra)
+    ) * R2D;
+  const q =
+    Math.atan2(sin(Ht), Math.tan(latDeg * D2R) * cos(dect) - sin(dect) * cos(Ht)) *
+    R2D;
 
   const availability: MoonAvailability =
-    alt <= 0 ? "below_horizon"
-      : alt < MOON_MIN_ALTITUDE_DEG ? "too_low"
-        : alt > MOON_MAX_ALTITUDE_DEG ? "overhead"
+    alt <= 0
+      ? "below_horizon"
+      : alt < MOON_MIN_ALTITUDE_DEG
+        ? "too_low"
+        : alt > MOON_MAX_ALTITUDE_DEG
+          ? "overhead"
           : "usable";
 
   return {
     azimuthDeg: Number(az.toFixed(1)),
     altitudeDeg: Number(alt.toFixed(1)),
     litFraction: Number(lit.toFixed(3)),
-    // chi - q is counter-clockwise from up; flip it so clockwise is positive
     brightSideDeg: Number(norm(-(chi - q)).toFixed(0)),
     moonToQiblaOffsetDeg: Number(norm(qiblaBearingDeg - az).toFixed(1)),
     availability,
+  };
+}
+
+export function isMoonQiblaUsable(result: LunarPositionResult): boolean {
+  return (
+    result.altitudeDeg >= MOON_MIN_ALTITUDE_DEG &&
+    result.altitudeDeg <= MOON_MAX_ALTITUDE_DEG &&
+    result.litFraction >= MOON_MIN_LIT_FRACTION
+  );
+}
+
+export function formatLocalTimeHHMM(date: Date, timezone?: string): string {
+  try {
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      ...(timezone ? { timeZone: timezone } : {}),
+    });
+    return fmt.format(date);
+  } catch {
+    const h = String(date.getHours()).padStart(2, "0");
+    const m = String(date.getMinutes()).padStart(2, "0");
+    return `${h}:${m}`;
+  }
+}
+
+/**
+ * Evaluates whether the moon can currently be used for Qiblat (10°..75° high AND >= 3% lit),
+ * distinguishes "not risen yet" vs "already set", and computes the next useful time within 36 hours.
+ */
+export function evaluateMoonUsability(
+  latDeg: number,
+  lngDeg: number,
+  now: Date,
+  qiblaBearingDeg: number,
+  timezone?: string
+): MoonUsabilityEvaluation {
+  const current = computeLunarPosition(latDeg, lngDeg, now, qiblaBearingDeg);
+  if (isMoonQiblaUsable(current)) {
+    return {
+      usable: true,
+      reason: "usable",
+      nextUsefulDate: null,
+      nextUsefulTimeLabel: null,
+    };
+  }
+
+  let reason: MoonUnusableReason;
+  if (current.litFraction < MOON_MIN_LIT_FRACTION) {
+    reason = "too_thin";
+  } else if (current.availability === "overhead") {
+    reason = "overhead";
+  } else if (current.availability === "too_low") {
+    reason = "too_low";
+  } else {
+    // Below horizon: check altitude 20 minutes ago to know if it recently set vs is rising
+    const past = computeLunarPosition(
+      latDeg,
+      lngDeg,
+      new Date(now.getTime() - 20 * 60_000),
+      qiblaBearingDeg
+    );
+    reason = past.altitudeDeg > current.altitudeDeg ? "set" : "below_horizon";
+  }
+
+  // Scan ahead up to 36h in 15-min steps (and refine to 3-min steps) for next useful moment
+  const wantRiseOnly = reason === "below_horizon" || reason === "set";
+  let coarseMatchMs: number | null = null;
+  const startMs = now.getTime();
+  const stepMs = 15 * 60_000;
+  const maxSteps = 36 * 4;
+
+  for (let i = 1; i <= maxSteps; i += 1) {
+    const probeMs = startMs + i * stepMs;
+    const probe = computeLunarPosition(latDeg, lngDeg, new Date(probeMs), qiblaBearingDeg);
+    const ok = wantRiseOnly
+      ? probe.altitudeDeg >= 0 && probe.litFraction >= MOON_MIN_LIT_FRACTION
+      : isMoonQiblaUsable(probe);
+    if (ok) {
+      coarseMatchMs = probeMs;
+      break;
+    }
+  }
+
+  let refinedDate: Date | null = null;
+  if (coarseMatchMs != null) {
+    const refineStart = Math.max(startMs + 60_000, coarseMatchMs - stepMs);
+    refinedDate = new Date(coarseMatchMs);
+    for (let t = refineStart; t <= coarseMatchMs; t += 2 * 60_000) {
+      const probe = computeLunarPosition(latDeg, lngDeg, new Date(t), qiblaBearingDeg);
+      const ok = wantRiseOnly
+        ? probe.altitudeDeg >= 0 && probe.litFraction >= MOON_MIN_LIT_FRACTION
+        : isMoonQiblaUsable(probe);
+      if (ok) {
+        refinedDate = new Date(t);
+        break;
+      }
+    }
+  }
+
+  return {
+    usable: false,
+    reason,
+    nextUsefulDate: refinedDate,
+    nextUsefulTimeLabel: refinedDate ? formatLocalTimeHHMM(refinedDate, timezone) : null,
   };
 }

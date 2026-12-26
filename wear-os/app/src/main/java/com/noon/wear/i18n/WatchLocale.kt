@@ -70,7 +70,22 @@ data class WatchStrings(
     val qiblaMapBtn: String,
     val qiblaZoneBtn: String,
     val qiblaSentToPhone: String,
-    val qiblaPhoneOffline: String
+    val qiblaPhoneOffline: String,
+    val qiblaPointSunLine: String,
+    val qiblaPointShadowLine: String,
+    val qiblaPointMoonLine: String,
+    val qiblaGoldIsQibla: String,
+    val qiblaDontStareSun: String,
+    val qiblaMoonHeightDeg: (Int) -> String,
+    val qiblaCompassDisturbed: String,
+    val qiblaMagneticStrapQ: String,
+    val qiblaUseSunBtn: String,
+    val qiblaUseMoonBtn: String,
+    val qiblaPhoneMapBtn: String,
+    val qiblaTryAgainBtn: String,
+    val qiblaFromNorthText: (Int) -> String,
+    val qiblaAccuracyPlusMinus: (Int) -> String,
+    val qiblaOldLocationHint: String
 )
 
 object WatchLocale {
@@ -147,7 +162,22 @@ object WatchLocale {
         qiblaMapBtn = "Peta",
         qiblaZoneBtn = "Zon",
         qiblaSentToPhone = "Dibuka di telefon",
-        qiblaPhoneOffline = "Telefon tiada sambungan"
+        qiblaPhoneOffline = "Telefon tiada sambungan",
+        qiblaPointSunLine = "Halakan matahari\ndi jam ke matahari",
+        qiblaPointShadowLine = "Selarikan garis putus\ndengan bayang",
+        qiblaPointMoonLine = "Halakan bulan\ndi jam ke bulan",
+        qiblaGoldIsQibla = "Garis emas = Kiblat",
+        qiblaDontStareSun = "Jangan tenung matahari",
+        qiblaMoonHeightDeg = { deg -> "Bulan ${deg}° tinggi" },
+        qiblaCompassDisturbed = "Kompas terganggu",
+        qiblaMagneticStrapQ = "Tali jam bermagnet?",
+        qiblaUseSunBtn = "Guna matahari",
+        qiblaUseMoonBtn = "Guna bulan",
+        qiblaPhoneMapBtn = "Peta di telefon",
+        qiblaTryAgainBtn = "Cuba lagi",
+        qiblaFromNorthText = { deg -> "Kiblat ${deg}° dari utara" },
+        qiblaAccuracyPlusMinus = { deg -> "tepat ±${deg}°" },
+        qiblaOldLocationHint = "Lokasi > 24j · Kemas kini"
     )
 
     private val EN = WatchStrings(
@@ -214,7 +244,22 @@ object WatchLocale {
         qiblaMapBtn = "Map",
         qiblaZoneBtn = "Zone",
         qiblaSentToPhone = "Opened on phone",
-        qiblaPhoneOffline = "Phone offline"
+        qiblaPhoneOffline = "Phone offline",
+        qiblaPointSunLine = "Point the sun on\nwatch at the sun",
+        qiblaPointShadowLine = "Match dashed line\nwith the shadow",
+        qiblaPointMoonLine = "Point the moon on\nwatch at the moon",
+        qiblaGoldIsQibla = "Gold line = Qibla",
+        qiblaDontStareSun = "Don't stare at the sun",
+        qiblaMoonHeightDeg = { deg -> "Moon ${deg}° high" },
+        qiblaCompassDisturbed = "Compass disturbed",
+        qiblaMagneticStrapQ = "Magnetic watch strap?",
+        qiblaUseSunBtn = "Use sun",
+        qiblaUseMoonBtn = "Use moon",
+        qiblaPhoneMapBtn = "Map on phone",
+        qiblaTryAgainBtn = "Try again",
+        qiblaFromNorthText = { deg -> "Qibla ${deg}° from north" },
+        qiblaAccuracyPlusMinus = { deg -> "within ±${deg}°" },
+        qiblaOldLocationHint = "Location > 24h · Update"
     )
 
     private val ID = WatchStrings(
@@ -281,7 +326,22 @@ object WatchLocale {
         qiblaMapBtn = "Peta",
         qiblaZoneBtn = "Zona",
         qiblaSentToPhone = "Dibuka di ponsel",
-        qiblaPhoneOffline = "Ponsel luring"
+        qiblaPhoneOffline = "Ponsel luring",
+        qiblaPointSunLine = "Arahkan matahari\ndi jam ke matahari",
+        qiblaPointShadowLine = "Sejajarkan garis putus\ndengan bayangan",
+        qiblaPointMoonLine = "Arahkan bulan\ndi jam ke bulan",
+        qiblaGoldIsQibla = "Garis emas = Kiblat",
+        qiblaDontStareSun = "Jangan menatap matahari",
+        qiblaMoonHeightDeg = { deg -> "Bulan ${deg}° tinggi" },
+        qiblaCompassDisturbed = "Kompas terganggu",
+        qiblaMagneticStrapQ = "Tali jam bermagnet?",
+        qiblaUseSunBtn = "Pakai matahari",
+        qiblaUseMoonBtn = "Pakai bulan",
+        qiblaPhoneMapBtn = "Peta di ponsel",
+        qiblaTryAgainBtn = "Coba lagi",
+        qiblaFromNorthText = { deg -> "Kiblat ${deg}° dari utara" },
+        qiblaAccuracyPlusMinus = { deg -> "tepat ±${deg}°" },
+        qiblaOldLocationHint = "Lokasi > 24j · Perbarui"
     )
 
     private val AR = WatchStrings(
@@ -348,6 +408,21 @@ object WatchLocale {
         qiblaMapBtn = "خريطة",
         qiblaZoneBtn = "منطقة",
         qiblaSentToPhone = "فُتح على الهاتف",
-        qiblaPhoneOffline = "الهاتف غير متصل"
+        qiblaPhoneOffline = "الهاتف غير متصل",
+        qiblaPointSunLine = "وجّه الشمس في\nالساعة نحو الشمس",
+        qiblaPointShadowLine = "طابق الخط المتقطع\nمع الظل",
+        qiblaPointMoonLine = "وجّه القمر في\nالساعة نحو القمر",
+        qiblaGoldIsQibla = "الخط الذهبي = القبلة",
+        qiblaDontStareSun = "لا تحدّق في الشمس",
+        qiblaMoonHeightDeg = { deg -> "ارتفاع القمر ${deg}°" },
+        qiblaCompassDisturbed = "اضطراب البوصلة",
+        qiblaMagneticStrapQ = "سوار مغناطيسي؟",
+        qiblaUseSunBtn = "استخدم الشمس",
+        qiblaUseMoonBtn = "استخدم القمر",
+        qiblaPhoneMapBtn = "خريطة الهاتف",
+        qiblaTryAgainBtn = "أعد المحاولة",
+        qiblaFromNorthText = { deg -> "القبلة ${deg}° من الشمال" },
+        qiblaAccuracyPlusMinus = { deg -> "بدقة ±${deg}°" },
+        qiblaOldLocationHint = "الموقع > 24 ساعة · تحديث"
     )
 }

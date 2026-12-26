@@ -739,6 +739,86 @@ function NoonMobileShell() {
     }
   }, [repo, handleSelectZone]);
 
+  const lastQiblaFreshFixMsRef = useRef<number>(0);
+
+  // Phase 6: Opening Kiblat gets a fresh foreground position while the app is on screen
+  // (when permission is already granted) and updates the timer's zone if it changed.
+  useEffect(() => {
+    if (activeTab !== "qibla") return;
+    const nowMs = Date.now();
+    if (nowMs - lastQiblaFreshFixMsRef.current < 60_000) return;
+    lastQiblaFreshFixMsRef.current = nowMs;
+
+    void (async () => {
+      try {
+        const perm = await Location.getForegroundPermissionsAsync();
+        if (perm.status !== "granted") return;
+        const pos = await withTimeout(
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          }),
+          LOCATION_REQUEST_TIMEOUT_MS
+        );
+        if (!pos) return;
+        const { latitude: lat, longitude: lng } = pos.coords;
+        const currentLoc = locationRef.current;
+        const offlineMy = await findMalaysiaZoneOfflineNative(lat, lng);
+        if (offlineMy) {
+          const detected = await repo.detectAndPersistLocation(lat, lng, {
+            locationPrecision:
+              (pos.coords.accuracy ?? 999) <= 100 ? "precise" : "approximate",
+            offlineMalaysiaMatch: offlineMy,
+          });
+          if (!currentLoc || didLocationZoneChange(currentLoc, detected)) {
+            await handleSelectZone(detected, true);
+          } else {
+            const refreshed: StoredLocationMeta = {
+              ...currentLoc,
+              lat,
+              lng,
+              locationPrecision: detected.locationPrecision,
+              refreshedAtIso: new Date().toISOString(),
+            };
+            await repo.saveLocation(refreshed);
+            setLocation(refreshed);
+            locationRef.current = refreshed;
+          }
+          return;
+        }
+        const [geocoded, detectedBase] = await Promise.all([
+          reverseGeocodeQuietly(lat, lng),
+          repo.detectAndPersistLocation(lat, lng, {
+            locationPrecision:
+              (pos.coords.accuracy ?? 999) <= 100 ? "precise" : "approximate",
+          }),
+        ]);
+        const detected: StoredLocationMeta = {
+          ...detectedBase,
+          locality: geocoded.locality ?? detectedBase.locality,
+          state: detectedBase.state ?? geocoded.stateHint,
+          countryName: geocoded.countryNameHint ?? detectedBase.countryName,
+        };
+        if (!currentLoc || didLocationZoneChange(currentLoc, detected)) {
+          await repo.saveLocation(detected);
+          await handleSelectZone(detected, true);
+        } else {
+          const refreshed: StoredLocationMeta = {
+            ...currentLoc,
+            lat,
+            lng,
+            locationPrecision: detected.locationPrecision,
+            refreshedAtIso: new Date().toISOString(),
+          };
+          await repo.saveLocation(refreshed);
+          setLocation(refreshed);
+          locationRef.current = refreshed;
+        }
+      } catch {
+        // Keep current location silently if GPS fix times out
+      }
+    })();
+  }, [activeTab, repo, handleSelectZone]);
+
   // Deep-link router for Wear OS "Verify on Phone Map" (`com.noon.prayer://qibla?mode=map`),
   // Live Countdown Tap-to-Update (`com.noon.prayer://refresh-location`),
   // and Travel/Expiry notifications (`com.noon.prayer://travel-check`)

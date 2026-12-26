@@ -87,11 +87,17 @@ class WearCompassRepository(private val context: Context) {
         val rotMatrix = FloatArray(9)
         val orient = FloatArray(3)
 
-        fun emitHeading(magneticDeg: Double, coneDeg: Double) {
+        fun emitHeading(rawDeg: Double, coneDeg: Double, alreadyTrueNorth: Boolean) {
             val now = SystemClock.elapsedRealtime()
             if (now - lastEmitMs < 50L) return
             lastEmitMs = now
-            val trueDeg = QiblaGeodesy.normalizeDegrees(magneticDeg + declinationDeg)
+            // Phase 6 (B8): FusedOrientationProviderClient already returns True North.
+            // Apply WMM magnetic declination ONLY for raw RotationVector / Accel+Mag fallbacks.
+            val trueDeg = if (alreadyTrueNorth) {
+                QiblaGeodesy.normalizeDegrees(rawDeg)
+            } else {
+                QiblaGeodesy.normalizeDegrees(rawDeg + declinationDeg)
+            }
             val next = QiblaGeodesy.smoothCircularHeading(smoothState, trueDeg)
             smoothState = next
             trySend(
@@ -121,7 +127,7 @@ class WearCompassRepository(private val context: Context) {
             } else {
                 orientation.headingErrorDegrees.toDouble().coerceAtLeast(6.0)
             }
-            emitHeading(orientation.headingDegrees.toDouble(), cone)
+            emitHeading(orientation.headingDegrees.toDouble(), cone, alreadyTrueNorth = true)
         }
 
         if (fopClient != null) {
@@ -157,7 +163,7 @@ class WearCompassRepository(private val context: Context) {
                             pitchDeg = Math.toDegrees(orient[1].toDouble())
                             rollDeg = Math.toDegrees(orient[2].toDouble())
                             tiltDeg = hypot(pitchDeg, rollDeg)
-                            emitHeading(az, if (isUnreliable) 40.0 else 14.0)
+                            emitHeading(az, if (isUnreliable) 40.0 else 14.0, alreadyTrueNorth = false)
                         }
                     }
 
@@ -169,7 +175,7 @@ class WearCompassRepository(private val context: Context) {
                         tiltDeg = hypot(pitchDeg, rollDeg)
                         if (!fopActive) {
                             val az = Math.toDegrees(orient[0].toDouble())
-                            emitHeading(az, if (isUnreliable) 38.0 else 10.0)
+                            emitHeading(az, if (isUnreliable) 38.0 else 10.0, alreadyTrueNorth = false)
                         }
                     }
 

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,16 +8,28 @@ import {
 } from "react-native";
 import Svg, {
   Circle,
+  Defs,
   G,
   Line,
   Path,
+  RadialGradient,
+  Rect,
+  Stop,
   Text as SvgText,
 } from "react-native-svg";
 import {
   formatNoonPlace,
   formatRelativeRefreshAge,
 } from "@shared/src/location-format";
+import {
+  computeLunarPosition,
+  evaluateMoonUsability,
+} from "@shared/src/lunar-position";
 import type { AppLanguageId } from "@shared/src/prayer-types";
+import {
+  getSkyTutorialCopy,
+  type SkyTutorialOption,
+} from "@shared/src/qibla-tutorial-copy";
 import {
   computeIstiwaAzam,
   computeQiblaGeodesy,
@@ -45,6 +56,10 @@ import {
   type NoonPalette,
 } from "../theme/noonTheme";
 import { NoonIcon } from "../components/NoonIcons";
+import {
+  buildRealMoonLitPath,
+  QiblatTutorialModal,
+} from "../components/QiblatTutorialModal";
 import { SlippyRooftopMap } from "../components/SlippyRooftopMap";
 
 export type QiblaSubMode = "compass" | "map" | "sun";
@@ -185,9 +200,11 @@ function QiblaScreenContent({
 }: Omit<QiblaScreenProps, "location"> & { location: StoredLocationMeta }) {
   const copy = getNoonCopy(appLanguage);
   const qCopy = copy.qibla;
+  const skyCopy = getSkyTutorialCopy(appLanguage);
 
   const [mode, setMode] = useState<QiblaSubMode>(initialMode);
-  const [shadowMode, setShadowMode] = useState(false);
+  const [skyMethod, setSkyMethod] = useState<SkyTutorialOption>("sun");
+  const [skyMethodUserChosen, setSkyMethodUserChosen] = useState(false);
   const [showTelemetry, setShowTelemetry] = useState(false);
   const [showSunHowTo, setShowSunHowTo] = useState(false);
   const [liveNow, setLiveNow] = useState<Date>(() => new Date());
@@ -245,6 +262,51 @@ function QiblaScreenContent({
       ),
     [location.lat, location.lng, liveNow, geodesy.bearingDeg, location.timezone]
   );
+
+  const lunar = useMemo(
+    () =>
+      computeLunarPosition(
+        location.lat,
+        location.lng,
+        liveNow,
+        geodesy.bearingDeg
+      ),
+    [location.lat, location.lng, liveNow, geodesy.bearingDeg]
+  );
+
+  const moonEval = useMemo(
+    () =>
+      evaluateMoonUsability(
+        location.lat,
+        location.lng,
+        liveNow,
+        geodesy.bearingDeg,
+        location.timezone
+      ),
+    [location.lat, location.lng, liveNow, geodesy.bearingDeg, location.timezone]
+  );
+
+  const sunUsableNow = solar.elevationDeg >= 5 && solar.elevationDeg < 82;
+  const usableNowMap = useMemo(
+    () => ({
+      sun: sunUsableNow,
+      shadow: sunUsableNow,
+      moon: moonEval.usable,
+    }),
+    [sunUsableNow, moonEval.usable]
+  );
+
+  // Open the Sky tab on whatever works right now (Sun by day, Moon at night when usable)
+  useEffect(() => {
+    if (mode !== "sun" || skyMethodUserChosen) return;
+    if (sunUsableNow) {
+      setSkyMethod("sun");
+    } else if (moonEval.usable || solar.isNightOrLow) {
+      setSkyMethod("moon");
+    } else {
+      setSkyMethod("sun");
+    }
+  }, [mode, skyMethodUserChosen, sunUsableNow, moonEval.usable, solar.isNightOrLow]);
 
   const istiwaAzam = useMemo(
     () =>
@@ -363,10 +425,30 @@ function QiblaScreenContent({
     Math.min(bubbleMaxOffset, ((sensorReading?.pitchDeg ?? 0) / 35) * bubbleMaxOffset)
   );
 
-  // Sun dial angles: Reference (Sun or Shadow) fixed at 12 o'clock (0°), Kaaba offset clockwise
-  const sunDialQiblaAngle = shadowMode
-    ? solar.shadowToQiblaOffsetDeg
-    : solar.sunToQiblaOffsetDeg;
+  // Sky dial angles: Reference (Sun, Shadow, or Moon) fixed at 12 o'clock (0°), Kaaba offset clockwise
+  const sunDialQiblaAngle =
+    skyMethod === "shadow"
+      ? solar.shadowToQiblaOffsetDeg
+      : skyMethod === "moon"
+        ? lunar.moonToQiblaOffsetDeg
+        : solar.sunToQiblaOffsetDeg;
+
+  const moonUnavailableMessage = useMemo(() => {
+    const timeText = moonEval.nextUsefulTimeLabel ?? "--:--";
+    switch (moonEval.reason) {
+      case "below_horizon":
+        return skyCopy.moonBelow.replace("{time}", timeText);
+      case "set":
+        return skyCopy.moonSet.replace("{time}", timeText);
+      case "too_low":
+        return skyCopy.moonLow.replace("{time}", timeText);
+      case "overhead":
+        return skyCopy.moonHigh.replace("{time}", timeText);
+      case "too_thin":
+      default:
+        return skyCopy.moonThin;
+    }
+  }, [moonEval, skyCopy]);
 
   return (
     <ScrollView
@@ -425,7 +507,7 @@ function QiblaScreenContent({
         </Pressable>
       </View>
 
-      {/* 3-Way Truth Switcher: Compass | Satellite Map | Sun Verify */}
+      {/* 3-Way Truth Switcher: Compass | Satellite Map | Sky (Langit) */}
       <View
         style={[
           styles.segmentedTrack,
@@ -436,7 +518,7 @@ function QiblaScreenContent({
           [
             { id: "compass", label: qCopy.modeCompass, icon: "qibla" },
             { id: "map", label: qCopy.modeMap, icon: "satellite" },
-            { id: "sun", label: qCopy.modeSun, icon: "sun" },
+            { id: "sun", label: skyCopy.skyTabLabel, icon: "sun" },
           ] as const
         ).map((tab) => {
           const selected = mode === tab.id;
@@ -874,10 +956,10 @@ function QiblaScreenContent({
         </View>
       )}
 
-      {/* SUB-TAB 3: OFFLINE CELESTIAL SUN & SHADOW VERIFICATION */}
+      {/* SUB-TAB 3: LANGIT — OFFLINE CELESTIAL SUN, SHADOW & MOON VERIFICATION */}
       {mode === "sun" && (
         <View style={styles.sectionStack}>
-          {/* Face Sun vs Shadow Mode Toggle + Offline Walkthrough Trigger */}
+          {/* 3-Way Sky Method Switcher (Matahari · Bayang · Bulan) + Interactive Tutorial Trigger */}
           <View style={styles.sunToolbarRow}>
             <View
               style={[
@@ -889,44 +971,36 @@ function QiblaScreenContent({
                 },
               ]}
             >
-              <Pressable
-                onPress={() => {
-                  void playUiMicroTick();
-                  setShadowMode(false);
-                }}
-                style={[
-                  styles.segmentBtn,
-                  !shadowMode && { backgroundColor: palette.gold },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: !shadowMode ? palette.onGold : palette.muted },
-                  ]}
-                >
-                  {qCopy.sunModeLabel}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  void playUiMicroTick();
-                  setShadowMode(true);
-                }}
-                style={[
-                  styles.segmentBtn,
-                  shadowMode && { backgroundColor: palette.gold },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: shadowMode ? palette.onGold : palette.muted },
-                  ]}
-                >
-                  {qCopy.shadowModeLabel}
-                </Text>
-              </Pressable>
+              {(["sun", "shadow", "moon"] as const).map((m) => {
+                const selected = skyMethod === m;
+                const label = skyCopy[m].short;
+                return (
+                  <Pressable
+                    key={m}
+                    onPress={() => {
+                      void playUiMicroTick();
+                      setSkyMethodUserChosen(true);
+                      setSkyMethod(m);
+                    }}
+                    style={[
+                      styles.segmentBtn,
+                      selected && { backgroundColor: palette.gold },
+                    ]}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                  >
+                    <Text
+                      style={[
+                        styles.segmentText,
+                        { color: selected ? palette.onGold : palette.muted },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Pressable
@@ -942,16 +1016,15 @@ function QiblaScreenContent({
                 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel={qCopy.howToTitle}
+              accessibilityLabel={skyCopy.title}
             >
-              <NoonIcon name="info" size={14} color={palette.gold} />
               <Text style={[styles.howToPillText, { color: palette.text }]}>
                 {qCopy.howToBtn}
               </Text>
             </Pressable>
           </View>
 
-          {istiwaAzam?.isActive && (
+          {skyMethod !== "moon" && istiwaAzam?.isActive && (
             <View
               style={[
                 styles.bannerCard,
@@ -960,12 +1033,15 @@ function QiblaScreenContent({
             >
               <NoonIcon name="sun" size={18} color={palette.emerald} />
               <Text style={[styles.bannerBody, { color: palette.text, flex: 1 }]}>
-                {qCopy.istiwaAzamNotice(istiwaAzam.localTimeLabel)}
+                {skyCopy.istiwaAzamNotice.replace(
+                  "{time}",
+                  istiwaAzam.localTimeLabel
+                )}
               </Text>
             </View>
           )}
 
-          {solar.isOverheadZenith && (
+          {skyMethod !== "moon" && solar.isOverheadZenith && (
             <View
               style={[
                 styles.bannerCard,
@@ -979,7 +1055,7 @@ function QiblaScreenContent({
             </View>
           )}
 
-          {solar.isNightOrLow && (
+          {skyMethod !== "moon" && solar.isNightOrLow && (
             <View
               style={[
                 styles.bannerCard,
@@ -993,246 +1069,276 @@ function QiblaScreenContent({
             </View>
           )}
 
-          {/* Celestial Sun/Shadow Dial */}
+          {skyMethod === "moon" && !moonEval.usable && (
+            <View
+              style={[
+                styles.bannerCard,
+                { backgroundColor: "#111622", borderColor: palette.gold },
+              ]}
+            >
+              <NoonIcon name="moon" size={18} color={palette.gold} />
+              <Text style={[styles.bannerBody, { color: palette.text, flex: 1 }]}>
+                {moonUnavailableMessage}
+              </Text>
+            </View>
+          )}
+
+          {/* Celestial Sun / Shadow / Moon Dial */}
           <View
             style={[
               styles.dialCard,
-              { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+              skyMethod === "moon"
+                ? { backgroundColor: "#0E162B", borderColor: "#243252" }
+                : { backgroundColor: palette.surface, borderColor: palette.lineSoft },
             ]}
           >
-            <Svg width={DIAL_SIZE} height={DIAL_SIZE} viewBox={`0 0 ${DIAL_SIZE} ${DIAL_SIZE}`}>
-              <Circle
-                cx={DIAL_CENTER}
-                cy={DIAL_CENTER}
-                r={DIAL_R}
-                fill="none"
-                stroke={palette.border}
-                strokeWidth={1.5}
-              />
+            <View
+              style={{
+                opacity: skyMethod === "moon" && !moonEval.usable ? 0.34 : 1,
+              }}
+            >
+              <Svg width={DIAL_SIZE} height={DIAL_SIZE} viewBox={`0 0 ${DIAL_SIZE} ${DIAL_SIZE}`}>
+                <Defs>
+                  <RadialGradient id="qMoonHalo" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0%" stopColor="#DCE6F5" stopOpacity={0.35} />
+                    <Stop offset="100%" stopColor="#DCE6F5" stopOpacity={0} />
+                  </RadialGradient>
+                </Defs>
 
-              {/* Top Reference Axis: Sun (solid) or Shadow (dashed) at 12 o'clock */}
-              <Line
-                x1={DIAL_CENTER}
-                y1={DIAL_CENTER}
-                x2={DIAL_CENTER}
-                y2={DIAL_CENTER - DIAL_R + 12}
-                stroke={shadowMode ? palette.muted : palette.warning}
-                strokeWidth={2.5}
-                strokeDasharray={shadowMode ? "6 4" : undefined}
-              />
-              <Circle
-                cx={DIAL_CENTER}
-                cy={DIAL_CENTER - DIAL_R + 6}
-                r={10}
-                fill={shadowMode ? palette.raised : palette.warning}
-                stroke={shadowMode ? palette.muted : palette.gold}
-                strokeWidth={1.5}
-              />
+                <Circle
+                  cx={DIAL_CENTER}
+                  cy={DIAL_CENTER}
+                  r={DIAL_R}
+                  fill="none"
+                  stroke={skyMethod === "moon" ? "#3A4969" : palette.border}
+                  strokeWidth={1.5}
+                />
 
-              {/* Locked Qibla Ray relative to Sun/Shadow */}
-              {(() => {
-                const tip = polarPoint(
-                  DIAL_CENTER,
-                  DIAL_CENTER,
-                  DIAL_R - 8,
-                  sunDialQiblaAngle
-                );
-                return (
-                  <>
+                {/* Subtle degree ticks */}
+                {Array.from({ length: 24 }).map((_, idx) => {
+                  const deg = idx * 15;
+                  const pOut = polarPoint(DIAL_CENTER, DIAL_CENTER, DIAL_R, deg);
+                  const pIn = polarPoint(
+                    DIAL_CENTER,
+                    DIAL_CENTER,
+                    DIAL_R - (deg % 90 === 0 ? 9 : 5),
+                    deg
+                  );
+                  return (
                     <Line
-                      x1={DIAL_CENTER}
-                      y1={DIAL_CENTER}
-                      x2={tip.x}
-                      y2={tip.y}
-                      stroke={palette.gold}
-                      strokeWidth={3.2}
-                      strokeLinecap="round"
+                      key={`sky-tick-${deg}`}
+                      x1={pIn.x}
+                      y1={pIn.y}
+                      x2={pOut.x}
+                      y2={pOut.y}
+                      stroke={skyMethod === "moon" ? "#3A4969" : palette.border}
+                      strokeWidth={1}
                     />
+                  );
+                })}
+
+                {/* Top Reference Axis: Sun, Shadow (dashed), or Real Moon at 12 o'clock */}
+                <Line
+                  x1={DIAL_CENTER}
+                  y1={DIAL_CENTER}
+                  x2={DIAL_CENTER}
+                  y2={DIAL_CENTER - DIAL_R + 14}
+                  stroke={
+                    skyMethod === "moon"
+                      ? "#DCE6F5"
+                      : skyMethod === "shadow"
+                        ? palette.muted
+                        : palette.warning
+                  }
+                  strokeWidth={2.5}
+                  strokeDasharray={skyMethod === "shadow" ? "6 4" : undefined}
+                />
+
+                {skyMethod === "moon" ? (
+                  moonEval.usable ? (
+                    <G transform={`translate(${DIAL_CENTER} ${DIAL_CENTER - DIAL_R + 2})`}>
+                      <Circle r={32} fill="url(#qMoonHalo)" />
+                      <G transform={`rotate(${lunar.brightSideDeg})`}>
+                        <Circle r={16} fill="#39435A" />
+                        <Path
+                          d={buildRealMoonLitPath(16, lunar.litFraction)}
+                          fill="#F5F7FB"
+                        />
+                      </G>
+                    </G>
+                  ) : (
                     <Circle
-                      cx={tip.x}
-                      cy={tip.y}
-                      r={10}
-                      fill={palette.background}
-                      stroke={palette.gold}
-                      strokeWidth={2}
+                      cx={DIAL_CENTER}
+                      cy={DIAL_CENTER - DIAL_R + 2}
+                      r={16}
+                      fill="none"
+                      stroke="#8D9B95"
+                      strokeWidth={1.8}
+                      strokeDasharray="4 4"
                     />
-                    <Path
-                      d={`M ${tip.x} ${tip.y - 4.5} L ${tip.x + 4.5} ${tip.y} L ${tip.x} ${tip.y + 4.5} L ${tip.x - 4.5} ${tip.y} Z`}
-                      fill={palette.gold}
-                    />
-                  </>
-                );
-              })()}
+                  )
+                ) : (
+                  <Circle
+                    cx={DIAL_CENTER}
+                    cy={DIAL_CENTER - DIAL_R + 6}
+                    r={10}
+                    fill={skyMethod === "shadow" ? palette.raised : palette.warning}
+                    stroke={skyMethod === "shadow" ? palette.muted : palette.gold}
+                    strokeWidth={1.5}
+                  />
+                )}
 
-              <Circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={6} fill={palette.gold} />
-            </Svg>
+                {/* Locked Qibla Ray relative to Sun / Shadow / Moon */}
+                {(() => {
+                  const tip = polarPoint(
+                    DIAL_CENTER,
+                    DIAL_CENTER,
+                    DIAL_R - 8,
+                    sunDialQiblaAngle
+                  );
+                  return (
+                    <>
+                      <Line
+                        x1={DIAL_CENTER}
+                        y1={DIAL_CENTER}
+                        x2={tip.x}
+                        y2={tip.y}
+                        stroke={palette.gold}
+                        strokeWidth={3.4}
+                        strokeLinecap="round"
+                      />
+                      <Circle
+                        cx={tip.x}
+                        cy={tip.y}
+                        r={13}
+                        fill={skyMethod === "moon" ? "#0E162B" : palette.background}
+                        stroke={palette.gold}
+                        strokeWidth={2}
+                      />
+                      <Rect
+                        x={tip.x - 5}
+                        y={tip.y - 5}
+                        width={10}
+                        height={10}
+                        rx={1.5}
+                        fill="none"
+                        stroke={palette.gold}
+                        strokeWidth={1.6}
+                      />
+                    </>
+                  );
+                })()}
 
-            <Text style={[styles.sunInstruction, { color: palette.text }]}>
-              {shadowMode ? qCopy.shadowInstructions : qCopy.sunInstructions}
-            </Text>
-
-            <View style={styles.telemetryGrid}>
-              <View style={styles.telemetryCell}>
-                <Text style={[styles.telemetryLabel, { color: palette.subtle }]}>
-                  {qCopy.sunAzimuthLabel}
-                </Text>
-                <Text style={[styles.telemetryVal, { color: palette.text }]}>
-                  {solar.azimuthDeg.toFixed(1)}°
-                </Text>
-              </View>
-              <View style={styles.telemetryCell}>
-                <Text style={[styles.telemetryLabel, { color: palette.subtle }]}>
-                  {qCopy.sunElevationLabel}
-                </Text>
-                <Text style={[styles.telemetryVal, { color: palette.text }]}>
-                  {solar.elevationDeg.toFixed(1)}°
-                </Text>
-              </View>
-              <View style={styles.telemetryCell}>
-                <Text style={[styles.telemetryLabel, { color: palette.subtle }]}>
-                  {qCopy.qiblaBearingLabel}
-                </Text>
-                <Text style={[styles.telemetryVal, { color: palette.gold }]}>
-                  {geodesy.bearingDeg.toFixed(1)}°
-                </Text>
-              </View>
+                <Circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={6} fill={palette.gold} />
+              </Svg>
             </View>
+
+            {skyMethod === "moon" && !moonEval.usable ? (
+              <View style={styles.fallbackButtonsRow}>
+                <Pressable
+                  onPress={() => {
+                    void playUiMicroTick();
+                    setMode("compass");
+                  }}
+                  style={[
+                    styles.fallbackBtn,
+                    { backgroundColor: palette.gold },
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.fallbackBtnText, { color: palette.onGold }]}>
+                    {skyCopy.useCompassBtn}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    void playUiMicroTick();
+                    setMode("map");
+                  }}
+                  style={[
+                    styles.fallbackBtn,
+                    {
+                      backgroundColor: "#141E36",
+                      borderColor: "#33456E",
+                      borderWidth: 1,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.fallbackBtnText, { color: palette.text }]}>
+                    {skyCopy.useMapBtn}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <Text style={[styles.sunInstruction, { color: palette.text }]}>
+                  {skyMethod === "moon"
+                    ? skyCopy.moonInstruction
+                    : skyMethod === "shadow"
+                      ? qCopy.shadowInstructions
+                      : qCopy.sunInstructions}
+                </Text>
+
+                <View style={styles.telemetryGrid}>
+                  <View style={styles.telemetryCell}>
+                    <Text style={[styles.telemetryLabel, { color: palette.subtle }]}>
+                      {skyMethod === "moon"
+                        ? skyCopy.moonAzimuthLabel
+                        : qCopy.sunAzimuthLabel}
+                    </Text>
+                    <Text style={[styles.telemetryVal, { color: palette.text }]}>
+                      {(skyMethod === "moon"
+                        ? lunar.azimuthDeg
+                        : solar.azimuthDeg
+                      ).toFixed(1)}
+                      °
+                    </Text>
+                  </View>
+                  <View style={styles.telemetryCell}>
+                    <Text style={[styles.telemetryLabel, { color: palette.subtle }]}>
+                      {skyMethod === "moon"
+                        ? skyCopy.moonAltitudeLabel
+                        : qCopy.sunElevationLabel}
+                    </Text>
+                    <Text style={[styles.telemetryVal, { color: palette.text }]}>
+                      {(skyMethod === "moon"
+                        ? lunar.altitudeDeg
+                        : solar.elevationDeg
+                      ).toFixed(1)}
+                      °
+                    </Text>
+                  </View>
+                  <View style={styles.telemetryCell}>
+                    <Text style={[styles.telemetryLabel, { color: palette.subtle }]}>
+                      {qCopy.qiblaBearingLabel}
+                    </Text>
+                    <Text style={[styles.telemetryVal, { color: palette.gold }]}>
+                      {geodesy.bearingDeg.toFixed(1)}°
+                    </Text>
+                  </View>
+                </View>
+              </>
+            )}
           </View>
         </View>
       )}
 
-      {/* Offline Sun & Shadow "How to" Walkthrough Modal (EN/BM/ID/AR) */}
-      <Modal
+      {/* Phase 6 Animated Interactive Sky Tutorial Modal (Sun, Shadow & Moon) */}
+      <QiblatTutorialModal
         visible={showSunHowTo}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowSunHowTo(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={styles.modalScrim}
-            onPress={() => setShowSunHowTo(false)}
-          />
-          <View
-            style={[
-              styles.howToSheet,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.lineSoft,
-              },
-            ]}
-          >
-            <View
-              style={[styles.sheetGrabber, { backgroundColor: palette.border }]}
-            />
-            <View style={styles.howToHeaderRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.howToTitle, { color: palette.text }]}>
-                  {qCopy.howToTitle}
-                </Text>
-                <Text style={[styles.howToSubtitle, { color: palette.muted }]}>
-                  {qCopy.howToSubtitle}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => setShowSunHowTo(false)}
-                style={[
-                  styles.howToCloseIcon,
-                  { backgroundColor: palette.raised },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={qCopy.howToCloseBtn}
-              >
-                <NoonIcon name="close" size={18} color={palette.text} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.howToBody}
-            >
-              <View
-                style={[
-                  styles.howToCard,
-                  {
-                    backgroundColor: palette.raised,
-                    borderColor: palette.lineSoft,
-                  },
-                ]}
-              >
-                <View style={styles.howToCardHeader}>
-                  <NoonIcon name="sun" size={16} color={palette.gold} />
-                  <Text style={[styles.howToCardTitle, { color: palette.gold }]}>
-                    {qCopy.howToFaceSunTitle}
-                  </Text>
-                </View>
-                {qCopy.howToFaceSunSteps.map((step, i) => (
-                  <View key={`sun-step-${i}`} style={styles.howToStepRow}>
-                    <Text style={[styles.howToStepNum, { color: palette.gold }]}>
-                      {i + 1}.
-                    </Text>
-                    <Text
-                      style={[styles.howToStepText, { color: palette.text }]}
-                    >
-                      {step}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              <View
-                style={[
-                  styles.howToCard,
-                  {
-                    backgroundColor: palette.raised,
-                    borderColor: palette.lineSoft,
-                  },
-                ]}
-              >
-                <View style={styles.howToCardHeader}>
-                  <NoonIcon name="qibla" size={16} color={palette.emerald} />
-                  <Text
-                    style={[styles.howToCardTitle, { color: palette.emerald }]}
-                  >
-                    {qCopy.howToShadowTitle}
-                  </Text>
-                </View>
-                {qCopy.howToShadowSteps.map((step, i) => (
-                  <View key={`shadow-step-${i}`} style={styles.howToStepRow}>
-                    <Text
-                      style={[styles.howToStepNum, { color: palette.emerald }]}
-                    >
-                      {i + 1}.
-                    </Text>
-                    <Text
-                      style={[styles.howToStepText, { color: palette.text }]}
-                    >
-                      {step}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              <Pressable
-                onPress={() => {
-                  void playUiMicroTick();
-                  setShowSunHowTo(false);
-                }}
-                style={[
-                  styles.primaryCta,
-                  { backgroundColor: palette.gold, marginTop: 4 },
-                ]}
-              >
-                <Text
-                  style={[styles.primaryCtaText, { color: palette.onGold }]}
-                >
-                  {qCopy.howToCloseBtn}
-                </Text>
-              </Pressable>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        appLanguage={appLanguage}
+        palette={palette}
+        usableNow={usableNowMap}
+        initialOption={skyMethod}
+        onTryOption={(chosen) => {
+          setShowSunHowTo(false);
+          setMode("sun");
+          setSkyMethodUserChosen(true);
+          setSkyMethod(chosen);
+        }}
+        onClose={() => setShowSunHowTo(false)}
+      />
     </ScrollView>
   );
 }
@@ -1424,6 +1530,24 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 18,
     textAlign: "center",
+  },
+  fallbackButtonsRow: {
+    flexDirection: "row",
+    width: "100%",
+    gap: 10,
+    marginTop: 6,
+  },
+  fallbackBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+  },
+  fallbackBtnText: {
+    fontSize: 13.5,
+    fontWeight: "700",
   },
   inlinePrecisionBtn: {
     alignSelf: "flex-start",

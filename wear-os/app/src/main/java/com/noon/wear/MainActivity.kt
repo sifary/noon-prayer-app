@@ -78,6 +78,7 @@ import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
 import com.noon.design.NoonLight
 import com.noon.design.NoonTokens
+import com.noon.wear.alarm.PrayerAlarmReceiver
 import com.noon.wear.alarm.PrayerAlarmScheduler
 import com.noon.wear.alarm.WatchNotificationHelper
 import com.noon.wear.data.NoonDataStore
@@ -96,6 +97,7 @@ import com.noon.wear.location.WatchLocationController
 import com.noon.wear.location.WatchScheduleDownloader
 import com.noon.wear.location.WatchSeasonHelper
 import com.noon.wear.location.WatchSeasonOverlay
+import com.noon.wear.qibla.DebugQiblaSensorOverride
 import com.noon.wear.qibla.QiblaGeodesy
 import com.noon.wear.qibla.WearCompassRepository
 import com.noon.wear.qibla.WearQiblaScreen
@@ -202,6 +204,7 @@ private fun NoonWearRoot(
 
     var currentScreen by remember { mutableStateOf(initialScreen) }
     var detectedZonePrompt by remember { mutableStateOf<WatchScheduleDownloader.DetectedZone?>(null) }
+    var debugSensorOverride by remember { mutableStateOf(DebugQiblaSensorOverride.NONE) }
     var now by remember { mutableStateOf(Instant.now()) }
 
     // Only tick clock while interactive (never burn ambient CPU cycles)
@@ -302,8 +305,14 @@ private fun NoonWearRoot(
                 syncedLng = state.schedule?.lng,
                 syncedZoneCode = state.schedule?.zone,
                 syncedDisplayArea = snapshot?.displayArea ?: state.schedule?.displayArea,
+                locationUpdatedEpochMs = maxOf(state.lastSyncedEpochMs, state.lastLocationCheckEpochMs),
                 appLanguage = state.preferences.appLanguage,
                 reducedSensory = state.preferences.reducedSensoryHaptics,
+                sensorOverride = if (PrayerAlarmReceiver.isDebuggableBuild(context)) {
+                    debugSensorOverride
+                } else {
+                    DebugQiblaSensorOverride.NONE
+                },
                 onDetectedDifferentZone = { z -> detectedZonePrompt = z },
                 onClose = { currentScreen = WatchScreen.HOME }
             )
@@ -370,6 +379,8 @@ private fun NoonWearRoot(
                 strings = strings,
                 exactAlarmsAllowed = exactAlarmsAllowed,
                 notificationsAllowed = notificationsAllowed,
+                debugSensorOverride = debugSensorOverride,
+                onCycleDebugSensorOverride = { debugSensorOverride = debugSensorOverride.next() },
                 onUpdatePrefs = updatePreference,
                 onPermissionsChanged = {
                     exactAlarmsAllowed = PrayerAlarmScheduler.canScheduleExactAlarms(context)
@@ -1291,6 +1302,8 @@ private fun WatchMoreScreen(
     strings: WatchStrings,
     exactAlarmsAllowed: Boolean,
     notificationsAllowed: Boolean,
+    debugSensorOverride: DebugQiblaSensorOverride,
+    onCycleDebugSensorOverride: () -> Unit,
     onUpdatePrefs: ((WatchUserPreferences) -> WatchUserPreferences) -> Unit,
     onPermissionsChanged: () -> Unit,
     onBack: () -> Unit
@@ -1484,6 +1497,18 @@ private fun WatchMoreScreen(
                         }
                     }
                 )
+            }
+
+            if (PrayerAlarmReceiver.isDebuggableBuild(context)) {
+                item {
+                    MenuPillRow(
+                        title = "Debug: Qibla sensors",
+                        value = debugSensorOverride.label,
+                        iconGlyph = "⚙",
+                        highlighted = debugSensorOverride != DebugQiblaSensorOverride.NONE,
+                        onClick = onCycleDebugSensorOverride
+                    )
+                }
             }
 
             item {

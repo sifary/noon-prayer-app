@@ -6,6 +6,9 @@ import com.noon.wear.data.WatchUserPreferences
 import com.noon.wear.qibla.OfflineZoneEntry
 import com.noon.wear.qibla.QiblaGeodesy
 import com.noon.wear.qibla.WearCompassTrust
+import com.noon.wear.qibla.WearLunarPosition
+import com.noon.wear.qibla.WearMoonAvailability
+import com.noon.wear.qibla.WearQiblaMethod
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -152,5 +155,65 @@ class WearQiblaAndComplicationTest {
         assertEquals(5.2946, decoded.lat!!, 0.0001)
         assertEquals(100.2593, decoded.lng!!, 0.0001)
         assertEquals("MY", decoded.countryCode)
+    }
+
+    @Test
+    fun phase6WearLunarPositionMatchesPyEphemReferenceAndFiveTierLadderWorks() {
+        // George Town, 2027-02-14T12:30:00Z: az 320.6, alt 63.8, lit 0.524, brightSide 239, offset 330.9
+        val gt = WearLunarPosition.computeLunarPosition(
+            latDeg = 5.4141,
+            lngDeg = 100.3288,
+            instant = Instant.parse("2027-02-14T12:30:00Z"),
+            qiblaBearingDeg = 291.5
+        )
+        assertEquals(320.6, gt.azimuthDeg, 0.3)
+        assertEquals(63.8, gt.altitudeDeg, 0.2)
+        assertEquals(0.524, gt.litFraction, 0.01)
+        assertEquals(239.0, gt.brightSideDeg, 4.0)
+        assertEquals(330.9, gt.moonToQiblaOffsetDeg, 0.4)
+        assertEquals(WearMoonAvailability.USABLE, gt.availability)
+        assertTrue(gt.isUsableForQibla)
+
+        // Thin crescent (George Town 2027-03-09T11:45:00Z: alt 5.8, lit 0.014) -> NOT usable
+        val thin = WearLunarPosition.computeLunarPosition(
+            latDeg = 5.4141,
+            lngDeg = 100.3288,
+            instant = Instant.parse("2027-03-09T11:45:00Z"),
+            qiblaBearingDeg = 291.5
+        )
+        assertEquals(WearMoonAvailability.TOO_LOW, thin.availability)
+        assertFalse(thin.isUsableForQibla)
+
+        // Below horizon (George Town 2028-07-26T19:14:00Z: alt -58.4)
+        val below = WearLunarPosition.computeLunarPosition(
+            latDeg = 5.4141,
+            lngDeg = 100.3288,
+            instant = Instant.parse("2028-07-26T19:14:00Z"),
+            qiblaBearingDeg = 291.5
+        )
+        assertEquals(WearMoonAvailability.BELOW_HORIZON, below.availability)
+        assertFalse(below.isUsableForQibla)
+
+        // 5-tier Watch Qibla Sensor Ladder (6-kiblat.md)
+        assertEquals(
+            WearQiblaMethod.COMPASS,
+            QiblaGeodesy.selectBestWatchQiblaMethod(true, true, true, 30.0, true, true)
+        )
+        assertEquals(
+            WearQiblaMethod.SUN,
+            QiblaGeodesy.selectBestWatchQiblaMethod(true, false, false, 20.0, true, true)
+        )
+        assertEquals(
+            WearQiblaMethod.MOON,
+            QiblaGeodesy.selectBestWatchQiblaMethod(true, false, false, -10.0, true, true)
+        )
+        assertEquals(
+            WearQiblaMethod.PHONE_MAP,
+            QiblaGeodesy.selectBestWatchQiblaMethod(true, false, false, -10.0, false, true)
+        )
+        assertEquals(
+            WearQiblaMethod.NORTH_BEARING,
+            QiblaGeodesy.selectBestWatchQiblaMethod(true, false, false, -10.0, false, false)
+        )
     }
 }
