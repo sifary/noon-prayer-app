@@ -262,6 +262,8 @@ function NoonMobileShell() {
 
   const [sheetPrayerKey, setSheetPrayerKey] = useState<PrayerKey | null>(null);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
+  const [onboardingIsFirstInstall, setOnboardingIsFirstInstall] =
+    useState(false);
   const [onboardingMode, setOnboardingMode] = useState<
     "full" | "resume_deferred"
   >("full");
@@ -1166,11 +1168,21 @@ function NoonMobileShell() {
     void stopNoonPhoneHaptic();
     pendingOnboardingRef.current = false;
     setOnboardingVisible(false);
+    setOnboardingIsFirstInstall(false);
     handleUpdatePreferences((prev) => ({
       ...prev,
       lastPromptedAppVersion: CURRENT_NOON_APP_VERSION,
     }));
   }, [handleUpdatePreferences]);
+
+  /**
+   * B13: Back on Step 1 leaves the app (or closes manual replay) WITHOUT
+   * marking setup done or setting lastPromptedAppVersion.
+   */
+  const handleExitOnboardingWithoutCompleting = useCallback(() => {
+    void stopNoonPhoneHaptic();
+    setOnboardingVisible(false);
+  }, []);
 
   const handleDeferOnboardingStep = useCallback(
     (step: DeferrableOnboardingStepId) => {
@@ -1443,6 +1455,7 @@ function NoonMobileShell() {
     void repo.markFirstLaunchCompleted();
     if (pendingOnboardingRef.current) {
       setOnboardingMode("full");
+      setOnboardingIsFirstInstall(true);
       setOnboardingVisible(true);
     }
   }, [repo]);
@@ -1586,6 +1599,7 @@ function NoonMobileShell() {
             onReplayOriginReveal={handleOpenEmblemReveal}
             onOpenReadinessGuide={() => {
               setOnboardingMode("full");
+              setOnboardingIsFirstInstall(false);
               setOnboardingVisible(true);
             }}
             onOpenHapticsLab={() => setHapticsLabVisible(true)}
@@ -1675,17 +1689,16 @@ function NoonMobileShell() {
         }}
       />
 
-      {/* Full-Screen Step-by-Step Interactive Onboarding & Deferred Setup Wizard */}
+      {/* Noon 2.0 Under-a-Minute 5-Step Setup (B11–B14) */}
       <OnboardingReadinessModal
         visible={onboardingVisible && !launchVisible}
-        mode={onboardingMode}
+        isFirstInstallFlow={onboardingIsFirstInstall}
         preferences={preferences}
         snapshot={snapshot}
         location={location}
-        locationPermission={locationPermission}
         detectingLocation={detectingLocation}
         phonePermissions={phonePermissions}
-        reducedMotion={reducedMotionEnabled}
+        watchStatus={watchStatus}
         palette={palette}
         onUpdatePreferences={handleUpdatePreferences}
         onSelectManualZone={(z) => void handleSelectZone(z)}
@@ -1712,13 +1725,10 @@ function NoonMobileShell() {
         onRequestNotificationPermission={() =>
           void handleRequestNotifications()
         }
+        onOpenNotificationSettings={() => void openPhoneNotificationSettings()}
         onOpenExactAlarmSettings={() => void handleOpenExactAlarms()}
-        onOpenPrayerChannelSettings={() =>
-          void handleOpenPrayerChannelSettings()
-        }
-        onDeferStep={handleDeferOnboardingStep}
-        onClearDeferredStep={handleClearDeferredStep}
         onComplete={handleDismissOnboarding}
+        onExitWithoutCompleting={handleExitOnboardingWithoutCompleting}
       />
 
       {/* Elongated 3.1 s First-Open / 1.35 s Everyday Splash with Stroke Haptics */}
