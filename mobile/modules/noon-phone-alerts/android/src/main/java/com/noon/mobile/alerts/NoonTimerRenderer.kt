@@ -298,15 +298,15 @@ object NoonTimerRenderer {
         clipRoundedPanel(canvas, wDp * dp, hDp * dp, 14f * dp)
 
         // Clean gradient upper half + dark bottom strip for location & season line
-        drawSehariSky(canvas, input.sky, input.isNightLine, wDp * dp, hDp * dp, dp, stripTopDp = 25.5f)
+        drawSehariSky(canvas, input.sky, input.isNightLine, wDp * dp, hDp * dp, dp, stripTopDp = 22.5f)
 
         val stops = input.stops
         val intervals = max(1, stops.size - 1)
         val totalDashes = intervals * 6
         val (dayLeft, nowT) = computeSehariProgress(stops, input.nowMs, totalDashes)
 
-        // Day line at 25.5dp from top, 1.9dp wide (README.md)
-        val dayLine = NoonLight.curve(16f * dp, 25.5f * dp, 156f * dp, 25.5f * dp, 296f * dp, 25.5f * dp)
+        // Day line at 22.5dp from top, 1.9dp wide (leaves clear room below for place + bottom season line)
+        val dayLine = NoonLight.curve(16f * dp, 22.5f * dp, 156f * dp, 22.5f * dp, 296f * dp, 22.5f * dp)
         NoonLight.draw(
             canvas = canvas,
             at = dayLine,
@@ -332,15 +332,15 @@ object NoonTimerRenderer {
             NoonLight.radiate(canvas, p, 2.2f * dp, NoonLight.GOLD, ripples = false)
         }
 
-        // Season line along the bottom at 44.6dp from top, 1.5dp wide (README.md)
+        // Season line along the bottom at 43.2dp from top, 1.9dp wide (unclipped & clear below place row)
         if (input.season.showOuterHalo) {
-            val seasonLine = NoonLight.curve(16f * dp, 44.6f * dp, 156f * dp, 44.6f * dp, 296f * dp, 44.6f * dp)
+            val seasonLine = NoonLight.curve(16f * dp, 43.2f * dp, 156f * dp, 43.2f * dp, 296f * dp, 43.2f * dp)
             NoonLight.draw(
                 canvas = canvas,
                 at = seasonLine,
                 dashes = 30,
                 left = input.season.outerLeft,
-                width = 1.5f * dp,
+                width = 1.9f * dp,
                 style = if (input.season.outerIsGold) NoonLight.GOLD else NoonLight.MINT,
                 whole = input.season.outerWhole,
                 lastUnconfirmed = input.season.lastUnconfirmed,
