@@ -215,6 +215,17 @@ export function migratePersistedPreferences(
         : DEFAULT_HAPTIC_STRENGTH,
     hapticRepeatTwice: Boolean(parsed.hapticRepeatTwice),
     reducedSensoryHaptics: Boolean(parsed.reducedSensoryHaptics),
+    // B4: Fresh installs start with "Sentiasa papar" ON, while existing users keep their saved choice
+    // (legacy saved prefs that omitted the field keep their prior effective `false`).
+    liveCountdownPinned:
+      typeof parsed.liveCountdownPinned === "boolean"
+        ? parsed.liveCountdownPinned
+        : false,
+    timerStyle: parsed.timerStyle === "sehari" ? "sehari" : "cincin",
+    seasonalHaloEnabled:
+      typeof parsed.seasonalHaloEnabled === "boolean"
+        ? parsed.seasonalHaloEnabled
+        : true,
     deferredOnboardingSteps: Array.isArray(parsed.deferredOnboardingSteps)
       ? Array.from(
           new Set(

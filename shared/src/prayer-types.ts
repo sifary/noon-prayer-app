@@ -117,6 +117,9 @@ export type NamingPresetId =
 
 export type CelestialPolarity = "day" | "night";
 
+/** Noon 2.0 timer notification visual design (`cincin` default, `sehari` full-day arc). */
+export type TimerStyleId = "cincin" | "sehari";
+
 /** Locked 4-tier "never-wait" launch choreography. */
 export type LaunchTier =
   | "origin_reveal"
@@ -564,6 +567,8 @@ export interface NoonUserPreferences {
   reducedSensoryHaptics: boolean;
   liveCountdownNotificationEnabled: boolean;
   liveCountdownPinned: boolean;
+  timerStyle: TimerStyleId;
+  seasonalHaloEnabled: boolean;
   hapticVibrationUsage: "notification" | "alarm";
   useGlobalOffsets: boolean;
   globalPreEnabled: boolean;

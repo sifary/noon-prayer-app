@@ -353,7 +353,9 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     assert.equal(defaultPrefs.watchHapticProfile, "match_phone");
     assert.equal(defaultPrefs.phoneAlertsEnabled, true);
     assert.equal(defaultPrefs.liveCountdownNotificationEnabled, true);
-    assert.equal(defaultPrefs.liveCountdownPinned, false);
+    assert.equal(defaultPrefs.liveCountdownPinned, true);
+    assert.equal(defaultPrefs.timerStyle, "cincin");
+    assert.equal(defaultPrefs.seasonalHaloEnabled, true);
     assert.equal(defaultPrefs.hapticVibrationUsage, "alarm");
 
     const prefsPayload = toWatchPreferencesPayload(defaultPrefs);
