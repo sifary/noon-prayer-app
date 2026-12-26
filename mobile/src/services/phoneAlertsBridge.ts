@@ -119,6 +119,61 @@ export async function openPhoneBatterySettings(): Promise<boolean> {
   }
 }
 
+export interface HomeWidgetStatus {
+  supported: boolean;
+  wideCount: number;
+  smallCount: number;
+}
+
+export async function getHomeWidgetStatus(): Promise<HomeWidgetStatus> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.getWidgetStatus !== "function") {
+    return { supported: false, wideCount: 0, smallCount: 0 };
+  }
+  try {
+    const res = await mod.getWidgetStatus();
+    return {
+      supported: Boolean(res?.supported),
+      wideCount: Number(res?.wideCount) || 0,
+      smallCount: Number(res?.smallCount) || 0,
+    };
+  } catch {
+    return { supported: false, wideCount: 0, smallCount: 0 };
+  }
+}
+
+export async function requestPinHomeWidget(
+  size: "wide" | "small"
+): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.requestPinWidget !== "function") return false;
+  try {
+    return await mod.requestPinWidget(size);
+  } catch {
+    return false;
+  }
+}
+
+export async function startPlayInAppUpdate(): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.startInAppUpdate !== "function") return false;
+  try {
+    return await mod.startInAppUpdate();
+  } catch {
+    return false;
+  }
+}
+
+export async function consumePendingWhatsNew(): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.consumePendingWhatsNew !== "function") return false;
+  try {
+    return await mod.consumePendingWhatsNew();
+  } catch {
+    return false;
+  }
+}
+
 export async function getCountdownHealthStatus(): Promise<CountdownHealthStatus> {
   const mod = getNativeAlertsModule();
   if (!mod || typeof mod.getCountdownHealthStatus !== "function") return "ok";

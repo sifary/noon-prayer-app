@@ -270,5 +270,45 @@ class NoonPhoneAlertsModule : Module() {
             NoonCountdownNotificationManager.cancelLiveCountdown(context)
             true
         }
+
+        // Phase 7: Home Screen Widgets (requestPinAppWidget + active status)
+        AsyncFunction("getWidgetStatus") {
+            val context = appContext.reactContext
+            if (context == null) {
+                return@AsyncFunction mapOf("supported" to false, "wideCount" to 0, "smallCount" to 0)
+            }
+            val (wide, small) = NoonWidgetUpdater.getWidgetIds(context)
+            mapOf(
+                "supported" to NoonWidgetUpdater.isPinSupported(context),
+                "wideCount" to wide.size,
+                "smallCount" to small.size
+            )
+        }
+
+        AsyncFunction("requestPinWidget") { size: String ->
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonWidgetUpdater.requestPinWidget(context, size)
+        }
+
+        // Phase 7: Google Play In-App Updates + Post-install What's New
+        AsyncFunction("startInAppUpdate") {
+            val activity = appContext.currentActivity ?: return@AsyncFunction false
+            NoonUpdateManager.startInAppUpdateOrOpenStore(activity)
+            true
+        }
+
+        AsyncFunction("consumePendingWhatsNew") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonUpdateManager.consumePendingWhatsNew(context)
+        }
+
+        AsyncFunction("previewUpdateNotice") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            val isDebuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            if (!isDebuggable) return@AsyncFunction false
+            val prefs = PhonePrayerAlarmScheduler.readStoredPrefs(context)
+            NoonUpdateManager.showUpdateAvailableNotification(context, prefs.appLanguage)
+            true
+        }
     }
 }

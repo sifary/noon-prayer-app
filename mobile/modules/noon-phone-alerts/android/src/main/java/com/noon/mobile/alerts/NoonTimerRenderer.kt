@@ -780,6 +780,238 @@ object NoonTimerRenderer {
         }
     }
 
+    /**
+     * Phase 7 Wide 4x2 Home Screen Widget art (`336 x 168 dp`, `22dp` corners):
+     * Sehari sky + season arc + day/night arc + 5 prayer times + radiating sun/moon, leaving
+     * top band for title/chronometer and bottom band for place/season text.
+     */
+    fun renderWidgetWide(context: Context, input: SehariRenderInput): Bitmap {
+        val dp = scaleFor(context)
+        val wDp = 336f
+        val hDp = 168f
+        val bmp = Bitmap.createBitmap((wDp * dp).toInt(), (hDp * dp).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        clipRoundedPanel(canvas, wDp * dp, hDp * dp, 22f * dp)
+
+        drawSehariSky(canvas, input.sky, input.isNightLine, wDp * dp, hDp * dp, dp, stripTopDp = 112f)
+        if (input.isNightLine || input.sky.showMoonOrStar) {
+            drawCenteredVector(context, canvas, R.drawable.noon_stars, 0f, 0f, wDp * dp, 112f * dp, false)
+        }
+        if (shouldShowKetupat(input.season, input.sky, input.lang)) {
+            drawSehariKetupat(context, canvas, wDp, 124f, dp)
+        }
+
+        if (input.season.showOuterHalo) {
+            val seasonCurve = NoonLight.curve(
+                44f * dp, 96f * dp,
+                168f * dp, 28f * dp,
+                292f * dp, 96f * dp
+            )
+            NoonLight.draw(
+                canvas = canvas,
+                at = seasonCurve,
+                dashes = 30,
+                left = input.season.outerLeft,
+                width = 2.0f * dp,
+                style = if (input.season.outerIsGold) NoonLight.GOLD else NoonLight.MINT,
+                whole = input.season.outerWhole,
+                lastUnconfirmed = input.season.lastUnconfirmed,
+                small = true,
+                showNow = true
+            )
+        }
+
+        val stops = input.stops
+        val intervals = max(1, stops.size - 1)
+        val totalDashes = intervals * 6
+        val (dayLeft, nowT) = computeSehariProgress(stops, input.nowMs, totalDashes)
+        val dayCurve = NoonLight.curve(
+            28f * dp, 112f * dp,
+            168f * dp, 48f * dp,
+            308f * dp, 112f * dp
+        )
+        NoonLight.draw(
+            canvas = canvas,
+            at = dayCurve,
+            dashes = totalDashes,
+            left = dayLeft,
+            width = 2.8f * dp,
+            style = NoonLight.GOLD,
+            whole = dayLeft == 0,
+            lastUnconfirmed = false,
+            small = false,
+            showNow = false
+        )
+
+        // Draw diamonds + 5 prayer labels cleanly in y = 118..142dp (above bottom place strip)
+        if (stops.isNotEmpty()) {
+            val namePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.CENTER
+                textSize = 9.6f * dp
+            }
+            val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.CENTER
+                textSize = 10.0f * dp
+            }
+            val colW = (wDp - 16f) / stops.size.toFloat()
+            for (i in stops.indices) {
+                val stop = stops[i]
+                val t = if (stops.size <= 1) 0f else i.toFloat() / (stops.size - 1).toFloat()
+                drawPrayerDiamond(canvas, dayCurve(t), stop, dp, compact = false)
+
+                val lx = (8f + colW * (i + 0.5f)) * dp
+                if (stop.isNext) {
+                    namePaint.color = 0xFFE8C680.toInt()
+                    namePaint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    timePaint.color = 0xFFE8C680.toInt()
+                    timePaint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                } else if (stop.isPassed) {
+                    namePaint.color = 0x99F4F1E9.toInt()
+                    namePaint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                    timePaint.color = 0x99F4F1E9.toInt()
+                    timePaint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                } else {
+                    namePaint.color = 0xE6F4F1E9.toInt()
+                    namePaint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                    timePaint.color = 0xE6F4F1E9.toInt()
+                    timePaint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                }
+                canvas.drawText(stop.label, lx, 127f * dp, namePaint)
+                canvas.drawText(stop.timeText, lx, 139.5f * dp, timePaint)
+            }
+        }
+
+        val nowPt = dayCurve(nowT)
+        drawSehariNowBody(
+            context = context,
+            canvas = canvas,
+            pt = nowPt,
+            isNight = input.isNightLine || input.sky.showMoonOrStar || input.sky == NoonSeasonEngine.SkyId.SYURUK,
+            moon = input.moon,
+            diameterPx = 14f * dp,
+            dp = dp
+        )
+
+        return bmp
+    }
+
+    /**
+     * Phase 7 Small 2x2 Home Screen Widget art (`168 x 168 dp`, `22dp` corners):
+     * Cincin sky + dark obsidian ridges + centered sun/moon & inner/outer NoonLight halos on top half,
+     * leaving the clean obsidian base for title, live Chronometer, and short place name.
+     */
+    fun renderWidgetSmall(context: Context, input: CincinRenderInput): Bitmap {
+        val dp = scaleFor(context)
+        val sizeDp = 168f
+        val sizePx = sizeDp * dp
+        val bmp = Bitmap.createBitmap(sizePx.toInt(), sizePx.toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        clipRoundedPanel(canvas, sizePx, sizePx, 22f * dp)
+
+        // Upper atmospheric sky wash
+        val (topCol, midCol) = when {
+            input.sky.showMoonOrStar || input.sky == NoonSeasonEngine.SkyId.AFTERGLOW ->
+                0xFF0A1024.toInt() to 0xFF15203E.toInt()
+            input.sky == NoonSeasonEngine.SkyId.MAGHRIB_10 || input.sky == NoonSeasonEngine.SkyId.MAGHRIB_30 ->
+                0xFF282034.toInt() to 0xFF6B4E44.toInt()
+            else ->
+                0xFF1F363B.toInt() to 0xFF4F5548.toInt()
+        }
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, sizePx * 0.68f,
+                intArrayOf(topCol, midCol, 0xFF0B0E14.toInt()),
+                floatArrayOf(0f, 0.56f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(0f, 0f, sizePx, sizePx, bg)
+
+        if (input.sky.showMoonOrStar) {
+            drawCenteredVector(context, canvas, R.drawable.noon_stars, 0f, 0f, sizePx, sizePx * 0.62f, false)
+        }
+
+        // Layered calm ridges behind bottom text area (matching G-Everyday / G-Season Small)
+        val ridgeBack = Path().apply {
+            moveTo(0f, sizePx * 0.54f)
+            quadTo(sizePx * 0.28f, sizePx * 0.44f, sizePx * 0.56f, sizePx * 0.56f)
+            quadTo(sizePx * 0.80f, sizePx * 0.64f, sizePx, sizePx * 0.46f)
+            lineTo(sizePx, sizePx)
+            lineTo(0f, sizePx)
+            close()
+        }
+        canvas.drawPath(
+            ridgeBack,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (input.sky.showMoonOrStar) 0xFF1A223D.toInt() else 0xFF273436.toInt()
+            }
+        )
+
+        val ridgeFront = Path().apply {
+            moveTo(0f, sizePx * 0.64f)
+            quadTo(sizePx * 0.25f, sizePx * 0.54f, sizePx * 0.52f, sizePx * 0.65f)
+            quadTo(sizePx * 0.78f, sizePx * 0.74f, sizePx, sizePx * 0.58f)
+            lineTo(sizePx, sizePx)
+            lineTo(0f, sizePx)
+            close()
+        }
+        canvas.drawPath(
+            ridgeFront,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0C1016.toInt() }
+        )
+
+        val cx = sizePx * 0.50f
+        val cy = sizePx * 0.35f
+
+        NoonLight.track(canvas, cx, cy, 27f * dp, 6.8f * dp, 0.36f)
+        if (input.season.showOuterHalo) {
+            NoonLight.track(canvas, cx, cy, 38f * dp, 5.0f * dp, 0.30f)
+        }
+
+        drawCelestialBody(
+            context = context,
+            canvas = canvas,
+            sky = input.sky,
+            moon = input.moon,
+            cx = cx,
+            cy = cy,
+            sunRadiusPx = 15f * dp,
+            moonDiameterPx = 34f * dp,
+            starDiameterPx = 22f * dp,
+            isCollapsed = false
+        )
+
+        NoonLight.draw(
+            canvas = canvas,
+            at = NoonLight.circle(cx, cy, 27f * dp),
+            dashes = 12,
+            left = input.innerHalo.left,
+            width = 2.5f * dp,
+            style = NoonLight.GOLD,
+            whole = input.innerHalo.whole,
+            lastUnconfirmed = false,
+            small = false,
+            showNow = true
+        )
+
+        if (input.season.showOuterHalo) {
+            NoonLight.draw(
+                canvas = canvas,
+                at = NoonLight.circle(cx, cy, 38f * dp),
+                dashes = 30,
+                left = input.season.outerLeft,
+                width = 2.0f * dp,
+                style = if (input.season.outerIsGold) NoonLight.GOLD else NoonLight.MINT,
+                whole = input.season.outerWhole,
+                lastUnconfirmed = input.season.lastUnconfirmed,
+                small = false,
+                showNow = true
+            )
+        }
+
+        return bmp
+    }
+
     private fun drawSehariNowBody(
         context: Context,
         canvas: Canvas,

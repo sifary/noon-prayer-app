@@ -19,4 +19,6 @@ android {
 
 dependencies {
   implementation 'androidx.core:core-ktx:1.13.1'
+  // Phase 7: Google Play In-App Updates (the one approved new dependency in Noon 2.0)
+  implementation 'com.google.android.play:app-update-ktx:2.1.0'
 }

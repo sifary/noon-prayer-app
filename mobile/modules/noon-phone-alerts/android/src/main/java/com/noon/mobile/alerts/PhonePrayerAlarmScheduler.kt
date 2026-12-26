@@ -125,6 +125,7 @@ object PhonePrayerAlarmScheduler {
         val liveCountdownPinned: Boolean,
         val timerStyle: String, // "cincin" | "sehari"
         val seasonalHaloEnabled: Boolean,
+        val gentleGlowEnabled: Boolean,
         val hijriOffsetDays: Int,
         val hijriTransition: String,
         val rayaDateOffset: Int,
@@ -650,6 +651,7 @@ object PhonePrayerAlarmScheduler {
             liveCountdownPinned = obj.optBoolean("liveCountdownPinned", true),
             timerStyle = if (obj.optString("timerStyle", "cincin") == "sehari") "sehari" else "cincin",
             seasonalHaloEnabled = obj.optBoolean("seasonalHaloEnabled", true),
+            gentleGlowEnabled = obj.optBoolean("gentleGlowEnabled", true),
             hijriOffsetDays = obj.optInt("hijriOffsetDays", 0).coerceIn(-2, 2),
             hijriTransition = if (obj.optString("hijriTransition", "maghrib") == "midnight") "midnight" else "maghrib",
             rayaDateOffset = obj.optInt("rayaDateOffset", 0).coerceIn(-1, 1),
@@ -742,12 +744,43 @@ object PhonePrayerAlarmScheduler {
     }
 
     /**
+     * Phase 7: Checks whether `nowMs` is outside the Isyak..Syuruk night window and outside
+     * +/- 30 minutes of every prayer time before posting an update notice.
+     */
+    fun isCurrentlyAllowedForUpdateNotice(
+        context: Context,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val scheduleRaw = sp.getString(KEY_SCHEDULE_JSON, null) ?: return true
+        val storedLoc = readStoredLocation(context) ?: return true
+        val scheduleObj = runCatching { JSONObject(scheduleRaw) }.getOrNull() ?: return true
+        val zoneId = runCatching {
+            ZoneId.of(scheduleObj.optString("timezone", storedLoc.timezone))
+        }.getOrElse { ZoneId.systemDefault() }
+        val days = scheduleObj.optJSONArray("days") ?: return true
+        val localDate = Instant.ofEpochMilli(nowMs).atZone(zoneId).toLocalDate()
+        val day = buildDayScheduleEpochs(days, localDate, zoneId) ?: return true
+        return NoonUpdateManager.isAllowedUpdateNoticeTime(
+            nowMs = nowMs,
+            sunriseMs = day.sunriseMs,
+            fajrMs = day.fajrMs,
+            dhuhrMs = day.dhuhrMs,
+            asrMs = day.asrMs,
+            maghribMs = day.maghribMs,
+            ishaMs = day.ishaMs
+        )
+    }
+
+    /**
      * Lightweight art-only redraw called by inexact non-wakeup `AlarmManager.RTC` (`ACTION_ART_TICK`).
-     * Never schedules exact wake-ups and does nothing if timer is off or dismissed.
+     * Runs while EITHER the live timer notification OR any Home Screen widget is active,
+     * and stops cleanly when neither is in use.
      */
     fun handleArtTick(context: Context, nowEpochMs: Long = System.currentTimeMillis()) {
         val prefs = readStoredPrefs(context)
-        if (!prefs.liveCountdownEnabled) {
+        val hasWidgets = NoonWidgetUpdater.hasActiveWidgets(context)
+        if (!prefs.liveCountdownEnabled && !hasWidgets) {
             cancelArtTickAlarm(context)
             return
         }
@@ -756,7 +789,8 @@ object PhonePrayerAlarmScheduler {
 
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val dismissedUntil = sp.getLong(KEY_DISMISSED_UNTIL_MS, 0L)
-        if (!prefs.liveCountdownPinned && dismissedUntil > nowEpochMs) {
+        val timerDismissed = !prefs.liveCountdownEnabled || (!prefs.liveCountdownPinned && dismissedUntil > nowEpochMs)
+        if (timerDismissed && !hasWidgets) {
             cancelArtTickAlarm(context)
             return
         }
@@ -765,7 +799,8 @@ object PhonePrayerAlarmScheduler {
             effectiveNowMs = nowEpochMs,
             isPreviewMode = false,
             showLetStayHiddenAction = false,
-            forceShow = false
+            forceShow = false,
+            postTimerNotification = !timerDismissed
         )
     }
 
@@ -775,40 +810,51 @@ object PhonePrayerAlarmScheduler {
         val storedLoc = readStoredLocation(context)
         val prefs = readStoredPrefs(context)
 
-        // A5: No location or no schedule -> no timer, no alarms
+        // A5: No location or no schedule -> no timer, no alarms, widgets show "Kemas kini jadual"
         if (storedLoc == null || scheduleRaw.isNullOrBlank()) {
             cancelPendingAlarms(context)
             NoonCountdownNotificationManager.cancelLiveCountdown(context)
+            NoonWidgetUpdater.updateWidgetsAsExpired(context, prefs.appLanguage)
             return
         }
+
+        NoonUpdateCheckJobService.ensureScheduled(context)
 
         val scheduleObj = runCatching { JSONObject(scheduleRaw) }.getOrNull() ?: return
         val zoneId = runCatching {
             ZoneId.of(scheduleObj.optString("timezone", storedLoc.timezone))
         }.getOrElse { ZoneId.systemDefault() }
 
-        // 1. Render live Cincin/Sehari countdown notification + schedule rollover + 1 non-wakeup RTC art tick
+        // 1. Render live Cincin/Sehari countdown notification AND/OR active Home Screen widgets
         val previewMs = getTesterPreviewEpochMs(context)
-        if (prefs.liveCountdownEnabled) {
-            val dismissedUntil = sp.getLong(KEY_DISMISSED_UNTIL_MS, 0L)
-            val isStillDismissed = previewMs == null && !prefs.liveCountdownPinned && dismissedUntil > nowEpochMs
-            if (!isStillDismissed) {
-                renderAndPostCountdown(
-                    context = context,
-                    effectiveNowMs = previewMs ?: nowEpochMs,
-                    isPreviewMode = previewMs != null,
-                    showLetStayHiddenAction = false,
-                    forceShow = false
-                )
-            } else {
-                cancelArtTickAlarm(context)
-                // Keep rollover alarm so timer returns cleanly at the next prayer
-                findNextCountdownTargetEpochMs(context, nowEpochMs)?.let { nextMs ->
-                    scheduleRolloverAlarm(context, nextMs + 1_500L)
-                }
+        val hasWidgets = NoonWidgetUpdater.hasActiveWidgets(context)
+        val dismissedUntil = sp.getLong(KEY_DISMISSED_UNTIL_MS, 0L)
+        val shouldPostTimer = prefs.liveCountdownEnabled &&
+            (previewMs != null || prefs.liveCountdownPinned || dismissedUntil <= nowEpochMs)
+
+        if (!prefs.liveCountdownEnabled) {
+            NoonCountdownNotificationManager.cancelLiveCountdown(context)
+        }
+
+        if (shouldPostTimer || hasWidgets) {
+            val rendered = renderAndPostCountdown(
+                context = context,
+                effectiveNowMs = previewMs ?: nowEpochMs,
+                isPreviewMode = previewMs != null,
+                showLetStayHiddenAction = false,
+                forceShow = false,
+                postTimerNotification = shouldPostTimer
+            )
+            if (!rendered && hasWidgets) {
+                NoonWidgetUpdater.updateWidgetsAsExpired(context, prefs.appLanguage)
+            }
+        } else if (prefs.liveCountdownEnabled) {
+            cancelArtTickAlarm(context)
+            // Keep rollover alarm so timer returns cleanly at the next prayer
+            findNextCountdownTargetEpochMs(context, nowEpochMs)?.let { nextMs ->
+                scheduleRolloverAlarm(context, nextMs + 1_500L)
             }
         } else {
-            NoonCountdownNotificationManager.cancelLiveCountdown(context)
             cancelRolloverAlarm(context)
             cancelArtTickAlarm(context)
         }
@@ -879,12 +925,15 @@ object PhonePrayerAlarmScheduler {
         isPreviewMode: Boolean,
         showLetStayHiddenAction: Boolean,
         forceShow: Boolean,
-        moonTapSwapRequested: Boolean = false
+        moonTapSwapRequested: Boolean = false,
+        postTimerNotification: Boolean = true
     ): Boolean {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val storedLoc = readStoredLocation(context) ?: return false
         val prefs = readStoredPrefs(context)
-        if (!prefs.liveCountdownEnabled && !forceShow) return false
+        val hasWidgets = NoonWidgetUpdater.hasActiveWidgets(context)
+        val shouldPostTimer = postTimerNotification && (prefs.liveCountdownEnabled || forceShow)
+        if (!shouldPostTimer && !hasWidgets) return false
 
         val zoneId = runCatching { ZoneId.of(storedLoc.timezone) }.getOrElse { ZoneId.systemDefault() }
         val localDate = Instant.ofEpochMilli(effectiveNowMs).atZone(zoneId).toLocalDate()
@@ -1079,45 +1128,112 @@ object PhonePrayerAlarmScheduler {
         val staleCheckShortPlace = if (isLocationCheckStale) expandedFormatted.shortPlace else null
 
         val remainingMs = (nextInstant.epochMs - effectiveNowMs).coerceAtLeast(1_000L)
-        NoonCountdownNotificationManager.showLiveCountdownV2(
-            context = context,
-            payload = NoonCountdownNotificationManager.LiveCountdownV2Payload(
-                timerStyle = prefs.timerStyle,
-                prayerLabel = nextInstant.label,
-                prayerDisplayTime = nextInstant.displayTime,
-                isEstimate = isEstimate,
-                remainingMs = remainingMs,
-                nextEpochMs = nextInstant.epochMs,
-                collapsedPlace = collapsedFormatted.place,
-                expandedPlace = expandedFormatted.place,
-                sourceLine = expandedFormatted.sourceLine,
-                season = season,
-                expandedBitmap = expandedBmp,
-                collapsedBitmap = collapsedBmp,
-                staleCheckShortPlace = staleCheckShortPlace,
-                pinned = prefs.liveCountdownPinned,
-                showLetStayHiddenAction = showLetStayHiddenAction,
-                appLanguage = prefs.appLanguage,
-                overlineOverride = overlineOverride,
-                moonTapEnabled = moonVisible && prefs.timerStyle != "sehari",
-                pelitaTapEnabled = pelitaNightActive && prefs.timerStyle != "sehari" && effectivePelitaCount < 7,
-                pelitaLitCount = effectivePelitaCount,
-                showTarikhRayaAction = season.showTarikhRayaButton
+
+        // Phase 7 Gentle Glow guard:
+        // - OFF when user turned off Cahaya lembut or Reduced Motion is enabled
+        // - NEVER before Subuh (so it can never be mistaken for dawn!)
+        val allowGentleGlow = prefs.gentleGlowEnabled &&
+            !NoonUpdateManager.isReducedMotionEnabled(context) &&
+            !isBeforeFajr &&
+            sky != NoonSeasonEngine.SkyId.NIGHT_LATE &&
+            nextInstant.prayerKey != "fajr" &&
+            nextInstant.prayerKey != "imsak"
+        val gentleGlowMode = when {
+            !allowGentleGlow -> "none"
+            sky.showSun -> "sun"
+            sky.showMoonOrStar && moon.isAboveHorizon -> "moon"
+            else -> "none"
+        }
+
+        if (shouldPostTimer) {
+            NoonCountdownNotificationManager.showLiveCountdownV2(
+                context = context,
+                payload = NoonCountdownNotificationManager.LiveCountdownV2Payload(
+                    timerStyle = prefs.timerStyle,
+                    prayerLabel = nextInstant.label,
+                    prayerDisplayTime = nextInstant.displayTime,
+                    isEstimate = isEstimate,
+                    remainingMs = remainingMs,
+                    nextEpochMs = nextInstant.epochMs,
+                    collapsedPlace = collapsedFormatted.place,
+                    expandedPlace = expandedFormatted.place,
+                    sourceLine = expandedFormatted.sourceLine,
+                    season = season,
+                    expandedBitmap = expandedBmp,
+                    collapsedBitmap = collapsedBmp,
+                    staleCheckShortPlace = staleCheckShortPlace,
+                    pinned = prefs.liveCountdownPinned,
+                    showLetStayHiddenAction = showLetStayHiddenAction,
+                    appLanguage = prefs.appLanguage,
+                    overlineOverride = overlineOverride,
+                    moonTapEnabled = moonVisible && prefs.timerStyle != "sehari",
+                    pelitaTapEnabled = pelitaNightActive && prefs.timerStyle != "sehari" && effectivePelitaCount < 7,
+                    pelitaLitCount = effectivePelitaCount,
+                    showTarikhRayaAction = season.showTarikhRayaButton,
+                    gentleGlowMode = gentleGlowMode
+                )
             )
-        )
+        }
+
+        // Phase 7: Redraw Home Screen Widgets (Wide Sehari + Small Cincin) in lockstep with the timer
+        if (hasWidgets) {
+            val wideBmp = NoonTimerRenderer.renderWidgetWide(
+                context,
+                NoonTimerRenderer.SehariRenderInput(
+                    sky = sky,
+                    season = season,
+                    moon = moon,
+                    stops = sehariStops,
+                    nowMs = effectiveNowMs,
+                    isNightLine = isNightLine,
+                    isRtl = isRtl,
+                    lang = prefs.appLanguage
+                )
+            )
+            val smallBmp = NoonTimerRenderer.renderWidgetSmall(
+                context,
+                NoonTimerRenderer.CincinRenderInput(
+                    sky = sky,
+                    innerHalo = innerHalo,
+                    season = season,
+                    moon = moon,
+                    isRtl = isRtl,
+                    lang = prefs.appLanguage,
+                    litPelitaCount = effectivePelitaCount
+                )
+            )
+            NoonWidgetUpdater.updateWidgetsWithData(
+                context,
+                NoonWidgetUpdater.WidgetRenderData(
+                    prayerLabel = nextInstant.label,
+                    prayerDisplayTime = nextInstant.displayTime,
+                    isEstimate = isEstimate,
+                    remainingMs = remainingMs,
+                    collapsedPlace = collapsedFormatted.place,
+                    shortPlace = expandedFormatted.shortPlace,
+                    season = season,
+                    wideBitmap = wideBmp,
+                    smallBitmap = smallBmp,
+                    appLanguage = prefs.appLanguage
+                )
+            )
+        }
 
         if (!isPreviewMode) {
-            scheduleRolloverAlarm(context, nextInstant.epochMs + 1_500L)
+            // Schedule rollover at next prayer OR midnight (whichever comes first) so widgets never stall across midnight
+            val nextMidnightMs = localDate.plusDays(1).atTime(0, 0, 5).atZone(zoneId).toInstant().toEpochMilli()
+            val rolloverTarget = minOf(nextInstant.epochMs + 1_500L, nextMidnightMs)
+            scheduleRolloverAlarm(context, rolloverTarget)
             val nextArtMs = NoonSeasonEngine.computeNextArtBoundaryMs(
                 nowMs = effectiveNowMs,
                 day = dayEpochs,
                 innerHalo = innerHalo,
                 nextPrayerEpochMs = nextInstant.epochMs,
                 isRamadan = isRamadan,
-                isSehari = prefs.timerStyle == "sehari",
+                isSehari = prefs.timerStyle == "sehari" || hasWidgets,
                 sehariNextDashMs = sehariNextTickMs
             )
-            if (nextArtMs > effectiveNowMs + 2_000L && nextArtMs < nextInstant.epochMs - 2_000L) {
+            if (nextArtMs > effectiveNowMs + 2_000L && nextArtMs < rolloverTarget - 2_000L) {
                 scheduleInexactNonWakeupArtTick(context, nextArtMs)
             } else {
                 cancelArtTickAlarm(context)

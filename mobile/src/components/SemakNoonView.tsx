@@ -14,8 +14,12 @@ import type {
 } from "@shared/src/prayer-types";
 import { evaluateSemakNoon } from "../engine/semakNoon";
 import { getNoonCopy } from "../i18n/noonLocale";
+import { getPhase7Copy } from "../i18n/phase7Locale";
 import { playUiMicroTick } from "../services/haptics";
-import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
+import {
+  requestPinHomeWidget,
+  type PhoneAlertsPermissionStatus,
+} from "../services/phoneAlertsBridge";
 import type { StoredLocationMeta } from "../services/scheduleRepository";
 import type { WearWatchStatus } from "../services/wearSyncBridge";
 import {
@@ -73,9 +77,11 @@ export function SemakNoonView({
   onOpenVibrationStyle,
 }: SemakNoonViewProps) {
   const copy = getNoonCopy(preferences.appLanguage);
+  const p7Copy = getPhase7Copy(preferences.appLanguage);
   const [batteryStepsOpen, setBatteryStepsOpen] = useState(false);
   const [testSent, setTestSent] = useState(false);
   const [feelAnswer, setFeelAnswer] = useState<"yes" | "no" | null>(null);
+  const [widgetFeedback, setWidgetFeedback] = useState<string | null>(null);
 
   const summary = evaluateSemakNoon({
     isAndroid: Platform.OS === "android",
@@ -652,6 +658,62 @@ export function SemakNoonView({
           </View>
         )}
       </View>
+
+      {/* Phase 7: Add Home Screen Widget directly from Semak Noon via requestPinAppWidget */}
+      {Platform.OS === "android" && (
+        <View
+          style={[
+            styles.feelCard,
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+          ]}
+        >
+          <Text style={[styles.rowTitle, { color: palette.text }]}>
+            {p7Copy.semakWidgetTitle}
+          </Text>
+          <Text style={[styles.rowSub, { color: palette.muted }]}>
+            {p7Copy.semakWidgetSub}
+          </Text>
+          <View style={styles.causeBtnRow}>
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                void requestPinHomeWidget("wide").then((ok) =>
+                  setWidgetFeedback(
+                    ok ? p7Copy.widgetPinnedHint : p7Copy.widgetManualHint
+                  )
+                );
+              }}
+              style={[styles.goldPillBtn, { backgroundColor: palette.gold }]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.goldPillText, { color: palette.onGold }]}>
+                {p7Copy.semakWidgetAddWideBtn}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                void requestPinHomeWidget("small").then((ok) =>
+                  setWidgetFeedback(
+                    ok ? p7Copy.widgetPinnedHint : p7Copy.widgetManualHint
+                  )
+                );
+              }}
+              style={[styles.outlineActionBtn, { borderColor: palette.border }]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.outlineActionText, { color: palette.text }]}>
+                {p7Copy.semakWidgetAddSmallBtn}
+              </Text>
+            </Pressable>
+          </View>
+          {widgetFeedback && (
+            <Text style={[styles.rowSub, { color: palette.subtle }]}>
+              {widgetFeedback}
+            </Text>
+          )}
+        </View>
+      )}
 
       {/* Honest Android Do Not Disturb settings shortcut (zero Total Silence claims, B14) */}
       {Platform.OS === "android" && (

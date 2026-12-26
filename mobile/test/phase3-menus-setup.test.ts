@@ -329,17 +329,19 @@ describe("Phase 3: Menus, Semak Noon, 5-Step Setup & B11-B14", () => {
     assert.equal(twoIssues.watchStatus, "connected_ready");
   });
 
-  it("never renders placeholder switches for unbuilt features in SettingsScreen", () => {
+  it("wires real Phase 7 Widget & Gentle Glow handlers cleanly in SettingsScreen (zero unbuilt placeholders)", () => {
     const settingsSrc = fs
       .readFileSync(
         path.join(REPO_ROOT, "mobile/src/screens/SettingsScreen.tsx"),
         "utf8"
-      )
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/\/\/.*$/gm, "");
+      );
     assert.ok(
-      !settingsSrc.includes("Cahaya lembut") && !settingsSrc.includes('"Widget"'),
-      "Never show switches/rows for unbuilt features"
+      settingsSrc.includes("requestPinHomeWidget"),
+      "Widget screen must wire real Android requestPinHomeWidget"
+    );
+    assert.ok(
+      settingsSrc.includes("gentleGlowEnabled"),
+      "Gentle glow switch must wire real gentleGlowEnabled preference"
     );
   });
 });

@@ -17,6 +17,29 @@
             android:contentDescription="@null"
             android:scaleType="fitXY" />
 
+        <!-- Phase 7 Gentle Glow: 3 slow breaths on expand then rests (oneshot=true; NEVER before Subuh or Reduce Motion) -->
+        <ProgressBar
+            android:id="@+id/noon_gentle_glow_sun"
+            style="?android:attr/progressBarStyleLarge"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="32dp"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/noon_gentle_glow_sun_anim"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/noon_gentle_glow_moon"
+            style="?android:attr/progressBarStyleLarge"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="32dp"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/noon_gentle_glow_moon_anim"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="116dp"

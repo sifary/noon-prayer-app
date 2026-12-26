@@ -85,6 +85,30 @@ if (hasNoonReleaseSigning) {
       );
     }
 
+    if (!contents.includes("verifyReflectionsReviewedForRelease")) {
+      contents += `
+// Phase 4 Religious Content Guard: fail Play release bundles while any Ramadan reflection has needsReview = true
+tasks.register("verifyReflectionsReviewedForRelease") {
+    doLast {
+        def jsonFile = rootProject.file("../modules/noon-phone-alerts/android/src/main/assets/ramadan-reflections.json")
+        if (!jsonFile.exists()) {
+            throw new GradleException("Missing ramadan-reflections.json asset.")
+        }
+        def text = jsonFile.getText("UTF-8")
+        if (text.contains('"needsReview": true') || text.contains('"needsReview":true')) {
+            throw new GradleException(
+                "Release bundle blocked: one or more Ramadan reflections still have needsReview=true. " +
+                "Human review is required before cutting a release .aab."
+            )
+        }
+    }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    dependsOn("verifyReflectionsReviewedForRelease")
+}
+`;
+    }
+
     cfg.modResults.contents = contents;
     return cfg;
   });

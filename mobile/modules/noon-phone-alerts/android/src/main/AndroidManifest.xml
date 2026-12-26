@@ -23,6 +23,37 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service
+            android:name="com.noon.mobile.alerts.NoonUpdateCheckJobService"
+            android:enabled="true"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Phase 7: Wide (Sehari) & Small (Cincin) Home Screen Widgets -->
+        <receiver
+            android:name="com.noon.mobile.alerts.NoonWideWidgetProvider"
+            android:exported="true"
+            android:label="Noon · Sehari">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/noon_widget_wide_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.noon.mobile.alerts.NoonSmallWidgetProvider"
+            android:exported="true"
+            android:label="Noon · Cincin">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/noon_widget_small_info" />
+        </receiver>
+
         <!-- B7: Private receiver; protected Android system broadcasts still deliver when exported="false" -->
         <receiver
             android:name="com.noon.mobile.alerts.PhonePrayerAlarmReceiver"
@@ -34,6 +65,9 @@
                 <action android:name="com.noon.mobile.ACTION_ART_TICK" />
                 <action android:name="com.noon.mobile.ACTION_COUNTDOWN_DISMISSED" />
                 <action android:name="com.noon.mobile.ACTION_DISABLE_ALWAYS_SHOW" />
+                <action android:name="com.noon.mobile.ACTION_TAP_MOON" />
+                <action android:name="com.noon.mobile.ACTION_TAP_PELITA" />
+                <action android:name="com.noon.mobile.ACTION_DISMISS_UPDATE_NOTICE" />
                 <action android:name="com.noon.mobile.ACTION_SETUP_REMINDER" />
                 <action android:name="com.noon.mobile.ACTION_DISMISS_TRAVEL_STILL_HERE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

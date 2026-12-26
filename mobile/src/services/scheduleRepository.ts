@@ -230,6 +230,10 @@ export function migratePersistedPreferences(
       typeof parsed.seasonalHaloEnabled === "boolean"
         ? parsed.seasonalHaloEnabled
         : true,
+    gentleGlowEnabled:
+      typeof parsed.gentleGlowEnabled === "boolean"
+        ? parsed.gentleGlowEnabled
+        : true,
     rayaDateOffset:
       parsed.rayaDateOffset === -1 || parsed.rayaDateOffset === 1
         ? parsed.rayaDateOffset

@@ -260,7 +260,8 @@ object NoonCountdownNotificationManager {
         val moonTapEnabled: Boolean = false,
         val pelitaTapEnabled: Boolean = false,
         val pelitaLitCount: Int = 7,
-        val showTarikhRayaAction: Boolean = false
+        val showTarikhRayaAction: Boolean = false,
+        val gentleGlowMode: String = "none" // "none" | "sun" | "moon" (NEVER before Subuh or Reduce Motion)
     )
 
     fun showLiveCountdownV2(context: Context, payload: LiveCountdownV2Payload) {
@@ -348,6 +349,15 @@ object NoonCountdownNotificationManager {
             }
             expanded = RemoteViews(context.packageName, R.layout.noon_countdown_cincin_expanded).apply {
                 setImageViewBitmap(R.id.noon_art_bg, payload.expandedBitmap)
+                // Phase 7 Gentle Glow: 3 slow breaths then rests (NEVER before Subuh or Reduce Motion)
+                setViewVisibility(
+                    R.id.noon_gentle_glow_sun,
+                    if (payload.gentleGlowMode == "sun") View.VISIBLE else View.GONE
+                )
+                setViewVisibility(
+                    R.id.noon_gentle_glow_moon,
+                    if (payload.gentleGlowMode == "moon") View.VISIBLE else View.GONE
+                )
                 val overline = payload.overlineOverride?.takeIf { it.isNotBlank() }
                     ?: if (isTightLayout && payload.season.collapsedTag.isNotBlank()) {
                         payload.season.collapsedTag

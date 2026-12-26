@@ -582,6 +582,8 @@ export interface NoonUserPreferences {
   liveCountdownPinned: boolean;
   timerStyle: TimerStyleId;
   seasonalHaloEnabled: boolean;
+  /** Phase 7: Optional gentle 3-breath glow on timer expand (off before Subuh & reduced motion). */
+  gentleGlowEnabled: boolean;
   hapticVibrationUsage: "notification" | "alarm";
   useGlobalOffsets: boolean;
   globalPreEnabled: boolean;

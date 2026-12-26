@@ -75,6 +75,7 @@ import {
   consumeNativePrefUpdates,
   consumeNativeSyncedLocation,
   consumeNativeSyncedSchedule,
+  consumePendingWhatsNew,
   DEFAULT_PHONE_PERMISSIONS,
   findMalaysiaZoneOfflineNative,
   getCountdownHealthStatus,
@@ -84,6 +85,7 @@ import {
   openPhoneNotificationSettings,
   openPhonePrayerChannelSettings,
   requestPhoneNotificationPermission,
+  startPlayInAppUpdate,
   syncPhoneAlertsAndCountdown,
   type CountdownHealthStatus,
   type PhoneAlertsPermissionStatus,
@@ -104,6 +106,7 @@ import { NoonIcon, type NoonIconName } from "./src/components/NoonIcons";
 import { LaunchOverlay } from "./src/components/LaunchOverlay";
 import { HapticsDiagnosticLabModal } from "./src/components/HapticsDiagnosticLabModal";
 import { TimerTesterPreviewModal } from "./src/components/TimerTesterPreviewModal";
+import { WhatsNewModal } from "./src/components/WhatsNewModal";
 import { OnboardingReadinessModal } from "./src/components/OnboardingReadinessModal";
 import { NoonEmblemRevealModal } from "./src/components/NoonEmblemRevealModal";
 import { QuickPrayerAlertSheet } from "./src/components/QuickPrayerAlertSheet";
@@ -223,6 +226,7 @@ function NoonMobileShell() {
   const [refreshing, setRefreshing] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [travelBanner, setTravelBanner] = useState<string | null>(null);
+  const [whatsNewVisible, setWhatsNewVisible] = useState(false);
   const [wearSyncDetailOverride, setWearSyncDetailOverride] = useState<
     string | null
   >(null);
@@ -864,6 +868,18 @@ function NoonMobileShell() {
         setTimerPreviewVisible(true);
         return;
       }
+      if (lower.includes("://update-app")) {
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
+        void startPlayInAppUpdate();
+        return;
+      }
+      if (lower.includes("://whats-new")) {
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
+        setWhatsNewVisible(true);
+        return;
+      }
       if (lower.includes("://setup-resume")) {
         suppressSplashForDeepLinkRef.current = true;
         setLaunchVisible(false);
@@ -1038,6 +1054,11 @@ function NoonMobileShell() {
           permissions: permStatus,
         });
         pendingOnboardingRef.current = shouldPrompt;
+        if (!shouldPrompt) {
+          void consumePendingWhatsNew().then((show) => {
+            if (show && active) setWhatsNewVisible(true);
+          });
+        }
       }
 
       const needsNetworkFetch =
@@ -1735,6 +1756,7 @@ function NoonMobileShell() {
               setOnboardingIsFirstInstall(false);
               setOnboardingVisible(true);
             }}
+            onOpenWhatsNew={() => setWhatsNewVisible(true)}
             onOpenHapticsLab={() => setHapticsLabVisible(true)}
           />
         )}
@@ -1912,6 +1934,14 @@ function NoonMobileShell() {
         palette={palette}
         onUpdatePreferences={handleUpdatePreferences}
         onClose={() => setTimerPreviewVisible(false)}
+      />
+
+      {/* Phase 7 Post-Install Quiet 3-Card What's New Showcase (~20s) */}
+      <WhatsNewModal
+        visible={whatsNewVisible && !launchVisible && !onboardingVisible}
+        appLanguage={preferences.appLanguage}
+        palette={palette}
+        onClose={() => setWhatsNewVisible(false)}
       />
     </SafeAreaView>
   );

@@ -100,6 +100,7 @@ export function createDefaultUserPreferences(
     liveCountdownPinned: true,
     timerStyle: "cincin",
     seasonalHaloEnabled: true,
+    gentleGlowEnabled: true,
     hapticVibrationUsage: "alarm",
     useGlobalOffsets: false,
     globalPreEnabled: true,

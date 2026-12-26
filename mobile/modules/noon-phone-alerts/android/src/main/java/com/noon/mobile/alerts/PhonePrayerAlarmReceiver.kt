@@ -173,6 +173,10 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                 PhonePrayerAlarmScheduler.muteTravelSignal(appContext, signal)
             }
 
+            NoonUpdateManager.ACTION_DISMISS_UPDATE_NOTICE -> {
+                NoonUpdateManager.cancelUpdateNotices(appContext)
+            }
+
             PhonePrayerAlarmScheduler.ACTION_SETUP_REMINDER -> {
                 Log.i(TAG, "Handling silent deferred setup reminder alarm")
                 PhonePrayerAlarmScheduler.handleSetupReminderFired(appContext)
@@ -184,7 +188,11 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
-                Log.i(TAG, "Refreshing phone countdown & chaining next prayer alarm for action=$action")
+                Log.i(TAG, "Refreshing phone countdown, widgets & next prayer alarm for action=$action")
+                if (action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                    NoonUpdateManager.handleAppUpdated(appContext)
+                }
+                NoonUpdateCheckJobService.ensureScheduled(appContext)
                 PhonePrayerAlarmScheduler.syncAlarmsAndCountdown(appContext)
                 PhonePrayerAlarmScheduler.checkTravelAndExpiryHealth(
                     context = appContext,

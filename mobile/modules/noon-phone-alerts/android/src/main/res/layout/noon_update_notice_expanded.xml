@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 7: Quiet Update Notice Notification (`U-Update.png`) with ~6s twinkling stars -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="112dp"
+    android:background="@android:color/transparent">
+
+    <ImageView
+        android:id="@+id/noon_update_art"
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:contentDescription="@null"
+        android:scaleType="fitXY" />
+
+    <!-- Twinkle overlay (oneshot ~6s animation-list; hidden under Reduce Motion) -->
+    <ProgressBar
+        android:id="@+id/noon_update_twinkle"
+        style="?android:attr/progressBarStyleLarge"
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/noon_twinkle_anim"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="118dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/noon_update_kicker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Kemas kini baharu"
+            android:textColor="#E8C680"
+            android:textSize="11.5sp" />
+
+        <TextView
+            android:id="@+id/noon_update_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Noon ada versi baharu"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/noon_update_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:maxLines="2"
+            android:text="Dua halo, widget, dan Kiblat di jam"
+            android:textColor="#E2E6EC"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+</FrameLayout>

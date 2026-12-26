@@ -65,6 +65,15 @@ export interface NoonPhoneAlertsNativeModule {
   openPrayerChannelSettings(): Promise<boolean>;
   openBatterySettings?(): Promise<boolean>;
   cancelCountdownNotification(): Promise<boolean>;
+  getWidgetStatus?(): Promise<{
+    supported: boolean;
+    wideCount: number;
+    smallCount: number;
+  }>;
+  requestPinWidget?(size: "wide" | "small"): Promise<boolean>;
+  startInAppUpdate?(): Promise<boolean>;
+  consumePendingWhatsNew?(): Promise<boolean>;
+  previewUpdateNotice?(): Promise<boolean>;
   getDetailedHapticDiagnostics?(): Promise<string>;
   playDiagnosticProbe?(
     probeId: string,

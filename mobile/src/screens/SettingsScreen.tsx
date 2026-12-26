@@ -36,8 +36,14 @@ import {
   getNoonCopy,
   mapLanguageToNamingPreset,
 } from "../i18n/noonLocale";
+import { getPhase7Copy } from "../i18n/phase7Locale";
 import { playUiMicroTick } from "../services/haptics";
-import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
+import {
+  getHomeWidgetStatus,
+  requestPinHomeWidget,
+  type HomeWidgetStatus,
+  type PhoneAlertsPermissionStatus,
+} from "../services/phoneAlertsBridge";
 import type { StoredLocationMeta } from "../services/scheduleRepository";
 import type { WearWatchStatus } from "../services/wearSyncBridge";
 import {
@@ -68,6 +74,7 @@ export type SettingsSubPage =
   | "main"
   | "semak"
   | "timer"
+  | "widget"
   | "location"
   | "hijri"
   | "naming"
@@ -106,6 +113,7 @@ interface SettingsScreenProps {
   onOpenBatterySettings: () => void;
   onReplayOriginReveal: () => void;
   onOpenReadinessGuide: () => void;
+  onOpenWhatsNew?: () => void;
   onOpenHapticsLab?: () => void;
 }
 
@@ -144,14 +152,37 @@ export function SettingsScreen({
   onOpenBatterySettings,
   onReplayOriginReveal,
   onOpenReadinessGuide,
+  onOpenWhatsNew,
   onOpenHapticsLab,
 }: SettingsScreenProps) {
   const copy = getNoonCopy(preferences.appLanguage);
+  const p7Copy = getPhase7Copy(preferences.appLanguage);
   const [subPage, setSubPage] = useState<SettingsSubPage>("main");
+  const [widgetStatus, setWidgetStatus] = useState<HomeWidgetStatus>({
+    supported: Platform.OS === "android",
+    wideCount: 0,
+    smallCount: 0,
+  });
+  const [widgetPinHint, setWidgetPinHint] = useState<string | null>(null);
   const aboutTapRef = useRef<{ count: number; lastMs: number }>({
     count: 0,
     lastMs: 0,
   });
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    void getHomeWidgetStatus().then(setWidgetStatus);
+  }, [subPage]);
+
+  const handlePinWidget = (size: "wide" | "small") => {
+    void playUiMicroTick();
+    void requestPinHomeWidget(size).then((ok) => {
+      setWidgetPinHint(ok ? p7Copy.widgetPinnedHint : p7Copy.widgetManualHint);
+      setTimeout(() => {
+        void getHomeWidgetStatus().then(setWidgetStatus);
+      }, 1200);
+    });
+  };
 
   useEffect(() => {
     if (initialSubPage && initialSubPage !== "main") {
@@ -474,7 +505,15 @@ export function SettingsScreen({
           </View>
 
           {/* Halo Ramadan dan Raya */}
-          <View style={styles.switchListRow}>
+          <View
+            style={[
+              styles.switchListRow,
+              {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: palette.lineSoft,
+              },
+            ]}
+          >
             <View style={{ flex: 1 }}>
               <Text style={[styles.rowTitle, { color: palette.text }]}>
                 {copy.tetapan.ramadanRayaHaloTitle}
@@ -498,7 +537,114 @@ export function SettingsScreen({
               }
             />
           </View>
+
+          {/* Phase 7: Cahaya lembut (Gentle glow — off before Subuh & under Reduce Motion) */}
+          <View style={styles.switchListRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.rowTitle, { color: palette.text }]}>
+                {p7Copy.gentleGlowTitle}
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.muted }]}>
+                {p7Copy.gentleGlowSub}
+              </Text>
+            </View>
+            <Switch
+              value={preferences.gentleGlowEnabled !== false}
+              disabled={!preferences.liveCountdownNotificationEnabled}
+              onValueChange={(gentleGlowEnabled) =>
+                onUpdatePreferences((p) => ({ ...p, gentleGlowEnabled }))
+              }
+              trackColor={{ false: palette.border, true: palette.track }}
+              thumbColor={
+                preferences.gentleGlowEnabled !== false &&
+                preferences.liveCountdownNotificationEnabled
+                  ? palette.gold
+                  : palette.muted
+              }
+            />
+          </View>
         </View>
+      </ScrollView>
+    );
+  }
+
+  // =========================================================================
+  // SUB-PAGE: WIDGET SKRIN UTAMA (Phase 7: Wide Sehari & Small Cincin)
+  // =========================================================================
+  if (subPage === "widget") {
+    return (
+      <ScrollView
+        style={[styles.screen, { backgroundColor: palette.background }]}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {renderSubHeader(p7Copy.widgetPageTitle)}
+
+        <Text style={[styles.rowSub, { color: palette.muted }]}>
+          {p7Copy.widgetIntro}
+        </Text>
+
+        {/* Wide Widget (Sehari) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+          ]}
+        >
+          <Text style={[styles.cardTitle, { color: palette.text }]}>
+            {p7Copy.widgetWideTitle}
+          </Text>
+          <Text style={[styles.rowSub, { color: palette.muted }]}>
+            {p7Copy.widgetWideSub}
+          </Text>
+          {widgetStatus.wideCount > 0 && (
+            <Text style={[styles.microLabel, { color: palette.emerald }]}>
+              {p7Copy.widgetAddedCount(widgetStatus.wideCount)}
+            </Text>
+          )}
+          <Pressable
+            onPress={() => handlePinWidget("wide")}
+            style={[styles.primaryButton, { backgroundColor: palette.gold }]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.primaryButtonText, { color: palette.onGold }]}>
+              {p7Copy.widgetAddBtn}
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Small Widget (Cincin) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+          ]}
+        >
+          <Text style={[styles.cardTitle, { color: palette.text }]}>
+            {p7Copy.widgetSmallTitle}
+          </Text>
+          <Text style={[styles.rowSub, { color: palette.muted }]}>
+            {p7Copy.widgetSmallSub}
+          </Text>
+          {widgetStatus.smallCount > 0 && (
+            <Text style={[styles.microLabel, { color: palette.emerald }]}>
+              {p7Copy.widgetAddedCount(widgetStatus.smallCount)}
+            </Text>
+          )}
+          <Pressable
+            onPress={() => handlePinWidget("small")}
+            style={[styles.primaryButton, { backgroundColor: palette.gold }]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.primaryButtonText, { color: palette.onGold }]}>
+              {p7Copy.widgetAddBtn}
+            </Text>
+          </Pressable>
+        </View>
+
+        <Text style={[styles.microLabel, { color: palette.subtle }]}>
+          {widgetPinHint ?? p7Copy.widgetManualHint}
+        </Text>
       </ScrollView>
     );
   }
@@ -1280,6 +1426,25 @@ export function SettingsScreen({
             </Text>
           </Pressable>
 
+          {onOpenWhatsNew && (
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                onOpenWhatsNew();
+              }}
+              style={[
+                styles.secondaryButton,
+                { backgroundColor: palette.raised, borderColor: palette.border },
+              ]}
+              accessibilityRole="button"
+            >
+              <NoonIcon name="sun" size={14} color={palette.gold} />
+              <Text style={[styles.secondaryButtonText, { color: palette.text }]}>
+                {p7Copy.whatsNewRowTitle}
+              </Text>
+            </Pressable>
+          )}
+
           <Pressable
             onPress={() => {
               void playUiMicroTick();
@@ -1378,7 +1543,7 @@ export function SettingsScreen({
         )}
       </View>
 
-      {/* Group 1: Pada skrin anda (Widget hidden until Phase 7) */}
+      {/* Group 1: Pada skrin anda (Timer + Home Screen Widget) */}
       <View style={styles.section}>
         <Text style={[styles.groupLabel, { color: palette.muted }]}>
           {copy.tetapan.groupOnScreen}
@@ -1389,7 +1554,19 @@ export function SettingsScreen({
             { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
-          {renderNavRow("timer", copy.tetapan.timerRow, timerValue, "timer", true)}
+          {renderNavRow("timer", copy.tetapan.timerRow, timerValue, "timer", Platform.OS !== "android")}
+          {Platform.OS === "android" &&
+            renderNavRow(
+              "schedule",
+              p7Copy.widgetRowTitle,
+              widgetStatus.wideCount + widgetStatus.smallCount > 0
+                ? p7Copy.widgetRowActiveValue(
+                    widgetStatus.wideCount + widgetStatus.smallCount
+                  )
+                : p7Copy.widgetRowAddValue,
+              "widget",
+              true
+            )}
         </View>
       </View>
 
