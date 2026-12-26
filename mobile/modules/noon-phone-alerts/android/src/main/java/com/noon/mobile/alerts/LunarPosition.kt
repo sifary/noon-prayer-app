@@ -28,7 +28,8 @@ object LunarPosition {
         val altitudeDeg: Double,
         val litFraction: Double,
         val brightSideDeg: Double,
-        val moonToQiblaOffsetDeg: Double
+        val moonToQiblaOffsetDeg: Double,
+        val moonAgeDays: Double = 0.0
     ) {
         val isAboveHorizon: Boolean get() = altitudeDeg > 0.0
     }
@@ -184,12 +185,15 @@ object LunarPosition {
             tan(latDeg * D2R) * cosd(dect) - sind(dect) * cosd(ht)
         ) * R2D
 
+        val moonAge = round((norm(dArg) / 360.0) * 29.530588 * 10.0) / 10.0
+
         return Result(
             azimuthDeg = round(az * 10.0) / 10.0,
             altitudeDeg = round(alt * 10.0) / 10.0,
             litFraction = round(lit * 1000.0) / 1000.0,
             brightSideDeg = round(norm(-(chi - q))),
-            moonToQiblaOffsetDeg = round(norm(qiblaBearingDeg - az) * 10.0) / 10.0
+            moonToQiblaOffsetDeg = round(norm(qiblaBearingDeg - az) * 10.0) / 10.0,
+            moonAgeDays = moonAge
         )
     }
 }

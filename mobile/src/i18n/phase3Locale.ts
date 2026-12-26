@@ -121,6 +121,15 @@ export interface Phase3UiCopy {
     detectLocationBtn: string;
     detectingLocationBtn: string;
     chooseStateDistrictHeading: string;
+    tarikhRayaTitle: string;
+    tarikhRayaOfficial: string;
+    tarikhRayaEarly: string;
+    tarikhRayaLate: string;
+    tarikhRayaNote: string;
+    renunganRamadanTitle: string;
+    renunganRamadanSub: string;
+    sahurAlertTitle: string;
+    sahurAlertSub: string;
   };
   semak: {
     title: string;
@@ -473,6 +482,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       detectLocationBtn: "Kesan lokasi sekarang",
       detectingLocationBtn: "Mengesan lokasi...",
       chooseStateDistrictHeading: "Atau pilih negeri dan daerah",
+      tarikhRayaTitle: "Tarikh Raya",
+      tarikhRayaOfficial: "Rasmi",
+      tarikhRayaEarly: "Sehari awal",
+      tarikhRayaLate: "Sehari lewat",
+      tarikhRayaNote:
+        "Hanya mengalihkan tarikh 1 Syawal tanpa mengubah hari 1 Ramadan (contohnya jika mengikut tarikh Muhammadiyah).",
+      renunganRamadanTitle: "Renungan Ramadan",
+      renunganRamadanSub:
+        "Satu baris renungan tenang dalam peringatan selepas Subuh dan sebelum Maghrib",
+      sahurAlertTitle: "Peringatan Sahur",
+      sahurAlertSub:
+        "Bergetar 30 minit sebelum Imsak sepanjang Ramadan · mati sendiri pada Malam Raya",
     },
     semak: {
       title: "Semak Noon",
@@ -702,6 +723,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       detectLocationBtn: "Detect my location now",
       detectingLocationBtn: "Finding location...",
       chooseStateDistrictHeading: "Or choose state and district",
+      tarikhRayaTitle: "Eid date",
+      tarikhRayaOfficial: "Official",
+      tarikhRayaEarly: "One day early",
+      tarikhRayaLate: "One day late",
+      tarikhRayaNote:
+        "Shifts 1 Shawwal only without changing day 1 of Ramadan (for communities observing Eid a day earlier or later).",
+      renunganRamadanTitle: "Ramadan reflection",
+      renunganRamadanSub:
+        "One short quiet reflection inside existing after-Fajr and before-Maghrib reminders",
+      sahurAlertTitle: "Suhoor alert",
+      sahurAlertSub:
+        "Vibrates 30 minutes before Imsak during Ramadan · turns off automatically on Eid eve",
     },
     semak: {
       title: "Check Noon",
@@ -931,6 +964,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       detectLocationBtn: "Deteksi lokasi sekarang",
       detectingLocationBtn: "Mendeteksi lokasi...",
       chooseStateDistrictHeading: "Atau pilih negeri dan daerah",
+      tarikhRayaTitle: "Tanggal Lebaran",
+      tarikhRayaOfficial: "Resmi",
+      tarikhRayaEarly: "Sehari lebih awal",
+      tarikhRayaLate: "Sehari lebih lambat",
+      tarikhRayaNote:
+        "Hanya menggeser 1 Syawal tanpa mengubah hari 1 Ramadan (misalnya mengikuti ketetapan Muhammadiyah).",
+      renunganRamadanTitle: "Renungan Ramadan",
+      renunganRamadanSub:
+        "Satu baris renungan tenang dalam pengingat sesudah Subuh dan sebelum Maghrib",
+      sahurAlertTitle: "Pengingat Sahur",
+      sahurAlertSub:
+        "Bergetar 30 menit sebelum Imsak selama Ramadan · mati otomatis di Malam Lebaran",
     },
     semak: {
       title: "Periksa Noon",
@@ -1160,6 +1205,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       detectLocationBtn: "تحديد موقعي الآن",
       detectingLocationBtn: "جارٍ تحديد الموقع...",
       chooseStateDistrictHeading: "أو اختر الولاية والمنطقة",
+      tarikhRayaTitle: "تاريخ العيد",
+      tarikhRayaOfficial: "رسمي",
+      tarikhRayaEarly: "أبكر بيوم",
+      tarikhRayaLate: "أبطأ بيوم",
+      tarikhRayaNote:
+        "يحرك تاريخ ١ شوال فقط دون تغيير بداية رمضان.",
+      renunganRamadanTitle: "تأملات رمضان",
+      renunganRamadanSub:
+        "سطر هادئ واحد داخل تنبيه بعد الفجر وقبل المغرب الحاليين",
+      sahurAlertTitle: "تنبيه السحور",
+      sahurAlertSub:
+        "يهتز قبل الإمساك بـ ٣٠ دقيقة خلال رمضان · يتوقف تلقائياً ليلة العيد",
     },
     semak: {
       title: "فحص نون",

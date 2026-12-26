@@ -48,6 +48,8 @@ class PhonePrayerAlertForegroundService : Service() {
         val placeLabel = intent?.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_PLACE_LABEL)
             ?.takeIf { it.isNotBlank() }
             ?: PhonePrayerAlarmScheduler.getCurrentPlaceLabel(appContext)
+        val reflectionLine = intent?.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_REFLECTION_LINE)
+            ?.takeIf { it.isNotBlank() }
 
         NoonCountdownNotificationManager.ensureChannels(appContext)
         val notification = NoonCountdownNotificationManager.buildPrayerStageNudgeNotification(
@@ -59,7 +61,8 @@ class PhonePrayerAlertForegroundService : Service() {
             offsetMinutes = offsetMin,
             placeLabel = placeLabel,
             allowChannelFallbackVibrate = false,
-            appLanguage = prefs.appLanguage
+            appLanguage = prefs.appLanguage,
+            reflectionLine = reflectionLine
         )
 
         val promoted = runCatching {
@@ -104,7 +107,8 @@ class PhonePrayerAlertForegroundService : Service() {
                     phase = phase,
                     offsetMinutes = offsetMin,
                     placeLabel = placeLabel,
-                    appLanguage = prefs.appLanguage
+                    appLanguage = prefs.appLanguage,
+                    reflectionLine = reflectionLine
                 )
             }
         }

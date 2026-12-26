@@ -47,7 +47,8 @@ object NoonTimerRenderer {
         val season: NoonSeasonEngine.SeasonState,
         val moon: LunarPosition.Result,
         val isRtl: Boolean,
-        val lang: String
+        val lang: String,
+        val litPelitaCount: Int = 7
     )
 
     data class SehariRenderInput(
@@ -469,22 +470,21 @@ object NoonTimerRenderer {
             drawCenteredVector(context, canvas, R.drawable.noon_stars, 0f, 0f, wPx, hPx, input.isRtl)
         }
 
-        // Last 10 nights of Ramadan (nights 21..30, when dark)
-        val rDay = input.season.ramadanDay
-        if (input.season.showOuterHalo && rDay != null && rDay in 21..30 && input.sky.showMoonOrStar) {
-            val tenRes = lastTenRes(rDay - 20)
+        // Last 10 nights of Ramadan: 1 star after Maghrib on day 20 -> 10 stars on night 30
+        val tenStars = input.season.lastTenStarCount
+        if (input.season.showOuterHalo && tenStars in 1..10 && input.sky.showMoonOrStar) {
+            val tenRes = lastTenRes(tenStars)
             if (tenRes != 0) {
                 drawCenteredVector(context, canvas, tenRes, 0f, 0f, wPx, hPx, input.isRtl)
             }
         }
 
-        // Raya nights (1..3 Syawal after Maghrib): 7 glowing pelita along the lower hill (H-Raya.png)
-        if (input.season.showOuterHalo && input.season.phase == NoonSeasonEngine.SeasonPhase.RAYA) {
-            if (input.sky.showMoonOrStar || input.sky == NoonSeasonEngine.SkyId.AFTERGLOW) {
-                drawCenteredVector(context, canvas, R.drawable.noon_pelita_7, 0f, 0f, wPx, hPx, input.isRtl)
-            } else if (shouldShowKetupat(input.season, input.sky, input.lang)) {
-                drawCenteredVector(context, canvas, R.drawable.noon_ketupat, 0f, 0f, wPx, hPx, input.isRtl)
-            }
+        // Malam Raya & 1..3 Syawal: pelita (night) & ketupat (day) strictly for ms/id; plain sky for en/ar
+        if (input.season.showPelita && (input.sky.showMoonOrStar || input.sky == NoonSeasonEngine.SkyId.AFTERGLOW)) {
+            val pelitaRes = pelitaRes(input.litPelitaCount)
+            drawCenteredVector(context, canvas, pelitaRes, 0f, 0f, wPx, hPx, input.isRtl)
+        } else if (shouldShowKetupat(input.season, input.sky, input.lang)) {
+            drawCenteredVector(context, canvas, R.drawable.noon_ketupat, 0f, 0f, wPx, hPx, input.isRtl)
         }
     }
 
@@ -494,8 +494,7 @@ object NoonTimerRenderer {
         lang: String
     ): Boolean {
         val lc = lang.lowercase(Locale.ROOT)
-        return season.showOuterHalo &&
-            season.phase == NoonSeasonEngine.SeasonPhase.RAYA &&
+        return season.showKetupat &&
             (lc == "ms" || lc == "id") &&
             sky.showSun
     }
@@ -838,6 +837,17 @@ object NoonTimerRenderer {
         NoonSeasonEngine.SkyId.ISYAK -> R.drawable.noon_sky_isyak_small
         NoonSeasonEngine.SkyId.NIGHT -> R.drawable.noon_sky_night_small
         NoonSeasonEngine.SkyId.NIGHT_LATE -> R.drawable.noon_sky_night_late_small
+    }
+
+    private fun pelitaRes(litCount0To7: Int): Int = when (litCount0To7.coerceIn(0, 7)) {
+        0 -> R.drawable.noon_pelita_0
+        1 -> R.drawable.noon_pelita_1
+        2 -> R.drawable.noon_pelita_2
+        3 -> R.drawable.noon_pelita_3
+        4 -> R.drawable.noon_pelita_4
+        5 -> R.drawable.noon_pelita_5
+        6 -> R.drawable.noon_pelita_6
+        else -> R.drawable.noon_pelita_7
     }
 
     private fun lastTenRes(nightIndex1To10: Int): Int = when (nightIndex1To10.coerceIn(1, 10)) {

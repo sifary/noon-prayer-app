@@ -101,8 +101,32 @@ class NoonScheduleSyncJobService : JobService() {
             val freshJson = currentObj.toString()
             PhonePrayerAlarmScheduler.saveNativeRefreshedSchedule(context, freshJson)
             NoonCountdownNotificationManager.cancelScheduleHealthPrompt(context)
+            fetchRemoteSeasonConfigBestEffort(context)
             Log.i(TAG, "Schedule download succeeded: zone=${loc.zone}, days=${mergedDays.length()}")
             return true
+        }
+
+        /**
+         * Phase 4: Best-effort fetch of static `/v1/season-config.json` override file.
+         * Falls back silently to bundled copy if offline or malformed.
+         */
+        fun fetchRemoteSeasonConfigBestEffort(context: Context) {
+            runCatching {
+                val conn = (URL("$API_BASE_URL/v1/season-config.json").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5_000
+                    readTimeout = 5_000
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    if (conn.responseCode in 200..299) {
+                        val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        NoonRamadanReflections.saveRemoteConfigIfValid(context, raw)
+                    }
+                } finally {
+                    conn.disconnect()
+                }
+            }
         }
 
         private fun fetchMonth(

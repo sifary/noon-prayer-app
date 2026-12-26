@@ -52,6 +52,38 @@ object NoonPhoneHapticsEngine {
         }
     }
 
+    /**
+     * Phase 4 Easter Egg tactile tick (lighting a pelita lamp):
+     * Plays one short, crisp tick (honoring Reduced-Sensory with a gentle low-amplitude pulse).
+     */
+    fun playShortTick(context: Context, reducedSensory: Boolean): Boolean {
+        val vibrator = getVibrator(context)
+        if (!vibrator.hasVibrator()) return false
+        return runCatching {
+            val amp = if (reducedSensory) 42 else 110
+            val durMs = if (reducedSensory) 18L else 26L
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = if (!reducedSensory && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+                } else {
+                    VibrationEffect.createOneShot(durMs, amp)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val attrs = VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_TOUCH)
+                        .build()
+                    vibrator.vibrate(effect, attrs)
+                } else {
+                    vibrator.vibrate(effect)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(durMs)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
     fun logDiagnosticNote(eventType: String, payloadJson: String): Boolean {
         val note = JSONObject().apply {
             put("timestampMs", System.currentTimeMillis())

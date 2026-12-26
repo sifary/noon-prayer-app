@@ -48,6 +48,7 @@ object NoonSeasonEngine {
         PRE_RAMADAN_EVE,
         RAMADAN,
         RAMADAN_LAST_EVE,
+        MALAM_RAYA,
         RAYA
     }
 
@@ -86,7 +87,17 @@ object NoonSeasonEngine {
         val daysToRaya: Int?,
         val expandedCincinLine: String,
         val expandedSehariLine: String,
-        val collapsedTag: String
+        val collapsedTag: String,
+        val isMalamRaya: Boolean = false,
+        val isBerbukaAfterglow: Boolean = false,
+        val isNuzulDay: Boolean = false,
+        val lastTenStarCount: Int = 0,
+        val isEidMorningBeforeSyuruk: Boolean = false,
+        val showTarikhRayaButton: Boolean = false,
+        val showSahurToggle: Boolean = false,
+        val showPelita: Boolean = false,
+        val showKetupat: Boolean = false,
+        val rayaClosingGreeting: String = ""
     )
 
     private data class CountryDates(
@@ -246,9 +257,17 @@ object NoonSeasonEngine {
         hijriOffsetDays: Int,
         hijriTransition: String,
         seasonalHaloEnabled: Boolean,
-        lang: String
+        lang: String,
+        isBerbukaAfterglow: Boolean = false,
+        isBeforeSyuruk: Boolean = false,
+        isBeforeFajr: Boolean = false,
+        rayaDateOffset: Int = 0,
+        isRayaConfirmedTomorrow: Boolean = false
     ): SeasonState {
         val lc = lang.lowercase(Locale.ROOT)
+        val isMalayOrIndo = lc == "ms" || lc == "id"
+        val closingGreeting = copyRayaAfterLamps(lc)
+
         fun everyday() = SeasonState(
             phase = SeasonPhase.EVERYDAY,
             showOuterHalo = false,
@@ -264,24 +283,38 @@ object NoonSeasonEngine {
             daysToRaya = null,
             expandedCincinLine = copyEverydayOverline(lc),
             expandedSehariLine = "",
-            collapsedTag = ""
+            collapsedTag = "",
+            rayaClosingGreeting = closingGreeting
         )
 
         val offset = hijriOffsetDays.coerceIn(-2, 2)
+        val rayaShift = rayaDateOffset.coerceIn(-1, 1)
         val cc = countryCode.trim().uppercase(Locale.ROOT)
-        val bundled = loadBundledDates(context)[cc]
+        val baseBundled = loadBundledDates(context)[cc]
+        val remoteOverride = NoonRamadanReflections.getRemoteDateOverride(context, cc)
+        val bundled = if (remoteOverride != null) {
+            CountryDates(
+                ramadanStart = remoteOverride.ramadanStart ?: baseBundled?.ramadanStart,
+                syawalStart = remoteOverride.syawalStart ?: baseBundled?.syawalStart
+            )
+        } else {
+            baseBundled
+        }
 
+        val rayaConfirmed = isRayaConfirmedTomorrow || rayaShift != 0 || remoteOverride?.syawalStart != null
         var phase = SeasonPhase.EVERYDAY
         var daysToRamadan: Int? = null
         var ramadanDay: Int? = null
         var syawalDay: Int? = null
+        var totalRamadanDays = 30
         var resolvedFromBundled = false
 
         if (bundled?.ramadanStart != null && bundled.syawalStart != null) {
             val effRamStart = bundled.ramadanStart.minusDays(offset.toLong())
-            val effSyawalStart = bundled.syawalStart.minusDays(offset.toLong())
+            val effSyawalStart = bundled.syawalStart.minusDays(offset.toLong()).plusDays(rayaShift.toLong())
             val diffToRam = ChronoUnit.DAYS.between(gregorianDate, effRamStart).toInt()
             val diffToSyawal = ChronoUnit.DAYS.between(gregorianDate, effSyawalStart).toInt()
+            totalRamadanDays = ChronoUnit.DAYS.between(effRamStart, effSyawalStart).toInt().coerceIn(29, 30)
 
             if (diffToRam <= 40 && diffToSyawal >= -10) {
                 resolvedFromBundled = true
@@ -297,12 +330,19 @@ object NoonSeasonEngine {
                     }
                     diffToRam <= 0 && diffToSyawal >= 1 -> {
                         val rDay = (ChronoUnit.DAYS.between(effRamStart, gregorianDate).toInt() + 1).coerceIn(1, 30)
-                        if (diffToSyawal == 1 && isAtOrAfterMaghrib) {
-                            phase = SeasonPhase.RAMADAN_LAST_EVE
-                            ramadanDay = rDay
-                        } else {
-                            phase = SeasonPhase.RAMADAN
-                            ramadanDay = rDay
+                        when {
+                            diffToSyawal == 1 && isAtOrAfterMaghrib -> {
+                                phase = if (rayaConfirmed) SeasonPhase.MALAM_RAYA else SeasonPhase.RAMADAN_LAST_EVE
+                                ramadanDay = rDay
+                            }
+                            rDay == 29 && isAtOrAfterMaghrib && !rayaConfirmed -> {
+                                phase = SeasonPhase.RAMADAN_LAST_EVE
+                                ramadanDay = 29
+                            }
+                            else -> {
+                                phase = SeasonPhase.RAMADAN
+                                ramadanDay = rDay
+                            }
                         }
                     }
                     diffToSyawal in -2..0 -> {
@@ -316,34 +356,42 @@ object NoonSeasonEngine {
         if (!resolvedFromBundled) {
             val parsed = parseHijriIso(hijriDateIso)
             if (parsed != null) {
-                val maghribShift = if (hijriTransition == "maghrib" && isAtOrAfterMaghrib) 1 else 0
+                // Phase 4: Ramadan day comes from each day's Hijri date + user offset, not Maghrib-shifted date
                 val daytime = shiftHijri(parsed, offset)
-                val eff = shiftHijri(parsed, offset + maghribShift)
                 when {
                     daytime.month == 8 && daytime.day >= 29 && isAtOrAfterMaghrib -> {
                         phase = SeasonPhase.PRE_RAMADAN_EVE
                         daysToRamadan = 1
                     }
-                    eff.month == 8 -> {
-                        val len = hijriMonthDays(eff.year, 8)
+                    daytime.month == 8 -> {
+                        val len = hijriMonthDays(daytime.year, 8)
                         phase = SeasonPhase.PRE_RAMADAN
-                        daysToRamadan = (len - eff.day + 1).coerceIn(1, 30)
+                        daysToRamadan = (len - daytime.day + 1).coerceIn(1, 30)
                     }
-                    eff.month == 7 && eff.day == 30 -> {
+                    daytime.month == 7 && daytime.day == 30 -> {
                         phase = SeasonPhase.PRE_RAMADAN
                         daysToRamadan = 30
                     }
-                    daytime.month == 9 && daytime.day == 29 && isAtOrAfterMaghrib -> {
-                        phase = SeasonPhase.RAMADAN_LAST_EVE
-                        ramadanDay = 29
+                    daytime.month == 9 -> {
+                        val rDay = daytime.day.coerceIn(1, 30)
+                        when {
+                            rDay == 29 && isAtOrAfterMaghrib -> {
+                                phase = if (rayaConfirmed && rayaShift < 0) SeasonPhase.MALAM_RAYA else SeasonPhase.RAMADAN_LAST_EVE
+                                ramadanDay = 29
+                            }
+                            rDay == 30 && isAtOrAfterMaghrib -> {
+                                phase = if (rayaConfirmed) SeasonPhase.MALAM_RAYA else SeasonPhase.RAMADAN_LAST_EVE
+                                ramadanDay = 30
+                            }
+                            else -> {
+                                phase = SeasonPhase.RAMADAN
+                                ramadanDay = rDay
+                            }
+                        }
                     }
-                    eff.month == 9 -> {
-                        phase = SeasonPhase.RAMADAN
-                        ramadanDay = eff.day.coerceIn(1, 30)
-                    }
-                    eff.month == 10 && eff.day in 1..3 -> {
+                    daytime.month == 10 && daytime.day in 1..3 -> {
                         phase = SeasonPhase.RAYA
-                        syawalDay = eff.day
+                        syawalDay = daytime.day
                     }
                 }
             }
@@ -352,6 +400,13 @@ object NoonSeasonEngine {
         if (phase == SeasonPhase.EVERYDAY) return everyday()
 
         val showOuter = seasonalHaloEnabled
+        fun computeLastTenStars(rDay: Int?): Int {
+            if (!showOuter || rDay == null) return 0
+            if (isAtOrAfterMaghrib && rDay in 20..29) return rDay - 19
+            if (isBeforeFajr && rDay in 21..30) return rDay - 20
+            return 0
+        }
+
         return when (phase) {
             SeasonPhase.PRE_RAMADAN -> {
                 val d = (daysToRamadan ?: 1).coerceIn(1, 30)
@@ -370,7 +425,9 @@ object NoonSeasonEngine {
                     daysToRaya = null,
                     expandedCincinLine = if (showOuter) copyPreRamadanExpanded(lc, d) else copyEverydayOverline(lc),
                     expandedSehariLine = if (showOuter) copyPreRamadanSehari(lc, d) else "",
-                    collapsedTag = if (showOuter) copyPreRamadanCollapsed(lc, d) else ""
+                    collapsedTag = if (showOuter) copyPreRamadanCollapsed(lc, d) else "",
+                    showSahurToggle = d <= 7,
+                    rayaClosingGreeting = closingGreeting
                 )
             }
             SeasonPhase.PRE_RAMADAN_EVE -> SeasonState(
@@ -388,7 +445,32 @@ object NoonSeasonEngine {
                 daysToRaya = null,
                 expandedCincinLine = if (showOuter) copyWaitingAnnouncement(lc) else copyEverydayOverline(lc),
                 expandedSehariLine = if (showOuter) copyWaitingAnnouncement(lc) else "",
-                collapsedTag = if (showOuter) copyWaitingCollapsed(lc) else ""
+                collapsedTag = if (showOuter) copyWaitingCollapsed(lc) else "",
+                showSahurToggle = true,
+                rayaClosingGreeting = closingGreeting
+            )
+            SeasonPhase.MALAM_RAYA -> SeasonState(
+                phase = SeasonPhase.MALAM_RAYA,
+                showOuterHalo = showOuter,
+                outerLeft = 0,
+                outerWhole = true,
+                outerIsGold = true,
+                lastUnconfirmed = false,
+                isRamadan = false,
+                isSahurWindow = false,
+                ramadanDay = null,
+                syawalDay = 1,
+                daysToRamadan = null,
+                daysToRaya = null,
+                expandedCincinLine = if (showOuter) copyRayaCincin(lc) else copyEverydayOverline(lc),
+                expandedSehariLine = if (showOuter) copyRayaSehari(lc) else "",
+                collapsedTag = if (showOuter) copyRayaCollapsed(lc, 1) else "",
+                isMalamRaya = true,
+                showTarikhRayaButton = true,
+                showSahurToggle = false,
+                showPelita = showOuter && isMalayOrIndo,
+                showKetupat = false,
+                rayaClosingGreeting = closingGreeting
             )
             SeasonPhase.RAMADAN_LAST_EVE -> {
                 val rDay = (ramadanDay ?: 29).coerceIn(1, 30)
@@ -405,39 +487,66 @@ object NoonSeasonEngine {
                     syawalDay = null,
                     daysToRamadan = null,
                     daysToRaya = 1,
-                    expandedCincinLine = if (showOuter) copyWaitingAnnouncement(lc) else copyEverydayOverline(lc),
-                    expandedSehariLine = if (showOuter) copyWaitingAnnouncement(lc) else "",
-                    collapsedTag = if (showOuter) copyWaitingCollapsed(lc) else ""
+                    expandedCincinLine = if (showOuter) {
+                        if (isBerbukaAfterglow) copySelamatBerbuka(lc) else copyWaitingAnnouncement(lc)
+                    } else copyEverydayOverline(lc),
+                    expandedSehariLine = if (showOuter) {
+                        if (isBerbukaAfterglow) copySelamatBerbuka(lc) else copyWaitingAnnouncement(lc)
+                    } else "",
+                    collapsedTag = if (showOuter) copyWaitingCollapsed(lc) else "",
+                    isBerbukaAfterglow = isBerbukaAfterglow,
+                    lastTenStarCount = computeLastTenStars(rDay),
+                    showTarikhRayaButton = true,
+                    showSahurToggle = true,
+                    rayaClosingGreeting = closingGreeting
                 )
             }
             SeasonPhase.RAMADAN -> {
                 val rDay = (ramadanDay ?: 1).coerceIn(1, 30)
-                val left = (31 - rDay).coerceIn(1, 30)
+                val left = (totalRamadanDays + 1 - rDay).coerceIn(1, 30)
                 val sahur = isSahurWindow
+                val isNuzul = rDay == 17
+                val cincinLine = when {
+                    !showOuter -> copyEverydayOverline(lc)
+                    isBerbukaAfterglow -> copySelamatBerbuka(lc)
+                    sahur -> copyRamadanSahur(lc, rDay)
+                    isNuzul -> copyNuzulExpanded(lc, rDay)
+                    else -> copyRamadanExpanded(lc, rDay, left)
+                }
+                val sehariLine = when {
+                    !showOuter -> ""
+                    isBerbukaAfterglow -> copySelamatBerbuka(lc)
+                    sahur -> copyRamadanSahur(lc, rDay)
+                    isNuzul -> copyNuzulSehari(lc, rDay)
+                    else -> copyRamadanDayOnly(lc, rDay)
+                }
                 SeasonState(
                     phase = phase,
                     showOuterHalo = showOuter,
                     outerLeft = left,
                     outerWhole = false,
                     outerIsGold = false,
-                    lastUnconfirmed = true,
+                    lastUnconfirmed = !rayaConfirmed || totalRamadanDays == 30,
                     isRamadan = true,
                     isSahurWindow = sahur,
                     ramadanDay = rDay,
                     syawalDay = null,
                     daysToRamadan = null,
                     daysToRaya = left,
-                    expandedCincinLine = if (showOuter) {
-                        if (sahur) copyRamadanSahur(lc, rDay) else copyRamadanExpanded(lc, rDay, left)
-                    } else copyEverydayOverline(lc),
-                    expandedSehariLine = if (showOuter) {
-                        if (sahur) copyRamadanSahur(lc, rDay) else copyRamadanDayOnly(lc, rDay)
-                    } else "",
-                    collapsedTag = if (showOuter) copyRamadanDayOnly(lc, rDay) else ""
+                    expandedCincinLine = cincinLine,
+                    expandedSehariLine = sehariLine,
+                    collapsedTag = if (showOuter) copyRamadanDayOnly(lc, rDay) else "",
+                    isBerbukaAfterglow = isBerbukaAfterglow,
+                    isNuzulDay = isNuzul,
+                    lastTenStarCount = computeLastTenStars(rDay),
+                    showTarikhRayaButton = rDay >= 27,
+                    showSahurToggle = true,
+                    rayaClosingGreeting = closingGreeting
                 )
             }
             SeasonPhase.RAYA -> {
                 val sDay = (syawalDay ?: 1).coerceIn(1, 3)
+                val isEidMorning = sDay == 1 && isBeforeSyuruk
                 SeasonState(
                     phase = phase,
                     showOuterHalo = showOuter,
@@ -451,13 +560,39 @@ object NoonSeasonEngine {
                     syawalDay = sDay,
                     daysToRamadan = null,
                     daysToRaya = null,
-                    expandedCincinLine = if (showOuter) copyRayaCincin(lc) else copyEverydayOverline(lc),
-                    expandedSehariLine = if (showOuter) copyRayaSehari(lc) else "",
-                    collapsedTag = if (showOuter) copyRayaCollapsed(lc, sDay) else ""
+                    expandedCincinLine = when {
+                        !showOuter -> copyEverydayOverline(lc)
+                        isEidMorning -> copyEidPrayerMorning(lc)
+                        sDay == 1 -> copyRayaCincin(lc)
+                        else -> copyRayaSehari(lc)
+                    },
+                    expandedSehariLine = when {
+                        !showOuter -> ""
+                        isEidMorning -> copyEidPrayerMorning(lc)
+                        else -> copyRayaSehari(lc)
+                    },
+                    collapsedTag = if (showOuter) copyRayaCollapsed(lc, sDay) else "",
+                    isEidMorningBeforeSyuruk = isEidMorning,
+                    showTarikhRayaButton = sDay == 1,
+                    showSahurToggle = false,
+                    showPelita = showOuter && isMalayOrIndo,
+                    showKetupat = showOuter && isMalayOrIndo,
+                    rayaClosingGreeting = closingGreeting
                 )
             }
             SeasonPhase.EVERYDAY -> everyday()
         }
+    }
+
+    /**
+     * Phase 4: True on the evening of 29 Syaaban, the next morning (1 Ramadan),
+     * or the evening of 29 Ramadan so Noon refreshes official timetables & static config.
+     */
+    fun isMoonSightingRefreshWindow(season: SeasonState, isAtOrAfterMaghrib: Boolean, isMorning: Boolean): Boolean {
+        if (season.phase == SeasonPhase.PRE_RAMADAN_EVE && isAtOrAfterMaghrib) return true
+        if (season.phase == SeasonPhase.RAMADAN && season.ramadanDay == 1 && isMorning) return true
+        if (season.phase == SeasonPhase.RAMADAN_LAST_EVE && isAtOrAfterMaghrib) return true
+        return false
     }
 
     fun localizeBerbuka(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
@@ -630,18 +765,44 @@ object NoonSeasonEngine {
     private fun copyRamadanDayOnly(lc: String, day: Int): String =
         if (lc == "ar") "$day رمضان" else "$day Ramadan"
 
+    private fun copySelamatBerbuka(lc: String): String = when (lc) {
+        "ms", "id" -> "Selamat berbuka"
+        "ar" -> "إفطاراً هنيئاً"
+        else -> "Have a peaceful iftar"
+    }
+
+    private fun copyNuzulExpanded(lc: String, day: Int): String =
+        if (lc == "ar") "$day رمضان · نزول القرآن" else "$day Ramadan · Nuzul Al-Quran"
+
+    private fun copyNuzulSehari(lc: String, day: Int): String =
+        if (lc == "ar") "نزول القرآن" else "$day Ram · Nuzul Al-Quran"
+
+    private fun copyEidPrayerMorning(lc: String): String = when (lc) {
+        "ms" -> "Solat Aidilfitri pagi ini"
+        "id" -> "Salat Idulfitri pagi ini"
+        "ar" -> "صلاة العيد هذا الصباح"
+        else -> "Eid prayer this morning"
+    }
+
     private fun copyRayaCincin(lc: String): String = when (lc) {
         "ms" -> "Selamat Hari Raya Aidilfitri"
-        "id" -> "Selamat Hari Raya Idulfitri"
-        "ar" -> "عيد فطر مبارك"
+        "id" -> "Selamat Idulfitri"
+        "ar" -> "عيد مبارك"
         else -> "Eid Mubarak"
     }
 
     private fun copyRayaSehari(lc: String): String = when (lc) {
         "ms" -> "Selamat Hari Raya"
-        "id" -> "Selamat Hari Raya"
+        "id" -> "Selamat Idulfitri"
         "ar" -> "عيد مبارك"
-        else -> "Happy Eid"
+        else -> "Eid Mubarak"
+    }
+
+    private fun copyRayaAfterLamps(lc: String): String = when (lc) {
+        "ms" -> "Maaf zahir dan batin"
+        "id" -> "Mohon maaf lahir dan batin"
+        "ar" -> "كل عام وأنتم بخير"
+        else -> "Wishing you peace this Eid"
     }
 
     private fun copyRayaCollapsed(lc: String, syawalDay: Int): String = when (lc) {

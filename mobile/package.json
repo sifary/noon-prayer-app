@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test test/launch-and-hijri.test.ts test/schedule-and-wear-sync.test.ts test/location-format.test.ts test/phase1-repairs.test.ts test/phase2-timer.test.ts test/phase3-menus-setup.test.ts",
+    "test": "node --import tsx --test test/launch-and-hijri.test.ts test/schedule-and-wear-sync.test.ts test/location-format.test.ts test/phase1-repairs.test.ts test/phase2-timer.test.ts test/phase3-menus-setup.test.ts test/phase4-ramadan-raya.test.ts",
     "export:android": "expo export --platform android --output-dir dist-android",
     "export:web": "expo export --platform web --output-dir dist-web",
     "ios": "expo run:ios"

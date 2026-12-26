@@ -41,12 +41,17 @@ object PhonePrayerAlarmScheduler {
     private const val KEY_PINNED_SWIPES_CSV = "pinned_swipe_timestamps_csv"
     private const val KEY_PENDING_NATIVE_PIN_DISABLED = "pending_native_pin_disabled"
     private const val KEY_TESTER_PREVIEW_EPOCH_MS = "tester_preview_epoch_ms"
+    private const val KEY_PELITA_DATE = "pelita_lit_date"
+    private const val KEY_PELITA_COUNT = "pelita_lit_count"
+    private const val KEY_PELITA_GREETING_UNTIL_MS = "pelita_greeting_until_ms"
 
     const val ACTION_PRAYER_ALERT = "com.noon.mobile.ACTION_PRAYER_ALERT"
     const val ACTION_COUNTDOWN_ROLLOVER = "com.noon.mobile.ACTION_COUNTDOWN_ROLLOVER"
     const val ACTION_ART_TICK = "com.noon.mobile.ACTION_ART_TICK"
     const val ACTION_COUNTDOWN_DISMISSED = "com.noon.mobile.ACTION_COUNTDOWN_DISMISSED"
     const val ACTION_DISABLE_ALWAYS_SHOW = "com.noon.mobile.ACTION_DISABLE_ALWAYS_SHOW"
+    const val ACTION_TAP_MOON = "com.noon.mobile.ACTION_TAP_MOON"
+    const val ACTION_TAP_PELITA = "com.noon.mobile.ACTION_TAP_PELITA"
     const val ACTION_SETUP_REMINDER = "com.noon.mobile.ACTION_SETUP_REMINDER"
     const val ACTION_DISMISS_TRAVEL_STILL_HERE = "com.noon.mobile.ACTION_DISMISS_TRAVEL_STILL_HERE"
 
@@ -56,6 +61,7 @@ object PhonePrayerAlarmScheduler {
     const val EXTRA_PHASE = "phase"
     const val EXTRA_OFFSET_MINUTES = "offset_minutes"
     const val EXTRA_PLACE_LABEL = "place_label"
+    const val EXTRA_REFLECTION_LINE = "reflection_line"
     const val EXTRA_TRAVEL_SIGNAL = "travel_signal"
 
     private const val REQUEST_CODE_NEXT_ALERT = 6810
@@ -121,6 +127,9 @@ object PhonePrayerAlarmScheduler {
         val seasonalHaloEnabled: Boolean,
         val hijriOffsetDays: Int,
         val hijriTransition: String,
+        val rayaDateOffset: Int,
+        val ramadanReflectionsEnabled: Boolean,
+        val sahurAlertEnabled: Boolean,
         val vibrationUsage: String,
         val namingPreset: String,
         val customNames: Map<String, String>,
@@ -621,6 +630,9 @@ object PhonePrayerAlarmScheduler {
             seasonalHaloEnabled = obj.optBoolean("seasonalHaloEnabled", true),
             hijriOffsetDays = obj.optInt("hijriOffsetDays", 0).coerceIn(-2, 2),
             hijriTransition = if (obj.optString("hijriTransition", "maghrib") == "midnight") "midnight" else "maghrib",
+            rayaDateOffset = obj.optInt("rayaDateOffset", 0).coerceIn(-1, 1),
+            ramadanReflectionsEnabled = obj.optBoolean("ramadanReflectionsEnabled", true),
+            sahurAlertEnabled = obj.optBoolean("sahurAlertEnabled", false),
             vibrationUsage = effectiveUsage,
             namingPreset = obj.optString("namingPreset", "malaysia"),
             customNames = customMap,
@@ -644,6 +656,67 @@ object PhonePrayerAlarmScheduler {
         } else {
             true
         }
+    }
+
+    /**
+     * Phase 4 Easter Egg 1: Tap the moon in expanded timer -> temporarily swap overline
+     * with tonight's Ramadan reflection (or moon age outside Ramadan) until next redraw.
+     */
+    fun handleMoonTapped(context: Context) {
+        val previewMs = getTesterPreviewEpochMs(context)
+        val effectiveNowMs = previewMs ?: System.currentTimeMillis()
+        renderAndPostCountdown(
+            context = context,
+            effectiveNowMs = effectiveNowMs,
+            isPreviewMode = previewMs != null,
+            showLetStayHiddenAction = false,
+            forceShow = false,
+            moonTapSwapRequested = true
+        )
+    }
+
+    /**
+     * Phase 4 Easter Egg 2: Tap the pelita strip on Malam Raya / 1-3 Syawal nights.
+     * Lights one more lamp (up to 7), plays 1 short tactile tick if phone vibration is on
+     * (honoring Reduced-Sensory), and returns `true` when the 7th lamp triggers the 1-minute greeting.
+     */
+    fun handlePelitaTapped(context: Context): Boolean {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = readStoredPrefs(context)
+        val storedLoc = readStoredLocation(context) ?: return false
+        val previewMs = getTesterPreviewEpochMs(context)
+        val effectiveNowMs = previewMs ?: System.currentTimeMillis()
+        val zoneId = runCatching { ZoneId.of(storedLoc.timezone) }.getOrElse { ZoneId.systemDefault() }
+        val dateKey = Instant.ofEpochMilli(effectiveNowMs).atZone(zoneId).toLocalDate().toString()
+
+        val savedDate = sp.getString(KEY_PELITA_DATE, "")
+        val prevCount = if (savedDate == dateKey) sp.getInt(KEY_PELITA_COUNT, 0) else 0
+        val nextCount = (prevCount + 1).coerceIn(1, 7)
+
+        val hitSeven = nextCount == 7 && prevCount < 7
+        val editor = sp.edit()
+            .putString(KEY_PELITA_DATE, dateKey)
+            .putInt(KEY_PELITA_COUNT, nextCount)
+        if (hitSeven) {
+            editor.putLong(KEY_PELITA_GREETING_UNTIL_MS, System.currentTimeMillis() + 60_000L)
+        }
+        editor.apply()
+
+        if (prefs.phoneAlertsEnabled) {
+            NoonPhoneHapticsEngine.playShortTick(
+                context = context,
+                reducedSensory = prefs.reducedSensoryHaptics
+            )
+        }
+
+        renderAndPostCountdown(
+            context = context,
+            effectiveNowMs = effectiveNowMs,
+            isPreviewMode = previewMs != null,
+            showLetStayHiddenAction = false,
+            forceShow = false
+        )
+        return hitSeven
     }
 
     /**
@@ -728,15 +801,51 @@ object PhonePrayerAlarmScheduler {
         }
 
         val daysArray = scheduleObj.optJSONArray("days") ?: JSONArray()
-        val allInstants = collectPrayerInstants(daysArray, zoneId, prefs, isRamadanForLabels = false, includeImsak = true)
-        val nextAlert = findNextDeduplicatedAlert(allInstants, prefs, nowEpochMs)
+        val localDate = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId).toLocalDate()
+        val todayEpochs = buildDayScheduleEpochs(daysArray, localDate, zoneId)
+        val todaySeason = todayEpochs?.let {
+            NoonSeasonEngine.resolveSeason(
+                context = context,
+                gregorianDate = localDate,
+                hijriDateIso = it.hijriDate,
+                countryCode = storedLoc.countryCode,
+                isAtOrAfterMaghrib = nowEpochMs >= it.maghribMs,
+                isSahurWindow = false,
+                hijriOffsetDays = prefs.hijriOffsetDays,
+                hijriTransition = prefs.hijriTransition,
+                seasonalHaloEnabled = prefs.seasonalHaloEnabled,
+                lang = prefs.appLanguage,
+                isBeforeSyuruk = nowEpochMs < it.sunriseMs,
+                isBeforeFajr = nowEpochMs < it.fajrMs,
+                rayaDateOffset = prefs.rayaDateOffset
+            )
+        }
+        val isRamadanNow = todaySeason?.isRamadan == true && todaySeason.isMalamRaya != true
+        val allInstants = collectPrayerInstants(
+            daysArray,
+            zoneId,
+            prefs,
+            isRamadanForLabels = isRamadanNow,
+            includeImsak = isRamadanNow
+        )
+        val nextAlert = findNextDeduplicatedAlert(allInstants, prefs, nowEpochMs, isRamadanNow)
         if (nextAlert != null) {
             val placeLabel = NoonPlaceFormatter.format(
                 location = storedLoc,
                 surface = NoonPlaceFormatter.Surface.REMINDER,
                 lang = prefs.appLanguage
             ).place
-            scheduleExactOrFallbackAlert(context, nextAlert, placeLabel)
+            val reflectionLine = todaySeason?.let { season ->
+                NoonRamadanReflections.resolveReminderLine(
+                    context = context,
+                    prayerKey = nextAlert.prayerKey,
+                    phase = nextAlert.phase,
+                    season = season,
+                    lang = prefs.appLanguage,
+                    userReflectionsEnabled = prefs.ramadanReflectionsEnabled
+                )
+            }
+            scheduleExactOrFallbackAlert(context, nextAlert, placeLabel, reflectionLine)
         } else {
             cancelNextAlertAlarm(context)
         }
@@ -747,7 +856,8 @@ object PhonePrayerAlarmScheduler {
         effectiveNowMs: Long,
         isPreviewMode: Boolean,
         showLetStayHiddenAction: Boolean,
-        forceShow: Boolean
+        forceShow: Boolean,
+        moonTapSwapRequested: Boolean = false
     ): Boolean {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val storedLoc = readStoredLocation(context) ?: return false
@@ -783,6 +893,11 @@ object PhonePrayerAlarmScheduler {
 
         val dayEpochs = buildDayScheduleEpochs(daysArray, localDate, zoneId) ?: return false
         val isAtOrAfterMaghrib = effectiveNowMs >= dayEpochs.maghribMs
+        val isBerbukaAfterglowWindow = effectiveNowMs >= dayEpochs.maghribMs &&
+            effectiveNowMs < dayEpochs.maghribMs + 10L * 60_000L
+        val isBeforeSyuruk = effectiveNowMs < dayEpochs.sunriseMs
+        val isBeforeFajr = effectiveNowMs < dayEpochs.fajrMs
+
         val prelimSeason = NoonSeasonEngine.resolveSeason(
             context = context,
             gregorianDate = localDate,
@@ -793,12 +908,16 @@ object PhonePrayerAlarmScheduler {
             hijriOffsetDays = prefs.hijriOffsetDays,
             hijriTransition = prefs.hijriTransition,
             seasonalHaloEnabled = prefs.seasonalHaloEnabled,
-            lang = prefs.appLanguage
+            lang = prefs.appLanguage,
+            isBerbukaAfterglow = isBerbukaAfterglowWindow,
+            isBeforeSyuruk = isBeforeSyuruk,
+            isBeforeFajr = isBeforeFajr,
+            rayaDateOffset = prefs.rayaDateOffset
         )
-        val isRamadan = prelimSeason.isRamadan
-        // Sahur window: last 90 min before Imsak during Ramadan
+        val isRamadan = prelimSeason.isRamadan && !prelimSeason.isMalamRaya
+        // Sahur window: before Imsak/Subuh during Ramadan (zero Sahur from Malam Raya onward)
         val isSahurWindow = isRamadan && (
-            (effectiveNowMs in (dayEpochs.imsakMs - 90L * 60_000L) until dayEpochs.imsakMs) ||
+            (effectiveNowMs in (dayEpochs.imsakMs - 90L * 60_000L) until dayEpochs.fajrMs) ||
                 (effectiveNowMs in (dayEpochs.nextImsakMs - 90L * 60_000L) until dayEpochs.nextImsakMs)
             )
         val season = NoonSeasonEngine.resolveSeason(
@@ -811,15 +930,27 @@ object PhonePrayerAlarmScheduler {
             hijriOffsetDays = prefs.hijriOffsetDays,
             hijriTransition = prefs.hijriTransition,
             seasonalHaloEnabled = prefs.seasonalHaloEnabled,
-            lang = prefs.appLanguage
+            lang = prefs.appLanguage,
+            isBerbukaAfterglow = isBerbukaAfterglowWindow,
+            isBeforeSyuruk = isBeforeSyuruk,
+            isBeforeFajr = isBeforeFajr,
+            rayaDateOffset = prefs.rayaDateOffset
         )
 
-        // Outside Ramadan: skip Imsak so countdown goes straight from Isyak -> Subuh!
+        // Phase 4: Refresh timetable & static config on 29 Syaaban eve, 1 Ramadan morning, & 29 Ramadan eve
+        val isMorningWindow = effectiveNowMs in dayEpochs.fajrMs until dayEpochs.dhuhrMs
+        if (!isPreviewMode && NoonSeasonEngine.isMoonSightingRefreshWindow(season, isAtOrAfterMaghrib, isMorningWindow)) {
+            NoonScheduleSyncJobService.enqueueIfNeeded(context)
+        }
+
+        // Outside Ramadan (and from Malam Raya onward): zero Imsak and zero Berbuka!
+        // During Ramadan: show "Berbuka" starting from Asar onward up to Maghrib.
+        val showBerbukaNow = isRamadan && effectiveNowMs >= dayEpochs.asrMs && effectiveNowMs < dayEpochs.maghribMs
         val instants = collectPrayerInstants(
             days = daysArray,
             zoneId = zoneId,
             prefs = prefs,
-            isRamadanForLabels = isRamadan,
+            isRamadanForLabels = showBerbukaNow,
             includeImsak = isRamadan
         )
         val nextInstant = instants.firstOrNull { it.epochMs > effectiveNowMs } ?: return false
@@ -835,6 +966,35 @@ object PhonePrayerAlarmScheduler {
         )
         val moon = LunarPosition.compute(storedLoc.lat, storedLoc.lng, effectiveNowMs)
         val isRtl = prefs.appLanguage.equals("ar", ignoreCase = true)
+
+        // Phase 4 Easter Egg 2: Pelita state (auto-light all 7 at/after Isyak; interactive 0..7 before Isyak)
+        val pelitaNightActive = season.showPelita && (sky.showMoonOrStar || sky == NoonSeasonEngine.SkyId.AFTERGLOW)
+        val dateKey = localDate.toString()
+        val savedPelitaDate = sp.getString(KEY_PELITA_DATE, "")
+        val tappedCount = if (savedPelitaDate == dateKey) sp.getInt(KEY_PELITA_COUNT, 0) else 0
+        val effectivePelitaCount = if (!pelitaNightActive) {
+            7
+        } else if (effectiveNowMs >= dayEpochs.ishaMs || effectiveNowMs < dayEpochs.fajrMs) {
+            7 // Auto-lit at Isyak if nobody tapped
+        } else {
+            tappedCount.coerceIn(0, 7)
+        }
+        val pelitaGreetingActive = pelitaNightActive &&
+            effectivePelitaCount == 7 &&
+            sp.getLong(KEY_PELITA_GREETING_UNTIL_MS, 0L) > System.currentTimeMillis()
+
+        val moonVisible = sky.showMoonOrStar && moon.isAboveHorizon
+        val overlineOverride: String? = when {
+            pelitaGreetingActive -> season.rayaClosingGreeting
+            moonTapSwapRequested && moonVisible -> NoonRamadanReflections.resolveMoonTapLine(
+                context = context,
+                season = season,
+                moonAgeDays = moon.moonAgeDays,
+                lang = prefs.appLanguage,
+                userReflectionsEnabled = prefs.ramadanReflectionsEnabled
+            )
+            else -> null
+        }
 
         val isNightLine = effectiveNowMs >= dayEpochs.ishaMs || effectiveNowMs < dayEpochs.fajrMs
         val sehariStops = buildSehariStops(
@@ -868,7 +1028,8 @@ object PhonePrayerAlarmScheduler {
                 season = season,
                 moon = moon,
                 isRtl = isRtl,
-                lang = prefs.appLanguage
+                lang = prefs.appLanguage,
+                litPelitaCount = effectivePelitaCount
             )
             NoonTimerRenderer.renderCincinExpanded(context, cInput) to
                 NoonTimerRenderer.renderCincinCollapsed(context, cInput)
@@ -914,7 +1075,12 @@ object PhonePrayerAlarmScheduler {
                 staleCheckShortPlace = staleCheckShortPlace,
                 pinned = prefs.liveCountdownPinned,
                 showLetStayHiddenAction = showLetStayHiddenAction,
-                appLanguage = prefs.appLanguage
+                appLanguage = prefs.appLanguage,
+                overlineOverride = overlineOverride,
+                moonTapEnabled = moonVisible && prefs.timerStyle != "sehari",
+                pelitaTapEnabled = pelitaNightActive && prefs.timerStyle != "sehari" && effectivePelitaCount < 7,
+                pelitaLitCount = effectivePelitaCount,
+                showTarikhRayaAction = season.showTarikhRayaButton
             )
         )
 
@@ -1126,13 +1292,29 @@ object PhonePrayerAlarmScheduler {
     private fun findNextDeduplicatedAlert(
         instants: List<PrayerInstant>,
         prefs: StoredPrefs,
-        nowEpochMs: Long
+        nowEpochMs: Long,
+        isRamadanNow: Boolean = false
     ): CandidateAlert? {
         val horizonMs = nowEpochMs + 48L * 3_600_000L
         val candidates = mutableListOf<CandidateAlert>()
 
         for (inst in instants) {
             if (inst.epochMs < nowEpochMs - 3_600_000L || inst.epochMs > horizonMs) continue
+
+            // Phase 4 Sahur alert: 30 min before Imsak during Ramadan when enabled (auto-off at Malam Raya)
+            if (inst.prayerKey == "imsak" && isRamadanNow && prefs.sahurAlertEnabled) {
+                val sahurTrigger = inst.epochMs - 30L * 60_000L
+                if (sahurTrigger > nowEpochMs + 1_000L) {
+                    val sahurLabel = when (prefs.appLanguage.lowercase(Locale.ROOT)) {
+                        "ar" -> "السحور"
+                        "en" -> "Suhoor"
+                        else -> "Sahur"
+                    }
+                    candidates += CandidateAlert(
+                        "imsak", sahurLabel, inst.displayTime, PhoneHapticPhase.PRE, 30, sahurTrigger
+                    )
+                }
+            }
 
             val defaultEnabled = inst.prayerKey != "imsak" && inst.prayerKey != "sunrise"
             val perObj = prefs.perPrayer?.optJSONObject(inst.prayerKey)
@@ -1183,7 +1365,12 @@ object PhonePrayerAlarmScheduler {
         return candidates.minByOrNull { it.triggerEpochMs }
     }
 
-    private fun scheduleExactOrFallbackAlert(context: Context, alert: CandidateAlert, placeLabel: String) {
+    private fun scheduleExactOrFallbackAlert(
+        context: Context,
+        alert: CandidateAlert,
+        placeLabel: String,
+        reflectionLine: String? = null
+    ) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
             action = ACTION_PRAYER_ALERT
@@ -1193,6 +1380,9 @@ object PhonePrayerAlarmScheduler {
             putExtra(EXTRA_PHASE, alert.phase.wireId)
             putExtra(EXTRA_OFFSET_MINUTES, alert.offsetMinutes)
             putExtra(EXTRA_PLACE_LABEL, placeLabel)
+            if (!reflectionLine.isNullOrBlank()) {
+                putExtra(EXTRA_REFLECTION_LINE, reflectionLine)
+            }
         }
         val pi = PendingIntent.getBroadcast(
             context,

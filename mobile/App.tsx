@@ -20,6 +20,7 @@ import {
 import {
   formatNoonPlace,
 } from "@shared/src/location-format";
+import { resolveSeasonState } from "@shared/src/timer-season";
 import {
   NOON_HAPTIC_PROFILES,
   resolveEffectiveWatchHapticProfile,
@@ -764,6 +765,13 @@ function NoonMobileShell() {
         setActiveTab("settings");
         return;
       }
+      if (lower.includes("://tarikh-raya")) {
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
+        setSettingsInitialSubPage("hijri");
+        setActiveTab("settings");
+        return;
+      }
       if (lower.includes("://haptics-lab")) {
         suppressSplashForDeepLinkRef.current = true;
         setLaunchVisible(false);
@@ -1164,6 +1172,50 @@ function NoonMobileShell() {
     [schedule, preferences, now]
   );
 
+  const currentSeason = useMemo(() => {
+    const todayIso =
+      snapshot?.todayGregorian ??
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const todayRow = schedule?.days.find((d) => d.gregorianDate === todayIso);
+    const maghribRow = snapshot?.todayRows.find((r) => r.key === "maghrib");
+    const isAtOrAfterMaghrib = maghribRow ? now.getTime() >= maghribRow.epochMs : false;
+    return resolveSeasonState({
+      gregorianDate: todayIso,
+      hijriDate: todayRow?.hijriDate,
+      countryCode: location?.countryCode,
+      isAtOrAfterMaghrib,
+      isSahurWindow: false,
+      hijriOffsetDays: preferences.hijriOffsetDays,
+      rayaDateOffset: preferences.rayaDateOffset ?? 0,
+      hijriTransition: preferences.hijriTransition,
+      seasonalHaloEnabled: preferences.seasonalHaloEnabled !== false,
+      lang: preferences.appLanguage,
+    });
+  }, [snapshot, schedule, location?.countryCode, preferences, now]);
+
+  // Phase 4: Automatically turn Sahur alert OFF at Malam Raya / Raya and restore earlier Imsak setting
+  useEffect(() => {
+    if (
+      preferences.sahurAlertEnabled &&
+      (currentSeason.isMalamRaya || currentSeason.phase === "raya")
+    ) {
+      handleUpdatePreferences((p) => {
+        const restored = p.sahurPreviousImsakConfig ?? p.perPrayer.imsak;
+        return {
+          ...p,
+          sahurAlertEnabled: false,
+          sahurPreviousImsakConfig: null,
+          perPrayer: { ...p.perPrayer, imsak: restored },
+        };
+      });
+    }
+  }, [
+    preferences.sahurAlertEnabled,
+    currentSeason.isMalamRaya,
+    currentSeason.phase,
+    handleUpdatePreferences,
+  ]);
+
   const handleDismissOnboarding = useCallback(() => {
     void stopNoonPhoneHaptic();
     pendingOnboardingRef.current = false;
@@ -1546,6 +1598,7 @@ function NoonMobileShell() {
             preferences={preferences}
             palette={palette}
             watchStatus={watchStatus}
+            showSahurToggle={currentSeason.showSahurToggle}
             previewFeedback={previewFeedback}
             initialSubPage={alertsInitialSubPage}
             onConsumeInitialSubPage={() => setAlertsInitialSubPage("main")}

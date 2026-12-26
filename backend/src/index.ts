@@ -475,6 +475,23 @@ export function createNoonServer(customDeps: NoonServerDeps = {}): http.Server {
       return;
     }
 
+    // Phase 4: Static post-release seasonal override file (dates, reflections toggle, line fixes; $0/month)
+    if (req.method === "GET" && url.pathname === "/v1/season-config.json") {
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=21600, stale-while-revalidate=86400",
+      });
+      res.end(
+        JSON.stringify({
+          version: 1,
+          reflectionsEnabled: true,
+          dateOverrides: {},
+          reflectionOverrides: {},
+        })
+      );
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/v1/zones/detect") {
       try {
         const rawLat = url.searchParams.get("lat");

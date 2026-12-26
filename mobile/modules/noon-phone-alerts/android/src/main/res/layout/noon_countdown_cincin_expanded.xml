@@ -71,6 +71,30 @@
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Phase 4 Easter Egg 1: Tap the moon (>= 48dp touch area, broadcast-only, locked-screen safe) -->
+        <ImageView
+            android:id="@+id/noon_tap_moon"
+            android:layout_width="76dp"
+            android:layout_height="68dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="36dp"
+            android:background="@android:color/transparent"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
+        <!-- Phase 4 Easter Egg 2: Light the 7 pelita (>= 48dp height, broadcast-only, ms/id Raya nights) -->
+        <ImageView
+            android:id="@+id/noon_tap_pelita"
+            android:layout_width="172dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:background="@android:color/transparent"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
     </FrameLayout>
 
     <!-- Dedicated Location row (always visible, adapts automatically to Light/Dark shade) -->

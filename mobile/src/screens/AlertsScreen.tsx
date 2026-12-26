@@ -55,6 +55,7 @@ interface AlertsScreenProps {
   preferences: NoonUserPreferences;
   palette: NoonPalette;
   watchStatus: WearWatchStatus;
+  showSahurToggle?: boolean;
   previewFeedback?: string | null;
   initialSubPage?: AlertsSubPage;
   onConsumeInitialSubPage?: () => void;
@@ -83,6 +84,7 @@ export function AlertsScreen({
   preferences,
   palette,
   watchStatus,
+  showSahurToggle = false,
   previewFeedback,
   initialSubPage,
   onConsumeInitialSubPage,
@@ -855,6 +857,58 @@ export function AlertsScreen({
           <NoonIcon name="chevron-right" size={16} color={palette.subtle} />
         </Pressable>
       </View>
+
+      {/* Phase 4 Sahur alert: offered from 7 days before Ramadan through Ramadan only */}
+      {showSahurToggle && (
+        <View
+          style={[
+            styles.groupCard,
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+          ]}
+        >
+          <View style={styles.listRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.rowTitle, { color: palette.text }]}>
+                {copy.tetapan.sahurAlertTitle}
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.muted }]}>
+                {copy.tetapan.sahurAlertSub}
+              </Text>
+            </View>
+            <Switch
+              value={Boolean(preferences.sahurAlertEnabled)}
+              onValueChange={(enabled) => {
+                void playUiMicroTick();
+                onUpdatePreferences((p) => {
+                  if (enabled) {
+                    return {
+                      ...p,
+                      sahurAlertEnabled: true,
+                      sahurPreviousImsakConfig:
+                        p.sahurPreviousImsakConfig ?? { ...p.perPrayer.imsak },
+                    };
+                  }
+                  const restoredImsak =
+                    p.sahurPreviousImsakConfig ?? p.perPrayer.imsak;
+                  return {
+                    ...p,
+                    sahurAlertEnabled: false,
+                    sahurPreviousImsakConfig: null,
+                    perPrayer: {
+                      ...p.perPrayer,
+                      imsak: restoredImsak,
+                    },
+                  };
+                });
+              }}
+              trackColor={{ false: palette.border, true: palette.track }}
+              thumbColor={
+                preferences.sahurAlertEnabled ? palette.gold : palette.muted
+              }
+            />
+          </View>
+        </View>
+      )}
 
       {/* 2. RASA */}
       <Text style={[styles.groupLabel, { color: palette.muted }]}>

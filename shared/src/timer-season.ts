@@ -27,6 +27,7 @@ export type TimerSeasonPhase =
   | "pre_ramadan_eve"
   | "ramadan"
   | "ramadan_last_eve"
+  | "malam_raya"
   | "raya";
 
 export interface DayPrayerEpochs {
@@ -112,6 +113,26 @@ export interface SeasonState {
   expandedSehariLine: string;
   /** Localized short collapsed tag (empty outside season). */
   collapsedTag: string;
+  /** Phase 4: True on Malam Raya (evening before 1 Syawal once confirmed). Zero Sahur/Berbuka/Imsak. */
+  isMalamRaya: boolean;
+  /** Phase 4: True during first 10 min after Maghrib in Ramadan ("Selamat berbuka"). */
+  isBerbukaAfterglow: boolean;
+  /** Phase 4: True on 17 Ramadan ("Nuzul Al-Quran" small caption). */
+  isNuzulDay: boolean;
+  /** Phase 4: 0..10 stars for last ten nights (starts after Maghrib on 20 Ramadan = 1 -> night 30 = 10). */
+  lastTenStarCount: number;
+  /** Phase 4: True on 1 Syawal before Syuruk ("Solat Aidilfitri pagi ini", no time). */
+  isEidMorningBeforeSyuruk: boolean;
+  /** Phase 4: True from 27 Ramadan through 1 Syawal (shows quiet Tarikh Raya button in timer). */
+  showTarikhRayaButton: boolean;
+  /** Phase 4: True from 7 days before Ramadan through Ramadan (offers 1-tap Sahur alert in Isyarat). */
+  showSahurToggle: boolean;
+  /** Phase 4: True only on Malam Raya & 1-3 Syawal nights in ms/id (plain sky in en/ar). */
+  showPelita: boolean;
+  /** Phase 4: True only on 1-3 Syawal daytime in ms/id (plain sky in en/ar). */
+  showKetupat: boolean;
+  /** Phase 4: Greeting shown for 1 minute after all 7 pelita are lit. */
+  rayaClosingGreeting: string;
 }
 
 const TEN_MIN_MS = 10 * 60_000;
@@ -369,7 +390,13 @@ export function resolveSeasonState(params: {
   countryCode?: string;
   isAtOrAfterMaghrib: boolean;
   isSahurWindow: boolean;
+  isBerbukaAfterglow?: boolean;
+  isBeforeSyuruk?: boolean;
+  isBeforeFajr?: boolean;
   hijriOffsetDays: number;
+  rayaDateOffset?: -1 | 0 | 1;
+  remoteDateOverride?: BundledCountryIslamicDates | null;
+  isRayaConfirmedTomorrow?: boolean;
   hijriTransition: "maghrib" | "midnight";
   seasonalHaloEnabled: boolean;
   lang: AppLanguageId;
@@ -380,11 +407,19 @@ export function resolveSeasonState(params: {
     countryCode,
     isAtOrAfterMaghrib,
     isSahurWindow,
+    isBerbukaAfterglow = false,
+    isBeforeSyuruk = false,
+    isBeforeFajr = false,
     hijriOffsetDays,
-    hijriTransition,
+    rayaDateOffset = 0,
+    remoteDateOverride = null,
+    isRayaConfirmedTomorrow = false,
     seasonalHaloEnabled,
     lang,
   } = params;
+
+  const isMalayOrIndo = lang === "ms" || lang === "id";
+  const closingGreeting = copyRayaAfterLamps(lang);
 
   const everyday = (): SeasonState => ({
     phase: "everyday",
@@ -402,19 +437,43 @@ export function resolveSeasonState(params: {
     expandedCincinLine: copyEverydayOverline(lang),
     expandedSehariLine: "",
     collapsedTag: "",
+    isMalamRaya: false,
+    isBerbukaAfterglow: false,
+    isNuzulDay: false,
+    lastTenStarCount: 0,
+    isEidMorningBeforeSyuruk: false,
+    showTarikhRayaButton: false,
+    showSahurToggle: false,
+    showPelita: false,
+    showKetupat: false,
+    rayaClosingGreeting: closingGreeting,
   });
 
   const cc = (countryCode ?? "").trim().toUpperCase();
-  const bundled = BUNDLED_ISLAMIC_DATES_1448[cc];
+  const baseBundled = BUNDLED_ISLAMIC_DATES_1448[cc];
+  const bundled: BundledCountryIslamicDates | undefined = remoteDateOverride
+    ? {
+        ramadanStart:
+          remoteDateOverride.ramadanStart ?? baseBundled?.ramadanStart ?? null,
+        syawalStart:
+          remoteDateOverride.syawalStart ?? baseBundled?.syawalStart ?? null,
+      }
+    : baseBundled;
   const todayUtcMs = parseIsoDayUtcMs(gregorianDate);
 
-  // Determine raw seasonal position (prioritize bundled 1448 dates when in window, else schedule Hijri)
+  // Determine raw seasonal position (prioritize bundled/remote 1448 dates when in window, else schedule Hijri)
   let phase: TimerSeasonPhase = "everyday";
   let daysToRamadan: number | null = null;
   let ramadanDay: number | null = null;
   let syawalDay: number | null = null;
+  let totalRamadanDays = 30;
 
   const offset = Math.max(-2, Math.min(2, Math.trunc(hijriOffsetDays)));
+  const rayaShift = Math.max(-1, Math.min(1, Math.trunc(rayaDateOffset)));
+  const rayaConfirmed =
+    Boolean(isRayaConfirmedTomorrow) ||
+    rayaShift !== 0 ||
+    Boolean(remoteDateOverride?.syawalStart);
 
   let resolvedFromBundled = false;
   if (bundled && bundled.ramadanStart && bundled.syawalStart && todayUtcMs !== null) {
@@ -422,9 +481,14 @@ export function resolveSeasonState(params: {
     const syawalStartMs = parseIsoDayUtcMs(bundled.syawalStart);
     if (ramStartMs !== null && syawalStartMs !== null) {
       const effRamStart = ramStartMs - offset * DAY_MS;
-      const effSyawalStart = syawalStartMs - offset * DAY_MS;
+      // Tarikh Raya shifts Syawal start independently of Ramadan Day 1 (e.g. Muhammadiyah -1 day)
+      const effSyawalStart = syawalStartMs - offset * DAY_MS + rayaShift * DAY_MS;
       const diffToRam = Math.round((effRamStart - todayUtcMs) / DAY_MS);
       const diffToSyawal = Math.round((effSyawalStart - todayUtcMs) / DAY_MS);
+      totalRamadanDays = Math.max(
+        29,
+        Math.min(30, Math.round((effSyawalStart - effRamStart) / DAY_MS))
+      );
 
       // Bundled dates cover 1448 season window (-40d before Ramadan through +10d after Syawal)
       if (diffToRam <= 40 && diffToSyawal >= -10) {
@@ -438,14 +502,20 @@ export function resolveSeasonState(params: {
             daysToRamadan = diffToRam;
           }
         } else if (diffToRam <= 0 && diffToSyawal >= 1) {
-          const rDay = Math.round((todayUtcMs - effRamStart) / DAY_MS) + 1;
+          const rDay = Math.min(
+            30,
+            Math.max(1, Math.round((todayUtcMs - effRamStart) / DAY_MS) + 1)
+          );
           if (diffToSyawal === 1 && isAtOrAfterMaghrib) {
-            // Eve of Raya / 29-30 Ramadan evening awaiting confirmation
+            phase = rayaConfirmed ? "malam_raya" : "ramadan_last_eve";
+            ramadanDay = rDay;
+          } else if (rDay === 29 && isAtOrAfterMaghrib && !rayaConfirmed) {
+            // 29 Ramadan after Maghrib: always wait for official announcement unless confirmed
             phase = "ramadan_last_eve";
-            ramadanDay = Math.min(30, Math.max(1, rDay));
+            ramadanDay = 29;
           } else {
             phase = "ramadan";
-            ramadanDay = Math.min(30, Math.max(1, rDay));
+            ramadanDay = rDay;
           }
         } else if (diffToSyawal <= 0 && diffToSyawal >= -2) {
           // 1..3 Syawal
@@ -459,30 +529,35 @@ export function resolveSeasonState(params: {
   if (!resolvedFromBundled) {
     const parsedHijri = parseHijriIso(hijriDate);
     if (parsedHijri) {
-      const maghribShift = hijriTransition === "maghrib" && isAtOrAfterMaghrib ? 1 : 0;
-      const eff = shiftHijri(parsedHijri, offset + maghribShift);
-      // Note: On 29 Syaaban evening before 1 Ramadan, raw daytime date is month 8 day 29
+      // Phase 4 rule: Ramadan day comes from each day's Hijri date + user offset,
+      // NOT from the Maghrib-shifted displayed Hijri date.
       const daytime = shiftHijri(parsedHijri, offset);
       if (daytime.month === 8 && daytime.day >= 29 && isAtOrAfterMaghrib) {
         phase = "pre_ramadan_eve";
         daysToRamadan = 1;
-      } else if (eff.month === 8) {
-        const len = hijriMonthDays(eff.year, 8);
-        const dLeft = Math.max(1, Math.min(30, len - eff.day + 1));
+      } else if (daytime.month === 8) {
+        const len = hijriMonthDays(daytime.year, 8);
+        const dLeft = Math.max(1, Math.min(30, len - daytime.day + 1));
         phase = "pre_ramadan";
         daysToRamadan = dLeft;
-      } else if (eff.month === 7 && eff.day === 30) {
+      } else if (daytime.month === 7 && daytime.day === 30) {
         phase = "pre_ramadan";
         daysToRamadan = 30;
-      } else if (daytime.month === 9 && daytime.day === 29 && isAtOrAfterMaghrib) {
-        phase = "ramadan_last_eve";
-        ramadanDay = 29;
-      } else if (eff.month === 9) {
-        phase = "ramadan";
-        ramadanDay = Math.min(30, Math.max(1, eff.day));
-      } else if (eff.month === 10 && eff.day >= 1 && eff.day <= 3) {
+      } else if (daytime.month === 9) {
+        const rDay = Math.min(30, Math.max(1, daytime.day));
+        if (rDay === 29 && isAtOrAfterMaghrib) {
+          phase = rayaConfirmed && rayaShift < 0 ? "malam_raya" : "ramadan_last_eve";
+          ramadanDay = 29;
+        } else if (rDay === 30 && isAtOrAfterMaghrib) {
+          phase = rayaConfirmed ? "malam_raya" : "ramadan_last_eve";
+          ramadanDay = 30;
+        } else {
+          phase = "ramadan";
+          ramadanDay = rDay;
+        }
+      } else if (daytime.month === 10 && daytime.day >= 1 && daytime.day <= 3) {
         phase = "raya";
-        syawalDay = eff.day;
+        syawalDay = daytime.day;
       }
     }
   }
@@ -491,13 +566,22 @@ export function resolveSeasonState(params: {
     return everyday();
   }
 
+  const isMalamRaya = phase === "malam_raya";
   const isRamadan = phase === "ramadan" || phase === "ramadan_last_eve";
   const sahurActive = isRamadan && isSahurWindow;
-
-  // When the user switches Halo Ramadan dan Raya OFF, keep everyday single halo
-  // while still honoring Ramadan Imsak/Berbuka timetable semantics only if wanted —
-  // spec: "It has its own switch, Halo Ramadan dan Raya, on by default."
   const showOuter = seasonalHaloEnabled;
+
+  // Last 10 nights stars: 1 star on evening of 20 Ramadan (night 21) -> 10 stars on evening of 29 Ramadan (night 30)
+  const computeLastTenStars = (rDay: number | null): number => {
+    if (!showOuter || rDay === null) return 0;
+    if (isAtOrAfterMaghrib && rDay >= 20 && rDay <= 29) {
+      return rDay - 19; // day 20 eve -> 1, ..., day 29 eve -> 10
+    }
+    if (isBeforeFajr && rDay >= 21 && rDay <= 30) {
+      return rDay - 20; // pre-dawn of day 21 -> 1, ..., pre-dawn of day 30 -> 10
+    }
+    return 0;
+  };
 
   if (phase === "pre_ramadan" && daysToRamadan !== null) {
     return {
@@ -518,6 +602,16 @@ export function resolveSeasonState(params: {
         : copyEverydayOverline(lang),
       expandedSehariLine: showOuter ? copyPreRamadanSehari(lang, daysToRamadan) : "",
       collapsedTag: showOuter ? copyPreRamadanCollapsed(lang, daysToRamadan) : "",
+      isMalamRaya: false,
+      isBerbukaAfterglow: false,
+      isNuzulDay: false,
+      lastTenStarCount: 0,
+      isEidMorningBeforeSyuruk: false,
+      showTarikhRayaButton: false,
+      showSahurToggle: daysToRamadan <= 7,
+      showPelita: false,
+      showKetupat: false,
+      rayaClosingGreeting: closingGreeting,
     };
   }
 
@@ -540,10 +634,54 @@ export function resolveSeasonState(params: {
         : copyEverydayOverline(lang),
       expandedSehariLine: showOuter ? copyWaitingAnnouncement(lang) : "",
       collapsedTag: showOuter ? copyWaitingCollapsed(lang) : "",
+      isMalamRaya: false,
+      isBerbukaAfterglow: false,
+      isNuzulDay: false,
+      lastTenStarCount: 0,
+      isEidMorningBeforeSyuruk: false,
+      showTarikhRayaButton: false,
+      showSahurToggle: true,
+      showPelita: false,
+      showKetupat: false,
+      rayaClosingGreeting: closingGreeting,
+    };
+  }
+
+  if (phase === "malam_raya") {
+    // From Malam Raya: zero Sahur, zero Berbuka, zero Imsak; outer halo whole gold; 7 pelita in ms/id
+    return {
+      phase: "malam_raya",
+      showOuterHalo: showOuter,
+      outerLeft: 0,
+      outerWhole: true,
+      outerIsGold: true,
+      lastUnconfirmed: false,
+      isRamadan: false,
+      isSahurWindow: false,
+      ramadanDay: null,
+      syawalDay: 1,
+      daysToRamadan: null,
+      daysToRaya: null,
+      expandedCincinLine: showOuter
+        ? copyRayaCincin(lang)
+        : copyEverydayOverline(lang),
+      expandedSehariLine: showOuter ? copyRayaSehari(lang) : "",
+      collapsedTag: showOuter ? copyRayaCollapsed(lang, 1) : "",
+      isMalamRaya: true,
+      isBerbukaAfterglow: false,
+      isNuzulDay: false,
+      lastTenStarCount: 0,
+      isEidMorningBeforeSyuruk: false,
+      showTarikhRayaButton: true,
+      showSahurToggle: false,
+      showPelita: showOuter && isMalayOrIndo,
+      showKetupat: false,
+      rayaClosingGreeting: closingGreeting,
     };
   }
 
   if (phase === "ramadan_last_eve" && ramadanDay !== null) {
+    const berbukaNow = isBerbukaAfterglow;
     return {
       phase,
       showOuterHalo: showOuter,
@@ -558,44 +696,95 @@ export function resolveSeasonState(params: {
       daysToRamadan: null,
       daysToRaya: 1,
       expandedCincinLine: showOuter
-        ? copyWaitingAnnouncement(lang)
+        ? berbukaNow
+          ? copySelamatBerbuka(lang)
+          : copyWaitingAnnouncement(lang)
         : copyEverydayOverline(lang),
-      expandedSehariLine: showOuter ? copyWaitingAnnouncement(lang) : "",
+      expandedSehariLine: showOuter
+        ? berbukaNow
+          ? copySelamatBerbuka(lang)
+          : copyWaitingAnnouncement(lang)
+        : "",
       collapsedTag: showOuter ? copyWaitingCollapsed(lang) : "",
+      isMalamRaya: false,
+      isBerbukaAfterglow: berbukaNow,
+      isNuzulDay: false,
+      lastTenStarCount: computeLastTenStars(ramadanDay),
+      isEidMorningBeforeSyuruk: false,
+      showTarikhRayaButton: true,
+      showSahurToggle: true,
+      showPelita: false,
+      showKetupat: false,
+      rayaClosingGreeting: closingGreeting,
     };
   }
 
   if (phase === "ramadan" && ramadanDay !== null) {
-    const left = Math.max(1, Math.min(30, 31 - ramadanDay));
+    const left = Math.max(1, Math.min(30, totalRamadanDays + 1 - ramadanDay));
+    const isNuzul = ramadanDay === 17;
+    const berbukaNow = isBerbukaAfterglow;
+    const cincinLine = !showOuter
+      ? copyEverydayOverline(lang)
+      : berbukaNow
+        ? copySelamatBerbuka(lang)
+        : sahurActive
+          ? copyRamadanSahur(lang, ramadanDay)
+          : isNuzul
+            ? copyNuzulExpanded(lang, ramadanDay)
+            : copyRamadanExpanded(lang, ramadanDay, left);
+    const sehariLine = !showOuter
+      ? ""
+      : berbukaNow
+        ? copySelamatBerbuka(lang)
+        : sahurActive
+          ? copyRamadanSahur(lang, ramadanDay)
+          : isNuzul
+            ? copyNuzulSehari(lang, ramadanDay)
+            : copyRamadanDayOnly(lang, ramadanDay);
     return {
       phase,
       showOuterHalo: showOuter,
       outerLeft: left,
       outerWhole: false,
       outerIsGold: false,
-      lastUnconfirmed: true,
+      lastUnconfirmed: !rayaConfirmed || totalRamadanDays === 30,
       isRamadan: true,
       isSahurWindow: sahurActive,
       ramadanDay,
       syawalDay: null,
       daysToRamadan: null,
       daysToRaya: left,
-      expandedCincinLine: showOuter
-        ? sahurActive
-          ? copyRamadanSahur(lang, ramadanDay)
-          : copyRamadanExpanded(lang, ramadanDay, left)
-        : copyEverydayOverline(lang),
-      expandedSehariLine: showOuter
-        ? sahurActive
-          ? copyRamadanSahur(lang, ramadanDay)
-          : copyRamadanDayOnly(lang, ramadanDay)
-        : "",
+      expandedCincinLine: cincinLine,
+      expandedSehariLine: sehariLine,
       collapsedTag: showOuter ? copyRamadanDayOnly(lang, ramadanDay) : "",
+      isMalamRaya: false,
+      isBerbukaAfterglow: berbukaNow,
+      isNuzulDay: isNuzul,
+      lastTenStarCount: computeLastTenStars(ramadanDay),
+      isEidMorningBeforeSyuruk: false,
+      showTarikhRayaButton: ramadanDay >= 27,
+      showSahurToggle: true,
+      showPelita: false,
+      showKetupat: false,
+      rayaClosingGreeting: closingGreeting,
     };
   }
 
   // Raya (1..3 Syawal)
   const sDay = syawalDay ?? 1;
+  const isEidMorning = sDay === 1 && isBeforeSyuruk;
+  const cincinRayaLine = !showOuter
+    ? copyEverydayOverline(lang)
+    : isEidMorning
+      ? copyEidPrayerMorning(lang)
+      : sDay === 1
+        ? copyRayaCincin(lang)
+        : copyRayaSehari(lang);
+  const sehariRayaLine = !showOuter
+    ? ""
+    : isEidMorning
+      ? copyEidPrayerMorning(lang)
+      : copyRayaSehari(lang);
   return {
     phase: "raya",
     showOuterHalo: showOuter,
@@ -609,11 +798,19 @@ export function resolveSeasonState(params: {
     syawalDay: sDay,
     daysToRamadan: null,
     daysToRaya: null,
-    expandedCincinLine: showOuter
-      ? copyRayaCincin(lang)
-      : copyEverydayOverline(lang),
-    expandedSehariLine: showOuter ? copyRayaSehari(lang) : "",
+    expandedCincinLine: cincinRayaLine,
+    expandedSehariLine: sehariRayaLine,
     collapsedTag: showOuter ? copyRayaCollapsed(lang, sDay) : "",
+    isMalamRaya: false,
+    isBerbukaAfterglow: false,
+    isNuzulDay: false,
+    lastTenStarCount: 0,
+    isEidMorningBeforeSyuruk: isEidMorning,
+    showTarikhRayaButton: sDay === 1,
+    showSahurToggle: false,
+    showPelita: showOuter && isMalayOrIndo,
+    showKetupat: showOuter && isMalayOrIndo,
+    rayaClosingGreeting: closingGreeting,
   };
 }
 
@@ -823,14 +1020,58 @@ function copyRamadanDayOnly(lang: AppLanguageId, day: number): string {
   return lang === "ar" ? `${day} رمضان` : `${day} Ramadan`;
 }
 
+function copySelamatBerbuka(lang: AppLanguageId): string {
+  switch (lang) {
+    case "ms":
+      return "Selamat berbuka";
+    case "id":
+      return "Selamat berbuka";
+    case "ar":
+      return "إفطاراً هنيئاً";
+    default:
+      return "Have a peaceful iftar";
+  }
+}
+
+function copyNuzulExpanded(lang: AppLanguageId, day: number): string {
+  switch (lang) {
+    case "ar":
+      return `${day} رمضان · نزول القرآن`;
+    default:
+      return `${day} Ramadan · Nuzul Al-Quran`;
+  }
+}
+
+function copyNuzulSehari(lang: AppLanguageId, day: number): string {
+  switch (lang) {
+    case "ar":
+      return "نزول القرآن";
+    default:
+      return `${day} Ram · Nuzul Al-Quran`;
+  }
+}
+
+function copyEidPrayerMorning(lang: AppLanguageId): string {
+  switch (lang) {
+    case "ms":
+      return "Solat Aidilfitri pagi ini";
+    case "id":
+      return "Salat Idulfitri pagi ini";
+    case "ar":
+      return "صلاة العيد هذا الصباح";
+    default:
+      return "Eid prayer this morning";
+  }
+}
+
 function copyRayaCincin(lang: AppLanguageId): string {
   switch (lang) {
     case "ms":
       return "Selamat Hari Raya Aidilfitri";
     case "id":
-      return "Selamat Hari Raya Idulfitri";
+      return "Selamat Idulfitri";
     case "ar":
-      return "عيد فطر مبارك";
+      return "عيد مبارك";
     default:
       return "Eid Mubarak";
   }
@@ -841,11 +1082,24 @@ function copyRayaSehari(lang: AppLanguageId): string {
     case "ms":
       return "Selamat Hari Raya";
     case "id":
-      return "Selamat Hari Raya";
+      return "Selamat Idulfitri";
     case "ar":
       return "عيد مبارك";
     default:
-      return "Happy Eid";
+      return "Eid Mubarak";
+  }
+}
+
+function copyRayaAfterLamps(lang: AppLanguageId): string {
+  switch (lang) {
+    case "ms":
+      return "Maaf zahir dan batin";
+    case "id":
+      return "Mohon maaf lahir dan batin";
+    case "ar":
+      return "كل عام وأنتم بخير";
+    default:
+      return "Wishing you peace this Eid";
   }
 }
 

@@ -56,17 +56,21 @@ const MAX_PREVIEW_MS = new Date(2027, 2, 13, 23, 59, 0, 0).getTime();
 
 const KEY_DATE_PRESETS: readonly DatePreset[] = [
   { id: "d40", label: "-40d (Everyday)", year: 2026, month: 12, day: 30, hour: 15, minute: 30 },
-  { id: "d30", label: "-30d before", year: 2027, month: 1, day: 9, hour: 17, minute: 30 },
   { id: "d17", label: "-17d before", year: 2027, month: 1, day: 22, hour: 18, minute: 0 },
-  { id: "d1_eve", label: "-1d Eve", year: 2027, month: 2, day: 7, hour: 20, minute: 0 },
+  { id: "d1_eve", label: "29 Syaaban Eve", year: 2027, month: 2, day: 7, hour: 20, minute: 0 },
   { id: "r1", label: "1 Ramadan", year: 2027, month: 2, day: 8, hour: 18, minute: 15 },
-  { id: "r12", label: "12 Ramadan", year: 2027, month: 2, day: 19, hour: 18, minute: 0 },
-  { id: "r18_sahur", label: "18 Ram · Sahur", year: 2027, month: 2, day: 25, hour: 4, minute: 55 },
-  { id: "r29", label: "29 Ramadan", year: 2027, month: 3, day: 8, hour: 18, minute: 30 },
-  { id: "r30_eve", label: "Raya Eve", year: 2027, month: 3, day: 9, hour: 20, minute: 10 },
-  { id: "sy1_night", label: "1 Syawal Night", year: 2027, month: 3, day: 10, hour: 5, minute: 15 },
-  { id: "sy1_day", label: "1 Syawal Day", year: 2027, month: 3, day: 10, hour: 10, minute: 30 },
-  { id: "sy4", label: "4 Syawal", year: 2027, month: 3, day: 13, hour: 11, minute: 0 },
+  { id: "r12_sahur", label: "12 Ram · Sahur", year: 2027, month: 2, day: 19, hour: 5, minute: 15 },
+  { id: "r12_berbuka", label: "12 Ram · Berbuka", year: 2027, month: 2, day: 19, hour: 18, minute: 30 },
+  { id: "r12_afterglow", label: "Selamat Berbuka", year: 2027, month: 2, day: 19, hour: 19, minute: 36 },
+  { id: "r17_nuzul", label: "17 Ram · Nuzul", year: 2027, month: 2, day: 24, hour: 14, minute: 0 },
+  { id: "r20_ten1", label: "20 Ram · Star 1", year: 2027, month: 2, day: 27, hour: 21, minute: 30 },
+  { id: "r27", label: "27 Ram · Star 8", year: 2027, month: 3, day: 6, hour: 21, minute: 30 },
+  { id: "r29_eve", label: "29 Ram · Menunggu", year: 2027, month: 3, day: 8, hour: 20, minute: 15 },
+  { id: "malam_raya", label: "Malam Raya", year: 2027, month: 3, day: 9, hour: 20, minute: 10 },
+  { id: "sy1_morning", label: "1 Syawal · Pagi", year: 2027, month: 3, day: 10, hour: 6, minute: 45 },
+  { id: "sy1_day", label: "1 Syawal · Day", year: 2027, month: 3, day: 10, hour: 10, minute: 30 },
+  { id: "sy1_night", label: "1 Syawal · Pelita", year: 2027, month: 3, day: 10, hour: 20, minute: 10 },
+  { id: "sy4", label: "4 Syawal (Normal)", year: 2027, month: 3, day: 13, hour: 11, minute: 0 },
 ];
 
 const TIME_CHIPS: readonly { label: string; hour: number; minute: number }[] = [
@@ -175,13 +179,21 @@ export function TimerTesterPreviewModal({
     const minutesOfDay = hour * 60 + minute;
     // Approximate Penang/MY Maghrib (~19:30) and Sahur window (04:30..06:15) for readout hint
     const isAtOrAfterMaghrib = minutesOfDay >= 19 * 60 + 30;
+    const isBerbukaAfterglow =
+      minutesOfDay >= 19 * 60 + 30 && minutesOfDay < 19 * 60 + 40;
     const isSahurWindow = minutesOfDay >= 4 * 60 + 30 && minutesOfDay < 6 * 60 + 15;
+    const isBeforeSyuruk = minutesOfDay < 7 * 60 + 25;
+    const isBeforeFajr = minutesOfDay < 6 * 60 + 15;
     return resolveSeasonState({
       gregorianDate: formatLocalIsoDate(selectedDate),
       countryCode: location?.countryCode || "MY",
       isAtOrAfterMaghrib,
       isSahurWindow,
+      isBerbukaAfterglow,
+      isBeforeSyuruk,
+      isBeforeFajr,
       hijriOffsetDays: preferences.hijriOffsetDays,
+      rayaDateOffset: preferences.rayaDateOffset ?? 0,
       hijriTransition: preferences.hijriTransition,
       seasonalHaloEnabled: preferences.seasonalHaloEnabled,
       lang: preferences.appLanguage,
@@ -190,6 +202,7 @@ export function TimerTesterPreviewModal({
     selectedDate,
     location?.countryCode,
     preferences.hijriOffsetDays,
+    preferences.rayaDateOffset,
     preferences.hijriTransition,
     preferences.seasonalHaloEnabled,
     preferences.appLanguage,
@@ -394,6 +407,47 @@ export function TimerTesterPreviewModal({
                         {id === "cincin"
                           ? copy.alerts.timerStyleCincin
                           : copy.alerts.timerStyleSehari}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.designRow}>
+                {(
+                  [
+                    { val: -1 as const, label: copy.tetapan.tarikhRayaEarly },
+                    { val: 0 as const, label: copy.tetapan.tarikhRayaOfficial },
+                    { val: 1 as const, label: copy.tetapan.tarikhRayaLate },
+                  ] as const
+                ).map((opt) => {
+                  const selected = (preferences.rayaDateOffset ?? 0) === opt.val;
+                  return (
+                    <Pressable
+                      key={opt.val}
+                      onPress={() => {
+                        void playUiMicroTick();
+                        onUpdatePreferences((p) => ({
+                          ...p,
+                          rayaDateOffset: opt.val,
+                        }));
+                      }}
+                      style={[
+                        styles.designChip,
+                        {
+                          backgroundColor: selected
+                            ? palette.gold
+                            : palette.raised,
+                          borderColor: selected ? palette.gold : palette.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.designChipTitle,
+                          { color: selected ? palette.onGold : palette.text },
+                        ]}
+                      >
+                        {opt.label}
                       </Text>
                     </Pressable>
                   );

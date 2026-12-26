@@ -223,9 +223,13 @@ export function SettingsScreen({
     : null;
 
   const hijriValue =
-    preferences.hijriOffsetDays === 0
+    preferences.hijriOffsetDays === 0 && (preferences.rayaDateOffset ?? 0) === 0
       ? copy.tetapan.hijriOfficialValue
-      : copy.tetapan.hijriAdjustedValue(preferences.hijriOffsetDays);
+      : preferences.rayaDateOffset === -1
+        ? copy.tetapan.tarikhRayaEarly
+        : preferences.rayaDateOffset === 1
+          ? copy.tetapan.tarikhRayaLate
+          : copy.tetapan.hijriAdjustedValue(preferences.hijriOffsetDays);
 
   const namingValue = copy.settings.namingOptions[preferences.namingPreset];
 
@@ -696,6 +700,93 @@ export function SettingsScreen({
           <Text style={[styles.microLabel, { color: palette.muted }]}>
             {copy.settings.moonsightingDisclaimer}
           </Text>
+        </View>
+
+        {/* Phase 4: Tarikh Raya (Rasmi / Sehari awal / Sehari lewat) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+          ]}
+        >
+          <Text style={[styles.cardTitle, { color: palette.text }]}>
+            {copy.tetapan.tarikhRayaTitle}
+          </Text>
+          <View style={styles.pillGrid}>
+            {(
+              [
+                { val: 0 as const, label: copy.tetapan.tarikhRayaOfficial },
+                { val: -1 as const, label: copy.tetapan.tarikhRayaEarly },
+                { val: 1 as const, label: copy.tetapan.tarikhRayaLate },
+              ] as const
+            ).map((opt) => {
+              const selected = (preferences.rayaDateOffset ?? 0) === opt.val;
+              return (
+                <Pressable
+                  key={opt.val}
+                  onPress={() => {
+                    void playUiMicroTick();
+                    onUpdatePreferences((p) => ({
+                      ...p,
+                      rayaDateOffset: opt.val,
+                    }));
+                  }}
+                  style={[
+                    styles.pillOption,
+                    {
+                      backgroundColor: selected ? palette.gold : palette.raised,
+                      borderColor: selected ? palette.gold : palette.border,
+                    },
+                  ]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                >
+                  <Text
+                    style={[
+                      styles.pillText,
+                      { color: selected ? palette.onGold : palette.text },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={[styles.microLabel, { color: palette.muted }]}>
+            {copy.tetapan.tarikhRayaNote}
+          </Text>
+        </View>
+
+        {/* Phase 4: Renungan Ramadan (ON by default) */}
+        <View
+          style={[
+            styles.groupCard,
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+          ]}
+        >
+          <View style={styles.switchListRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.rowTitle, { color: palette.text }]}>
+                {copy.tetapan.renunganRamadanTitle}
+              </Text>
+              <Text style={[styles.rowSub, { color: palette.muted }]}>
+                {copy.tetapan.renunganRamadanSub}
+              </Text>
+            </View>
+            <Switch
+              value={preferences.ramadanReflectionsEnabled !== false}
+              onValueChange={(ramadanReflectionsEnabled) =>
+                onUpdatePreferences((p) => ({ ...p, ramadanReflectionsEnabled }))
+              }
+              trackColor={{ false: palette.border, true: palette.track }}
+              thumbColor={
+                preferences.ramadanReflectionsEnabled !== false
+                  ? palette.gold
+                  : palette.muted
+              }
+            />
+          </View>
         </View>
       </ScrollView>
     );

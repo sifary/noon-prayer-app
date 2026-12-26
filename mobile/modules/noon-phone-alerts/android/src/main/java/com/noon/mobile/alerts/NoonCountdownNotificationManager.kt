@@ -50,6 +50,9 @@ object NoonCountdownNotificationManager {
     private const val REQUEST_CODE_TRAVEL_STILL_HERE = 6817
     private const val REQUEST_CODE_COUNTDOWN_DELETE = 6818
     private const val REQUEST_CODE_LET_STAY_HIDDEN = 6819
+    private const val REQUEST_CODE_TAP_MOON = 6820
+    private const val REQUEST_CODE_TAP_PELITA = 6821
+    private const val REQUEST_CODE_TARIKH_RAYA = 6822
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -199,6 +202,27 @@ object NoonCountdownNotificationManager {
         else -> "Let it stay hidden"
     }
 
+    private fun tarikhRayaActionLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "Tarikh Raya"
+        "id" -> "Tanggal Lebaran"
+        "ar" -> "تاريخ العيد"
+        else -> "Eid date"
+    }
+
+    private fun moonTapContentDesc(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "Sentuh bulan untuk renungan atau umur bulan"
+        "id" -> "Ketuk bulan untuk renungan atau usia bulan"
+        "ar" -> "اضغط على القمر لعرض التأمل أو عمر القمر"
+        else -> "Tap the moon for tonight's reflection or moon age"
+    }
+
+    private fun pelitaTapContentDesc(lang: String, litCount: Int): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "Nyalakan pelita Raya, $litCount daripada 7 menyala"
+        "id" -> "Nyalakan pelita Lebaran, $litCount dari 7 menyala"
+        "ar" -> "إضاءة مصابيح العيد، $litCount من 7"
+        else -> "Light Raya lamp, $litCount of 7 lit"
+    }
+
     private fun buildQuickLocationPendingIntent(context: Context, requestCode: Int): PendingIntent {
         val intent = Intent(context, QuickLocationActivity::class.java).apply {
             addFlags(
@@ -231,7 +255,12 @@ object NoonCountdownNotificationManager {
         val staleCheckShortPlace: String?,
         val pinned: Boolean,
         val showLetStayHiddenAction: Boolean,
-        val appLanguage: String
+        val appLanguage: String,
+        val overlineOverride: String? = null,
+        val moonTapEnabled: Boolean = false,
+        val pelitaTapEnabled: Boolean = false,
+        val pelitaLitCount: Int = 7,
+        val showTarikhRayaAction: Boolean = false
     )
 
     fun showLiveCountdownV2(context: Context, payload: LiveCountdownV2Payload) {
@@ -319,11 +348,12 @@ object NoonCountdownNotificationManager {
             }
             expanded = RemoteViews(context.packageName, R.layout.noon_countdown_cincin_expanded).apply {
                 setImageViewBitmap(R.id.noon_art_bg, payload.expandedBitmap)
-                val overline = if (isTightLayout && payload.season.collapsedTag.isNotBlank()) {
-                    payload.season.collapsedTag
-                } else {
-                    payload.season.expandedCincinLine
-                }
+                val overline = payload.overlineOverride?.takeIf { it.isNotBlank() }
+                    ?: if (isTightLayout && payload.season.collapsedTag.isNotBlank()) {
+                        payload.season.collapsedTag
+                    } else {
+                        payload.season.expandedCincinLine
+                    }
                 setTextViewText(R.id.noon_season_line, overline)
                 setTextColor(R.id.noon_season_line, seasonColor)
                 setTextViewText(R.id.noon_notif_title, title)
@@ -335,6 +365,45 @@ object NoonCountdownNotificationManager {
                     setTextViewText(R.id.noon_source_text, "· ${payload.sourceLine}")
                 } else {
                     setViewVisibility(R.id.noon_source_text, View.GONE)
+                }
+
+                // Phase 4 Easter Egg 1: Tap the moon (broadcast-only)
+                if (payload.moonTapEnabled) {
+                    val moonIntent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+                        action = PhonePrayerAlarmScheduler.ACTION_TAP_MOON
+                    }
+                    val moonPi = PendingIntent.getBroadcast(
+                        context,
+                        REQUEST_CODE_TAP_MOON,
+                        moonIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    setViewVisibility(R.id.noon_tap_moon, View.VISIBLE)
+                    setContentDescription(R.id.noon_tap_moon, moonTapContentDesc(payload.appLanguage))
+                    setOnClickPendingIntent(R.id.noon_tap_moon, moonPi)
+                } else {
+                    setViewVisibility(R.id.noon_tap_moon, View.GONE)
+                }
+
+                // Phase 4 Easter Egg 2: Light the 7 pelita (broadcast-only, ms/id Raya nights)
+                if (payload.pelitaTapEnabled) {
+                    val pelitaIntent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+                        action = PhonePrayerAlarmScheduler.ACTION_TAP_PELITA
+                    }
+                    val pelitaPi = PendingIntent.getBroadcast(
+                        context,
+                        REQUEST_CODE_TAP_PELITA,
+                        pelitaIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    setViewVisibility(R.id.noon_tap_pelita, View.VISIBLE)
+                    setContentDescription(
+                        R.id.noon_tap_pelita,
+                        pelitaTapContentDesc(payload.appLanguage, payload.pelitaLitCount)
+                    )
+                    setOnClickPendingIntent(R.id.noon_tap_pelita, pelitaPi)
+                } else {
+                    setViewVisibility(R.id.noon_tap_pelita, View.GONE)
                 }
             }
         }
@@ -405,6 +474,21 @@ object NoonCountdownNotificationManager {
             }
             .addAction(0, locActionLabel, updateActionPi)
 
+        // Phase 4: Quiet Tarikh Raya button from 27 Ramadan through 1 Syawal
+        if (payload.showTarikhRayaAction && !payload.showLetStayHiddenAction) {
+            val rayaIntent = Intent(Intent.ACTION_VIEW, Uri.parse("com.noon.prayer://tarikh-raya")).apply {
+                setPackage(context.packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            val rayaPi = PendingIntent.getActivity(
+                context,
+                REQUEST_CODE_TARIKH_RAYA,
+                rayaIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, tarikhRayaActionLabel(payload.appLanguage), rayaPi)
+        }
+
         // B4: On 2nd swipe within 10 min, offer "Biar hilang" to disable Sentiasa papar gracefully
         if (payload.showLetStayHiddenAction) {
             val disableIntent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
@@ -442,7 +526,8 @@ object NoonCountdownNotificationManager {
         offsetMinutes: Int,
         placeLabel: String,
         allowChannelFallbackVibrate: Boolean,
-        appLanguage: String = "en"
+        appLanguage: String = "en",
+        reflectionLine: String? = null
     ): Notification {
         ensureChannels(context)
         val lang = appLanguage.lowercase(Locale.ROOT)
@@ -503,6 +588,7 @@ object NoonCountdownNotificationManager {
             )
         }
 
+        val cleanReflection = reflectionLine?.trim()?.takeIf { it.isNotEmpty() }
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_noon_notification)
             .setColor(0xFFE8C680.toInt())
@@ -514,6 +600,9 @@ object NoonCountdownNotificationManager {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .apply {
+                if (cleanReflection != null) {
+                    setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$cleanReflection"))
+                }
                 if (contentPendingIntent != null) setContentIntent(contentPendingIntent)
             }
 
@@ -535,7 +624,8 @@ object NoonCountdownNotificationManager {
         phase: PhoneHapticPhase,
         offsetMinutes: Int,
         placeLabel: String,
-        appLanguage: String = "en"
+        appLanguage: String = "en",
+        reflectionLine: String? = null
     ) {
         if (!hasNotificationPermission(context)) return
         val notification = buildPrayerStageNudgeNotification(
@@ -547,7 +637,8 @@ object NoonCountdownNotificationManager {
             offsetMinutes = offsetMinutes,
             placeLabel = placeLabel,
             allowChannelFallbackVibrate = false,
-            appLanguage = appLanguage
+            appLanguage = appLanguage,
+            reflectionLine = reflectionLine
         )
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_NUDGE, notification)
@@ -561,7 +652,8 @@ object NoonCountdownNotificationManager {
         phase: PhoneHapticPhase,
         offsetMinutes: Int,
         placeLabel: String,
-        appLanguage: String = "en"
+        appLanguage: String = "en",
+        reflectionLine: String? = null
     ) {
         if (!hasNotificationPermission(context)) return
         val fallbackChannelId = when (phase) {
@@ -578,7 +670,8 @@ object NoonCountdownNotificationManager {
             offsetMinutes = offsetMinutes,
             placeLabel = placeLabel,
             allowChannelFallbackVibrate = true,
-            appLanguage = appLanguage
+            appLanguage = appLanguage,
+            reflectionLine = reflectionLine
         )
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_NUDGE, notification)

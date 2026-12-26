@@ -230,6 +230,16 @@ export function migratePersistedPreferences(
       typeof parsed.seasonalHaloEnabled === "boolean"
         ? parsed.seasonalHaloEnabled
         : true,
+    rayaDateOffset:
+      parsed.rayaDateOffset === -1 || parsed.rayaDateOffset === 1
+        ? parsed.rayaDateOffset
+        : 0,
+    ramadanReflectionsEnabled:
+      typeof parsed.ramadanReflectionsEnabled === "boolean"
+        ? parsed.ramadanReflectionsEnabled
+        : true,
+    sahurAlertEnabled: Boolean(parsed.sahurAlertEnabled),
+    sahurPreviousImsakConfig: parsed.sahurPreviousImsakConfig ?? null,
     deferredOnboardingSteps: Array.isArray(parsed.deferredOnboardingSteps)
       ? Array.from(
           new Set(

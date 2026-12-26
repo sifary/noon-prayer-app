@@ -48,6 +48,8 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                     val placeLabel = intent.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_PLACE_LABEL)
                         ?.takeIf { it.isNotBlank() }
                         ?: PhonePrayerAlarmScheduler.getCurrentPlaceLabel(appContext)
+                    val reflectionLine = intent.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_REFLECTION_LINE)
+                        ?.takeIf { it.isNotBlank() }
 
                     if (prefs.phoneAlertsEnabled) {
                         val serviceIntent = Intent(appContext, PhonePrayerAlertForegroundService::class.java).apply {
@@ -56,6 +58,9 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_PHASE, phase.wireId)
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, offsetMin)
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_PLACE_LABEL, placeLabel)
+                            if (reflectionLine != null) {
+                                putExtra(PhonePrayerAlarmScheduler.EXTRA_REFLECTION_LINE, reflectionLine)
+                            }
                         }
 
                         val startedFgs = runCatching {
@@ -85,7 +90,8 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     phase = phase,
                                     offsetMinutes = offsetMin,
                                     placeLabel = placeLabel,
-                                    appLanguage = prefs.appLanguage
+                                    appLanguage = prefs.appLanguage,
+                                    reflectionLine = reflectionLine
                                 )
                             } else {
                                 NoonCountdownNotificationManager.showPrayerStageNudge(
@@ -95,7 +101,8 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     phase = phase,
                                     offsetMinutes = offsetMin,
                                     placeLabel = placeLabel,
-                                    appLanguage = prefs.appLanguage
+                                    appLanguage = prefs.appLanguage,
+                                    reflectionLine = reflectionLine
                                 )
                             }
                         }
@@ -138,6 +145,26 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
 
             PhonePrayerAlarmScheduler.ACTION_DISABLE_ALWAYS_SHOW -> {
                 PhonePrayerAlarmScheduler.handleDisableAlwaysShow(appContext)
+            }
+
+            // Phase 4 Easter Egg 1: Tap the moon (broadcast-only, never opens app)
+            PhonePrayerAlarmScheduler.ACTION_TAP_MOON -> {
+                PhonePrayerAlarmScheduler.handleMoonTapped(appContext)
+            }
+
+            // Phase 4 Easter Egg 2: Light the 7 pelita (broadcast-only, 1 short tick, 1-min greeting on 7th)
+            PhonePrayerAlarmScheduler.ACTION_TAP_PELITA -> {
+                val showOneMinuteGreeting = PhonePrayerAlarmScheduler.handlePelitaTapped(appContext)
+                if (showOneMinuteGreeting) {
+                    val pendingResult = goAsync()
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try {
+                            PhonePrayerAlarmScheduler.handleArtTick(appContext)
+                        } finally {
+                            pendingResult.finish()
+                        }
+                    }, 60_000L)
+                }
             }
 
             PhonePrayerAlarmScheduler.ACTION_DISMISS_TRAVEL_STILL_HERE -> {

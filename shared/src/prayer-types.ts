@@ -558,6 +558,14 @@ export interface NoonUserPreferences {
   customNames?: Partial<PrayerNamesMap>;
   hijriOffsetDays: -2 | -1 | 0 | 1 | 2;
   hijriTransition: "maghrib" | "midnight";
+  /** Phase 4: Tarikh Raya adjustment (-1 = Sehari awal e.g. Muhammadiyah, 0 = Rasmi, +1 = Sehari lewat). */
+  rayaDateOffset: -1 | 0 | 1;
+  /** Phase 4: Renungan Ramadan in Post-Subuh & Pre-Maghrib reminders (ON by default). */
+  ramadanReflectionsEnabled: boolean;
+  /** Phase 4: One-tap Sahur alert (30 min before Imsak during Ramadan; auto-off at Malam Raya). */
+  sahurAlertEnabled: boolean;
+  /** Phase 4: Saved Imsak reminder rule restored automatically when Sahur alert turns off at Malam Raya. */
+  sahurPreviousImsakConfig?: PerPrayerReminderConfig | null;
   theme: "dark" | "light" | "system";
   expressLaunch: boolean;
   watchTileDefault: "next_prayer_arc" | "full_schedule";
