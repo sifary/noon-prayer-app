@@ -28,7 +28,10 @@ export interface NoonPhoneAlertsNativeModule {
     prefsJson: string,
     locationJson?: string | null
   ): Promise<boolean>;
+  clearLocationAndAlerts?(): Promise<boolean>;
   consumeNativeSyncedSchedule?(): Promise<string | null>;
+  consumeNativeSyncedLocation?(): Promise<string | null>;
+  findMalaysiaZoneOffline?(lat: number, lng: number): Promise<string | null>;
   playHaptic(
     profileId: string,
     phase: string,

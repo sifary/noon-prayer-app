@@ -18,8 +18,7 @@ import {
   SafeAreaView,
 } from "react-native-safe-area-context";
 import {
-  formatAuthorityShortLabel,
-  formatCompactLocationName,
+  formatNoonPlace,
 } from "@shared/src/location-format";
 import {
   NOON_HAPTIC_PROFILES,
@@ -39,9 +38,14 @@ import {
   getEffectiveRuleForPrayer,
   resolveMobileScheduleSnapshot,
   resolvePrayerLabel,
-  shouldTriggerQuietTravelRefresh,
   type ResolvedPrayerRow,
 } from "./src/engine/prayerEngine";
+import {
+  createLatestRequestGuard,
+  didLocationZoneChange,
+  LOCATION_REQUEST_TIMEOUT_MS,
+  withTimeout,
+} from "./src/engine/locationReliability";
 import { selectLaunchTier } from "./src/engine/launchChoreography";
 import {
   CURRENT_NOON_APP_VERSION,
@@ -53,8 +57,8 @@ import {
   getNoonCopy,
   resolveDefaultAppLanguage,
 } from "./src/i18n/noonLocale";
+import { roundCoordinateForApi } from "./src/services/apiClient";
 import {
-  DEFAULT_LOCATION_META,
   ScheduleRepository,
   type ForegroundLocationPermissionStatus,
   type LocationPrecisionMode,
@@ -67,8 +71,10 @@ import {
   type PhoneHapticUsageMode,
 } from "./src/services/haptics";
 import {
+  consumeNativeSyncedLocation,
   consumeNativeSyncedSchedule,
   DEFAULT_PHONE_PERMISSIONS,
+  findMalaysiaZoneOfflineNative,
   getPhoneAlertsPermissionStatus,
   openPhoneExactAlarmSettings,
   openPhonePrayerChannelSettings,
@@ -170,9 +176,8 @@ function NoonMobileShell() {
   const [preferences, setPreferences] = useState<NoonUserPreferences>(() =>
     createDefaultUserPreferences(deviceLanguage)
   );
-  const [location, setLocation] = useState<StoredLocationMeta>(
-    DEFAULT_LOCATION_META
-  );
+  const [location, setLocation] = useState<StoredLocationMeta | null>(null);
+  const scheduleRequestGuardRef = useRef(createLatestRequestGuard());
   const [now, setNow] = useState<Date>(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -351,7 +356,7 @@ function NoonMobileShell() {
         setLocationPermission({
           granted: true,
           precision:
-            locationRef.current.locationPrecision === "approximate"
+            locationRef.current?.locationPrecision === "approximate"
               ? "approximate"
               : "precise",
         });
@@ -367,10 +372,21 @@ function NoonMobileShell() {
       isAutoTravel = false,
       alwaysConfirmBanner = false
     ) => {
-      const previousZone = locationRef.current.zone;
+      const previousLoc = locationRef.current;
+      const zoneChanged = didLocationZoneChange(previousLoc, meta);
+      const reqToken = scheduleRequestGuardRef.current.begin(
+        `${meta.authority}:${meta.zone}`
+      );
+      const nowMs = Date.now();
       const stampedMeta: StoredLocationMeta = {
         ...meta,
-        refreshedAtIso: meta.refreshedAtIso ?? new Date().toISOString(),
+        refreshedAtIso: meta.refreshedAtIso ?? new Date(nowMs).toISOString(),
+        lastLocationCheckEpochMs: meta.lastLocationCheckEpochMs ?? nowMs,
+        unchangedLocationChecks: zoneChanged
+          ? 0
+          : (meta.unchangedLocationChecks ??
+            previousLoc?.unchangedLocationChecks ??
+            0),
       };
       setLocation(stampedMeta);
       locationRef.current = stampedMeta;
@@ -379,23 +395,40 @@ function NoonMobileShell() {
       try {
         const fresh = await repo.refreshThirtyDaySchedule({
           location: stampedMeta,
-          existingSchedule: null,
+          existingSchedule:
+            !zoneChanged && scheduleRef.current ? scheduleRef.current : null,
         });
+        // A8: Ignore stale reply if a newer zone/request started while this fetch was in flight
+        if (!scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+          return;
+        }
         setSchedule(fresh);
         setNow(new Date());
         void syncPhoneAlertsAndCountdown(fresh, prefsRef.current, stampedMeta);
         const curCopy = getNoonCopy(prefsRef.current.appLanguage);
-        const readableArea = formatCompactLocationName(stampedMeta);
-        const authLabel = formatAuthorityShortLabel(stampedMeta.authority);
-        if (stampedMeta.zone !== previousZone) {
+        const formatted = formatNoonPlace(stampedMeta, {
+          surface: "app",
+          lang: prefsRef.current.appLanguage,
+          source: fresh.source,
+        });
+        if (zoneChanged) {
           setTravelBanner(
             isAutoTravel
-              ? curCopy.feedback.travelAutoUpdated(readableArea, authLabel)
-              : curCopy.feedback.zoneUpdated(readableArea, authLabel)
+              ? curCopy.feedback.travelAutoUpdated(
+                  formatted.place,
+                  formatted.sourceLine
+                )
+              : curCopy.feedback.zoneUpdated(
+                  formatted.place,
+                  formatted.sourceLine
+                )
           );
         } else if (alwaysConfirmBanner) {
           setTravelBanner(
-            curCopy.feedback.zoneConfirmed(readableArea, authLabel)
+            curCopy.feedback.zoneConfirmed(
+              formatted.place,
+              formatted.sourceLine
+            )
           );
         }
         const res = await pushScheduleToWatch(
@@ -403,9 +436,13 @@ function NoonMobileShell() {
           stampedMeta,
           prefsRef.current.appLanguage
         );
-        setWearSyncDetailOverride(res.detail);
+        if (scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+          setWearSyncDetailOverride(res.detail);
+        }
       } finally {
-        setRefreshing(false);
+        if (scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+          setRefreshing(false);
+        }
       }
     },
     [repo]
@@ -426,11 +463,25 @@ function NoonMobileShell() {
           setTravelBanner(curCopy.feedback.gpsDeclined);
           return;
         }
-        const pos = await Location.getCurrentPositionAsync({
-          accuracy: requestedHigh
-            ? Location.Accuracy.High
-            : Location.Accuracy.Balanced,
-        });
+        // A9: Enforce hard 8-second timeout on GPS fixes so location never hangs
+        let pos = await withTimeout(
+          Location.getCurrentPositionAsync({
+            accuracy: requestedHigh
+              ? Location.Accuracy.High
+              : Location.Accuracy.Balanced,
+          }),
+          LOCATION_REQUEST_TIMEOUT_MS
+        );
+        if (!pos) {
+          pos = await withTimeout(
+            Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 }),
+            2_000
+          );
+        }
+        if (!pos) {
+          setTravelBanner(curCopy.feedback.gpsFailed);
+          return;
+        }
         const coords = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
@@ -453,31 +504,57 @@ function NoonMobileShell() {
           precision: locationPrecision === "precise" ? "precise" : "approximate",
         });
 
-        const movedSignificantly = shouldTriggerQuietTravelRefresh(
-          { lat: locationRef.current.lat, lng: locationRef.current.lng },
-          coords,
-          10
+        // A14: Resolve Malaysia offline via bundled DOSM polygon map first so MY coords
+        // NEVER leave the phone (not even to Android's network geocoder).
+        const offlineMyMatch = await findMalaysiaZoneOfflineNative(
+          coords.lat,
+          coords.lng
         );
-        const [geocoded, detectedBase] = await Promise.all([
-          reverseGeocodeQuietly(coords.lat, coords.lng),
-          repo.detectAndPersistLocation(coords.lat, coords.lng, {
-            locationPrecision,
-          }),
-        ]);
+
+        let detectedBase: StoredLocationMeta;
+        if (offlineMyMatch) {
+          detectedBase = await repo.detectAndPersistLocation(
+            coords.lat,
+            coords.lng,
+            {
+              locationPrecision,
+              offlineMalaysiaMatch: offlineMyMatch,
+            }
+          );
+        } else {
+          const [geocoded, remoteBase] = await Promise.all([
+            reverseGeocodeQuietly(coords.lat, coords.lng),
+            repo.detectAndPersistLocation(coords.lat, coords.lng, {
+              locationPrecision,
+            }),
+          ]);
+          detectedBase = {
+            ...remoteBase,
+            locality: geocoded.locality ?? remoteBase.locality,
+            state: remoteBase.state ?? geocoded.stateHint,
+            countryName: geocoded.countryNameHint ?? remoteBase.countryName,
+          };
+        }
+
+        const previousLoc = locationRef.current;
+        const zoneChanged = didLocationZoneChange(previousLoc, detectedBase);
+        const nowMs = Date.now();
         const detected: StoredLocationMeta = {
           ...detectedBase,
-          locality: geocoded.locality ?? detectedBase.locality,
-          state: detectedBase.state ?? geocoded.stateHint,
-          countryName: geocoded.countryNameHint ?? detectedBase.countryName,
           locationPrecision,
-          refreshedAtIso: new Date().toISOString(),
+          refreshedAtIso: new Date(nowMs).toISOString(),
+          lastLocationCheckEpochMs: nowMs,
+          unchangedLocationChecks: zoneChanged
+            ? 0
+            : (previousLoc?.unchangedLocationChecks ?? 0) + 1,
         };
         await repo.saveLocation(detected);
 
         if (
+          !previousLoc ||
+          zoneChanged ||
           options?.forceScheduleRefresh ||
-          movedSignificantly ||
-          detected.zone !== locationRef.current.zone
+          !scheduleRef.current
         ) {
           await handleSelectZone(
             detected,
@@ -499,10 +576,15 @@ function NoonMobileShell() {
               prefsRef.current.appLanguage
             ).then((res) => setWearSyncDetailOverride(res.detail));
           }
+          const formatted = formatNoonPlace(detected, {
+            surface: "app",
+            lang: prefsRef.current.appLanguage,
+            source: scheduleRef.current?.source ?? null,
+          });
           setTravelBanner(
             curCopy.feedback.zoneConfirmed(
-              formatCompactLocationName(detected),
-              formatAuthorityShortLabel(detected.authority)
+              formatted.place,
+              formatted.sourceLine
             )
           );
         }
@@ -518,27 +600,59 @@ function NoonMobileShell() {
 
   /**
    * Zero-cost passive last-known GPS travel check on app wake:
-   * Only runs when foreground location permission is already granted (zero prompts,
-   * zero ACCESS_BACKGROUND_LOCATION). If moved >= 10 km, refreshes zone silently.
+   * Only runs when foreground location permission is already granted and a location is set.
+   * Compares resolved zones (A10) rather than raw kilometres, using offline MY polygons (A14)
+   * with an 8-second timeout (A9).
    */
   const runPassiveTravelCheck = useCallback(async () => {
     try {
+      const currentLoc = locationRef.current;
+      if (!currentLoc) return;
       const perm = await Location.getForegroundPermissionsAsync();
       if (perm.status !== "granted") return;
-      const lastPos = await Location.getLastKnownPositionAsync({
-        maxAge: 6 * 60 * 60 * 1000,
-      });
+      const lastPos = await withTimeout(
+        Location.getLastKnownPositionAsync({
+          maxAge: 6 * 60 * 60 * 1000,
+        }),
+        LOCATION_REQUEST_TIMEOUT_MS
+      );
       if (!lastPos) return;
       const coords = {
         lat: lastPos.coords.latitude,
         lng: lastPos.coords.longitude,
       };
+
+      const offlineMyMatch = await findMalaysiaZoneOfflineNative(
+        coords.lat,
+        coords.lng
+      );
+      if (offlineMyMatch) {
+        const candidate = {
+          zone: offlineMyMatch.zone,
+          authority: "jakim" as const,
+          district: offlineMyMatch.district,
+        };
+        if (!didLocationZoneChange(currentLoc, candidate)) {
+          return;
+        }
+        const detected = await repo.detectAndPersistLocation(
+          coords.lat,
+          coords.lng,
+          {
+            locationPrecision: currentLoc.locationPrecision ?? "precise",
+            offlineMalaysiaMatch: offlineMyMatch,
+          }
+        );
+        await handleSelectZone(detected, true);
+        return;
+      }
+
+      // Outside Malaysia: avoid redundant backend calls if 2-decimal rounded grid is unchanged
       if (
-        !shouldTriggerQuietTravelRefresh(
-          { lat: locationRef.current.lat, lng: locationRef.current.lng },
-          coords,
-          10
-        )
+        roundCoordinateForApi(currentLoc.lat) ===
+          roundCoordinateForApi(coords.lat) &&
+        roundCoordinateForApi(currentLoc.lng) ===
+          roundCoordinateForApi(coords.lng)
       ) {
         return;
       }
@@ -552,8 +666,8 @@ function NoonMobileShell() {
         state: detectedBase.state ?? geocoded.stateHint,
         countryName: geocoded.countryNameHint ?? detectedBase.countryName,
       };
-      await repo.saveLocation(detected);
-      if (detected.zone !== locationRef.current.zone) {
+      if (didLocationZoneChange(currentLoc, detected)) {
+        await repo.saveLocation(detected);
         await handleSelectZone(detected, true);
       }
     } catch {
@@ -578,6 +692,12 @@ function NoonMobileShell() {
         setQiblaInitialMode(mode);
         setActiveTab("qibla");
         setLaunchVisible(false);
+        return;
+      }
+      if (lower.includes("://pick-location")) {
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
+        setActiveTab("settings");
         return;
       }
       if (lower.includes("://haptics-lab")) {
@@ -641,18 +761,26 @@ function NoonMobileShell() {
       reducedMotionRef.current = reducedMotion;
       if (active) setReducedMotionEnabled(reducedMotion);
 
-      const [hydrated, permStatus, nativeRefreshed] = await Promise.all([
-        repo.hydrateOnFrameZero(new Date(), deviceLanguage),
-        getPhoneAlertsPermissionStatus(),
-        consumeNativeSyncedSchedule(),
-      ]);
+      const [hydrated, permStatus, nativeRefreshed, nativeLocation] =
+        await Promise.all([
+          repo.hydrateOnFrameZero(new Date(), deviceLanguage),
+          getPhoneAlertsPermissionStatus(),
+          consumeNativeSyncedSchedule(),
+          consumeNativeSyncedLocation(),
+        ]);
       if (!active) return;
 
-      let effectiveSchedule = hydrated.schedule;
-      if (nativeRefreshed) {
+      let effectiveLocation = hydrated.location;
+      if (nativeLocation) {
+        effectiveLocation = nativeLocation;
+        await repo.saveLocation(nativeLocation);
+      }
+
+      let effectiveSchedule = effectiveLocation ? hydrated.schedule : null;
+      if (nativeRefreshed && effectiveLocation) {
         effectiveSchedule = await repo.adoptNativeSyncedSchedule(
           nativeRefreshed,
-          hydrated.location
+          effectiveLocation
         );
       }
 
@@ -695,8 +823,8 @@ function NoonMobileShell() {
           void repo.savePreferences(effectivePrefs);
         }
       }
-      setLocation(hydrated.location);
-      locationRef.current = hydrated.location;
+      setLocation(effectiveLocation);
+      locationRef.current = effectiveLocation;
       setPhonePermissions(permStatus);
       hydratedRef.current = true;
       void refreshLocationPermission();
@@ -718,6 +846,13 @@ function NoonMobileShell() {
         pendingOnboardingRef.current = shouldPrompt;
       }
 
+      const needsNetworkFetch =
+        effectiveLocation !== null &&
+        (hydrated.needsRefresh ||
+          !effectiveSchedule ||
+          effectiveSchedule.zone !== effectiveLocation.zone) &&
+        !nativeRefreshed;
+
       if (suppressSplashForDeepLinkRef.current) {
         setLaunchVisible(false);
       } else {
@@ -728,49 +863,65 @@ function NoonMobileShell() {
           reducedMotion: reducedMotion || permStatus.osReducedMotion,
           isWarmResume: false,
           cacheHydrationMs: hydrated.hydrationMs,
-          needsNetworkFetch: hydrated.needsRefresh && !effectiveSchedule,
+          needsNetworkFetch: needsNetworkFetch && !effectiveSchedule,
         });
         setLaunchTier(tier);
       }
+
+      // A5: When no location is set, clear any native timer/alerts and mark data ready immediately.
+      if (!effectiveLocation) {
+        setIsDataReady(true);
+        void syncPhoneAlertsAndCountdown(null, effectivePrefs, null);
+        return;
+      }
+
       if (effectiveSchedule) {
         setIsDataReady(true);
         void syncPhoneAlertsAndCountdown(
           effectiveSchedule,
           effectivePrefs,
-          hydrated.location
+          effectiveLocation
         );
       }
 
-      if (hydrated.needsRefresh && !nativeRefreshed) {
+      if (needsNetworkFetch) {
         const curCopy = getNoonCopy(effectivePrefs.appLanguage);
+        const formatted = formatNoonPlace(effectiveLocation, {
+          surface: "app",
+          lang: effectivePrefs.appLanguage,
+        });
         setLaunchStatusText(
-          curCopy.feedback.updatingStatus(
-            formatCompactLocationName(hydrated.location),
-            formatAuthorityShortLabel(hydrated.location.authority)
-          )
+          curCopy.feedback.updatingStatus(formatted.place, formatted.sourceLine)
+        );
+        const reqToken = scheduleRequestGuardRef.current.begin(
+          `${effectiveLocation.authority}:${effectiveLocation.zone}`
         );
         const fresh = await repo.refreshThirtyDaySchedule({
-          location: hydrated.location,
+          location: effectiveLocation,
           existingSchedule: effectiveSchedule,
         });
-        if (!active) return;
+        if (!active || !scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+          return;
+        }
         setSchedule(fresh);
         setIsDataReady(true);
         void syncPhoneAlertsAndCountdown(
           fresh,
           prefsRef.current,
-          hydrated.location
+          effectiveLocation
         );
         const syncRes = await pushScheduleToWatch(
           fresh,
-          hydrated.location,
+          effectiveLocation,
           prefsRef.current.appLanguage
         );
-        if (active) setWearSyncDetailOverride(syncRes.detail);
+        if (active && scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+          setWearSyncDetailOverride(syncRes.detail);
+        }
       } else if (nativeRefreshed && effectiveSchedule) {
         const syncRes = await pushScheduleToWatch(
           effectiveSchedule,
-          hydrated.location,
+          effectiveLocation,
           effectivePrefs.appLanguage
         );
         if (active) setWearSyncDetailOverride(syncRes.detail);
@@ -802,21 +953,35 @@ function NoonMobileShell() {
         setNow(new Date());
         void refreshPhonePermissions();
         void refreshLocationPermission();
-        void consumeNativeSyncedSchedule().then(async (nativeSched) => {
+        void Promise.all([
+          consumeNativeSyncedSchedule(),
+          consumeNativeSyncedLocation(),
+        ]).then(async ([nativeSched, nativeLoc]) => {
+          let activeLoc = locationRef.current;
+          if (nativeLoc) {
+            activeLoc = nativeLoc;
+            setLocation(nativeLoc);
+            locationRef.current = nativeLoc;
+            await repo.saveLocation(nativeLoc);
+          }
+          if (!activeLoc) {
+            void syncPhoneAlertsAndCountdown(null, prefsRef.current, null);
+            return;
+          }
           if (nativeSched) {
             const adopted = await repo.adoptNativeSyncedSchedule(
               nativeSched,
-              locationRef.current
+              activeLoc
             );
             setSchedule(adopted);
             void syncPhoneAlertsAndCountdown(
               adopted,
               prefsRef.current,
-              locationRef.current
+              activeLoc
             );
             const res = await pushScheduleToWatch(
               adopted,
-              locationRef.current,
+              activeLoc,
               prefsRef.current.appLanguage
             );
             setWearSyncDetailOverride(res.detail);
@@ -824,7 +989,7 @@ function NoonMobileShell() {
             void syncPhoneAlertsAndCountdown(
               scheduleRef.current,
               prefsRef.current,
-              locationRef.current
+              activeLoc
             );
           }
         });
@@ -960,29 +1125,37 @@ function NoonMobileShell() {
   );
 
   const handleRefresh = useCallback(async () => {
+    const activeLoc = locationRef.current;
+    if (!activeLoc) return;
+    const reqToken = scheduleRequestGuardRef.current.begin(
+      `${activeLoc.authority}:${activeLoc.zone}`
+    );
     setRefreshing(true);
     try {
       const fresh = await repo.refreshThirtyDaySchedule({
-        location: locationRef.current,
-        existingSchedule: schedule,
+        location: activeLoc,
+        existingSchedule: scheduleRef.current,
       });
+      if (!scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+        return;
+      }
       setSchedule(fresh);
       setNow(new Date());
-      void syncPhoneAlertsAndCountdown(
-        fresh,
-        prefsRef.current,
-        locationRef.current
-      );
+      void syncPhoneAlertsAndCountdown(fresh, prefsRef.current, activeLoc);
       const res = await pushScheduleToWatch(
         fresh,
-        locationRef.current,
+        activeLoc,
         prefsRef.current.appLanguage
       );
-      setWearSyncDetailOverride(res.detail);
+      if (scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+        setWearSyncDetailOverride(res.detail);
+      }
     } finally {
-      setRefreshing(false);
+      if (scheduleRequestGuardRef.current.isCurrent(reqToken)) {
+        setRefreshing(false);
+      }
     }
-  }, [repo, schedule]);
+  }, [repo]);
 
   const handlePreviewPhone = useCallback(
     (
@@ -1053,7 +1226,7 @@ function NoonMobileShell() {
 
   const handleSyncWatchNow = useCallback(async () => {
     const prefRes = await pushPreferencesToWatch(preferences);
-    if (schedule) {
+    if (schedule && location) {
       const schedRes = await pushScheduleToWatch(
         schedule,
         location,
@@ -1127,6 +1300,7 @@ function NoonMobileShell() {
             appLanguage={preferences.appLanguage}
             isArabicPreset={preferences.namingPreset === "arabic"}
             refreshing={refreshing}
+            detectingLocation={detectingLocation}
             travelBanner={travelBanner}
             onDismissTravelBanner={() => setTravelBanner(null)}
             deferredSetupCount={
@@ -1139,6 +1313,12 @@ function NoonMobileShell() {
               setDeferredCardDismissedForSession(true)
             }
             onRefresh={() => void handleRefresh()}
+            onDetectLocation={() =>
+              void handleDetectGpsLocation({
+                precision: "high",
+                forceScheduleRefresh: true,
+              })
+            }
             onPressPrayerRow={(row: ResolvedPrayerRow) => {
               void playUiMicroTick();
               setSheetPrayerKey(row.key);
@@ -1163,6 +1343,11 @@ function NoonMobileShell() {
             onDetectGpsLocation={() =>
               void handleDetectGpsLocation({ precision: "high" })
             }
+            onChooseManualLocation={() => {
+              void stopNoonPhoneHaptic();
+              void playUiMicroTick();
+              setActiveTab("settings");
+            }}
           />
         )}
 

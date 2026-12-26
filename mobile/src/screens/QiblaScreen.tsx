@@ -15,7 +15,7 @@ import Svg, {
   Text as SvgText,
 } from "react-native-svg";
 import {
-  formatFullLocationName,
+  formatNoonPlace,
   formatRelativeRefreshAge,
 } from "@shared/src/location-format";
 import type { AppLanguageId } from "@shared/src/prayer-types";
@@ -50,13 +50,14 @@ import { SlippyRooftopMap } from "../components/SlippyRooftopMap";
 export type QiblaSubMode = "compass" | "map" | "sun";
 
 interface QiblaScreenProps {
-  location: StoredLocationMeta;
+  location: StoredLocationMeta | null;
   palette: NoonPalette;
   appLanguage: AppLanguageId;
   reducedSensory: boolean;
   initialMode?: QiblaSubMode;
   detectingLocation: boolean;
   onDetectGpsLocation: () => void;
+  onChooseManualLocation?: () => void;
 }
 
 const DIAL_SIZE = 276;
@@ -93,7 +94,87 @@ function buildWedgePath(
  * 2. Zero-API-Key North-Up Satellite & Street Rooftop Map (`SlippyRooftopMap`).
  * 3. Offline Celestial Sun & Shadow Alignment (NOAA algorithm + 180° Shadow flip + Istiwa A'zam).
  */
-export function QiblaScreen({
+export function QiblaScreen(props: QiblaScreenProps) {
+  const {
+    location,
+    palette,
+    appLanguage,
+    detectingLocation,
+    onDetectGpsLocation,
+    onChooseManualLocation,
+  } = props;
+  if (!location) {
+    const copy = getNoonCopy(appLanguage);
+    return (
+      <ScrollView
+        style={[styles.screen, { backgroundColor: palette.background }]}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={[styles.screenTitle, { color: palette.text }]}>
+          {copy.qibla.screenTitle}
+        </Text>
+        <View
+          style={[
+            styles.notSetCard,
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+          ]}
+        >
+          <View style={styles.notSetTitleRow}>
+            <NoonIcon name="location" size={20} color={palette.gold} />
+            <Text style={[styles.notSetTitle, { color: palette.text }]}>
+              {copy.schedule.notSetTitle}
+            </Text>
+          </View>
+          <Text style={[styles.bannerBody, { color: palette.muted }]}>
+            {copy.schedule.notSetBody}
+          </Text>
+          <Pressable
+            onPress={() => {
+              void playUiMicroTick();
+              onDetectGpsLocation();
+            }}
+            disabled={detectingLocation}
+            style={[
+              styles.primaryCta,
+              {
+                backgroundColor: palette.gold,
+                opacity: detectingLocation ? 0.6 : 1,
+                alignSelf: "stretch",
+              },
+            ]}
+          >
+            <NoonIcon name="locate" size={16} color={palette.onGold} />
+            <Text style={[styles.primaryCtaText, { color: palette.onGold }]}>
+              {detectingLocation
+                ? copy.qibla.locatingBtn
+                : copy.schedule.notSetDetectBtn}
+            </Text>
+          </Pressable>
+          {onChooseManualLocation && (
+            <Pressable
+              onPress={() => {
+                void playUiMicroTick();
+                onChooseManualLocation();
+              }}
+              style={[
+                styles.notSetSecondaryBtn,
+                { backgroundColor: palette.raised, borderColor: palette.border },
+              ]}
+            >
+              <Text style={[styles.notSetSecondaryText, { color: palette.text }]}>
+                {copy.schedule.notSetManualBtn}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </ScrollView>
+    );
+  }
+  return <QiblaScreenContent {...props} location={location} />;
+}
+
+function QiblaScreenContent({
   location,
   palette,
   appLanguage,
@@ -101,7 +182,7 @@ export function QiblaScreen({
   initialMode = "compass",
   detectingLocation,
   onDetectGpsLocation,
-}: QiblaScreenProps) {
+}: Omit<QiblaScreenProps, "location"> & { location: StoredLocationMeta }) {
   const copy = getNoonCopy(appLanguage);
   const qCopy = copy.qibla;
 
@@ -111,10 +192,15 @@ export function QiblaScreen({
   const [showSunHowTo, setShowSunHowTo] = useState(false);
   const [liveNow, setLiveNow] = useState<Date>(() => new Date());
 
-  const fullLocationName = useMemo(
-    () => formatFullLocationName(location),
-    [location]
-  );
+  const fullLocationName = useMemo(() => {
+    const formatted = formatNoonPlace(location, {
+      surface: "app",
+      lang: appLanguage,
+    });
+    return formatted.inAppDetail
+      ? `${formatted.inAppDetail}, ${formatted.place}`
+      : formatted.place;
+  }, [location, appLanguage]);
   const precisionBadge =
     location.locationPrecision === "precise"
       ? qCopy.precisionPreciseLabel
@@ -1452,5 +1538,34 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
+  },
+  notSetCard: {
+    borderRadius: NOON_RADIUS.hero,
+    borderWidth: 1,
+    padding: 20,
+    gap: 12,
+  },
+  notSetTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  notSetTitle: {
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 22,
+    fontWeight: "600",
+    flex: 1,
+  },
+  notSetSecondaryBtn: {
+    minHeight: NOON_TOUCH_TARGET,
+    borderRadius: NOON_RADIUS.control,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  notSetSecondaryText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
 });

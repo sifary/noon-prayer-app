@@ -58,7 +58,8 @@ export interface StoredLocationMeta {
 export interface HydratedMobileState {
   schedule: MonthlyPrayerSchedule | null;
   preferences: NoonUserPreferences;
-  location: StoredLocationMeta;
+  /** `null` on fresh installs when the user has not yet chosen or granted a location (A5). */
+  location: StoredLocationMeta | null;
   isFirstInstall: boolean;
   hydrationMs: number;
   needsRefresh: boolean;
@@ -71,13 +72,14 @@ const STORAGE_KEYS = {
   FIRST_LAUNCH_DONE: "@noon/first_launch_done_v1",
 } as const;
 
-/** Default initial Penang (PNG01 · JAKIM) coordinate anchor before GPS grant. */
+/** Quick-pick Penang preset (NEVER auto-applied as a silent default — see A5). */
 export const DEFAULT_LOCATION_META: StoredLocationMeta = {
-  lat: 5.2946,
-  lng: 100.2593,
+  lat: 5.4141,
+  lng: 100.3288,
   authority: "jakim",
   zone: "PNG01",
   zoneName: "Pulau Pinang",
+  district: "George Town",
   state: "Pulau Pinang",
   countryCode: "MY",
   countryName: "Malaysia",
@@ -85,7 +87,7 @@ export const DEFAULT_LOCATION_META: StoredLocationMeta = {
   locationPrecision: "manual",
 };
 
-/** Shared quick-select prayer zones for Settings and Onboarding manual location fallback. */
+/** Shared quick-select prayer zones for Settings and Onboarding manual location picker. */
 export const QUICK_ZONES: readonly StoredLocationMeta[] = [
   DEFAULT_LOCATION_META,
   {
@@ -94,6 +96,7 @@ export const QUICK_ZONES: readonly StoredLocationMeta[] = [
     authority: "jakim",
     zone: "WLY01",
     zoneName: "Kuala Lumpur, Putrajaya",
+    district: "Kuala Lumpur",
     state: "Kuala Lumpur",
     countryCode: "MY",
     countryName: "Malaysia",
@@ -105,7 +108,8 @@ export const QUICK_ZONES: readonly StoredLocationMeta[] = [
     lng: 106.8456,
     authority: "kemenag",
     zone: "1301",
-    zoneName: "DKI Jakarta",
+    zoneName: "Kota Jakarta",
+    district: "Kota Jakarta",
     state: "DKI Jakarta",
     countryCode: "ID",
     countryName: "Indonesia",
@@ -115,9 +119,10 @@ export const QUICK_ZONES: readonly StoredLocationMeta[] = [
   {
     lat: 1.3521,
     lng: 103.8198,
-    authority: "aladhan",
+    authority: "muis",
     zone: "SG",
     zoneName: "Singapore",
+    district: "Singapore",
     state: "Singapore",
     countryCode: "SG",
     countryName: "Singapore",
@@ -313,22 +318,59 @@ export class ScheduleRepository {
       }
     }
 
-    let location = DEFAULT_LOCATION_META;
+    // A5: "Not set" is a real state — never default silently to Penang when no location is saved.
+    let location: StoredLocationMeta | null = null;
     if (rawLocation) {
       try {
         const parsed = JSON.parse(rawLocation) as Partial<StoredLocationMeta>;
         if (parsed.zone && parsed.authority && parsed.timezone) {
+          const parsedRefreshedMs = parsed.refreshedAtIso
+            ? Date.parse(parsed.refreshedAtIso)
+            : NaN;
           location = enrichLocationFields({
-            ...DEFAULT_LOCATION_META,
-            ...parsed,
-            // Prevent default Penang state/countryName from leaking into non-Penang legacy caches
+            lat: typeof parsed.lat === "number" ? parsed.lat : 0,
+            lng: typeof parsed.lng === "number" ? parsed.lng : 0,
+            authority: parsed.authority,
+            zone: parsed.zone,
+            zoneName: parsed.zoneName ?? parsed.district ?? parsed.zone,
+            district: parsed.district,
+            alsoIn: Array.isArray(parsed.alsoIn) ? parsed.alsoIn : undefined,
+            locality: parsed.locality,
             state: parsed.state,
+            countryCode: parsed.countryCode ?? "",
             countryName: parsed.countryName,
+            timezone: parsed.timezone,
+            recommendedAladhanMethod: parsed.recommendedAladhanMethod,
+            refreshedAtIso: parsed.refreshedAtIso,
+            locationPrecision: parsed.locationPrecision ?? "manual",
+            lastLocationCheckEpochMs:
+              typeof parsed.lastLocationCheckEpochMs === "number" &&
+              Number.isFinite(parsed.lastLocationCheckEpochMs)
+                ? parsed.lastLocationCheckEpochMs
+                : Number.isFinite(parsedRefreshedMs)
+                  ? parsedRefreshedMs
+                  : undefined,
+            unchangedLocationChecks:
+              typeof parsed.unchangedLocationChecks === "number" &&
+              Number.isFinite(parsed.unchangedLocationChecks)
+                ? parsed.unchangedLocationChecks
+                : 0,
           });
         }
       } catch {
-        location = DEFAULT_LOCATION_META;
+        location = null;
       }
+    }
+
+    if (!location) {
+      return {
+        schedule: null,
+        preferences: this.latestSavedPrefs ?? preferences,
+        location: null,
+        isFirstInstall: firstDone !== "1",
+        hydrationMs: Date.now() - t0,
+        needsRefresh: false,
+      };
     }
 
     const evalResult = evaluateCachedFreshness(schedule, now);
@@ -527,8 +569,41 @@ export class ScheduleRepository {
       stateHint?: string;
       countryNameHint?: string;
       locationPrecision?: LocationPrecisionMode;
+      offlineMalaysiaMatch?: {
+        zone: string;
+        district: string;
+        state: string;
+        alsoIn?: string[];
+      } | null;
     }
   ): Promise<StoredLocationMeta> {
+    const nowIso = new Date().toISOString();
+    const nowMs = Date.now();
+    // A14: When offline Malaysia DOSM polygon match succeeds, coordinates NEVER leave the phone
+    if (options?.offlineMalaysiaMatch) {
+      const m = options.offlineMalaysiaMatch;
+      const meta: StoredLocationMeta = enrichLocationFields({
+        lat,
+        lng,
+        authority: "jakim",
+        zone: m.zone,
+        zoneName: m.district,
+        district: m.district,
+        alsoIn: m.alsoIn && m.alsoIn.length > 0 ? m.alsoIn : undefined,
+        locality: options.locality,
+        state: m.state,
+        countryCode: "MY",
+        countryName: "Malaysia",
+        timezone: "Asia/Kuala_Lumpur",
+        refreshedAtIso: nowIso,
+        lastLocationCheckEpochMs: nowMs,
+        unchangedLocationChecks: 0,
+        locationPrecision: options.locationPrecision ?? "precise",
+      });
+      await this.saveLocation(meta);
+      return meta;
+    }
+
     const detected = await detectPrayerZone(lat, lng, options);
     const meta: StoredLocationMeta = enrichLocationFields({
       lat,
@@ -536,13 +611,17 @@ export class ScheduleRepository {
       authority: detected.authority,
       zone: detected.zone,
       zoneName: detected.zoneName,
+      district: detected.district,
+      alsoIn: detected.alsoIn,
       locality: options?.locality,
       state: detected.state ?? options?.stateHint,
       countryCode: detected.countryCode,
       countryName: options?.countryNameHint,
       timezone: detected.timezone,
       recommendedAladhanMethod: detected.recommendedAladhanMethod,
-      refreshedAtIso: new Date().toISOString(),
+      refreshedAtIso: nowIso,
+      lastLocationCheckEpochMs: nowMs,
+      unchangedLocationChecks: 0,
       locationPrecision: options?.locationPrecision ?? "approximate",
     });
     await this.saveLocation(meta);

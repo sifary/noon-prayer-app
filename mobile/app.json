@@ -27,7 +27,8 @@
             { "scheme": "com.noon.prayer", "host": "qibla" },
             { "scheme": "com.noon.prayer", "host": "travel-check" },
             { "scheme": "com.noon.prayer", "host": "refresh-location" },
-            { "scheme": "com.noon.prayer", "host": "setup-resume" }
+            { "scheme": "com.noon.prayer", "host": "setup-resume" },
+            { "scheme": "com.noon.prayer", "host": "pick-location" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }

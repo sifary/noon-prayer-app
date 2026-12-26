@@ -64,7 +64,7 @@ interface OnboardingReadinessModalProps {
   mode: "full" | "resume_deferred";
   preferences: NoonUserPreferences;
   snapshot: MobileScheduleSnapshot | null;
-  location: StoredLocationMeta;
+  location: StoredLocationMeta | null;
   locationPermission: ForegroundLocationPermissionStatus;
   detectingLocation: boolean;
   phonePermissions: PhoneAlertsPermissionStatus;

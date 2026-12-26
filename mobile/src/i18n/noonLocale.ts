@@ -72,6 +72,10 @@ export interface NoonUiCopy {
     nextBadge: string;
     unavailableTitle: string;
     pullDownFetchHint: string;
+    notSetTitle: string;
+    notSetBody: string;
+    notSetDetectBtn: string;
+    notSetManualBtn: string;
     estimateTag: string;
     adjustedTag: string;
     offlineEstimateBody: string;
@@ -370,6 +374,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       nextBadge: "Next prayer",
       unavailableTitle: "Schedule unavailable",
       pullDownFetchHint: "Pull down to fetch prayer times.",
+      notSetTitle: "Choose your location",
+      notSetBody:
+        "Noon needs your location for accurate prayer times, timer and Qibla. No location is set yet.",
+      notSetDetectBtn: "Detect location",
+      notSetManualBtn: "Choose manually",
       estimateTag: "Estimate",
       adjustedTag: "Adjusted",
       offlineEstimateBody:
@@ -669,14 +678,14 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       locationPreciseGranted: "Precise location active",
       locationApproxGranted:
         "Approximate location active — tap below to upgrade to Precise GPS",
-      locationNotGranted: "Location not allowed yet — using default zone",
+      locationNotGranted: "Location not set yet",
       locationAllowBtn: "Allow Precise Location",
       locationUpgradeBtn: "Upgrade to Precise GPS",
       locationSkipModalTitle: "Skip location access?",
       locationSkipModalBody:
-        "Without location, prayer times will default to Pulau Pinang (PNG01) and Qibla direction may be inaccurate for your area. You can pick a city manually below or continue.",
+        "Without a location, Noon will not show prayer times, alerts, or Qibla until you choose one. Pick a city manually below or set it later.",
       locationSkipManualHeading: "Pick a zone manually",
-      locationSkipKeepDefaultBtn: "Continue with Penang",
+      locationSkipKeepDefaultBtn: "Continue without location",
       locationSkipBackBtn: "Back to GPS",
       grantMissingPermsBtn: "Allow essential permissions",
       allPermsReadyLabel: "Core alert permissions are ready",
@@ -779,6 +788,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       nextBadge: "Seterusnya",
       unavailableTitle: "Jadual tidak tersedia",
       pullDownFetchHint: "Tarik ke bawah untuk memuatkan waktu solat.",
+      notSetTitle: "Pilih lokasi anda",
+      notSetBody:
+        "Noon perlukan lokasi untuk waktu solat, pemasa dan Kiblat yang tepat. Tiada lokasi dipilih lagi.",
+      notSetDetectBtn: "Kesan lokasi",
+      notSetManualBtn: "Pilih sendiri",
       estimateTag: "Anggaran",
       adjustedTag: "Dilaras",
       offlineEstimateBody:
@@ -1079,14 +1093,14 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       locationPreciseGranted: "Lokasi tepat aktif",
       locationApproxGranted:
         "Lokasi anggaran aktif — sentuh di bawah untuk naik taraf ke GPS Tepat",
-      locationNotGranted: "Lokasi belum dibenarkan — menggunakan zon lalai",
+      locationNotGranted: "Lokasi belum ditetapkan",
       locationAllowBtn: "Benarkan Lokasi Tepat",
       locationUpgradeBtn: "Naik taraf ke GPS Tepat",
       locationSkipModalTitle: "Langkau akses lokasi?",
       locationSkipModalBody:
-        "Tanpa lokasi, waktu solat akan ditetapkan kepada Pulau Pinang (PNG01) dan arah Kiblat mungkin tidak tepat bagi kawasan anda. Pilih bandar secara manual di bawah atau teruskan.",
+        "Tanpa lokasi, Noon tidak akan memaparkan waktu solat, pemasa atau Kiblat sehingga anda memilihnya. Pilih bandar secara manual di bawah atau tetapkan kemudian.",
       locationSkipManualHeading: "Pilih zon secara manual",
-      locationSkipKeepDefaultBtn: "Teruskan dengan Pulau Pinang",
+      locationSkipKeepDefaultBtn: "Teruskan tanpa lokasi",
       locationSkipBackBtn: "Kembali ke GPS",
       grantMissingPermsBtn: "Benarkan kebenaran utama",
       allPermsReadyLabel: "Kebenaran utama isyarat telah siap",
@@ -1189,6 +1203,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       nextBadge: "Berikutnya",
       unavailableTitle: "Jadwal tidak tersedia",
       pullDownFetchHint: "Tarik ke bawah untuk memuat waktu salat.",
+      notSetTitle: "Pilih lokasi Anda",
+      notSetBody:
+        "Noon memerlukan lokasi untuk jadwal salat, timer, dan Kiblat yang tepat. Lokasi belum dipilih.",
+      notSetDetectBtn: "Deteksi lokasi",
+      notSetManualBtn: "Pilih sendiri",
       estimateTag: "Perkiraan",
       adjustedTag: "Disesuaikan",
       offlineEstimateBody:
@@ -1489,14 +1508,14 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       locationPreciseGranted: "Lokasi akurat aktif",
       locationApproxGranted:
         "Lokasi perkiraan aktif — ketuk di bawah untuk naik ke GPS Akurat",
-      locationNotGranted: "Lokasi belum diizinkan — memakai zona bawaan",
+      locationNotGranted: "Lokasi belum ditetapkan",
       locationAllowBtn: "Izinkan Lokasi Akurat",
       locationUpgradeBtn: "Naikkan ke GPS Akurat",
       locationSkipModalTitle: "Lewati izin lokasi?",
       locationSkipModalBody:
-        "Tanpa lokasi, jadwal salat memakai Pulau Pinang (PNG01) secara bawaan dan arah Kiblat mungkin tidak sesuai daerah Anda. Pilih kota secara manual di bawah atau lanjutkan.",
+        "Tanpa lokasi, Noon tidak menampilkan jadwal salat, timer, atau Kiblat hingga Anda memilihnya. Pilih kota secara manual di bawah atau atur nanti.",
       locationSkipManualHeading: "Pilih zona secara manual",
-      locationSkipKeepDefaultBtn: "Lanjut dengan Pulau Pinang",
+      locationSkipKeepDefaultBtn: "Lanjut tanpa lokasi",
       locationSkipBackBtn: "Kembali ke GPS",
       grantMissingPermsBtn: "Izinkan akses utama",
       allPermsReadyLabel: "Izin utama pengingat sudah siap",
@@ -1599,6 +1618,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       nextBadge: "القادمة",
       unavailableTitle: "المواقيت غير متاحة",
       pullDownFetchHint: "اسحب للأسفل لتحديث مواقيت الصلاة.",
+      notSetTitle: "اختر موقعك",
+      notSetBody:
+        "يحتاج نون إلى موقعك لعرض مواقيت الصلاة والمؤقت والقبلة بدقة. لم يتم تحديد موقع بعد.",
+      notSetDetectBtn: "تحديد الموقع",
+      notSetManualBtn: "اختيار يدوي",
       estimateTag: "تقديري",
       adjustedTag: "معدّل",
       offlineEstimateBody:
@@ -1899,14 +1923,14 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       locationPreciseGranted: "الموقع الدقيق مفعّل",
       locationApproxGranted:
         "الموقع التقريبي مفعّل — اضغط أدناه للترقية إلى GPS الدقيق",
-      locationNotGranted: "لم يُمنح إذن الموقع بعد — يتم استخدام المنطقة الافتراضية",
+      locationNotGranted: "لم يتم تحديد موقع بعد",
       locationAllowBtn: "السماح بالموقع الدقيق",
       locationUpgradeBtn: "الترقية إلى GPS الدقيق",
       locationSkipModalTitle: "تخطي إذن الموقع؟",
       locationSkipModalBody:
-        "بدون الموقع ستُعرض مواقيت بينانغ (PNG01) افتراضياً وقد يكون اتجاه القبلة غير دقيق لمنطقتك. يمكنك اختيار مدينة يدوياً أدناه أو المتابعة.",
+        "بدون تحديد الموقع، لن يعرض نون مواقيت الصلاة أو المؤقت أو القبلة حتى تختار موقعك. يمكنك اختيار مدينة يدوياً أدناه أو لاحقاً.",
       locationSkipManualHeading: "اختر منطقة يدوياً",
-      locationSkipKeepDefaultBtn: "المتابعة بمنطقة بينانغ",
+      locationSkipKeepDefaultBtn: "المتابعة بدون موقع",
       locationSkipBackBtn: "العودة إلى GPS",
       grantMissingPermsBtn: "منح الأذونات الأساسية",
       allPermsReadyLabel: "أذونات التنبيه الأساسية جاهزة",

@@ -9,9 +9,8 @@ import {
   View,
 } from "react-native";
 import {
-  formatFullLocationName,
+  formatNoonPlace,
   formatQuickZoneChipLabel,
-  formatTechnicalZoneCaption,
 } from "@shared/src/location-format";
 import type {
   AppLanguageId,
@@ -52,7 +51,7 @@ const HIJRI_OFFSETS: readonly (-2 | -1 | 0 | 1 | 2)[] = [-2, -1, 0, 1, 2];
 
 interface SettingsScreenProps {
   preferences: NoonUserPreferences;
-  location: StoredLocationMeta;
+  location: StoredLocationMeta | null;
   palette: NoonPalette;
   detectingLocation: boolean;
   wearSyncDetail: string;
@@ -179,12 +178,37 @@ export function SettingsScreen({
           <View style={styles.cardHeaderRow}>
             <NoonIcon name="location" size={18} color={palette.gold} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: palette.text }]}>
-                {formatFullLocationName(location)}
-              </Text>
-              <Text style={[styles.cardSub, { color: palette.muted }]}>
-                {formatTechnicalZoneCaption(location)}
-              </Text>
+              {(() => {
+                if (!location) {
+                  return (
+                    <>
+                      <Text style={[styles.cardTitle, { color: palette.text }]}>
+                        {copy.schedule.notSetTitle}
+                      </Text>
+                      <Text style={[styles.cardSub, { color: palette.muted }]}>
+                        {copy.onboarding.locationNotGranted}
+                      </Text>
+                    </>
+                  );
+                }
+                const formatted = formatNoonPlace(location, {
+                  surface: "app",
+                  lang: preferences.appLanguage,
+                });
+                const title = formatted.inAppDetail
+                  ? `${formatted.inAppDetail}, ${formatted.place}`
+                  : formatted.place;
+                return (
+                  <>
+                    <Text style={[styles.cardTitle, { color: palette.text }]}>
+                      {title}
+                    </Text>
+                    <Text style={[styles.cardSub, { color: palette.muted }]}>
+                      {formatted.sourceLine}
+                    </Text>
+                  </>
+                );
+              })()}
             </View>
           </View>
 
@@ -213,7 +237,9 @@ export function SettingsScreen({
           <View style={styles.pillGrid}>
             {QUICK_ZONES.map((z) => {
               const selected =
-                z.zone === location.zone && z.authority === location.authority;
+                location !== null &&
+                z.zone === location.zone &&
+                z.authority === location.authority;
               return (
                 <Pressable
                   key={`${z.authority}-${z.zone}`}

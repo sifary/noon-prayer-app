@@ -9,8 +9,7 @@ import {
   View,
 } from "react-native";
 import {
-  formatAuthorityShortLabel,
-  formatFullLocationName,
+  formatNoonPlace,
 } from "@shared/src/location-format";
 import {
   NOON_HAPTIC_PROFILES,
@@ -47,7 +46,7 @@ interface TimetableOnboardingMockupProps {
   mode: "language" | "location";
   preferences: NoonUserPreferences;
   snapshot: MobileScheduleSnapshot | null;
-  location: StoredLocationMeta;
+  location: StoredLocationMeta | null;
   locationGranted: boolean;
   detectingLocation: boolean;
   palette: NoonPalette;
@@ -174,9 +173,19 @@ export function TimetableOnboardingMockup({
     }
   }
   const nextPrayerKey = snapshot?.next.key ?? "dhuhr";
-  const showLiveTimes = mode === "location" && locationGranted && !detectingLocation;
-  const fullArea = formatFullLocationName(location);
-  const authLabel = formatAuthorityShortLabel(location.authority);
+  const showLiveTimes =
+    mode === "location" &&
+    location !== null &&
+    locationGranted &&
+    !detectingLocation;
+  const formattedPlace = location
+    ? formatNoonPlace(location, {
+        surface: "app",
+        lang: preferences.appLanguage,
+      })
+    : null;
+  const fullArea = formattedPlace ? formattedPlace.place : "—";
+  const authLabel = formattedPlace ? formattedPlace.sourceLine : "";
 
   const placeholderNameOpacity = nameReveal.interpolate({
     inputRange: [0, 0.55, 1],
@@ -406,7 +415,7 @@ export function TimetableOnboardingMockup({
 
 interface NotificationAndTimerMockupProps {
   snapshot: MobileScheduleSnapshot | null;
-  location: StoredLocationMeta;
+  location: StoredLocationMeta | null;
   appLanguage: AppLanguageId;
   pinEnabled: boolean;
   palette: NoonPalette;
@@ -479,7 +488,15 @@ export function NotificationAndTimerMockup({
   const nextTime = snapshot?.next.displayTime ?? "13:11";
   const countdown = snapshot?.countdownText ?? "42m";
   const progressPct = Math.round((snapshot?.progress ?? 0.62) * 100);
-  const areaLine = `${formatFullLocationName(location)} · ${formatAuthorityShortLabel(location.authority)}`;
+  const formattedTimerPlace = location
+    ? formatNoonPlace(location, {
+        surface: "timer_expanded",
+        lang: appLanguage,
+      })
+    : null;
+  const areaLine = formattedTimerPlace
+    ? `${formattedTimerPlace.place} · ${formattedTimerPlace.sourceLine}`
+    : copy.schedule.notSetTitle;
 
   return (
     <View style={styles.mockupStack}>

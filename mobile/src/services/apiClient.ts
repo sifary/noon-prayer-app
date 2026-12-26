@@ -59,13 +59,26 @@ export const ZoneDetectionResponseSchema = z.object({
   source: z.enum(["official_authority", "global_api", "calculated"]),
   zone: z.string().min(1),
   zoneName: z.string().min(1),
+  district: z.string().optional(),
   state: z.string().optional(),
+  alsoIn: z.array(z.string()).optional(),
   countryCode: z.string().min(2),
   timezone: z.string().min(1),
   recommendedAladhanMethod: z.number().int().optional(),
+  methodName: z.string().optional(),
+  attribution: z.string().optional(),
   confidence: z.enum(["high", "medium", "low"]),
   distanceKm: z.number().optional(),
 });
+
+/**
+ * A14 privacy guardrail: rounds coordinates sent over the network to 2 decimal
+ * places (~1.1 km) so precise user location never appears in request URLs.
+ */
+export function roundCoordinateForApi(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return (Object.is(rounded, -0) ? 0 : rounded).toFixed(2);
+}
 
 async function fetchJsonWithTimeout(
   url: string,
@@ -98,8 +111,8 @@ export async function detectPrayerZone(
     ""
   );
   const url = `${base}/v1/zones/detect?lat=${encodeURIComponent(
-    lat.toFixed(5)
-  )}&lng=${encodeURIComponent(lng.toFixed(5))}`;
+    roundCoordinateForApi(lat)
+  )}&lng=${encodeURIComponent(roundCoordinateForApi(lng))}`;
   const raw = await fetchJsonWithTimeout(url, options?.fetchImpl);
   return ZoneDetectionResponseSchema.parse(raw);
 }
@@ -125,9 +138,15 @@ export async function fetchMonthlySchedule(params: {
     year: String(params.year),
     month: String(params.month),
   });
-  if (params.lat !== undefined && params.lng !== undefined) {
-    qs.set("lat", params.lat.toFixed(5));
-    qs.set("lng", params.lng.toFixed(5));
+  // A14: Never send coordinates for zone-based authorities (JAKIM, Kemenag, MUIS);
+  // round global AlAdhan coordinates to 2 decimals (~1.1 km) before leaving the phone.
+  if (
+    params.authority === "aladhan" &&
+    params.lat !== undefined &&
+    params.lng !== undefined
+  ) {
+    qs.set("lat", roundCoordinateForApi(params.lat));
+    qs.set("lng", roundCoordinateForApi(params.lng));
   }
   if (params.method !== undefined) {
     qs.set("method", String(params.method));

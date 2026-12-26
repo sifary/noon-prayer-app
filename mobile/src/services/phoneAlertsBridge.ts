@@ -1,8 +1,7 @@
 import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import {
-  formatCompactLocationName,
-  formatFullLocationName,
+  formatNoonPlace,
 } from "@shared/src/location-format";
 import type {
   MonthlyPrayerSchedule,
@@ -111,29 +110,125 @@ export async function syncPhoneAlertsAndCountdown(
 ): Promise<boolean> {
   const mod = getNativeAlertsModule();
   if (!mod) return false;
-  if (!schedule) {
+  if (!schedule || !location) {
     try {
-      await mod.cancelCountdownNotification();
+      if (typeof mod.clearLocationAndAlerts === "function") {
+        await mod.clearLocationAndAlerts();
+      } else {
+        await mod.cancelCountdownNotification();
+      }
     } catch {
       // Ignore if notification manager unavailable
     }
     return false;
   }
   try {
-    const enrichedLocation = location
-      ? {
-          ...location,
-          displayArea: formatCompactLocationName(location),
-          displayLocation: formatFullLocationName(location),
-        }
-      : null;
+    const lang = preferences.appLanguage;
+    const expanded = formatNoonPlace(location, {
+      surface: "timer_expanded",
+      lang,
+      source: schedule.source,
+    });
+    const collapsed = formatNoonPlace(location, {
+      surface: "timer_collapsed",
+      lang,
+      source: schedule.source,
+    });
+    const enrichedLocation = {
+      ...location,
+      displayArea: expanded.shortPlace,
+      displayLocation: expanded.place,
+      displayCollapsed: collapsed.place,
+      displaySourceLine: expanded.sourceLine,
+    };
     return await mod.syncScheduleAndPreferences(
       JSON.stringify(schedule),
       JSON.stringify(preferences),
-      enrichedLocation ? JSON.stringify(enrichedLocation) : null
+      JSON.stringify(enrichedLocation)
     );
   } catch {
     return false;
+  }
+}
+
+export interface OfflineMalaysiaZoneMatch {
+  zone: string;
+  district: string;
+  state: string;
+  alsoIn: string[];
+  gapKm: number;
+}
+
+/**
+ * Resolves Malaysia DOSM district -> JAKIM zone 100% offline via the bundled
+ * native Android polygon asset so Malaysian coordinates never leave the phone.
+ */
+export async function findMalaysiaZoneOfflineNative(
+  lat: number,
+  lng: number
+): Promise<OfflineMalaysiaZoneMatch | null> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.findMalaysiaZoneOffline !== "function") {
+    return null;
+  }
+  try {
+    const raw = await mod.findMalaysiaZoneOffline(lat, lng);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<OfflineMalaysiaZoneMatch>;
+    if (!parsed.zone || !parsed.district || !parsed.state) return null;
+    return {
+      zone: parsed.zone,
+      district: parsed.district,
+      state: parsed.state,
+      alsoIn: Array.isArray(parsed.alsoIn) ? parsed.alsoIn : [],
+      gapKm: typeof parsed.gapKm === "number" ? parsed.gapKm : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Adopts a location updated directly by native `QuickLocationActivity`
+ * (e.g. tapping "Kemas kini lokasi" from the timer while the app was closed).
+ */
+export async function consumeNativeSyncedLocation(): Promise<StoredLocationMeta | null> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.consumeNativeSyncedLocation !== "function") {
+    return null;
+  }
+  try {
+    const raw = await mod.consumeNativeSyncedLocation();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredLocationMeta>;
+    if (!parsed.zone || !parsed.authority || !parsed.timezone) return null;
+    return {
+      lat: typeof parsed.lat === "number" ? parsed.lat : 0,
+      lng: typeof parsed.lng === "number" ? parsed.lng : 0,
+      authority: parsed.authority,
+      zone: parsed.zone,
+      zoneName: parsed.zoneName ?? parsed.district ?? parsed.zone,
+      district: parsed.district,
+      alsoIn: Array.isArray(parsed.alsoIn) ? parsed.alsoIn : undefined,
+      locality: parsed.locality,
+      state: parsed.state,
+      countryCode: parsed.countryCode ?? "",
+      countryName: parsed.countryName,
+      timezone: parsed.timezone,
+      recommendedAladhanMethod: parsed.recommendedAladhanMethod,
+      refreshedAtIso: parsed.refreshedAtIso ?? new Date().toISOString(),
+      locationPrecision: parsed.locationPrecision ?? "precise",
+      lastLocationCheckEpochMs:
+        typeof parsed.lastLocationCheckEpochMs === "number"
+          ? parsed.lastLocationCheckEpochMs
+          : Date.now(),
+      unchangedLocationChecks:
+        typeof parsed.unchangedLocationChecks === "number"
+          ? parsed.unchangedLocationChecks
+          : 0,
+    };
+  } catch {
+    return null;
   }
 }
 

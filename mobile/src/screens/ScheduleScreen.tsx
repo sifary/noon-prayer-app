@@ -34,17 +34,19 @@ import { NoonIcon, NoonMark } from "../components/NoonIcons";
 interface ScheduleScreenProps {
   schedule: MonthlyPrayerSchedule | null;
   snapshot: MobileScheduleSnapshot | null;
-  location: StoredLocationMeta;
+  location: StoredLocationMeta | null;
   palette: NoonPalette;
   appLanguage: AppLanguageId;
   isArabicPreset: boolean;
   refreshing: boolean;
+  detectingLocation?: boolean;
   travelBanner: string | null;
   onDismissTravelBanner: () => void;
   deferredSetupCount?: number;
   onResumeDeferredSetup?: () => void;
   onDismissDeferredSetup?: () => void;
   onRefresh: () => void;
+  onDetectLocation?: () => void;
   onPressPrayerRow: (row: ResolvedPrayerRow) => void;
   onPressLocationPill: () => void;
   onPressBrandLogo: () => void;
@@ -58,12 +60,14 @@ export function ScheduleScreen({
   appLanguage,
   isArabicPreset,
   refreshing,
+  detectingLocation = false,
   travelBanner,
   onDismissTravelBanner,
   deferredSetupCount,
   onResumeDeferredSetup,
   onDismissDeferredSetup,
   onRefresh,
+  onDetectLocation,
   onPressPrayerRow,
   onPressLocationPill,
   onPressBrandLogo,
@@ -75,32 +79,42 @@ export function ScheduleScreen({
   const isCalculated = schedule?.source === "calculated";
   const isExpired = schedule?.freshness === "expired";
 
-  const badgeColor = isOfficial
-    ? palette.emerald
-    : isCalculated || isExpired
-      ? palette.warning
-      : palette.gold;
+  const badgeColor = !location
+    ? palette.gold
+    : isOfficial
+      ? palette.emerald
+      : isCalculated || isExpired
+        ? palette.warning
+        : palette.gold;
 
-  const badgeIcon = isOfficial
-    ? "verified"
-    : isCalculated
-      ? "estimate"
-      : isExpired
-        ? "offline"
-        : "location";
+  const badgeIcon = !location
+    ? "location"
+    : isOfficial
+      ? "verified"
+      : isCalculated
+        ? "estimate"
+        : isExpired
+          ? "offline"
+          : "location";
 
-  const formattedPlace = formatNoonPlace(location, {
-    surface: "app",
-    lang: appLanguage,
-    source: schedule?.source ?? null,
-  });
-  const compactArea = formattedPlace.place;
-  const fullLocationName = formattedPlace.inAppDetail
-    ? `${formattedPlace.inAppDetail}, ${formattedPlace.place}`
-    : formattedPlace.place;
-  const authorityLabel = formattedPlace.sourceLine;
+  const formattedPlace = location
+    ? formatNoonPlace(location, {
+        surface: "app",
+        lang: appLanguage,
+        source: schedule?.source ?? null,
+      })
+    : null;
+  const compactArea = formattedPlace?.place ?? copy.schedule.notSetTitle;
+  const fullLocationName = formattedPlace
+    ? formattedPlace.inAppDetail
+      ? `${formattedPlace.inAppDetail}, ${formattedPlace.place}`
+      : formattedPlace.place
+    : copy.schedule.notSetTitle;
+  const authorityLabel = formattedPlace?.sourceLine ?? "";
 
-  const badgeLabel = `${compactArea} · ${authorityLabel}`;
+  const badgeLabel = formattedPlace
+    ? `${compactArea} · ${authorityLabel}`
+    : copy.schedule.notSetTitle;
 
   const useNightHeroAtmosphere =
     palette.mode === "dark" && snapshot?.polarity === "night";
@@ -248,246 +262,309 @@ export function ScheduleScreen({
         </View>
       )}
 
-      {/* Truthful Provenance / Offline Freshness Banner */}
-      {isCalculated ? (
-        <View
-          style={[
-            styles.inlineBanner,
-            {
-              backgroundColor: palette.surface,
-              borderColor: palette.warning,
-            },
-          ]}
-        >
-          <NoonIcon name="estimate" size={16} color={palette.warning} />
-          <Text style={[styles.bannerText, { color: palette.warning }]}>
-            {copy.schedule.offlineEstimateBody} ({location.authority.toUpperCase()})
-          </Text>
-        </View>
-      ) : isExpired && schedule ? (
-        <View
-          style={[
-            styles.inlineBanner,
-            {
-              backgroundColor: palette.surface,
-              borderColor: palette.warning,
-            },
-          ]}
-        >
-          <NoonIcon name="offline" size={16} color={palette.warning} />
-          <Text style={[styles.bannerText, { color: palette.warning }]}>
-            {copy.schedule.cachedBannerBody} ({fullLocationName})
-          </Text>
-        </View>
-      ) : null}
-
-      {/* Dual Gregorian & Hijri Date Line + Full Area/State/Country Provenance */}
-      {snapshot && (
-        <View style={styles.dateMetaBlock}>
-          <View style={styles.dualDateRow}>
-            <Text style={[styles.gregorianDate, { color: palette.text }]}>
-              {snapshot.gregorianDisplay}
-            </Text>
-            <Text style={[styles.hijriDate, { color: palette.muted }]}>
-              {snapshot.hijri.display}
-              {snapshot.hijri.isManualOffsetApplied
-                ? ` · ${copy.schedule.adjustedTag}`
-                : ""}
-            </Text>
-          </View>
-          {fullLocationName !== compactArea && (
-            <Pressable
-              onPress={onPressLocationPill}
-              style={styles.fullLocationRow}
-              accessibilityRole="button"
-            >
-              <Text
-                style={[styles.fullLocationText, { color: palette.subtle }]}
-                numberOfLines={1}
-              >
-                {fullLocationName}
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      )}
-
-      {/* Hero Countdown Card with Brand System 2.0 Zenith Halo Rings */}
-      {snapshot ? (
+      {/* A5: "Not set" is a real state — one clear card, zero Penang default */}
+      {!location ? (
         <View
           style={[
             styles.heroCard,
-            {
-              backgroundColor: heroBg,
-              borderColor: heroBorder,
-            },
+            { backgroundColor: palette.surface, borderColor: palette.lineSoft },
           ]}
         >
-          <View style={styles.heroHaloWrap} pointerEvents="none">
-            <Svg width={210} height={210} viewBox="0 0 210 210">
-              <Circle
-                cx={162}
-                cy={44}
-                r={120}
-                fill="none"
-                stroke={heroRingColor}
-                strokeWidth={1.1}
-              />
-              <Circle
-                cx={162}
-                cy={44}
-                r={82}
-                fill="none"
-                stroke={heroRingColor}
-                strokeWidth={1.1}
-              />
-              <Circle
-                cx={162}
-                cy={44}
-                r={44}
-                fill="none"
-                stroke={heroRingColor}
-                strokeWidth={1.1}
-              />
-            </Svg>
-          </View>
-
-          <View style={styles.heroHeaderRow}>
-            <Text style={[styles.heroOverline, { color: palette.gold }]}>
-              {copy.schedule.nextPrayer}
+          <View style={styles.notSetHeaderRow}>
+            <NoonIcon name="location" size={22} color={palette.gold} />
+            <Text style={[styles.heroPrayerName, { color: palette.text, flex: 1 }]}>
+              {copy.schedule.notSetTitle}
             </Text>
-            <View style={styles.polarityTag}>
-              <NoonIcon
-                name={snapshot.polarity === "night" ? "moon" : "sun"}
-                size={14}
-                color={
-                  useNightHeroAtmosphere
-                    ? NOON_NIGHT_SKY.celestial
-                    : palette.gold
-                }
-              />
-              <Text
-                style={[
-                  styles.polarityText,
+          </View>
+          <Text style={[styles.emptyHint, { color: palette.muted }]}>
+            {copy.schedule.notSetBody}
+          </Text>
+          <View style={styles.notSetActions}>
+            {onDetectLocation && (
+              <Pressable
+                onPress={onDetectLocation}
+                disabled={detectingLocation}
+                style={({ pressed }) => [
+                  styles.notSetPrimaryBtn,
                   {
-                    color: useNightHeroAtmosphere
-                      ? NOON_NIGHT_SKY.celestial
-                      : palette.muted,
+                    backgroundColor: palette.gold,
+                    opacity: detectingLocation ? 0.6 : pressed ? 0.85 : 1,
                   },
                 ]}
+                accessibilityRole="button"
+                accessibilityLabel={copy.schedule.notSetDetectBtn}
               >
-                {snapshot.polarity === "night"
-                  ? copy.schedule.nightSky
-                  : copy.schedule.daylight}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.heroMainRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.heroPrayerName, { color: palette.text }]}>
-                {snapshot.next.label}
-              </Text>
-              <Text style={[styles.heroCountdown, { color: palette.gold }]}>
-                {snapshot.countdownText}
-              </Text>
-            </View>
-
-            <View style={styles.heroTimeCol}>
-              <Text style={[styles.heroExactLabel, { color: palette.muted }]}>
-                {copy.schedule.waktu}
-              </Text>
-              <Text style={[styles.heroExactTime, { color: palette.text }]}>
-                {snapshot.next.displayTime}
-              </Text>
-              {isCalculated && (
-                <Text style={[styles.estimateTimeTag, { color: palette.warning }]}>
-                  {copy.schedule.estimateTag}
+                <NoonIcon name="locate" size={16} color={palette.onGold} />
+                <Text style={[styles.notSetPrimaryText, { color: palette.onGold }]}>
+                  {detectingLocation
+                    ? copy.settings.detectingGpsBtn
+                    : copy.schedule.notSetDetectBtn}
                 </Text>
-              )}
-            </View>
-          </View>
-
-          {/* Canonical Emerald Interval Progress Bar */}
-          <View style={styles.progressSection}>
-            <View
-              style={[styles.progressTrack, { backgroundColor: palette.track }]}
+              </Pressable>
+            )}
+            <Pressable
+              onPress={onPressLocationPill}
+              style={({ pressed }) => [
+                styles.notSetSecondaryBtn,
+                {
+                  backgroundColor: palette.raised,
+                  borderColor: palette.border,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={copy.schedule.notSetManualBtn}
             >
-              <View
-                style={[
-                  styles.progressFill,
-                  {
-                    backgroundColor: palette.emerald,
-                    width: `${Math.max(3, Math.min(100, progressPct))}%`,
-                  },
-                ]}
-              />
-            </View>
-            <View style={styles.progressMetaRow}>
-              <Text style={[styles.progressMeta, { color: palette.muted }]}>
-                {snapshot.previous.label} {snapshot.previous.displayTime}
+              <Text style={[styles.notSetSecondaryText, { color: palette.text }]}>
+                {copy.schedule.notSetManualBtn}
               </Text>
-              <Text style={[styles.progressMeta, { color: palette.muted }]}>
-                {progressPct}% {copy.schedule.elapsedSuffix}
-              </Text>
-              <Text style={[styles.progressMeta, { color: palette.muted }]}>
-                {snapshot.next.label} {snapshot.next.displayTime}
-              </Text>
-            </View>
+            </Pressable>
           </View>
         </View>
       ) : (
-        <View
-          style={[
-            styles.heroCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          <Text style={[styles.heroPrayerName, { color: palette.text }]}>
-            {copy.schedule.unavailableTitle}
-          </Text>
-          <Text style={[styles.emptyHint, { color: palette.muted }]}>
-            {copy.schedule.pullDownFetchHint} ({fullLocationName} ·{" "}
-            {authorityLabel})
-          </Text>
-        </View>
-      )}
+        <>
+          {/* Truthful Provenance / Offline Freshness Banner */}
+          {isCalculated ? (
+            <View
+              style={[
+                styles.inlineBanner,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.warning,
+                },
+              ]}
+            >
+              <NoonIcon name="estimate" size={16} color={palette.warning} />
+              <Text style={[styles.bannerText, { color: palette.warning }]}>
+                {copy.schedule.offlineEstimateBody} ({location.authority.toUpperCase()})
+              </Text>
+            </View>
+          ) : isExpired && schedule ? (
+            <View
+              style={[
+                styles.inlineBanner,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.warning,
+                },
+              ]}
+            >
+              <NoonIcon name="offline" size={16} color={palette.warning} />
+              <Text style={[styles.bannerText, { color: palette.warning }]}>
+                {copy.schedule.cachedBannerBody} ({fullLocationName})
+              </Text>
+            </View>
+          ) : null}
 
-      {/* 7-Row Daily Prayer Timeline */}
-      {snapshot && (
-        <View style={styles.timelineSection}>
-          <View style={styles.timelineHeader}>
-            <Text style={[styles.sectionHeading, { color: palette.muted }]}>
-              {copy.schedule.todaysTimetable}
-            </Text>
-            <Text style={[styles.tapHint, { color: palette.subtle }]}>
-              {copy.schedule.tapAnyRow}
-            </Text>
-          </View>
+          {/* Dual Gregorian & Hijri Date Line + Full Area/State/Country Provenance */}
+          {snapshot && (
+            <View style={styles.dateMetaBlock}>
+              <View style={styles.dualDateRow}>
+                <Text style={[styles.gregorianDate, { color: palette.text }]}>
+                  {snapshot.gregorianDisplay}
+                </Text>
+                <Text style={[styles.hijriDate, { color: palette.muted }]}>
+                  {snapshot.hijri.display}
+                  {snapshot.hijri.isManualOffsetApplied
+                    ? ` · ${copy.schedule.adjustedTag}`
+                    : ""}
+                </Text>
+              </View>
+              {fullLocationName !== compactArea && (
+                <Pressable
+                  onPress={onPressLocationPill}
+                  style={styles.fullLocationRow}
+                  accessibilityRole="button"
+                >
+                  <Text
+                    style={[styles.fullLocationText, { color: palette.subtle }]}
+                    numberOfLines={1}
+                  >
+                    {fullLocationName}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
 
-          <View
-            style={[
-              styles.timelineCard,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.lineSoft,
-              },
-            ]}
-          >
-            {snapshot.todayRows.map((row, index) => (
-              <PrayerTimelineRow
-                key={row.key}
-                row={row}
-                palette={palette}
-                nextBadgeLabel={copy.schedule.nextBadge}
-                estimateTag={isCalculated ? copy.schedule.estimateTag : undefined}
-                isArabicPreset={isArabicPreset}
-                isLast={index === snapshot.todayRows.length - 1}
-                onPress={() => onPressPrayerRow(row)}
-              />
-            ))}
-          </View>
-        </View>
+          {/* Hero Countdown Card with Brand System 2.0 Zenith Halo Rings */}
+          {snapshot ? (
+            <View
+              style={[
+                styles.heroCard,
+                {
+                  backgroundColor: heroBg,
+                  borderColor: heroBorder,
+                },
+              ]}
+            >
+              <View style={styles.heroHaloWrap} pointerEvents="none">
+                <Svg width={210} height={210} viewBox="0 0 210 210">
+                  <Circle
+                    cx={162}
+                    cy={44}
+                    r={120}
+                    fill="none"
+                    stroke={heroRingColor}
+                    strokeWidth={1.1}
+                  />
+                  <Circle
+                    cx={162}
+                    cy={44}
+                    r={82}
+                    fill="none"
+                    stroke={heroRingColor}
+                    strokeWidth={1.1}
+                  />
+                  <Circle
+                    cx={162}
+                    cy={44}
+                    r={44}
+                    fill="none"
+                    stroke={heroRingColor}
+                    strokeWidth={1.1}
+                  />
+                </Svg>
+              </View>
+
+              <View style={styles.heroHeaderRow}>
+                <Text style={[styles.heroOverline, { color: palette.gold }]}>
+                  {copy.schedule.nextPrayer}
+                </Text>
+                <View style={styles.polarityTag}>
+                  <NoonIcon
+                    name={snapshot.polarity === "night" ? "moon" : "sun"}
+                    size={14}
+                    color={
+                      useNightHeroAtmosphere
+                        ? NOON_NIGHT_SKY.celestial
+                        : palette.gold
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.polarityText,
+                      {
+                        color: useNightHeroAtmosphere
+                          ? NOON_NIGHT_SKY.celestial
+                          : palette.muted,
+                      },
+                    ]}
+                  >
+                    {snapshot.polarity === "night"
+                      ? copy.schedule.nightSky
+                      : copy.schedule.daylight}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.heroMainRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.heroPrayerName, { color: palette.text }]}>
+                    {snapshot.next.label}
+                  </Text>
+                  <Text style={[styles.heroCountdown, { color: palette.gold }]}>
+                    {snapshot.countdownText}
+                  </Text>
+                </View>
+
+                <View style={styles.heroTimeCol}>
+                  <Text style={[styles.heroExactLabel, { color: palette.muted }]}>
+                    {copy.schedule.waktu}
+                  </Text>
+                  <Text style={[styles.heroExactTime, { color: palette.text }]}>
+                    {snapshot.next.displayTime}
+                  </Text>
+                  {isCalculated && (
+                    <Text style={[styles.estimateTimeTag, { color: palette.warning }]}>
+                      {copy.schedule.estimateTag}
+                    </Text>
+                  )}
+                </View>
+              </View>
+
+              {/* Canonical Emerald Interval Progress Bar */}
+              <View style={styles.progressSection}>
+                <View
+                  style={[styles.progressTrack, { backgroundColor: palette.track }]}
+                >
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        backgroundColor: palette.emerald,
+                        width: `${Math.max(3, Math.min(100, progressPct))}%`,
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={styles.progressMetaRow}>
+                  <Text style={[styles.progressMeta, { color: palette.muted }]}>
+                    {snapshot.previous.label} {snapshot.previous.displayTime}
+                  </Text>
+                  <Text style={[styles.progressMeta, { color: palette.muted }]}>
+                    {progressPct}% {copy.schedule.elapsedSuffix}
+                  </Text>
+                  <Text style={[styles.progressMeta, { color: palette.muted }]}>
+                    {snapshot.next.label} {snapshot.next.displayTime}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.heroCard,
+                { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
+            >
+              <Text style={[styles.heroPrayerName, { color: palette.text }]}>
+                {copy.schedule.unavailableTitle}
+              </Text>
+              <Text style={[styles.emptyHint, { color: palette.muted }]}>
+                {copy.schedule.pullDownFetchHint} ({fullLocationName} ·{" "}
+                {authorityLabel})
+              </Text>
+            </View>
+          )}
+
+          {/* 7-Row Daily Prayer Timeline */}
+          {snapshot && (
+            <View style={styles.timelineSection}>
+              <View style={styles.timelineHeader}>
+                <Text style={[styles.sectionHeading, { color: palette.muted }]}>
+                  {copy.schedule.todaysTimetable}
+                </Text>
+                <Text style={[styles.tapHint, { color: palette.subtle }]}>
+                  {copy.schedule.tapAnyRow}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.timelineCard,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.lineSoft,
+                  },
+                ]}
+              >
+                {snapshot.todayRows.map((row, index) => (
+                  <PrayerTimelineRow
+                    key={row.key}
+                    row={row}
+                    palette={palette}
+                    nextBadgeLabel={copy.schedule.nextBadge}
+                    estimateTag={isCalculated ? copy.schedule.estimateTag : undefined}
+                    isArabicPreset={isArabicPreset}
+                    isLast={index === snapshot.todayRows.length - 1}
+                    onPress={() => onPressPrayerRow(row)}
+                  />
+                ))}
+              </View>
+            </View>
+          )}
+        </>
       )}
     </ScrollView>
   );
@@ -917,5 +994,40 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: "600",
     letterSpacing: 0.2,
+  },
+  notSetHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  notSetActions: {
+    gap: 10,
+    marginTop: 4,
+  },
+  notSetPrimaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    minHeight: NOON_TOUCH_TARGET,
+    borderRadius: NOON_RADIUS.control,
+    paddingHorizontal: 16,
+  },
+  notSetPrimaryText: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  notSetSecondaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: NOON_TOUCH_TARGET,
+    borderRadius: NOON_RADIUS.control,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+  },
+  notSetSecondaryText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
 });
