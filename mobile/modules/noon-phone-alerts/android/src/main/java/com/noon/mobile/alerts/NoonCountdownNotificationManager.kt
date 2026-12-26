@@ -108,10 +108,10 @@ object NoonCountdownNotificationManager {
 
         val nudgeChannel = NotificationChannel(
             CHANNEL_PRAYER_NUDGES,
-            "Prayer tactile nudges",
+            "Prayer reminders",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Leave Vibrate OFF here — Noon plays your custom vibration directly. Turn ON Ignore/Override Do Not Disturb for Total Silence mode."
+            description = "Noon uses its own vibration. You do not need to turn on Android notification vibration."
             enableVibration(false)
             setSound(null, null)
             setShowBadge(true)

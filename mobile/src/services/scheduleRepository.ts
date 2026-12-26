@@ -215,6 +215,10 @@ export function migratePersistedPreferences(
         : DEFAULT_HAPTIC_STRENGTH,
     hapticRepeatTwice: Boolean(parsed.hapticRepeatTwice),
     reducedSensoryHaptics: Boolean(parsed.reducedSensoryHaptics),
+    watchAlertsEnabled:
+      typeof parsed.watchAlertsEnabled === "boolean"
+        ? parsed.watchAlertsEnabled
+        : true,
     // B4: Fresh installs start with "Sentiasa papar" ON, while existing users keep their saved choice
     // (legacy saved prefs that omitted the field keep their prior effective `false`).
     liveCountdownPinned:

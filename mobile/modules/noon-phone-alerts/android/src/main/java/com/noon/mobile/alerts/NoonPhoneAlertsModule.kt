@@ -1,9 +1,11 @@
 package com.noon.mobile.alerts
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import expo.modules.kotlin.modules.Module
@@ -145,11 +147,18 @@ class NoonPhoneAlertsModule : Module() {
                     "osReducedMotion" to false,
                     "notificationVibrationMuted" to false,
                     "prayerChannelCanBypassDnd" to false,
+                    "isIgnoringBatteryOptimizations" to true,
                     "androidApiLevel" to Build.VERSION.SDK_INT,
                     "deviceManufacturer" to (Build.MANUFACTURER ?: "")
                 )
             }
             val caps = NoonPhoneHapticsEngine.getCapabilities(context)
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val ignoringBattery = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && pm != null) {
+                runCatching { pm.isIgnoringBatteryOptimizations(context.packageName) }.getOrDefault(false)
+            } else {
+                true
+            }
             mapOf(
                 "notificationsGranted" to NoonCountdownNotificationManager.hasNotificationPermission(context),
                 "canScheduleExactAlarms" to PhonePrayerAlarmScheduler.canScheduleExactAlarms(context),
@@ -161,6 +170,7 @@ class NoonPhoneAlertsModule : Module() {
                 "osReducedMotion" to caps.osReducedMotion,
                 "notificationVibrationMuted" to NoonPhoneHapticsEngine.isNotificationVibrationMuted(context),
                 "prayerChannelCanBypassDnd" to NoonCountdownNotificationManager.canPrayerChannelBypassDnd(context),
+                "isIgnoringBatteryOptimizations" to ignoringBattery,
                 "androidApiLevel" to Build.VERSION.SDK_INT,
                 "deviceManufacturer" to (Build.MANUFACTURER ?: "")
             )
@@ -226,6 +236,32 @@ class NoonPhoneAlertsModule : Module() {
                 }
             }
             context.startActivity(intent)
+            true
+        }
+
+        AsyncFunction("openBatterySettings") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            val opened = runCatching {
+                context.startActivity(intent)
+                true
+            }.getOrDefault(false)
+            if (!opened) {
+                val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(fallback)
+            }
             true
         }
 

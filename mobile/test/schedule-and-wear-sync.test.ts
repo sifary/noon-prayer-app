@@ -249,10 +249,10 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
       false
     );
 
-    // 3. After version update, prompts once if any core alert/permission is disabled
+    // 3. B11: An app update NEVER reopens setup, even if a permission is off (Semak Noon handles it)
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.7.0",
+        currentAppVersion: "2.1.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -260,13 +260,13 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
         },
         permissions: { notificationsGranted: true, canScheduleExactAlarms: false },
       }),
-      true
+      false
     );
 
-    // 4. After version update, stays quiet when all core alerts & permissions are already enabled
+    // 4. B11: After version update, stays quiet when all core alerts & permissions are already enabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "1.7.0",
+        currentAppVersion: "2.1.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -574,14 +574,14 @@ describe("v1.3.0 Triple-Truth Qibla Geodesy, 4-Language Parity & Language-Reset 
 });
 
 describe("v1.6.0 Step-by-Step Onboarding, Deferred Reminders & OEM Do Not Disturb Copy", () => {
-  it("resolves dynamic onboarding steps for full mode and resume_deferred mode", () => {
+  it("resolves 5-step Noon 2.0 setup and resume_deferred mode", () => {
     assert.deepEqual(
       resolveOnboardingSteps({ mode: "full", isAndroid: true, androidApiLevel: 35 }),
-      ["language", "location", "notifications", "haptics", "reliability"]
+      ["language", "location", "alerts", "feel", "timer"]
     );
     assert.deepEqual(
       resolveOnboardingSteps({ mode: "full", isAndroid: false, androidApiLevel: 0 }),
-      ["language", "location", "notifications", "haptics"]
+      ["language", "location", "alerts", "feel", "timer"]
     );
     assert.deepEqual(
       resolveOnboardingSteps({
@@ -590,7 +590,7 @@ describe("v1.6.0 Step-by-Step Onboarding, Deferred Reminders & OEM Do Not Distur
         androidApiLevel: 35,
         deferredSteps: ["reliability", "notifications", "reliability"],
       }),
-      ["notifications", "reliability"]
+      ["alerts"]
     );
     assert.deepEqual(
       resolveOnboardingSteps({
@@ -599,7 +599,7 @@ describe("v1.6.0 Step-by-Step Onboarding, Deferred Reminders & OEM Do Not Distur
         androidApiLevel: 35,
         deferredSteps: ["reliability"],
       }),
-      ["reliability"]
+      ["alerts"]
     );
     assert.deepEqual(
       resolveOnboardingSteps({

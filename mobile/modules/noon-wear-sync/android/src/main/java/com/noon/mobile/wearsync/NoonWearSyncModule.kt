@@ -90,5 +90,28 @@ class NoonWearSyncModule : Module() {
             val nodes = Tasks.await(Wearable.getNodeClient(context).connectedNodes)
             nodes.size
         }
+
+        AsyncFunction("getWatchStatus") {
+            val context = appContext.reactContext ?: return@AsyncFunction mapOf(
+                "connectedNodes" to 0,
+                "watchAppInstalled" to false,
+                "watchName" to ""
+            )
+            val connectedNodes = runCatching {
+                Tasks.await(Wearable.getNodeClient(context).connectedNodes)
+            }.getOrElse { emptyList() }
+            val capableNodes = runCatching {
+                Tasks.await(
+                    Wearable.getCapabilityClient(context)
+                        .getCapability(WEAR_CAPABILITY_NAME, CapabilityClient.FILTER_REACHABLE)
+                ).nodes.toList()
+            }.getOrElse { emptyList() }
+            val watchName = (capableNodes.firstOrNull() ?: connectedNodes.firstOrNull())?.displayName ?: ""
+            mapOf(
+                "connectedNodes" to connectedNodes.size,
+                "watchAppInstalled" to capableNodes.isNotEmpty(),
+                "watchName" to watchName
+            )
+        }
     }
 }

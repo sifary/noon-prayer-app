@@ -86,6 +86,7 @@ export function createDefaultUserPreferences(
     expressLaunch: false,
     watchTileDefault: "next_prayer_arc",
     phoneAlertsEnabled: true,
+    watchAlertsEnabled: true,
     phoneHapticProfile: DEFAULT_HAPTIC_PROFILE_ID,
     watchHapticProfile: "match_phone",
     hapticStrength: DEFAULT_HAPTIC_STRENGTH,

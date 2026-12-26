@@ -130,6 +130,9 @@ export type LaunchTier =
 export type OnboardingStepId =
   | "language"
   | "location"
+  | "alerts"
+  | "feel"
+  | "timer"
   | "notifications"
   | "haptics"
   | "reliability";
@@ -560,6 +563,8 @@ export interface NoonUserPreferences {
   watchTileDefault: "next_prayer_arc" | "full_schedule";
   /** Phone-native custom vibration nudges & live countdown timer */
   phoneAlertsEnabled: boolean;
+  /** Wear OS watch prayer vibrations (default true; synced to watch to fix C2) */
+  watchAlertsEnabled: boolean;
   phoneHapticProfile: HapticProfileId;
   watchHapticProfile: HapticProfileId | "match_phone";
   hapticStrength: HapticStrengthPreset;

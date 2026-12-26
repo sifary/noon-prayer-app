@@ -38,6 +38,12 @@ interface NativePreviewMessageResult {
   watchName: string;
 }
 
+export interface WearWatchStatus {
+  connectedNodes: number;
+  watchAppInstalled: boolean;
+  watchName: string;
+}
+
 interface NativeNoonWearSyncBridge {
   putDataItem(path: string, jsonPayload: string): Promise<number>;
   sendMessage(path: string, payload: string): Promise<number>;
@@ -46,6 +52,7 @@ interface NativeNoonWearSyncBridge {
     payload: string
   ): Promise<NativePreviewMessageResult>;
   getConnectedNodeCount(): Promise<number>;
+  getWatchStatus?(): Promise<WearWatchStatus>;
 }
 
 function getNativeModule(): NativeNoonWearSyncBridge | null {
@@ -74,6 +81,31 @@ function localizeStage(phase: HapticPhase, lang: AppLanguageId): string {
       return phase === "pre" ? "قبل الصلاة" : phase === "post" ? "بعد الصلاة" : "دخول الوقت";
     default:
       return phase === "pre" ? "Pre-prayer" : phase === "post" ? "Post-prayer" : "Waktu";
+  }
+}
+
+export async function getWearWatchStatus(): Promise<WearWatchStatus> {
+  const native = getNativeModule();
+  if (!native) {
+    return { connectedNodes: 0, watchAppInstalled: false, watchName: "" };
+  }
+  try {
+    if (typeof native.getWatchStatus === "function") {
+      const res = await native.getWatchStatus();
+      return {
+        connectedNodes: typeof res?.connectedNodes === "number" ? res.connectedNodes : 0,
+        watchAppInstalled: Boolean(res?.watchAppInstalled),
+        watchName: typeof res?.watchName === "string" ? res.watchName : "",
+      };
+    }
+    const count = await native.getConnectedNodeCount();
+    return {
+      connectedNodes: typeof count === "number" ? count : 0,
+      watchAppInstalled: count > 0,
+      watchName: "",
+    };
+  } catch {
+    return { connectedNodes: 0, watchAppInstalled: false, watchName: "" };
   }
 }
 

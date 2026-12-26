@@ -8,13 +8,15 @@ import type {
 import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
 import { wallTimeToEpochMs } from "./prayerEngine";
 
-export const CURRENT_NOON_APP_VERSION = "1.6.0";
+export const CURRENT_NOON_APP_VERSION = "2.0.0";
 export const SETUP_REMINDER_AFTER_ISYAK_OFFSET_MS = 5 * 60 * 1000;
 export const SETUP_REMINDER_TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
 
 export interface OnboardingReadinessInput {
   currentAppVersion?: string;
   isFirstInstall: boolean;
+  /** Existing users who already have a saved location never have setup reopened on update (B11). */
+  hasExistingLocation?: boolean;
   preferences: Pick<
     NoonUserPreferences,
     | "lastPromptedAppVersion"
@@ -28,33 +30,26 @@ export interface OnboardingReadinessInput {
 }
 
 /**
- * Decides whether to show Noon's Onboarding / Readiness wizard after the launch splash:
- * - Always shows on first install (`isFirstInstall` or no `lastPromptedAppVersion`).
- * - Shows ONCE after an app version update (`lastPromptedAppVersion !== currentAppVersion`)
- *   whenever any core alert preference or Android permission is disabled/ungranted.
- * - Never repeats on subsequent launches of the same version once completed or skipped.
+ * B11: Setup opens ONLY on a genuine fresh install.
+ * An app update NEVER reopens setup — if something new needs a decision later,
+ * Noon shows a single calm card on Jadual instead.
  */
 export function shouldShowOnboardingReadiness(
   input: OnboardingReadinessInput
 ): boolean {
-  const targetVersion = input.currentAppVersion ?? CURRENT_NOON_APP_VERSION;
   const promptedVersion = input.preferences.lastPromptedAppVersion?.trim();
 
-  if (promptedVersion === targetVersion) {
+  // Existing user who already completed/skipped setup on any previous version: NEVER reopen.
+  if (promptedVersion) {
     return false;
   }
 
-  if (input.isFirstInstall || !promptedVersion) {
-    return true;
+  // Existing user upgrading from an older version that already had a saved location: NEVER reopen.
+  if (!input.isFirstInstall && input.hasExistingLocation) {
+    return false;
   }
 
-  const anyCoreDisabled =
-    !input.preferences.phoneAlertsEnabled ||
-    !input.preferences.liveCountdownNotificationEnabled ||
-    !input.permissions.notificationsGranted ||
-    !input.permissions.canScheduleExactAlarms;
-
-  return anyCoreDisabled;
+  return Boolean(input.isFirstInstall || !promptedVersion);
 }
 
 export interface ResolveOnboardingStepsInput {
@@ -65,10 +60,20 @@ export interface ResolveOnboardingStepsInput {
 }
 
 /**
- * Computes the dynamic ordered step list for the full-screen onboarding wizard:
- * - Full mode: Language -> Location -> Notifications & Timer -> Vibration Feel -> On-Time & Do Not Disturb (Android)
- * - Resume mode (`com.noon.prayer://setup-resume` or Schedule card): filtered strictly to the steps
- *   the user chose "Remind me later" on.
+ * Noon 2.0 5-step under-a-minute Setup:
+ * 1. `language` — Bahasa
+ * 2. `location` — Anda di mana? (GPS or 16 Malaysian states -> 162 districts)
+ * 3. `alerts`   — Boleh Noon beri isyarat? (Notifications + on-time alerts)
+ * 4. `feel`     — Terasa? (Test vibration + Ya / Tidak)
+ * 5. `timer`    — Pilih timer anda (Cincin or Sehari with their own place & next prayer)
+ */
+export function resolveSetupSteps(): readonly ("language" | "location" | "alerts" | "feel" | "timer")[] {
+  return ["language", "location", "alerts", "feel", "timer"];
+}
+
+/**
+ * Legacy helper kept compatible for deferred-step resume links while routing
+ * full setup directly to the 5-step flow.
  */
 export function resolveOnboardingSteps(
   input: ResolveOnboardingStepsInput
@@ -76,23 +81,13 @@ export function resolveOnboardingSteps(
   if (input.mode === "resume_deferred") {
     const unique = new Set(input.deferredSteps ?? []);
     const ordered: OnboardingStepId[] = [];
-    if (unique.has("notifications")) ordered.push("notifications");
-    if (unique.has("reliability") && input.isAndroid) {
-      ordered.push("reliability");
+    if (unique.has("notifications") || unique.has("reliability")) {
+      ordered.push("alerts");
     }
     return ordered;
   }
 
-  const steps: OnboardingStepId[] = [
-    "language",
-    "location",
-    "notifications",
-    "haptics",
-  ];
-  if (input.isAndroid) {
-    steps.push("reliability");
-  }
-  return steps;
+  return ["language", "location", "alerts", "feel", "timer"];
 }
 
 /**

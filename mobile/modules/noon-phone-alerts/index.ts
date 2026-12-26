@@ -18,6 +18,7 @@ export interface PhoneAlertsPermissionStatus {
   osReducedMotion: boolean;
   notificationVibrationMuted: boolean;
   prayerChannelCanBypassDnd: boolean;
+  isIgnoringBatteryOptimizations: boolean;
   androidApiLevel: number;
   deviceManufacturer: string;
 }
@@ -62,6 +63,7 @@ export interface NoonPhoneAlertsNativeModule {
   openExactAlarmSettings(): Promise<boolean>;
   openNotificationSettings(): Promise<boolean>;
   openPrayerChannelSettings(): Promise<boolean>;
+  openBatterySettings?(): Promise<boolean>;
   cancelCountdownNotification(): Promise<boolean>;
   getDetailedHapticDiagnostics?(): Promise<string>;
   playDiagnosticProbe?(

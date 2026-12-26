@@ -42,6 +42,7 @@ export const DEFAULT_PHONE_PERMISSIONS: PhoneAlertsPermissionStatus = {
   osReducedMotion: false,
   notificationVibrationMuted: false,
   prayerChannelCanBypassDnd: false,
+  isIgnoringBatteryOptimizations: Platform.OS !== "android",
   androidApiLevel:
     Platform.OS === "android"
       ? typeof Platform.Version === "number"
@@ -103,6 +104,16 @@ export async function openPhonePrayerChannelSettings(): Promise<boolean> {
       return await mod.openPrayerChannelSettings();
     }
     return await mod.openNotificationSettings();
+  } catch {
+    return false;
+  }
+}
+
+export async function openPhoneBatterySettings(): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.openBatterySettings !== "function") return false;
+  try {
+    return await mod.openBatterySettings();
   } catch {
     return false;
   }
