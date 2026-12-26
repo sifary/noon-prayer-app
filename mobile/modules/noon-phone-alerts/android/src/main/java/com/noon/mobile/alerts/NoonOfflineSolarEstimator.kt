@@ -36,10 +36,11 @@ object NoonOfflineSolarEstimator {
 
     fun buildEstimateScheduleJson(
         loc: PhonePrayerAlarmScheduler.StoredLocation,
-        dayCount: Int = 30
+        dayCount: Int = 30,
+        startDateOverride: LocalDate? = null
     ): String {
         val zoneId = runCatching { ZoneId.of(loc.timezone) }.getOrElse { ZoneId.systemDefault() }
-        val startDate = LocalDate.now(zoneId)
+        val startDate = startDateOverride ?: LocalDate.now(zoneId)
         val cc = loc.countryCode.uppercase(Locale.ROOT)
         val auth = loc.authority.lowercase(Locale.ROOT)
 

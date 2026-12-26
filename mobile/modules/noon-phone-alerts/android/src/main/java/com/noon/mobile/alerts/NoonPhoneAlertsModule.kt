@@ -51,6 +51,29 @@ class NoonPhoneAlertsModule : Module() {
             MalaysiaZoneLookup.findMalaysiaOnly(context, lat, lng)?.toJsonString()
         }
 
+        AsyncFunction("getCountdownHealthStatus") {
+            val context = appContext.reactContext ?: return@AsyncFunction "ok"
+            PhonePrayerAlarmScheduler.getCountdownHealthStatus(context)
+        }
+
+        AsyncFunction("consumeNativePrefUpdates") {
+            val context = appContext.reactContext ?: return@AsyncFunction null
+            PhonePrayerAlarmScheduler.consumeNativePrefUpdates(context)
+        }
+
+        AsyncFunction("setTimerPreviewEpochMs") { epochMs: Double? ->
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            PhonePrayerAlarmScheduler.setTimerPreviewEpochMs(
+                context,
+                epochMs?.takeIf { it.isFinite() && it > 0.0 }?.toLong()
+            )
+        }
+
+        AsyncFunction("getTimerPreviewEpochMs") {
+            val context = appContext.reactContext ?: return@AsyncFunction null
+            PhonePrayerAlarmScheduler.getTesterPreviewEpochMs(context)?.toDouble()
+        }
+
         AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String, strength: String, reducedSensory: Boolean, repeatTwice: Boolean? ->
             val context = appContext.reactContext ?: return@AsyncFunction false
             NoonPhoneHapticsEngine.vibrate(

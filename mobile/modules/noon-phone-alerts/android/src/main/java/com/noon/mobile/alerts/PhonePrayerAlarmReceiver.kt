@@ -5,23 +5,22 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 
 /**
  * Private (`android:exported="false"`) BroadcastReceiver for Noon's scheduled alerts,
- * countdown rollovers, travel notice dismissal, and protected OS lifecycle broadcasts
- * (`BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIMEZONE_CHANGED`, `TIME_CHANGED`,
- * `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`).
- *
- * Per B7: Diagnostic commands live strictly in `src/debug/` (`DebugHapticDiagReceiver`)
- * and are never compiled into release builds.
+ * countdown rollovers, inexact non-wakeup art ticks, B4 swipe-back restore (`goAsync`),
+ * travel notice dismissal, and protected OS lifecycle broadcasts.
  */
 class PhonePrayerAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "NoonPhoneReceiver"
+        private const val PINNED_REPOST_DELAY_MS = 2_000L
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -46,6 +45,9 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                     val prayerTime = intent.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_PRAYER_TIME)
                         ?: ""
                     val offsetMin = intent.getIntExtra(PhonePrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, 0)
+                    val placeLabel = intent.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_PLACE_LABEL)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: PhonePrayerAlarmScheduler.getCurrentPlaceLabel(appContext)
 
                     if (prefs.phoneAlertsEnabled) {
                         val serviceIntent = Intent(appContext, PhonePrayerAlertForegroundService::class.java).apply {
@@ -53,6 +55,7 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_PRAYER_TIME, prayerTime)
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_PHASE, phase.wireId)
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, offsetMin)
+                            putExtra(PhonePrayerAlarmScheduler.EXTRA_PLACE_LABEL, placeLabel)
                         }
 
                         val startedFgs = runCatching {
@@ -81,7 +84,7 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     prayerDisplayTime = prayerTime,
                                     phase = phase,
                                     offsetMinutes = offsetMin,
-                                    profileName = prefs.phoneHapticProfile.displayName,
+                                    placeLabel = placeLabel,
                                     appLanguage = prefs.appLanguage
                                 )
                             } else {
@@ -91,14 +94,13 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     prayerDisplayTime = prayerTime,
                                     phase = phase,
                                     offsetMinutes = offsetMin,
-                                    profileName = prefs.phoneHapticProfile.displayName,
+                                    placeLabel = placeLabel,
                                     appLanguage = prefs.appLanguage
                                 )
                             }
                         }
                     }
 
-                    // Chain next alert, refresh live countdown, & run passive travel/expiry health check
                     PhonePrayerAlarmScheduler.syncAlarmsAndCountdown(
                         context = appContext,
                         nowEpochMs = System.currentTimeMillis() + 1_500L
@@ -112,6 +114,30 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                         runCatching { wakeLock.release() }
                     }
                 }
+            }
+
+            // B4: Inexact non-wakeup RTC redraw (zero wake lock!)
+            PhonePrayerAlarmScheduler.ACTION_ART_TICK -> {
+                PhonePrayerAlarmScheduler.handleArtTick(appContext)
+            }
+
+            // B4: Android 14+ swipe-back restore (~2 seconds later via goAsync, zero extra alarms)
+            PhonePrayerAlarmScheduler.ACTION_COUNTDOWN_DISMISSED -> {
+                val (shouldRepost, showLetStayHidden) = PhonePrayerAlarmScheduler.handleCountdownDismissed(appContext)
+                if (shouldRepost) {
+                    val pendingResult = goAsync()
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try {
+                            PhonePrayerAlarmScheduler.repostPinnedCountdown(appContext, showLetStayHidden)
+                        } finally {
+                            pendingResult.finish()
+                        }
+                    }, PINNED_REPOST_DELAY_MS)
+                }
+            }
+
+            PhonePrayerAlarmScheduler.ACTION_DISABLE_ALWAYS_SHOW -> {
+                PhonePrayerAlarmScheduler.handleDisableAlwaysShow(appContext)
             }
 
             PhonePrayerAlarmScheduler.ACTION_DISMISS_TRAVEL_STILL_HERE -> {

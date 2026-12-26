@@ -31,6 +31,9 @@
             <intent-filter>
                 <action android:name="com.noon.mobile.ACTION_PRAYER_ALERT" />
                 <action android:name="com.noon.mobile.ACTION_COUNTDOWN_ROLLOVER" />
+                <action android:name="com.noon.mobile.ACTION_ART_TICK" />
+                <action android:name="com.noon.mobile.ACTION_COUNTDOWN_DISMISSED" />
+                <action android:name="com.noon.mobile.ACTION_DISABLE_ALWAYS_SHOW" />
                 <action android:name="com.noon.mobile.ACTION_SETUP_REMINDER" />
                 <action android:name="com.noon.mobile.ACTION_DISMISS_TRAVEL_STILL_HERE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

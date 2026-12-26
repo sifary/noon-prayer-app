@@ -8,9 +8,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -18,15 +20,14 @@ import androidx.core.content.ContextCompat
 import java.util.Locale
 
 /**
- * Manages Noon's Android phone notification experiences in 4 languages (`ms`, `id`, `en`, `ar`):
- * 1. Live Countdown Timer (`noon_live_countdown_v1`): silent SystemUI `<Chronometer>` countdown.
- *    - Body tap opens `MainActivity` cleanly on Schedule without forcing a GPS pull.
- *    - Action button (`"Kemas kini lokasi"` / `"Masih di <Place>?"`) opens transparent native
- *      `QuickLocationActivity` with zero React Native boot.
- * 2. Silent Tactile Prayer Nudge Banner (`noon_prayer_nudges_silent_v1`).
+ * Manages Noon 2.0's Android phone notifications in 4 languages (`ms`, `id`, `en`, `ar`):
+ * 1. Live Countdown Timer (`noon_live_countdown_v1`): Cincin & Sehari art panels via `NoonLight`,
+ *    native `<Chronometer>`, always-visible Location row, `setDeleteIntent` for B4 swipe-back,
+ *    optional 2nd-swipe `"Biar hilang"` button, and natural TalkBack descriptions (zero dashes).
+ * 2. Silent Tactile Prayer Nudges (`noon_prayer_nudges_silent_v1`): displays the place instead
+ *    of vibration style name.
  * 3. Silent-Sound Custom-Waveform Fallback Channels.
- * 4. Quiet Schedule & Travel Updates (`noon_schedule_updates_v1`): two-button `L-Moved` notice
- *    (`"Kemas kini"` + `"Masih di <State>"`) and expiry reminders.
+ * 4. Quiet Schedule & Travel Updates (`noon_schedule_updates_v1`).
  */
 object NoonCountdownNotificationManager {
 
@@ -46,16 +47,37 @@ object NoonCountdownNotificationManager {
     private const val REQUEST_CODE_QUICK_LOC_TIMER = 6815
     private const val REQUEST_CODE_TRAVEL_UPDATE = 6816
     private const val REQUEST_CODE_TRAVEL_STILL_HERE = 6817
+    private const val REQUEST_CODE_COUNTDOWN_DELETE = 6818
+    private const val REQUEST_CODE_LET_STAY_HIDDEN = 6819
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
+            ) == PackageManager.PERMISSION_GRANTED &&
+                NotificationManagerCompat.from(context).areNotificationsEnabled()
         } else {
             NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
+    }
+
+    fun isCountdownChannelEnabled(context: Context): Boolean {
+        if (!hasNotificationPermission(context)) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        return runCatching {
+            ensureChannels(context)
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ch = nm.getNotificationChannel(CHANNEL_LIVE_COUNTDOWN)
+            ch == null || ch.importance != NotificationManager.IMPORTANCE_NONE
+        }.getOrDefault(true)
+    }
+
+    fun isCountdownCurrentlyActive(context: Context): Boolean {
+        return runCatching {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.activeNotifications.any { it.id == NOTIFICATION_ID_COUNTDOWN }
+        }.getOrDefault(false)
     }
 
     fun canPrayerChannelBypassDnd(context: Context): Boolean {
@@ -154,27 +176,6 @@ object NoonCountdownNotificationManager {
         nm.createNotificationChannel(updatesChannel)
     }
 
-    private fun elapsedLabel(lang: String, pct: Int): String = when (lang.lowercase(Locale.ROOT)) {
-        "ms" -> "$pct% berlalu"
-        "id" -> "$pct% berlalu"
-        "ar" -> "$pct% منقضٍ"
-        else -> "$pct% elapsed"
-    }
-
-    private fun nextPrayerOverline(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
-        "ms" -> "SOLAT SETERUSNYA"
-        "id" -> "SALAT BERIKUTNYA"
-        "ar" -> "الصلاة القادمة"
-        else -> "NEXT PRAYER"
-    }
-
-    private fun tapToOpenHint(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
-        "ms" -> "Sentuh untuk buka Noon"
-        "id" -> "Ketuk untuk membuka Noon"
-        "ar" -> "اضغط لفتح نون"
-        else -> "Tap to open Noon"
-    }
-
     private fun updateLocationActionLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
         "ms" -> "Kemas kini lokasi"
         "id" -> "Perbarui lokasi"
@@ -189,6 +190,13 @@ object NoonCountdownNotificationManager {
             "ar" -> "ما زلت في $shortPlace؟"
             else -> "Still in $shortPlace?"
         }
+
+    private fun letStayHiddenActionLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "Biar hilang"
+        "id" -> "Biarkan hilang"
+        "ar" -> "دعه يختفي"
+        else -> "Let it stay hidden"
+    }
 
     private fun buildQuickLocationPendingIntent(context: Context, requestCode: Int): PendingIntent {
         val intent = Intent(context, QuickLocationActivity::class.java).apply {
@@ -206,59 +214,118 @@ object NoonCountdownNotificationManager {
         )
     }
 
-    fun showLiveCountdown(
-        context: Context,
-        prayerLabel: String,
-        prayerDisplayTime: String,
-        previousLabel: String,
-        previousDisplayTime: String,
-        collapsedPlaceLine: String,
-        expandedPlaceLine: String,
-        isEstimate: Boolean = false,
-        staleCheckShortPlace: String? = null,
-        nextEpochMs: Long,
-        progressPercent: Int,
-        pinned: Boolean,
-        appLanguage: String = "en"
-    ) {
-        if (!hasNotificationPermission(context)) return
+    data class LiveCountdownV2Payload(
+        val timerStyle: String, // "cincin" | "sehari"
+        val prayerLabel: String,
+        val prayerDisplayTime: String,
+        val isEstimate: Boolean,
+        val remainingMs: Long,
+        val nextEpochMs: Long,
+        val collapsedPlace: String,
+        val expandedPlace: String,
+        val sourceLine: String,
+        val season: NoonSeasonEngine.SeasonState,
+        val expandedBitmap: Bitmap,
+        val collapsedBitmap: Bitmap,
+        val staleCheckShortPlace: String?,
+        val pinned: Boolean,
+        val showLetStayHiddenAction: Boolean,
+        val appLanguage: String
+    )
+
+    fun showLiveCountdownV2(context: Context, payload: LiveCountdownV2Payload) {
+        if (!isCountdownChannelEnabled(context)) return
         ensureChannels(context)
 
-        val nowMs = System.currentTimeMillis()
-        val remainingMs = (nextEpochMs - nowMs).coerceAtLeast(1_000L)
+        val remainingMs = payload.remainingMs.coerceAtLeast(1_000L)
         val chronoBase = SystemClock.elapsedRealtime() + remainingMs
-        val clampedPct = progressPercent.coerceIn(0, 100)
-
-        // A6: Estimates always carry "Anggaran" / localized estimate word directly next to the time
-        val title = if (isEstimate) {
-            "$prayerLabel · $prayerDisplayTime (${NoonPlaceFormatter.localizeEstimateWord(appLanguage)})"
+        val estimateWord = NoonPlaceFormatter.localizeEstimateWord(payload.appLanguage)
+        val title = if (payload.isEstimate) {
+            "${payload.prayerLabel} · ${payload.prayerDisplayTime} ($estimateWord)"
         } else {
-            "$prayerLabel · $prayerDisplayTime"
-        }
-        val compactSubtitle = collapsedPlaceLine.ifBlank { "Noon" }
-        val bigSubtitle = expandedPlaceLine.ifBlank { compactSubtitle }
-
-        val compact = RemoteViews(context.packageName, R.layout.noon_countdown_notification).apply {
-            setTextViewText(R.id.noon_notif_title, title)
-            setTextViewText(R.id.noon_notif_subtitle, compactSubtitle)
-            setChronometer(R.id.noon_chronometer, chronoBase, null, true)
-            setChronometerCountDown(R.id.noon_chronometer, true)
-            setProgressBar(R.id.noon_notif_progress, 100, clampedPct, false)
+            "${payload.prayerLabel} · ${payload.prayerDisplayTime}"
         }
 
-        val expanded = RemoteViews(context.packageName, R.layout.noon_countdown_notification_expanded).apply {
-            setTextViewText(R.id.noon_notif_overline, nextPrayerOverline(appLanguage))
-            setTextViewText(R.id.noon_notif_title, title)
-            setTextViewText(R.id.noon_notif_subtitle, bigSubtitle)
-            setChronometer(R.id.noon_chronometer, chronoBase, null, true)
-            setChronometerCountDown(R.id.noon_chronometer, true)
-            setProgressBar(R.id.noon_notif_progress, 100, clampedPct, false)
-            setTextViewText(R.id.noon_notif_prev, "$previousLabel $previousDisplayTime")
-            setTextViewText(R.id.noon_notif_pct, elapsedLabel(appLanguage, clampedPct))
-            setTextViewText(R.id.noon_notif_tap_hint, tapToOpenHint(appLanguage))
+        // Narrow screen (<= 330dp) or large accessibility font scale (>= 1.45x):
+        // prioritize Location visibility by shortening/hiding seasonal text first.
+        val cfg = context.resources.configuration
+        val isTightLayout = cfg.fontScale >= 1.45f || (cfg.smallestScreenWidthDp in 1..335)
+
+        val seasonColor = when {
+            payload.season.outerIsGold -> 0xFFE8C680.toInt()
+            payload.season.showOuterHalo -> 0xFF83DDB9.toInt()
+            else -> 0xFFC8D1CE.toInt()
         }
 
-        // Body tap opens MainActivity cleanly without triggering a GPS pull on every glance
+        val compact: RemoteViews
+        val expanded: RemoteViews
+
+        if (payload.timerStyle == "sehari") {
+            compact = RemoteViews(context.packageName, R.layout.noon_countdown_sehari_collapsed).apply {
+                setImageViewBitmap(R.id.noon_art_bg, payload.collapsedBitmap)
+                setTextViewText(R.id.noon_notif_title, title)
+                setChronometer(R.id.noon_chronometer, chronoBase, null, true)
+                setChronometerCountDown(R.id.noon_chronometer, true)
+                setTextViewText(R.id.noon_place_text, payload.collapsedPlace)
+            }
+            expanded = RemoteViews(context.packageName, R.layout.noon_countdown_sehari_expanded).apply {
+                setImageViewBitmap(R.id.noon_art_bg, payload.expandedBitmap)
+                setTextViewText(R.id.noon_notif_title, title)
+                setChronometer(R.id.noon_chronometer, chronoBase, null, true)
+                setChronometerCountDown(R.id.noon_chronometer, true)
+                setTextViewText(R.id.noon_place_text, payload.collapsedPlace)
+                val seasonRight = if (isTightLayout) {
+                    payload.season.collapsedTag
+                } else {
+                    payload.season.expandedSehariLine
+                }
+                if (seasonRight.isNotBlank() && cfg.fontScale < 1.85f) {
+                    setViewVisibility(R.id.noon_season_line, View.VISIBLE)
+                    setTextViewText(R.id.noon_season_line, seasonRight)
+                    setTextColor(R.id.noon_season_line, seasonColor)
+                } else {
+                    setViewVisibility(R.id.noon_season_line, View.GONE)
+                }
+            }
+        } else {
+            compact = RemoteViews(context.packageName, R.layout.noon_countdown_cincin_collapsed).apply {
+                setImageViewBitmap(R.id.noon_art_bg, payload.collapsedBitmap)
+                setTextViewText(R.id.noon_notif_title, title)
+                setTextViewText(R.id.noon_place_text, payload.collapsedPlace)
+                setChronometer(R.id.noon_chronometer, chronoBase, null, true)
+                setChronometerCountDown(R.id.noon_chronometer, true)
+                val tag = payload.season.collapsedTag
+                if (tag.isNotBlank() && !isTightLayout) {
+                    setViewVisibility(R.id.noon_season_tag, View.VISIBLE)
+                    setTextViewText(R.id.noon_season_tag, tag)
+                    setTextColor(R.id.noon_season_tag, seasonColor)
+                } else {
+                    setViewVisibility(R.id.noon_season_tag, View.GONE)
+                }
+            }
+            expanded = RemoteViews(context.packageName, R.layout.noon_countdown_cincin_expanded).apply {
+                setImageViewBitmap(R.id.noon_art_bg, payload.expandedBitmap)
+                val overline = if (isTightLayout && payload.season.collapsedTag.isNotBlank()) {
+                    payload.season.collapsedTag
+                } else {
+                    payload.season.expandedCincinLine
+                }
+                setTextViewText(R.id.noon_season_line, overline)
+                setTextColor(R.id.noon_season_line, seasonColor)
+                setTextViewText(R.id.noon_notif_title, title)
+                setChronometer(R.id.noon_chronometer, chronoBase, null, true)
+                setChronometerCountDown(R.id.noon_chronometer, true)
+                setTextViewText(R.id.noon_place_text, payload.expandedPlace)
+                if (payload.sourceLine.isNotBlank()) {
+                    setViewVisibility(R.id.noon_source_text, View.VISIBLE)
+                    setTextViewText(R.id.noon_source_text, "· ${payload.sourceLine}")
+                } else {
+                    setViewVisibility(R.id.noon_source_text, View.GONE)
+                }
+            }
+        }
+
+        // Body tap opens MainActivity cleanly without forcing a GPS pull
         val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -275,42 +342,74 @@ object NoonCountdownNotificationManager {
             )
         }
 
-        // Action button opens translucent QuickLocationActivity (zero React Native startup)
-        val actionLabel = if (!staleCheckShortPlace.isNullOrBlank()) {
-            stillInPlaceActionLabel(appLanguage, staleCheckShortPlace)
-        } else {
-            updateLocationActionLabel(appLanguage)
+        // Delete intent catches Android 14+ swipes for B4 swipe-back & dismissed tracking
+        val deleteIntent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+            action = PhonePrayerAlarmScheduler.ACTION_COUNTDOWN_DISMISSED
         }
-        val updateActionPendingIntent = buildQuickLocationPendingIntent(
+        val deletePendingIntent = PendingIntent.getBroadcast(
             context,
-            REQUEST_CODE_QUICK_LOC_TIMER
+            REQUEST_CODE_COUNTDOWN_DELETE,
+            deleteIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_LIVE_COUNTDOWN)
+        // Action 1: Translucent native QuickLocationActivity
+        val locActionLabel = if (!payload.staleCheckShortPlace.isNullOrBlank()) {
+            stillInPlaceActionLabel(payload.appLanguage, payload.staleCheckShortPlace)
+        } else {
+            updateLocationActionLabel(payload.appLanguage)
+        }
+        val updateActionPi = buildQuickLocationPendingIntent(context, REQUEST_CODE_QUICK_LOC_TIMER)
+
+        // Natural TalkBack summary (never mentions dashes or rings)
+        val talkBackText = NoonSeasonEngine.buildTalkBackSummary(
+            prayerLabel = payload.prayerLabel,
+            prayerDisplayTime = payload.prayerDisplayTime,
+            remainingMs = remainingMs,
+            season = payload.season,
+            place = payload.expandedPlace,
+            lang = payload.appLanguage
+        )
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_LIVE_COUNTDOWN)
             .setSmallIcon(R.drawable.ic_noon_notification)
             .setColor(0xFFE8C680.toInt())
             .setContentTitle(title)
-            .setContentText(bigSubtitle)
-            .setWhen(nextEpochMs)
+            .setContentText(talkBackText)
+            .setWhen(payload.nextEpochMs)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(compact)
             .setCustomBigContentView(expanded)
-            .setOngoing(pinned)
+            .setOngoing(payload.pinned)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDeleteIntent(deletePendingIntent)
             .apply {
                 if (contentPendingIntent != null) setContentIntent(contentPendingIntent)
             }
-            .addAction(0, actionLabel, updateActionPendingIntent)
-            .build()
+            .addAction(0, locActionLabel, updateActionPi)
+
+        // B4: On 2nd swipe within 10 min, offer "Biar hilang" to disable Sentiasa papar gracefully
+        if (payload.showLetStayHiddenAction) {
+            val disableIntent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+                action = PhonePrayerAlarmScheduler.ACTION_DISABLE_ALWAYS_SHOW
+            }
+            val disablePi = PendingIntent.getBroadcast(
+                context,
+                REQUEST_CODE_LET_STAY_HIDDEN,
+                disableIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, letStayHiddenActionLabel(payload.appLanguage), disablePi)
+        }
 
         runCatching {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_COUNTDOWN, notification)
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_COUNTDOWN, builder.build())
         }
     }
 
@@ -320,6 +419,9 @@ object NoonCountdownNotificationManager {
         }
     }
 
+    /**
+     * Phase 2: Prayer reminders show the **place** instead of the vibration style name.
+     */
     fun buildPrayerStageNudgeNotification(
         context: Context,
         channelId: String,
@@ -327,54 +429,55 @@ object NoonCountdownNotificationManager {
         prayerDisplayTime: String,
         phase: PhoneHapticPhase,
         offsetMinutes: Int,
-        profileName: String,
+        placeLabel: String,
         allowChannelFallbackVibrate: Boolean,
         appLanguage: String = "en"
     ): Notification {
         ensureChannels(context)
         val lang = appLanguage.lowercase(Locale.ROOT)
+        val suffix = if (placeLabel.isNotBlank()) " · $placeLabel" else ""
 
         val (title, body) = when (phase) {
             PhoneHapticPhase.PRE -> when (lang) {
                 "ms" -> {
                     val mins = if (offsetMinutes > 0) "$offsetMinutes minit lagi" else "tidak lama lagi"
-                    "Pra-solat · $prayerLabel ($mins)" to "Waktu $prayerLabel masuk jam $prayerDisplayTime · $profileName"
+                    "Pra-solat · $prayerLabel ($mins)" to "Waktu $prayerLabel masuk jam $prayerDisplayTime$suffix"
                 }
                 "id" -> {
                     val mins = if (offsetMinutes > 0) "$offsetMinutes menit lagi" else "segera"
-                    "Pra-salat · $prayerLabel ($mins)" to "Waktu $prayerLabel masuk pukul $prayerDisplayTime · $profileName"
+                    "Pra-salat · $prayerLabel ($mins)" to "Waktu $prayerLabel masuk pukul $prayerDisplayTime$suffix"
                 }
                 "ar" -> {
                     val mins = if (offsetMinutes > 0) "بعد $offsetMinutes دقيقة" else "قريباً"
-                    "قبل الصلاة · $prayerLabel ($mins)" to "يدخل وقت $prayerLabel الساعة $prayerDisplayTime · $profileName"
+                    "قبل الصلاة · $prayerLabel ($mins)" to "يدخل وقت $prayerLabel الساعة $prayerDisplayTime$suffix"
                 }
                 else -> {
                     val mins = if (offsetMinutes > 0) "in $offsetMinutes min" else "soon"
-                    "Pre-prayer · $prayerLabel $mins" to "$prayerLabel enters at $prayerDisplayTime · $profileName"
+                    "Pre-prayer · $prayerLabel $mins" to "$prayerLabel enters at $prayerDisplayTime$suffix"
                 }
             }
             PhoneHapticPhase.WAKTU -> when (lang) {
-                "ms" -> "$prayerLabel · $prayerDisplayTime" to "Telah masuk waktu $prayerLabel · $profileName"
-                "id" -> "$prayerLabel · $prayerDisplayTime" to "Telah masuk waktu $prayerLabel · $profileName"
-                "ar" -> "$prayerLabel · $prayerDisplayTime" to "دخل وقت $prayerLabel الآن · $profileName"
-                else -> "$prayerLabel · $prayerDisplayTime" to "Prayer time has entered · $profileName"
+                "ms" -> "$prayerLabel · $prayerDisplayTime" to "Telah masuk waktu $prayerLabel$suffix"
+                "id" -> "$prayerLabel · $prayerDisplayTime" to "Telah masuk waktu $prayerLabel$suffix"
+                "ar" -> "$prayerLabel · $prayerDisplayTime" to "دخل وقت $prayerLabel الآن$suffix"
+                else -> "$prayerLabel · $prayerDisplayTime" to "Prayer time has entered$suffix"
             }
             PhoneHapticPhase.POST -> when (lang) {
                 "ms" -> {
                     val mins = if (offsetMinutes > 0) "$offsetMinutes minit selepas" else "susulan"
-                    "Peringatan pasca-solat · $prayerLabel" to "Ingatan tenang ($mins $prayerDisplayTime) · $profileName"
+                    "Peringatan pasca-solat · $prayerLabel" to "Ingatan tenang ($mins $prayerDisplayTime)$suffix"
                 }
                 "id" -> {
                     val mins = if (offsetMinutes > 0) "$offsetMinutes menit setelah" else "lanjutan"
-                    "Pengingat pasca-salat · $prayerLabel" to "Pengingat tenang ($mins $prayerDisplayTime) · $profileName"
+                    "Pengingat pasca-salat · $prayerLabel" to "Pengingat tenang ($mins $prayerDisplayTime)$suffix"
                 }
                 "ar" -> {
                     val mins = if (offsetMinutes > 0) "بعد $offsetMinutes دقيقة من" else "متابعة"
-                    "تذكير بعد الصلاة · $prayerLabel" to "تذكير هادئ ($mins $prayerDisplayTime) · $profileName"
+                    "تذكير بعد الصلاة · $prayerLabel" to "تذكير هادئ ($mins $prayerDisplayTime)$suffix"
                 }
                 else -> {
                     val mins = if (offsetMinutes > 0) "$offsetMinutes min after" else "follow-up"
-                    "Post-prayer reminder · $prayerLabel" to "Quiet check-in ($mins $prayerDisplayTime) · $profileName"
+                    "Post-prayer reminder · $prayerLabel" to "Quiet check-in ($mins $prayerDisplayTime)$suffix"
                 }
             }
         }
@@ -420,7 +523,7 @@ object NoonCountdownNotificationManager {
         prayerDisplayTime: String,
         phase: PhoneHapticPhase,
         offsetMinutes: Int,
-        profileName: String,
+        placeLabel: String,
         appLanguage: String = "en"
     ) {
         if (!hasNotificationPermission(context)) return
@@ -431,7 +534,7 @@ object NoonCountdownNotificationManager {
             prayerDisplayTime = prayerDisplayTime,
             phase = phase,
             offsetMinutes = offsetMinutes,
-            profileName = profileName,
+            placeLabel = placeLabel,
             allowChannelFallbackVibrate = false,
             appLanguage = appLanguage
         )
@@ -446,7 +549,7 @@ object NoonCountdownNotificationManager {
         prayerDisplayTime: String,
         phase: PhoneHapticPhase,
         offsetMinutes: Int,
-        profileName: String,
+        placeLabel: String,
         appLanguage: String = "en"
     ) {
         if (!hasNotificationPermission(context)) return
@@ -462,7 +565,7 @@ object NoonCountdownNotificationManager {
             prayerDisplayTime = prayerDisplayTime,
             phase = phase,
             offsetMinutes = offsetMinutes,
-            profileName = profileName,
+            placeLabel = placeLabel,
             allowChannelFallbackVibrate = true,
             appLanguage = appLanguage
         )
@@ -471,15 +574,10 @@ object NoonCountdownNotificationManager {
         }
     }
 
-    /**
-     * Two-button `L-Moved.png` travel notice when cellular country or UTC clock offset changes:
-     * - Action 1: `"Kemas kini"` -> opens translucent `QuickLocationActivity` (zero React Native).
-     * - Action 2: `"Masih di <State>"` -> silences this signal until it changes again.
-     */
     fun showTravelPrompt(
         context: Context,
-        reason: String, // "country" | "timezone"
-        detail: String, // ISO country code (e.g. "SG") or UTC offset label (e.g. "UTC+09:00")
+        reason: String,
+        detail: String,
         signalKey: String,
         currentPlace: String,
         currentStateOrRegion: String,
@@ -561,12 +659,9 @@ object NoonCountdownNotificationManager {
         }
     }
 
-    /**
-     * Posts a quiet expiring/expired offline schedule notice.
-     */
     fun showScheduleHealthPrompt(
         context: Context,
-        reason: String, // "expiring" | "expired"
+        reason: String,
         detail: String,
         appLanguage: String = "en"
     ) {

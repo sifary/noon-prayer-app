@@ -20,8 +20,9 @@ import kotlin.math.abs
 /**
  * Persists Noon's 30-day schedule & alert preferences natively in SharedPreferences,
  * chains ONLY the single next deduplicated phone prayer alert (60-second Waktu window),
- * and keeps the live countdown notification synced automatically across prayer transitions,
- * package updates (`MY_PACKAGE_REPLACED`), and device reboots.
+ * renders Noon 2.0's Cincin / Sehari live countdown notification using `NoonLight`,
+ * schedules strictly ONE inexact non-wakeup (`AlarmManager.RTC`) art update at the next dash
+ * or sky transition (zero extra exact wake-ups), and handles B4 Android 14+ swipe-back.
  */
 object PhonePrayerAlarmScheduler {
 
@@ -36,9 +37,16 @@ object PhonePrayerAlarmScheduler {
     private const val KEY_LAST_TRAVEL_PROMPT_MS = "last_travel_prompt_ms"
     private const val KEY_TRAVEL_MUTED_SIGNAL = "travel_muted_signal"
     private const val KEY_LAST_EXPIRY_PROMPT_MS = "last_expiry_prompt_ms"
+    private const val KEY_DISMISSED_UNTIL_MS = "countdown_dismissed_until_ms"
+    private const val KEY_PINNED_SWIPES_CSV = "pinned_swipe_timestamps_csv"
+    private const val KEY_PENDING_NATIVE_PIN_DISABLED = "pending_native_pin_disabled"
+    private const val KEY_TESTER_PREVIEW_EPOCH_MS = "tester_preview_epoch_ms"
 
     const val ACTION_PRAYER_ALERT = "com.noon.mobile.ACTION_PRAYER_ALERT"
     const val ACTION_COUNTDOWN_ROLLOVER = "com.noon.mobile.ACTION_COUNTDOWN_ROLLOVER"
+    const val ACTION_ART_TICK = "com.noon.mobile.ACTION_ART_TICK"
+    const val ACTION_COUNTDOWN_DISMISSED = "com.noon.mobile.ACTION_COUNTDOWN_DISMISSED"
+    const val ACTION_DISABLE_ALWAYS_SHOW = "com.noon.mobile.ACTION_DISABLE_ALWAYS_SHOW"
     const val ACTION_SETUP_REMINDER = "com.noon.mobile.ACTION_SETUP_REMINDER"
     const val ACTION_DISMISS_TRAVEL_STILL_HERE = "com.noon.mobile.ACTION_DISMISS_TRAVEL_STILL_HERE"
 
@@ -47,14 +55,17 @@ object PhonePrayerAlarmScheduler {
     const val EXTRA_PRAYER_TIME = "prayer_time"
     const val EXTRA_PHASE = "phase"
     const val EXTRA_OFFSET_MINUTES = "offset_minutes"
+    const val EXTRA_PLACE_LABEL = "place_label"
     const val EXTRA_TRAVEL_SIGNAL = "travel_signal"
 
     private const val REQUEST_CODE_NEXT_ALERT = 6810
     private const val REQUEST_CODE_COUNTDOWN_ROLLOVER = 6811
     private const val REQUEST_CODE_SETUP_REMINDER = 6812
+    private const val REQUEST_CODE_ART_TICK = 6813
     private const val WAKTU_COLLISION_WINDOW_MS = 60_000L
     private const val TWO_WEEKS_MS = 14L * 24L * 3_600_000L
     private const val DAY_MS = 24L * 3_600_000L
+    private const val SWIPE_WINDOW_MS = 10L * 60_000L
 
     private val ORDERED_PRAYERS = listOf("imsak", "fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
 
@@ -106,6 +117,10 @@ object PhonePrayerAlarmScheduler {
         val reducedSensoryHaptics: Boolean,
         val liveCountdownEnabled: Boolean,
         val liveCountdownPinned: Boolean,
+        val timerStyle: String, // "cincin" | "sehari"
+        val seasonalHaloEnabled: Boolean,
+        val hijriOffsetDays: Int,
+        val hijriTransition: String,
         val vibrationUsage: String,
         val namingPreset: String,
         val customNames: Map<String, String>,
@@ -144,24 +159,23 @@ object PhonePrayerAlarmScheduler {
         locationJson: String? = null
     ) {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val mergedPrefsJson = preserveNativeSetupReminderProgress(
+        val mergedPrefsJson = preserveNativeProgress(
             existingPrefsRaw = sp.getString(KEY_PREFS_JSON, null),
             incomingPrefsRaw = prefsJson,
+            pendingPinDisabled = sp.getBoolean(KEY_PENDING_NATIVE_PIN_DISABLED, false),
             nowEpochMs = System.currentTimeMillis()
         )
         val editor = sp
             .edit()
             .putString(KEY_SCHEDULE_JSON, scheduleJson)
             .putString(KEY_PREFS_JSON, mergedPrefsJson)
+            .remove(KEY_DISMISSED_UNTIL_MS) // Explicit app sync re-enables timer cleanly
         if (!locationJson.isNullOrBlank()) {
             editor.putString(KEY_LOCATION_JSON, locationJson)
         }
         editor.apply()
     }
 
-    /**
-     * A5: "Not set" is a real state — clears saved location/schedule and stops all alarms & timer.
-     */
     fun clearLocationAndAlerts(context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -170,37 +184,55 @@ object PhonePrayerAlarmScheduler {
             .remove(KEY_NATIVE_REFRESHED_SCHEDULE)
             .remove(KEY_NATIVE_SYNCED_LOCATION)
             .remove(KEY_TRAVEL_MUTED_SIGNAL)
+            .remove(KEY_DISMISSED_UNTIL_MS)
+            .remove(KEY_TESTER_PREVIEW_EPOCH_MS)
             .apply()
         cancelPendingAlarms(context)
         NoonCountdownNotificationManager.cancelLiveCountdown(context)
         NoonCountdownNotificationManager.cancelScheduleHealthPrompt(context)
     }
 
-    private fun preserveNativeSetupReminderProgress(
+    private fun preserveNativeProgress(
         existingPrefsRaw: String?,
         incomingPrefsRaw: String,
+        pendingPinDisabled: Boolean,
         nowEpochMs: Long
     ): String {
-        if (existingPrefsRaw.isNullOrBlank()) return incomingPrefsRaw
-        val existingObj = runCatching { JSONObject(existingPrefsRaw) }.getOrNull() ?: return incomingPrefsRaw
         val incomingObj = runCatching { JSONObject(incomingPrefsRaw) }.getOrNull() ?: return incomingPrefsRaw
+        var modified = false
 
-        val incomingDeferred = incomingObj.optJSONArray("deferredOnboardingSteps")
-        if (incomingDeferred == null || incomingDeferred.length() == 0) {
-            return incomingPrefsRaw
+        // If the user tapped "Biar hilang" from the notification shade while the app was closed,
+        // prevent an initial stale JS sync from flipping liveCountdownPinned back to true before JS consumes it.
+        if (pendingPinDisabled) {
+            incomingObj.put("liveCountdownPinned", false)
+            modified = true
         }
-        val incomingNextMs = incomingObj.optLong("onboardingReminderNextEpochMs", 0L)
-        if (incomingNextMs > nowEpochMs) {
-            return incomingPrefsRaw
+
+        if (!existingPrefsRaw.isNullOrBlank()) {
+            val existingObj = runCatching { JSONObject(existingPrefsRaw) }.getOrNull()
+            val incomingDeferred = incomingObj.optJSONArray("deferredOnboardingSteps")
+            val incomingNextMs = incomingObj.optLong("onboardingReminderNextEpochMs", 0L)
+            if (existingObj != null &&
+                incomingDeferred != null && incomingDeferred.length() > 0 &&
+                incomingNextMs <= nowEpochMs
+            ) {
+                val existingStage = existingObj.optInt("onboardingReminderStage", 0)
+                val existingNextMs = existingObj.optLong("onboardingReminderNextEpochMs", 0L)
+                if (existingStage >= 2) {
+                    incomingObj.put("onboardingReminderStage", existingStage)
+                    incomingObj.put("onboardingReminderNextEpochMs", existingNextMs)
+                    modified = true
+                }
+            }
         }
-        val existingStage = existingObj.optInt("onboardingReminderStage", 0)
-        val existingNextMs = existingObj.optLong("onboardingReminderNextEpochMs", 0L)
-        if (existingStage >= 2) {
-            incomingObj.put("onboardingReminderStage", existingStage)
-            incomingObj.put("onboardingReminderNextEpochMs", existingNextMs)
-            return incomingObj.toString()
-        }
-        return incomingPrefsRaw
+        return if (modified) incomingObj.toString() else incomingPrefsRaw
+    }
+
+    fun consumeNativePrefUpdates(context: Context): String? {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!sp.getBoolean(KEY_PENDING_NATIVE_PIN_DISABLED, false)) return null
+        sp.edit().remove(KEY_PENDING_NATIVE_PIN_DISABLED).apply()
+        return JSONObject().put("liveCountdownPinned", false).toString()
     }
 
     fun saveNativeRefreshedSchedule(context: Context, scheduleJson: String) {
@@ -257,6 +289,127 @@ object PhonePrayerAlarmScheduler {
             .apply()
     }
 
+    /**
+     * B4 Missing-Timer Diagnosis (must be inspected BEFORE syncAlarmsAndCountdown reposts it!).
+     * Returns one of: `"ok"`, `"no_location"`, `"notifications_off"`, `"timer_off"`, `"stopped_by_phone"`.
+     */
+    fun getCountdownHealthStatus(context: Context): String {
+        val loc = readStoredLocation(context) ?: return "no_location"
+        val prefs = readStoredPrefs(context)
+        if (!NoonCountdownNotificationManager.isCountdownChannelEnabled(context)) {
+            return "notifications_off"
+        }
+        if (!prefs.liveCountdownEnabled) {
+            return "timer_off"
+        }
+        if (NoonCountdownNotificationManager.isCountdownCurrentlyActive(context)) {
+            return "ok"
+        }
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val dismissedUntil = sp.getLong(KEY_DISMISSED_UNTIL_MS, 0L)
+        if (!prefs.liveCountdownPinned && dismissedUntil > System.currentTimeMillis()) {
+            // User intentionally swiped away while Sentiasa papar was OFF; stay quiet until next prayer
+            return "ok"
+        }
+        // Location is set, notifications are enabled, timer is ON, yet notification is missing -> stopped by phone!
+        if (loc.zone.isNotBlank()) return "stopped_by_phone"
+        return "no_location"
+    }
+
+    /**
+     * B4 Delete-Intent handler:
+     * - Pinned OFF: marks dismissed until next prayer, stops art ticks (`shouldRepost = false`).
+     * - Pinned ON: 1st swipe returns `(true, false)`; 2nd swipe within 10 min returns `(true, true)`.
+     */
+    fun handleCountdownDismissed(context: Context, nowMs: Long = System.currentTimeMillis()): Pair<Boolean, Boolean> {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = readStoredPrefs(context)
+        if (!prefs.liveCountdownEnabled || !prefs.liveCountdownPinned) {
+            val nextPrayerMs = findNextCountdownTargetEpochMs(context, nowMs) ?: (nowMs + 3_600_000L)
+            sp.edit()
+                .putLong(KEY_DISMISSED_UNTIL_MS, nextPrayerMs)
+                .remove(KEY_PINNED_SWIPES_CSV)
+                .apply()
+            cancelArtTickAlarm(context)
+            return false to false
+        }
+
+        val prevRaw = sp.getString(KEY_PINNED_SWIPES_CSV, "").orEmpty()
+        val recent = prevRaw.split(",")
+            .mapNotNull { it.trim().toLongOrNull() }
+            .filter { nowMs - it in 0..SWIPE_WINDOW_MS }
+            .toMutableList()
+        recent += nowMs
+        sp.edit().putString(KEY_PINNED_SWIPES_CSV, recent.joinToString(",")).apply()
+
+        val showLetStayHidden = recent.size >= 2
+        Log.i(TAG, "Pinned countdown swiped (count=${recent.size} in 10m); reposting in 2s (showLetStayHidden=$showLetStayHidden)")
+        return true to showLetStayHidden
+    }
+
+    fun repostPinnedCountdown(context: Context, showLetStayHidden: Boolean) {
+        val prefs = readStoredPrefs(context)
+        if (!prefs.liveCountdownEnabled || !prefs.liveCountdownPinned) return
+        val previewMs = getTesterPreviewEpochMs(context)
+        renderAndPostCountdown(
+            context = context,
+            effectiveNowMs = previewMs ?: System.currentTimeMillis(),
+            isPreviewMode = previewMs != null,
+            showLetStayHiddenAction = showLetStayHidden,
+            forceShow = true
+        )
+    }
+
+    /**
+     * B4 "Biar hilang" button handler: turns Sentiasa papar OFF, cancels timer & art ticks,
+     * and stages the change so React Native keeps it OFF on next app open.
+     */
+    fun handleDisableAlwaysShow(context: Context) {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = sp.getString(KEY_PREFS_JSON, null)
+        val obj = raw?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
+        obj.put("liveCountdownPinned", false)
+        val nextPrayerMs = findNextCountdownTargetEpochMs(context, System.currentTimeMillis())
+            ?: (System.currentTimeMillis() + 3_600_000L)
+        sp.edit()
+            .putString(KEY_PREFS_JSON, obj.toString())
+            .putBoolean(KEY_PENDING_NATIVE_PIN_DISABLED, true)
+            .putLong(KEY_DISMISSED_UNTIL_MS, nextPrayerMs)
+            .remove(KEY_PINNED_SWIPES_CSV)
+            .apply()
+        cancelArtTickAlarm(context)
+        NoonCountdownNotificationManager.cancelLiveCountdown(context)
+        Log.i(TAG, "User tapped Biar hilang; liveCountdownPinned disabled cleanly")
+    }
+
+    /**
+     * Tester Preview (debug & closed-test): overrides clock to any date/time from 40 days before
+     * Ramadan through 4 Syawal and immediately redraws the live timer notification.
+     * Pass `null` or `<= 0` to return to real live time.
+     */
+    fun setTimerPreviewEpochMs(context: Context, epochMs: Long?): Boolean {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (epochMs == null || epochMs <= 0L) {
+            sp.edit().remove(KEY_TESTER_PREVIEW_EPOCH_MS).remove(KEY_DISMISSED_UNTIL_MS).apply()
+            syncAlarmsAndCountdown(context)
+            return true
+        }
+        sp.edit().putLong(KEY_TESTER_PREVIEW_EPOCH_MS, epochMs).remove(KEY_DISMISSED_UNTIL_MS).apply()
+        return renderAndPostCountdown(
+            context = context,
+            effectiveNowMs = epochMs,
+            isPreviewMode = true,
+            showLetStayHiddenAction = false,
+            forceShow = true
+        )
+    }
+
+    fun getTesterPreviewEpochMs(context: Context): Long? {
+        val v = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong(KEY_TESTER_PREVIEW_EPOCH_MS, 0L)
+        return if (v > 0L) v else null
+    }
+
     fun readStoredLocation(context: Context): StoredLocation? {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val rawLoc = sp.getString(KEY_LOCATION_JSON, null)
@@ -301,6 +454,16 @@ object PhonePrayerAlarmScheduler {
         return null
     }
 
+    fun getCurrentPlaceLabel(context: Context): String {
+        val loc = readStoredLocation(context) ?: return ""
+        val prefs = readStoredPrefs(context)
+        return NoonPlaceFormatter.format(
+            location = loc,
+            surface = NoonPlaceFormatter.Surface.REMINDER,
+            lang = prefs.appLanguage
+        ).place
+    }
+
     fun computeRemainingCachedDays(context: Context): Int {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val scheduleRaw = sp.getString(KEY_SCHEDULE_JSON, null) ?: return 0
@@ -326,14 +489,6 @@ object PhonePrayerAlarmScheduler {
         return String.format(Locale.US, "UTC%s%02d:%02d", sign, hours, mins)
     }
 
-    /**
-     * Play-Store-safe zero-permission travel & 30-day cache expiry monitor (A11):
-     * 1. Cellular network ISO country change (`TelephonyManager.networkCountryIso`, zero permissions).
-     * 2. Phone clock UTC offset change (compares whole-second UTC offsets, NOT IANA IDs, so
-     *    `Asia/Singapore` and `Asia/Kuala_Lumpur` at `+08:00` never false-trigger).
-     * 3. Respects `"Masih di <State>"` mute until the signal changes again.
-     * 4. Auto-schedules `NoonScheduleSyncJobService` when <= 4 cached days remain.
-     */
     fun checkTravelAndExpiryHealth(context: Context, triggeredByTimezoneBroadcast: Boolean = false) {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val loc = readStoredLocation(context) ?: return
@@ -359,7 +514,6 @@ object PhonePrayerAlarmScheduler {
         }.getOrNull()
         val sysOffsetSec = ZoneId.systemDefault().rules.getOffset(nowInstant).totalSeconds
 
-        // Evaluate signal priority: concrete cellular country first, then UTC clock offset
         val activeSignal: Triple<String, String, String>? = when {
             savedCc.length == 2 && netIso.length == 2 && netIso != savedCc -> {
                 Triple("country", "cc:$netIso", netIso)
@@ -371,7 +525,6 @@ object PhonePrayerAlarmScheduler {
         }
 
         if (activeSignal == null) {
-            // Back to matching region/offset -> clear any prior mute so future travel triggers cleanly
             if (!mutedSig.isNullOrBlank()) {
                 sp.edit().remove(KEY_TRAVEL_MUTED_SIGNAL).apply()
             }
@@ -399,7 +552,6 @@ object PhonePrayerAlarmScheduler {
             }
         }
 
-        // Signal 3: Outdated / expiring 30-day offline schedule check -> silent JobScheduler refresh
         val remainingDays = computeRemainingCachedDays(context)
         val rawSched = sp.getString(KEY_SCHEDULE_JSON, null)
         val isCalculated = rawSched?.contains("\"calculated\"") == true
@@ -464,7 +616,11 @@ object PhonePrayerAlarmScheduler {
             hapticRepeatTwice = obj.optBoolean("hapticRepeatTwice", false),
             reducedSensoryHaptics = obj.optBoolean("reducedSensoryHaptics", false),
             liveCountdownEnabled = obj.optBoolean("liveCountdownNotificationEnabled", true),
-            liveCountdownPinned = obj.optBoolean("liveCountdownPinned", false),
+            liveCountdownPinned = obj.optBoolean("liveCountdownPinned", true),
+            timerStyle = if (obj.optString("timerStyle", "cincin") == "sehari") "sehari" else "cincin",
+            seasonalHaloEnabled = obj.optBoolean("seasonalHaloEnabled", true),
+            hijriOffsetDays = obj.optInt("hijriOffsetDays", 0).coerceIn(-2, 2),
+            hijriTransition = if (obj.optString("hijriTransition", "maghrib") == "midnight") "midnight" else "maghrib",
             vibrationUsage = effectiveUsage,
             namingPreset = obj.optString("namingPreset", "malaysia"),
             customNames = customMap,
@@ -490,6 +646,34 @@ object PhonePrayerAlarmScheduler {
         }
     }
 
+    /**
+     * Lightweight art-only redraw called by inexact non-wakeup `AlarmManager.RTC` (`ACTION_ART_TICK`).
+     * Never schedules exact wake-ups and does nothing if timer is off or dismissed.
+     */
+    fun handleArtTick(context: Context, nowEpochMs: Long = System.currentTimeMillis()) {
+        val prefs = readStoredPrefs(context)
+        if (!prefs.liveCountdownEnabled) {
+            cancelArtTickAlarm(context)
+            return
+        }
+        val previewMs = getTesterPreviewEpochMs(context)
+        if (previewMs != null) return // Don't clobber active tester preview
+
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val dismissedUntil = sp.getLong(KEY_DISMISSED_UNTIL_MS, 0L)
+        if (!prefs.liveCountdownPinned && dismissedUntil > nowEpochMs) {
+            cancelArtTickAlarm(context)
+            return
+        }
+        renderAndPostCountdown(
+            context = context,
+            effectiveNowMs = nowEpochMs,
+            isPreviewMode = false,
+            showLetStayHiddenAction = false,
+            forceShow = false
+        )
+    }
+
     fun syncAlarmsAndCountdown(context: Context, nowEpochMs: Long = System.currentTimeMillis()) {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val scheduleRaw = sp.getString(KEY_SCHEDULE_JSON, null)
@@ -508,65 +692,33 @@ object PhonePrayerAlarmScheduler {
             ZoneId.of(scheduleObj.optString("timezone", storedLoc.timezone))
         }.getOrElse { ZoneId.systemDefault() }
 
-        val source = scheduleObj.optString("source", "official_authority")
-        val isEstimate = source == "calculated"
-
-        // B6: Unified place formatter for collapsed & expanded timer surfaces
-        val collapsedFormatted = NoonPlaceFormatter.format(
-            location = storedLoc,
-            surface = NoonPlaceFormatter.Surface.TIMER_COLLAPSED,
-            lang = prefs.appLanguage,
-            source = source
-        )
-        val expandedFormatted = NoonPlaceFormatter.format(
-            location = storedLoc,
-            surface = NoonPlaceFormatter.Surface.TIMER_EXPANDED,
-            lang = prefs.appLanguage,
-            source = source
-        )
-
-        // 7-day -> 30-day timer button prompt (no extra notification)
-        val staleThresholdDays = if (storedLoc.unchangedLocationChecks >= 2) 30L else 7L
-        val isLocationCheckStale = storedLoc.lastLocationCheckEpochMs > 0L &&
-            (nowEpochMs - storedLoc.lastLocationCheckEpochMs) >= staleThresholdDays * DAY_MS
-        val staleCheckShortPlace = if (isLocationCheckStale) expandedFormatted.shortPlace else null
-
-        val daysArray = scheduleObj.optJSONArray("days") ?: JSONArray()
-        val instants = collectPrayerInstants(daysArray, zoneId, prefs)
-
-        // 1. Live countdown notification + automatic rollover at next Waktu
-        val nextInstant = instants.firstOrNull { it.epochMs > nowEpochMs }
-        val prevInstant = instants.lastOrNull { it.epochMs <= nowEpochMs }
-
-        if (prefs.liveCountdownEnabled && nextInstant != null) {
-            val prevMs = prevInstant?.epochMs ?: (nextInstant.epochMs - 3_600_000L)
-            val span = (nextInstant.epochMs - prevMs).coerceAtLeast(1L)
-            val pct = (((nowEpochMs - prevMs).toDouble() / span.toDouble()) * 100.0)
-                .toInt()
-                .coerceIn(0, 100)
-
-            NoonCountdownNotificationManager.showLiveCountdown(
-                context = context,
-                prayerLabel = nextInstant.label,
-                prayerDisplayTime = nextInstant.displayTime,
-                previousLabel = prevInstant?.label ?: "",
-                previousDisplayTime = prevInstant?.displayTime ?: "",
-                collapsedPlaceLine = collapsedFormatted.combinedLine,
-                expandedPlaceLine = expandedFormatted.combinedLine,
-                isEstimate = isEstimate,
-                staleCheckShortPlace = staleCheckShortPlace,
-                nextEpochMs = nextInstant.epochMs,
-                progressPercent = pct,
-                pinned = prefs.liveCountdownPinned,
-                appLanguage = prefs.appLanguage
-            )
-            scheduleRolloverAlarm(context, nextInstant.epochMs + 1_500L)
+        // 1. Render live Cincin/Sehari countdown notification + schedule rollover + 1 non-wakeup RTC art tick
+        val previewMs = getTesterPreviewEpochMs(context)
+        if (prefs.liveCountdownEnabled) {
+            val dismissedUntil = sp.getLong(KEY_DISMISSED_UNTIL_MS, 0L)
+            val isStillDismissed = previewMs == null && !prefs.liveCountdownPinned && dismissedUntil > nowEpochMs
+            if (!isStillDismissed) {
+                renderAndPostCountdown(
+                    context = context,
+                    effectiveNowMs = previewMs ?: nowEpochMs,
+                    isPreviewMode = previewMs != null,
+                    showLetStayHiddenAction = false,
+                    forceShow = false
+                )
+            } else {
+                cancelArtTickAlarm(context)
+                // Keep rollover alarm so timer returns cleanly at the next prayer
+                findNextCountdownTargetEpochMs(context, nowEpochMs)?.let { nextMs ->
+                    scheduleRolloverAlarm(context, nextMs + 1_500L)
+                }
+            }
         } else {
             NoonCountdownNotificationManager.cancelLiveCountdown(context)
             cancelRolloverAlarm(context)
+            cancelArtTickAlarm(context)
         }
 
-        // 2. Deferred onboarding setup reminder (silent post-Isyak + optional 14-day follow-up)
+        // 2. Deferred onboarding setup reminder
         syncSetupReminderAlarm(context, prefs, nowEpochMs)
 
         // 3. Single-next-event custom vibration prayer alert (60-second Waktu deduplication)
@@ -575,12 +727,356 @@ object PhonePrayerAlarmScheduler {
             return
         }
 
-        val nextAlert = findNextDeduplicatedAlert(instants, prefs, nowEpochMs)
+        val daysArray = scheduleObj.optJSONArray("days") ?: JSONArray()
+        val allInstants = collectPrayerInstants(daysArray, zoneId, prefs, isRamadanForLabels = false, includeImsak = true)
+        val nextAlert = findNextDeduplicatedAlert(allInstants, prefs, nowEpochMs)
         if (nextAlert != null) {
-            scheduleExactOrFallbackAlert(context, nextAlert)
+            val placeLabel = NoonPlaceFormatter.format(
+                location = storedLoc,
+                surface = NoonPlaceFormatter.Surface.REMINDER,
+                lang = prefs.appLanguage
+            ).place
+            scheduleExactOrFallbackAlert(context, nextAlert, placeLabel)
         } else {
             cancelNextAlertAlarm(context)
         }
+    }
+
+    private fun renderAndPostCountdown(
+        context: Context,
+        effectiveNowMs: Long,
+        isPreviewMode: Boolean,
+        showLetStayHiddenAction: Boolean,
+        forceShow: Boolean
+    ): Boolean {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val storedLoc = readStoredLocation(context) ?: return false
+        val prefs = readStoredPrefs(context)
+        if (!prefs.liveCountdownEnabled && !forceShow) return false
+
+        val zoneId = runCatching { ZoneId.of(storedLoc.timezone) }.getOrElse { ZoneId.systemDefault() }
+        val localDate = Instant.ofEpochMilli(effectiveNowMs).atZone(zoneId).toLocalDate()
+
+        var scheduleRaw = sp.getString(KEY_SCHEDULE_JSON, null)
+        var scheduleObj = scheduleRaw?.let { runCatching { JSONObject(it) }.getOrNull() }
+        var isEstimate = scheduleObj?.optString("source", "official_authority") == "calculated"
+
+        // For Tester Preview dates outside cached 30 days (e.g., testing Feb/Mar 2027 Ramadan/Raya today),
+        // synthesize a 3-day local solar schedule around the target date so sky, times, moon & countdown all match.
+        val hasLocalDay = scheduleObj?.optJSONArray("days")?.let { arr ->
+            val targetStr = localDate.toString()
+            (0 until arr.length()).any { arr.optJSONObject(it)?.optString("gregorianDate") == targetStr }
+        } == true
+
+        if (!hasLocalDay) {
+            if (!isPreviewMode) return false
+            val synthJson = NoonOfflineSolarEstimator.buildEstimateScheduleJson(
+                loc = storedLoc,
+                dayCount = 4,
+                startDateOverride = localDate.minusDays(1)
+            )
+            scheduleObj = runCatching { JSONObject(synthJson) }.getOrNull() ?: return false
+            isEstimate = false // Preview simulates official times cleanly for visual inspection
+        }
+        val validSchedObj = scheduleObj ?: return false
+        val daysArray = validSchedObj.optJSONArray("days") ?: return false
+
+        val dayEpochs = buildDayScheduleEpochs(daysArray, localDate, zoneId) ?: return false
+        val isAtOrAfterMaghrib = effectiveNowMs >= dayEpochs.maghribMs
+        val prelimSeason = NoonSeasonEngine.resolveSeason(
+            context = context,
+            gregorianDate = localDate,
+            hijriDateIso = dayEpochs.hijriDate,
+            countryCode = storedLoc.countryCode,
+            isAtOrAfterMaghrib = isAtOrAfterMaghrib,
+            isSahurWindow = false,
+            hijriOffsetDays = prefs.hijriOffsetDays,
+            hijriTransition = prefs.hijriTransition,
+            seasonalHaloEnabled = prefs.seasonalHaloEnabled,
+            lang = prefs.appLanguage
+        )
+        val isRamadan = prelimSeason.isRamadan
+        // Sahur window: last 90 min before Imsak during Ramadan
+        val isSahurWindow = isRamadan && (
+            (effectiveNowMs in (dayEpochs.imsakMs - 90L * 60_000L) until dayEpochs.imsakMs) ||
+                (effectiveNowMs in (dayEpochs.nextImsakMs - 90L * 60_000L) until dayEpochs.nextImsakMs)
+            )
+        val season = NoonSeasonEngine.resolveSeason(
+            context = context,
+            gregorianDate = localDate,
+            hijriDateIso = dayEpochs.hijriDate,
+            countryCode = storedLoc.countryCode,
+            isAtOrAfterMaghrib = isAtOrAfterMaghrib,
+            isSahurWindow = isSahurWindow,
+            hijriOffsetDays = prefs.hijriOffsetDays,
+            hijriTransition = prefs.hijriTransition,
+            seasonalHaloEnabled = prefs.seasonalHaloEnabled,
+            lang = prefs.appLanguage
+        )
+
+        // Outside Ramadan: skip Imsak so countdown goes straight from Isyak -> Subuh!
+        val instants = collectPrayerInstants(
+            days = daysArray,
+            zoneId = zoneId,
+            prefs = prefs,
+            isRamadanForLabels = isRamadan,
+            includeImsak = isRamadan
+        )
+        val nextInstant = instants.firstOrNull { it.epochMs > effectiveNowMs } ?: return false
+        val prevInstant = instants.lastOrNull { it.epochMs <= effectiveNowMs }
+        val prevMs = prevInstant?.epochMs ?: (nextInstant.epochMs - 3_600_000L)
+
+        val sky = NoonSeasonEngine.resolveSky(effectiveNowMs, dayEpochs, isRamadan)
+        val innerHalo = NoonSeasonEngine.resolveInnerHalo(
+            nowMs = effectiveNowMs,
+            prevEventMs = prevMs,
+            nextEventMs = nextInstant.epochMs,
+            maghribMs = dayEpochs.maghribMs
+        )
+        val moon = LunarPosition.compute(storedLoc.lat, storedLoc.lng, effectiveNowMs)
+        val isRtl = prefs.appLanguage.equals("ar", ignoreCase = true)
+
+        val isNightLine = effectiveNowMs >= dayEpochs.ishaMs || effectiveNowMs < dayEpochs.fajrMs
+        val sehariStops = buildSehariStops(
+            dayEpochs = dayEpochs,
+            prevDayEpochs = buildDayScheduleEpochs(daysArray, localDate.minusDays(1), zoneId),
+            effectiveNowMs = effectiveNowMs,
+            zoneId = zoneId,
+            prefs = prefs,
+            isRamadan = isRamadan,
+            isNightLine = isNightLine
+        )
+        val (_, _, sehariNextTickMs) = NoonTimerRenderer.computeSehariProgressAndNextTick(sehariStops, effectiveNowMs)
+
+        val (expandedBmp, collapsedBmp) = if (prefs.timerStyle == "sehari") {
+            val sInput = NoonTimerRenderer.SehariRenderInput(
+                sky = sky,
+                season = season,
+                moon = moon,
+                stops = sehariStops,
+                nowMs = effectiveNowMs,
+                isNightLine = isNightLine,
+                isRtl = isRtl,
+                lang = prefs.appLanguage
+            )
+            NoonTimerRenderer.renderSehariExpanded(context, sInput) to
+                NoonTimerRenderer.renderSehariCollapsed(context, sInput)
+        } else {
+            val cInput = NoonTimerRenderer.CincinRenderInput(
+                sky = sky,
+                innerHalo = innerHalo,
+                season = season,
+                moon = moon,
+                isRtl = isRtl,
+                lang = prefs.appLanguage
+            )
+            NoonTimerRenderer.renderCincinExpanded(context, cInput) to
+                NoonTimerRenderer.renderCincinCollapsed(context, cInput)
+        }
+
+        val sourceStr = if (isEstimate) "calculated" else validSchedObj.optString("source", "official_authority")
+        val collapsedFormatted = NoonPlaceFormatter.format(
+            location = storedLoc,
+            surface = NoonPlaceFormatter.Surface.TIMER_COLLAPSED,
+            lang = prefs.appLanguage,
+            source = sourceStr
+        )
+        val expandedFormatted = NoonPlaceFormatter.format(
+            location = storedLoc,
+            surface = NoonPlaceFormatter.Surface.TIMER_EXPANDED,
+            lang = prefs.appLanguage,
+            source = sourceStr
+        )
+
+        val staleThresholdDays = if (storedLoc.unchangedLocationChecks >= 2) 30L else 7L
+        val realNowMs = System.currentTimeMillis()
+        val isLocationCheckStale = !isPreviewMode &&
+            storedLoc.lastLocationCheckEpochMs > 0L &&
+            (realNowMs - storedLoc.lastLocationCheckEpochMs) >= staleThresholdDays * DAY_MS
+        val staleCheckShortPlace = if (isLocationCheckStale) expandedFormatted.shortPlace else null
+
+        val remainingMs = (nextInstant.epochMs - effectiveNowMs).coerceAtLeast(1_000L)
+        NoonCountdownNotificationManager.showLiveCountdownV2(
+            context = context,
+            payload = NoonCountdownNotificationManager.LiveCountdownV2Payload(
+                timerStyle = prefs.timerStyle,
+                prayerLabel = nextInstant.label,
+                prayerDisplayTime = nextInstant.displayTime,
+                isEstimate = isEstimate,
+                remainingMs = remainingMs,
+                nextEpochMs = nextInstant.epochMs,
+                collapsedPlace = collapsedFormatted.place,
+                expandedPlace = expandedFormatted.place,
+                sourceLine = expandedFormatted.sourceLine,
+                season = season,
+                expandedBitmap = expandedBmp,
+                collapsedBitmap = collapsedBmp,
+                staleCheckShortPlace = staleCheckShortPlace,
+                pinned = prefs.liveCountdownPinned,
+                showLetStayHiddenAction = showLetStayHiddenAction,
+                appLanguage = prefs.appLanguage
+            )
+        )
+
+        if (!isPreviewMode) {
+            scheduleRolloverAlarm(context, nextInstant.epochMs + 1_500L)
+            val nextArtMs = NoonSeasonEngine.computeNextArtBoundaryMs(
+                nowMs = effectiveNowMs,
+                day = dayEpochs,
+                innerHalo = innerHalo,
+                nextPrayerEpochMs = nextInstant.epochMs,
+                isRamadan = isRamadan,
+                isSehari = prefs.timerStyle == "sehari",
+                sehariNextDashMs = sehariNextTickMs
+            )
+            if (nextArtMs > effectiveNowMs + 2_000L && nextArtMs < nextInstant.epochMs - 2_000L) {
+                scheduleInexactNonWakeupArtTick(context, nextArtMs)
+            } else {
+                cancelArtTickAlarm(context)
+            }
+        }
+        return true
+    }
+
+    private fun buildSehariStops(
+        dayEpochs: NoonSeasonEngine.DayScheduleEpochs,
+        prevDayEpochs: NoonSeasonEngine.DayScheduleEpochs?,
+        effectiveNowMs: Long,
+        zoneId: ZoneId,
+        prefs: StoredPrefs,
+        isRamadan: Boolean,
+        isNightLine: Boolean
+    ): List<NoonTimerRenderer.SehariStop> {
+        fun stop(label: String, epochMs: Long): NoonTimerRenderer.SehariStop =
+            NoonTimerRenderer.SehariStop(
+                label = label,
+                timeText = NoonSeasonEngine.formatLocalHhmm(epochMs, zoneId),
+                epochMs = epochMs,
+                isPassed = epochMs <= effectiveNowMs,
+                isNext = false
+            )
+
+        val rawList = if (!isNightLine) {
+            val magLabel = if (isRamadan) NoonSeasonEngine.localizeBerbuka(prefs.appLanguage) else resolveLabel("maghrib", prefs)
+            listOf(
+                stop(resolveLabel("fajr", prefs), dayEpochs.fajrMs),
+                stop(resolveLabel("dhuhr", prefs), dayEpochs.dhuhrMs),
+                stop(resolveLabel("asr", prefs), dayEpochs.asrMs),
+                stop(magLabel, dayEpochs.maghribMs),
+                stop(resolveLabel("isha", prefs), dayEpochs.ishaMs)
+            )
+        } else {
+            // Night line: Isyak -> 1/3 akhir -> (Imsak in Ramadan) -> Subuh
+            val (ishaMs, maghribMs, imsakMs, fajrMs) = if (effectiveNowMs < dayEpochs.fajrMs) {
+                val pMag = prevDayEpochs?.maghribMs ?: (dayEpochs.maghribMs - DAY_MS)
+                val pIsha = prevDayEpochs?.ishaMs ?: (dayEpochs.ishaMs - DAY_MS)
+                Quad(pIsha, pMag, dayEpochs.imsakMs, dayEpochs.fajrMs)
+            } else {
+                Quad(dayEpochs.ishaMs, dayEpochs.maghribMs, dayEpochs.nextImsakMs, dayEpochs.nextFajrMs)
+            }
+            val lastThirdMs = NoonSeasonEngine.computeLastThirdOfNightMs(maghribMs, fajrMs)
+            val list = mutableListOf(
+                stop(resolveLabel("isha", prefs), ishaMs),
+                stop(NoonSeasonEngine.localizeLastThirdLabel(prefs.appLanguage), lastThirdMs)
+            )
+            if (isRamadan) {
+                list += stop(resolveLabel("imsak", prefs), imsakMs)
+            }
+            list += stop(resolveLabel("fajr", prefs), fajrMs)
+            list
+        }
+
+        val firstFutureIdx = rawList.indexOfFirst { it.epochMs > effectiveNowMs }
+        return rawList.mapIndexed { idx, s ->
+            s.copy(isNext = idx == firstFutureIdx)
+        }
+    }
+
+    private data class Quad(val a: Long, val b: Long, val c: Long, val d: Long)
+
+    private fun buildDayScheduleEpochs(
+        days: JSONArray,
+        targetDate: LocalDate,
+        zoneId: ZoneId
+    ): NoonSeasonEngine.DayScheduleEpochs? {
+        val targetStr = targetDate.toString()
+        val nextStr = targetDate.plusDays(1).toString()
+        var todayObj: JSONObject? = null
+        var nextObj: JSONObject? = null
+        for (i in 0 until days.length()) {
+            val d = days.optJSONObject(i) ?: continue
+            val g = d.optString("gregorianDate", "")
+            if (g == targetStr) todayObj = d
+            else if (g == nextStr) nextObj = d
+        }
+        val tObj = todayObj ?: return null
+        val tTimes = tObj.optJSONObject("times") ?: return null
+        fun parse(date: LocalDate, obj: JSONObject, key: String): Long? {
+            val hhmm = obj.optString(key, "").trim()
+            val lt = runCatching { LocalTime.parse(hhmm) }.getOrNull() ?: return null
+            return ZonedDateTime.of(date, lt, zoneId).toInstant().toEpochMilli()
+        }
+        val fajr = parse(targetDate, tTimes, "fajr") ?: return null
+        val imsak = parse(targetDate, tTimes, "imsak") ?: (fajr - 10L * 60_000L)
+        val sunrise = parse(targetDate, tTimes, "sunrise") ?: (fajr + 70L * 60_000L)
+        val dhuhr = parse(targetDate, tTimes, "dhuhr") ?: return null
+        val asr = parse(targetDate, tTimes, "asr") ?: return null
+        val maghrib = parse(targetDate, tTimes, "maghrib") ?: return null
+        val isha = parse(targetDate, tTimes, "isha") ?: return null
+
+        val nextTimes = nextObj?.optJSONObject("times")
+        val nextDate = targetDate.plusDays(1)
+        val nextFajr = nextTimes?.let { parse(nextDate, it, "fajr") } ?: (fajr + DAY_MS)
+        val nextImsak = nextTimes?.let { parse(nextDate, it, "imsak") } ?: (nextFajr - 10L * 60_000L)
+
+        return NoonSeasonEngine.DayScheduleEpochs(
+            gregorianDate = targetDate,
+            hijriDate = tObj.optString("hijriDate", "").trim(),
+            imsakMs = imsak,
+            fajrMs = fajr,
+            sunriseMs = sunrise,
+            dhuhrMs = dhuhr,
+            asrMs = asr,
+            maghribMs = maghrib,
+            ishaMs = isha,
+            nextImsakMs = nextImsak,
+            nextFajrMs = nextFajr
+        )
+    }
+
+    private fun findNextCountdownTargetEpochMs(context: Context, nowEpochMs: Long): Long? {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val scheduleRaw = sp.getString(KEY_SCHEDULE_JSON, null) ?: return null
+        val storedLoc = readStoredLocation(context) ?: return null
+        val prefs = readStoredPrefs(context)
+        val scheduleObj = runCatching { JSONObject(scheduleRaw) }.getOrNull() ?: return null
+        val zoneId = runCatching { ZoneId.of(scheduleObj.optString("timezone", storedLoc.timezone)) }
+            .getOrElse { ZoneId.systemDefault() }
+        val days = scheduleObj.optJSONArray("days") ?: return null
+        val localDate = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId).toLocalDate()
+        val day = buildDayScheduleEpochs(days, localDate, zoneId)
+        val season = day?.let {
+            NoonSeasonEngine.resolveSeason(
+                context = context,
+                gregorianDate = localDate,
+                hijriDateIso = it.hijriDate,
+                countryCode = storedLoc.countryCode,
+                isAtOrAfterMaghrib = nowEpochMs >= it.maghribMs,
+                isSahurWindow = false,
+                hijriOffsetDays = prefs.hijriOffsetDays,
+                hijriTransition = prefs.hijriTransition,
+                seasonalHaloEnabled = prefs.seasonalHaloEnabled,
+                lang = prefs.appLanguage
+            )
+        }
+        val instants = collectPrayerInstants(
+            days = days,
+            zoneId = zoneId,
+            prefs = prefs,
+            isRamadanForLabels = season?.isRamadan == true,
+            includeImsak = season?.isRamadan == true
+        )
+        return instants.firstOrNull { it.epochMs > nowEpochMs }?.epochMs
     }
 
     private fun resolveLabel(prayerKey: String, prefs: StoredPrefs): String {
@@ -595,22 +1091,30 @@ object PhonePrayerAlarmScheduler {
     private fun collectPrayerInstants(
         days: JSONArray,
         zoneId: ZoneId,
-        prefs: StoredPrefs
+        prefs: StoredPrefs,
+        isRamadanForLabels: Boolean,
+        includeImsak: Boolean
     ): List<PrayerInstant> {
         val out = mutableListOf<PrayerInstant>()
+        val keys = if (includeImsak) ORDERED_PRAYERS else ORDERED_PRAYERS.filter { it != "imsak" }
         for (i in 0 until days.length()) {
             val dayObj = days.optJSONObject(i) ?: continue
             val dateStr = dayObj.optString("gregorianDate", "")
             val timesObj = dayObj.optJSONObject("times") ?: continue
             val localDate = runCatching { LocalDate.parse(dateStr) }.getOrNull() ?: continue
 
-            for (key in ORDERED_PRAYERS) {
+            for (key in keys) {
                 val hhmm = timesObj.optString(key, "").trim()
                 val localTime = runCatching { LocalTime.parse(hhmm) }.getOrNull() ?: continue
                 val epochMs = ZonedDateTime.of(localDate, localTime, zoneId).toInstant().toEpochMilli()
+                val label = if (isRamadanForLabels && key == "maghrib") {
+                    NoonSeasonEngine.localizeBerbuka(prefs.appLanguage)
+                } else {
+                    resolveLabel(key, prefs)
+                }
                 out += PrayerInstant(
                     prayerKey = key,
-                    label = resolveLabel(key, prefs),
+                    label = label,
                     displayTime = hhmm,
                     epochMs = epochMs
                 )
@@ -679,7 +1183,7 @@ object PhonePrayerAlarmScheduler {
         return candidates.minByOrNull { it.triggerEpochMs }
     }
 
-    private fun scheduleExactOrFallbackAlert(context: Context, alert: CandidateAlert) {
+    private fun scheduleExactOrFallbackAlert(context: Context, alert: CandidateAlert, placeLabel: String) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
             action = ACTION_PRAYER_ALERT
@@ -688,6 +1192,7 @@ object PhonePrayerAlarmScheduler {
             putExtra(EXTRA_PRAYER_TIME, alert.prayerDisplayTime)
             putExtra(EXTRA_PHASE, alert.phase.wireId)
             putExtra(EXTRA_OFFSET_MINUTES, alert.offsetMinutes)
+            putExtra(EXTRA_PLACE_LABEL, placeLabel)
         }
         val pi = PendingIntent.getBroadcast(
             context,
@@ -723,6 +1228,38 @@ object PhonePrayerAlarmScheduler {
         }
     }
 
+    /**
+     * Strictly ONE inexact, non-wakeup alarm (`AlarmManager.RTC`) for the next dash or sky boundary.
+     * Adds ZERO wake-ups and respects Android Doze batching (the picture may arrive slightly late, never early).
+     */
+    private fun scheduleInexactNonWakeupArtTick(context: Context, triggerEpochMs: Long) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+            action = ACTION_ART_TICK
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_ART_TICK,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        am.set(AlarmManager.RTC, triggerEpochMs, pi)
+    }
+
+    private fun cancelArtTickAlarm(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+            action = ACTION_ART_TICK
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_ART_TICK,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pi != null) am.cancel(pi)
+    }
+
     fun syncSetupReminderAlarm(
         context: Context,
         prefs: StoredPrefs = readStoredPrefs(context),
@@ -750,7 +1287,6 @@ object PhonePrayerAlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prefs.onboardingReminderNextEpochMs, pi)
-        Log.i(TAG, "Scheduled silent setup reminder (stage=${prefs.onboardingReminderStage}) at ${prefs.onboardingReminderNextEpochMs}")
     }
 
     fun handleSetupReminderFired(context: Context, nowEpochMs: Long = System.currentTimeMillis()) {
@@ -794,6 +1330,7 @@ object PhonePrayerAlarmScheduler {
     fun cancelPendingAlarms(context: Context) {
         cancelNextAlertAlarm(context)
         cancelRolloverAlarm(context)
+        cancelArtTickAlarm(context)
         cancelSetupReminderAlarm(context)
     }
 
