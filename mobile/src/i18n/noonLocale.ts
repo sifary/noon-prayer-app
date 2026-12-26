@@ -124,7 +124,7 @@ export interface NoonUiCopy {
     sunElevationLabel: string;
     sunZenithWarn: string;
     sunNightWarn: string;
-    istiwaAzamNotice: string;
+    istiwaAzamNotice: (time: string) => string;
     refreshGpsBtn: string;
     locatingBtn: string;
     precisionPreciseLabel: string;
@@ -371,7 +371,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       estimateTag: "Estimate",
       adjustedTag: "Adjusted",
       offlineEstimateBody:
-        "Offline estimate (Fajr 20° / Isha 18°). Official schedule restores when online.",
+        "Offline astronomical estimate. Official schedule restores when online.",
       cachedBannerBody: "Showing cached schedule. Pull down to refresh.",
       dismissNoticeA11y: "Dismiss zone update notice",
       deferredSetupTitle: "Finish setting up Noon",
@@ -431,8 +431,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Sun is nearly overhead (> 82°) — shadows are too short right now. Use Satellite Map or wait 20 minutes.",
       sunNightWarn:
         "Sun is below the horizon — use the Compass or Satellite Rooftop Map.",
-      istiwaAzamNotice:
-        "Istiwa A'zam window (May 28 / Jul 16) — shadows near solar noon align directly with the Kaaba.",
+      istiwaAzamNotice: (time) =>
+        `The sun is right above the Kaaba at ${time} your time. At that moment an upright object's shadow lines up with Qibla: face from the shadow's tip toward the object's base.`,
       refreshGpsBtn: "Lock GPS",
       locatingBtn: "Locating...",
       precisionPreciseLabel: "Precise GPS",
@@ -778,7 +778,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       estimateTag: "Anggaran",
       adjustedTag: "Dilaras",
       offlineEstimateBody:
-        "Anggaran luar talian (Subuh 20° / Isyak 18°). Jadual rasmi pulih apabila dalam talian.",
+        "Anggaran falak luar talian. Jadual rasmi pulih apabila dalam talian.",
       cachedBannerBody: "Memaparkan jadual tersimpan. Tarik ke bawah untuk segar semula.",
       dismissNoticeA11y: "Tutup notis perubahan zon",
       deferredSetupTitle: "Lengkapkan persediaan Noon",
@@ -838,8 +838,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Matahari hampir tegak di atas kepala (> 82°) — bayang terlalu pendek. Guna Peta Satelit atau tunggu 20 minit.",
       sunNightWarn:
         "Matahari di bawah ufuk — gunakan Kompas atau Peta Bumbung Satelit.",
-      istiwaAzamNotice:
-        "Tempoh Istiwa A'zam (28 Mei / 16 Jul) — bayang tengah hari menghala terus ke Kaabah.",
+      istiwaAzamNotice: (time) =>
+        `Matahari tepat di atas Kaabah pada ${time} waktu anda. Pada saat itu, bayang objek tegak sejajar dengan Kiblat: Kiblat ialah arah dari hujung bayang ke pangkal objek.`,
       refreshGpsBtn: "Kunci GPS",
       locatingBtn: "Mengesan...",
       precisionPreciseLabel: "GPS Tepat",
@@ -1183,10 +1183,10 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       nextBadge: "Berikutnya",
       unavailableTitle: "Jadwal tidak tersedia",
       pullDownFetchHint: "Tarik ke bawah untuk memuat waktu salat.",
-      estimateTag: "Estimasi",
+      estimateTag: "Perkiraan",
       adjustedTag: "Disesuaikan",
       offlineEstimateBody:
-        "Estimasi luring (Subuh 20° / Isya 18°). Jadwal resmi kembali saat terhubung.",
+        "Perkiraan astronomi luring. Jadwal resmi kembali saat terhubung.",
       cachedBannerBody: "Menampilkan jadwal tersimpan. Tarik ke bawah untuk perbarui.",
       dismissNoticeA11y: "Tutup pemberitahuan perubahan zona",
       deferredSetupTitle: "Selesaikan persiapan Noon",
@@ -1246,8 +1246,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "Matahari hampir tepat di atas kepala (> 82°) — bayangan terlalu pendek. Gunakan Peta Satelit atau tunggu 20 menit.",
       sunNightWarn:
         "Matahari di bawah ufuk — gunakan Kompas atau Peta Atap Satelit.",
-      istiwaAzamNotice:
-        "Momen Istiwa A'zam (28 Mei / 16 Jul) — bayangan siang hari sejajar langsung menuju Ka'bah.",
+      istiwaAzamNotice: (time) =>
+        `Matahari tepat di atas Ka'bah pada pukul ${time} waktu Anda. Saat itu bayangan benda tegak sejajar dengan Kiblat: Kiblat adalah arah dari ujung bayangan ke pangkal benda.`,
       refreshGpsBtn: "Kunci GPS",
       locatingBtn: "Mencari...",
       precisionPreciseLabel: "GPS Akurat",
@@ -1594,7 +1594,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       estimateTag: "تقديري",
       adjustedTag: "معدّل",
       offlineEstimateBody:
-        "تقدير دون اتصال (الفجر 20° / العشاء 18°). سيعود الجدول الرسمي عند الاتصال.",
+        "تقدير فلكي دون اتصال. يعود الجدول الرسمي عند الاتصال.",
       cachedBannerBody: "عرض الجدول المحفوظ. اسحب للأسفل للتحديث.",
       dismissNoticeA11y: "إغلاق إشعار تغيير المنطقة",
       deferredSetupTitle: "أكمل إعداد نون",
@@ -1654,8 +1654,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         "الشمس شبه عمودية (> 82°) — الظل قصير جداً حالياً. استخدم الخريطة أو انتظر 20 دقيقة.",
       sunNightWarn:
         "الشمس تحت الأفق — استخدم البوصلة أو خريطة الأقمار الصناعية.",
-      istiwaAzamNotice:
-        "موسم تعامد الشمس على الكعبة (28 مايو / 16 يوليو) — الظل وقت الزوال يتجه مباشرة للقبلة.",
+      istiwaAzamNotice: (time) =>
+        `تكون الشمس فوق الكعبة تماماً الساعة ${time} بتوقيتك. عندها يكون ظل الجسم العمودي على خط القبلة: القبلة من طرف الظل نحو قاعدة الجسم.`,
       refreshGpsBtn: "تحديد GPS",
       locatingBtn: "جارٍ التحديد...",
       precisionPreciseLabel: "GPS دقيق",

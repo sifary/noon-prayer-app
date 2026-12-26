@@ -83,6 +83,7 @@ export async function pushScheduleToWatch(
     lat?: number;
     lng?: number;
     countryCode?: string;
+    district?: string;
     locality?: string;
     state?: string;
     countryName?: string;

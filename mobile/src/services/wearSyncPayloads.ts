@@ -73,6 +73,7 @@ export function toWatchSchedulePayload(
     lat?: number;
     lng?: number;
     countryCode?: string;
+    district?: string;
     locality?: string;
     state?: string;
     countryName?: string;
@@ -82,6 +83,7 @@ export function toWatchSchedulePayload(
   const formatInput: LocationFormatInput = {
     zone: schedule.zone,
     zoneName: schedule.zoneName ?? locationFallback?.zoneName,
+    district: locationFallback?.district,
     locality: locationFallback?.locality,
     state: locationFallback?.state,
     countryCode: schedule.countryCode ?? locationFallback?.countryCode,

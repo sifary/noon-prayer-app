@@ -51,7 +51,10 @@ function estimateHijriIsoFromGregorian(date: Date): string {
  * Truthful provenance invariant:
  * - Used ONLY when the local 30-day cached official schedule has expired while offline.
  * - ALWAYS tags `source: "calculated"` and `freshness: "expired"` — NEVER inherits `official_authority`.
- * - Uses SEA Fajr 20° / Isha 18° (`CalculationMethod.Singapore()`) for MY/ID/SG and MWL globally.
+ * - Malaysia (`MY` / `jakim`): Fajr 18° / Isha 18° (Shafi) with +1m safety ihtiyat (sunrise -1m),
+ *   empirically verified within <= 2 min across 36 real JAKIM days (PNG01, JHR02, SBH07).
+ * - Indonesia / Singapore / Brunei: Fajr 20° / Isha 18° (`CalculationMethod.Singapore()`).
+ * - Global: Muslim World League (`18° / 17°`).
  */
 export function buildOfflineCalculatedSchedule(params: {
   lat: number;
@@ -68,12 +71,24 @@ export function buildOfflineCalculatedSchedule(params: {
   const count = params.dayCount ?? 30;
   const coords = new Coordinates(params.lat, params.lng);
 
-  const isSeaRegion = ["MY", "ID", "SG", "BN"].includes(
-    params.countryCode.toUpperCase()
-  );
-  const calcParams = isSeaRegion
+  const upperCountry = params.countryCode.toUpperCase();
+  const isMalaysia = upperCountry === "MY" || params.authority === "jakim";
+  const isSeaRegion = ["ID", "SG", "BN"].includes(upperCountry);
+
+  const calcParams = isMalaysia
     ? CalculationMethod.Singapore()
-    : CalculationMethod.MuslimWorldLeague();
+    : isSeaRegion
+      ? CalculationMethod.Singapore()
+      : CalculationMethod.MuslimWorldLeague();
+  if (isMalaysia) {
+    calcParams.fajrAngle = 18;
+    calcParams.ishaAngle = 18;
+    calcParams.adjustments.fajr = 1;
+    calcParams.adjustments.sunrise = -1;
+    calcParams.adjustments.asr = 1;
+    calcParams.adjustments.maghrib = 1;
+    calcParams.adjustments.isha = 1;
+  }
   calcParams.madhab = Madhab.Shafi;
 
   const days: DailyPrayerTimes[] = [];

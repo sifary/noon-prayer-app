@@ -32,6 +32,19 @@ export interface QiblaGeodesyResult {
   isNearKaaba: boolean;
 }
 
+export interface IstiwaAzamResult {
+  /** True only on genuine zenith days when the Sun is above the user's horizon at Kaaba solar noon. */
+  isActive: boolean;
+  /** Exact HH:mm time in the user's local clock (`timeZone`). */
+  localTimeLabel: string;
+  /** Exact UTC instant of Kaaba solar zenith. */
+  utcInstant: Date;
+  /** Solar elevation at Kaaba at that instant (~89.7°..90.0°). */
+  kaabaElevationDeg: number;
+  /** Solar elevation at the user's location at that exact instant. */
+  userSunElevationDeg: number;
+}
+
 export interface SolarPositionResult {
   /** Sun's True North azimuth in [0, 360). */
   azimuthDeg: number;
@@ -274,15 +287,12 @@ export function smoothCircularHeading(
   return { ux: nx, uy: ny, smoothDeg };
 }
 
-/**
- * Lightweight NOAA Solar Position Algorithm (accuracy ~0.05° through 2050, 100% offline).
- */
-export function computeSolarPosition(
-  latDeg: number,
-  lngDeg: number,
-  date: Date = new Date(),
-  qiblaBearingDeg?: number
-): SolarPositionResult {
+/** Internal NOAA solar declination (deg) and Equation of Time (min) for an exact UTC instant. */
+function computeSolarDeclinationAndEot(date: Date): {
+  declinationDeg: number;
+  declinationRad: number;
+  eqOfTimeMin: number;
+} {
   const jd = date.getTime() / 86400000 + 2440587.5;
   const jc = (jd - 2451545.0) / 36525.0;
 
@@ -308,7 +318,7 @@ export function computeSolarPosition(
   const obliqCorrDeg =
     meanObliqEclipticDeg + 0.00256 * Math.cos(omega * DEG_TO_RAD);
 
-  const sunDeclinRad = Math.asin(
+  const declinationRad = Math.asin(
     Math.sin(obliqCorrDeg * DEG_TO_RAD) * Math.sin(sunAppLongDeg * DEG_TO_RAD)
   );
 
@@ -328,6 +338,132 @@ export function computeSolarPosition(
         eccentEarthOrbit *
         eccentEarthOrbit *
         Math.sin(2 * geomMeanAnomSunDeg * DEG_TO_RAD));
+
+  return {
+    declinationDeg: declinationRad * RAD_TO_DEG,
+    declinationRad,
+    eqOfTimeMin,
+  };
+}
+
+function formatLocalHhmm(date: Date, timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+    const h = parts.find((p) => p.type === "hour")?.value ?? "00";
+    const m = parts.find((p) => p.type === "minute")?.value ?? "00";
+    return `${h}:${m}`;
+  } catch {
+    return date.toISOString().slice(11, 16);
+  }
+}
+
+/**
+ * Computes Istiwa A'zam (Sun directly over the Kaaba) astronomically from the
+ * Sun's declination and Equation of Time at the Kaaba (21.422487°N, 39.826206°E).
+ *
+ * Returns `null` except on the exact zenith days (|declination - 21.4225°| <= 0.28°,
+ * i.e. May 27-28 and Jul 15-16 depending on leap year) AND only when the Sun is
+ * genuinely above the user's horizon (> 2°) at that instant.
+ */
+export function computeIstiwaAzam(
+  userLatDeg: number,
+  userLngDeg: number,
+  date: Date = new Date(),
+  timeZone = "UTC"
+): IstiwaAzamResult | null {
+  // Determine the user's local calendar date so we check Kaaba transit for that day
+  let y = date.getUTCFullYear();
+  let m = date.getUTCMonth() + 1;
+  let d = date.getUTCDate();
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    y = Number(parts.find((p) => p.type === "year")?.value ?? y);
+    m = Number(parts.find((p) => p.type === "month")?.value ?? m);
+    d = Number(parts.find((p) => p.type === "day")?.value ?? d);
+  } catch {
+    // Keep UTC calendar date fallback
+  }
+
+  // Iteratively refine exact solar noon at the Kaaba's longitude
+  const dayStartUtcMs = Date.UTC(y, m - 1, d, 0, 0, 0, 0);
+  let utcMinutes = 720 - 4 * KAABA_COORDS.lng;
+  let solarState = computeSolarDeclinationAndEot(
+    new Date(dayStartUtcMs + utcMinutes * 60_000)
+  );
+  for (let iter = 0; iter < 2; iter += 1) {
+    utcMinutes = 720 - 4 * KAABA_COORDS.lng - solarState.eqOfTimeMin;
+    solarState = computeSolarDeclinationAndEot(
+      new Date(dayStartUtcMs + utcMinutes * 60_000)
+    );
+  }
+
+  const declinationDiff = Math.abs(solarState.declinationDeg - KAABA_COORDS.lat);
+  // 0.28° (~1 solar disc radius): captures the exact Istiwa A'zam zenith days only
+  if (declinationDiff > 0.28) {
+    return null;
+  }
+
+  const utcInstant = new Date(Math.round(dayStartUtcMs + utcMinutes * 60_000));
+  const kaabaElevationDeg = Number((90 - declinationDiff).toFixed(2));
+
+  // Verify the Sun is actually above the horizon at the user's location at that moment
+  const userLatRad = userLatDeg * DEG_TO_RAD;
+  const userSolarTimeMin =
+    (((utcMinutes + solarState.eqOfTimeMin + 4 * userLngDeg) % 1440) + 1440) %
+    1440;
+  const userHaDeg =
+    userSolarTimeMin / 4 < 0
+      ? userSolarTimeMin / 4 + 180
+      : userSolarTimeMin / 4 - 180;
+  const cosUserZenith = Math.max(
+    -1,
+    Math.min(
+      1,
+      Math.sin(userLatRad) * Math.sin(solarState.declinationRad) +
+        Math.cos(userLatRad) *
+          Math.cos(solarState.declinationRad) *
+          Math.cos(userHaDeg * DEG_TO_RAD)
+    )
+  );
+  const userSunElevationDeg = Number(
+    (90 - Math.acos(cosUserZenith) * RAD_TO_DEG).toFixed(1)
+  );
+
+  if (userSunElevationDeg <= 2) {
+    return null;
+  }
+
+  return {
+    isActive: true,
+    localTimeLabel: formatLocalHhmm(utcInstant, timeZone),
+    utcInstant,
+    kaabaElevationDeg,
+    userSunElevationDeg,
+  };
+}
+
+/**
+ * Lightweight NOAA Solar Position Algorithm (accuracy ~0.05° through 2050, 100% offline).
+ */
+export function computeSolarPosition(
+  latDeg: number,
+  lngDeg: number,
+  date: Date = new Date(),
+  qiblaBearingDeg?: number,
+  timeZone?: string
+): SolarPositionResult {
+  const { declinationRad: sunDeclinRad, eqOfTimeMin } =
+    computeSolarDeclinationAndEot(date);
 
   const utcMinutes =
     date.getUTCHours() * 60 +
@@ -373,12 +509,7 @@ export function computeSolarPosition(
   const sunToQiblaOffsetDeg = normalizeDegrees(qibla - azimuthDeg);
   const shadowToQiblaOffsetDeg = normalizeDegrees(qibla - shadowAzimuthDeg);
 
-  // Istiwa A'zam: May 26-30 or July 14-18
-  const utcMonth = date.getUTCMonth() + 1;
-  const utcDay = date.getUTCDate();
-  const isIstiwaAzamSeason =
-    (utcMonth === 5 && utcDay >= 26 && utcDay <= 30) ||
-    (utcMonth === 7 && utcDay >= 14 && utcDay <= 18);
+  const istiwa = computeIstiwaAzam(latDeg, lngDeg, date, timeZone ?? "UTC");
 
   return {
     azimuthDeg: Number(azimuthDeg.toFixed(1)),
@@ -389,7 +520,7 @@ export function computeSolarPosition(
     isUsable: elevationDeg > 2 && elevationDeg < 82,
     isOverheadZenith: elevationDeg >= 82,
     isNightOrLow: elevationDeg <= 2,
-    isIstiwaAzamSeason,
+    isIstiwaAzamSeason: istiwa !== null,
   };
 }
 

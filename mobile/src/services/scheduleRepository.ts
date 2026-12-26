@@ -41,6 +41,8 @@ export interface StoredLocationMeta {
   authority: PrayerAuthority;
   zone: string;
   zoneName: string;
+  district?: string;
+  alsoIn?: string[];
   locality?: string;
   state?: string;
   countryCode: string;
@@ -49,6 +51,8 @@ export interface StoredLocationMeta {
   recommendedAladhanMethod?: number;
   refreshedAtIso?: string;
   locationPrecision?: LocationPrecisionMode;
+  lastLocationCheckEpochMs?: number;
+  unchangedLocationChecks?: number;
 }
 
 export interface HydratedMobileState {
@@ -424,11 +428,10 @@ export class ScheduleRepository {
         fetchImpl: params.fetchImpl,
       });
 
-      // Pre-fetch next month when fewer than 30 days remain from today
       const mergedDays = [...currentMonth.days];
       const todayIdx = mergedDays.findIndex((d) => d.gregorianDate === todayIso);
       const remainingInCurrent =
-        todayIdx >= 0 ? mergedDays.length - todayIdx : mergedDays.length;
+        todayIdx >= 0 ? mergedDays.length - todayIdx : 0;
 
       if (remainingInCurrent < 30) {
         try {
@@ -457,6 +460,11 @@ export class ScheduleRepository {
         }
       }
 
+      // A7: Reject downloaded schedules that do not include today's date
+      if (!mergedDays.some((d) => d.gregorianDate === todayIso)) {
+        throw new Error(`Downloaded schedule for ${params.location.zone} missing today (${todayIso})`);
+      }
+
       const merged: MonthlyPrayerSchedule = {
         ...currentMonth,
         zoneName: currentMonth.zoneName ?? params.location.zoneName,
@@ -469,9 +477,10 @@ export class ScheduleRepository {
       await this.saveSchedule(merged);
       return merged;
     } catch {
-      // 1. Preserve last official cached schedule if today is still covered
+      // 1. Preserve last official cached schedule if it matches this zone and still covers today
       if (
         params.existingSchedule &&
+        params.existingSchedule.zone === params.location.zone &&
         params.existingSchedule.days.some((d) => d.gregorianDate === todayIso)
       ) {
         const stale: MonthlyPrayerSchedule = {

@@ -1,15 +1,44 @@
 import { findOfflineZoneByCode } from "./offline-zones";
-import type { AppLanguageId } from "./prayer-types";
+import type { AppLanguageId, ScheduleSource } from "./prayer-types";
 
 export interface LocationFormatInput {
   zone?: string | null;
   zoneName?: string | null;
+  /** Official district / regency / city (smallest place that determines prayer times). */
+  district?: string | null;
+  /** Reverse-geocoded neighborhood / suburb (shown only inside the app, never in timer/watch). */
   locality?: string | null;
   state?: string | null;
   countryCode?: string | null;
   countryName?: string | null;
   authority?: string | null;
   timezone?: string | null;
+  methodName?: string | null;
+}
+
+export type PlaceSurface =
+  | "app"
+  | "timer_expanded"
+  | "timer_collapsed"
+  | "watch"
+  | "widget"
+  | "reminder";
+
+export interface FormatNoonPlaceOptions {
+  surface?: PlaceSurface;
+  lang?: AppLanguageId;
+  source?: ScheduleSource | null;
+}
+
+export interface FormattedNoonPlace {
+  /** Primary display place string following Noon 2.0 place rules. */
+  place: string;
+  /** Authority / zone provenance line (e.g. "JHR02 JAKIM", "Kemenag", "MUIS", "kaedah MUIS"). */
+  sourceLine: string;
+  /** Short area token for compact buttons (e.g. "George Town", "Kulai", "Singapura"). */
+  shortPlace: string;
+  /** Optional neighborhood / housing estate detail (only populated for `surface === "app"`). */
+  inAppDetail?: string;
 }
 
 const COUNTRY_NAME_MAP: Readonly<Record<string, string>> = {
@@ -45,15 +74,20 @@ const COUNTRY_NAME_MAP: Readonly<Record<string, string>> = {
   ZA: "South Africa",
 };
 
+const COLLAPSED_MY_STATE_SHORT: Readonly<Record<string, string>> = {
+  "pulau pinang": "P. Pinang",
+  penang: "P. Pinang",
+  "negeri sembilan": "N. Sembilan",
+  terengganu: "Trg",
+};
+
 const COORDINATE_LIKE_REGEX = /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/;
 
 function cleanSegment(value?: string | null): string | undefined {
   if (!value) return undefined;
   let s = value.trim().replace(/\s+/g, " ");
   if (!s || COORDINATE_LIKE_REGEX.test(s)) return undefined;
-  // Clean Malaysian JAKIM boilerplate prefixes for calmer UI display
   s = s.replace(/^Seluruh Negeri\s+/i, "").trim();
-  // Clean redundant "Wilayah Persekutuan" duplication when standalone
   if (/^W\.?P\.?\s+/i.test(s)) {
     s = s.replace(/^W\.?P\.?\s+/i, "").trim();
   }
@@ -63,7 +97,10 @@ function cleanSegment(value?: string | null): string | undefined {
 function normalizeForCompare(value: string): string {
   return value
     .toLowerCase()
-    .replace(/\b(wilayah persekutuan|federal territory of|state of|negeri|kota|kabupaten|provinsi|daerah)\b/g, "")
+    .replace(
+      /\b(wilayah persekutuan|federal territory of|state of|negeri|provinsi|daerah)\b/g,
+      ""
+    )
     .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ")
     .trim();
 }
@@ -74,11 +111,7 @@ function isRedundantPart(candidate: string, existing: readonly string[]): boolea
   for (const item of existing) {
     const normExisting = normalizeForCompare(item);
     if (!normExisting) continue;
-    if (
-      normCandidate === normExisting ||
-      normExisting.includes(normCandidate) ||
-      normCandidate.includes(normExisting)
-    ) {
+    if (normCandidate === normExisting) {
       return true;
     }
   }
@@ -111,6 +144,48 @@ export function resolveCountryName(
     // Fallback below
   }
   return code;
+}
+
+export function localizeSingaporeName(lang: AppLanguageId = "ms"): string {
+  switch (lang) {
+    case "en":
+      return "Singapore";
+    case "ar":
+      return "سنغافورة";
+    default:
+      return "Singapura";
+  }
+}
+
+export function localizeEstimateWord(lang: AppLanguageId = "ms"): string {
+  switch (lang) {
+    case "ms":
+      return "Anggaran";
+    case "id":
+      return "Perkiraan";
+    case "ar":
+      return "تقديري";
+    default:
+      return "Estimate";
+  }
+}
+
+export function localizeMuisMethodLabel(lang: AppLanguageId = "ms"): string {
+  switch (lang) {
+    case "ms":
+      return "kaedah MUIS";
+    case "id":
+      return "metode MUIS";
+    case "ar":
+      return "منهج MUIS";
+    default:
+      return "MUIS method";
+  }
+}
+
+export function shortenMalaysiaStateForCollapsedTimer(state: string): string {
+  const key = state.trim().toLowerCase();
+  return COLLAPSED_MY_STATE_SHORT[key] ?? state.trim();
 }
 
 export function formatAuthorityShortLabel(authority?: string | null): string {
@@ -150,8 +225,8 @@ export function enrichLocationFields<T extends LocationFormatInput>(
 }
 
 /**
- * Derives a clean, human-readable primary area string from `zoneName` when
- * GPS `locality` is unavailable, avoiding dumping 6-district JAKIM lists.
+ * Derives a clean primary area from `zoneName` when explicit `district` is absent,
+ * avoiding dumping 6-district JAKIM zone lists.
  */
 function extractFallbackAreaFromZoneName(
   zoneName?: string | null,
@@ -167,117 +242,198 @@ function extractFallbackAreaFromZoneName(
 
   if (segments.length === 0) return undefined;
   if (segments.length === 1) return segments[0];
+  if (segments.length === 2) return segments[0];
 
-  // For 2-part zones (e.g. "Kuala Lumpur, Putrajaya"), keep first anchor city
-  // so it pairs cleanly with state/country.
-  if (segments.length === 2) {
-    return segments[0];
-  }
-
-  // For 3+ multi-district zones (e.g. SGR01 "Gombak, Petaling, Sepang, ..."),
-  // prefer the state name when available so we never mislabel the user's town.
   const cleanedState = cleanSegment(state);
   if (cleanedState) return cleanedState;
   return segments[0];
 }
 
 /**
- * Full human-readable location for Android Live Countdown Notification,
- * Settings location card, and Qibla header:
- * e.g. "Bayan Lepas, Pulau Pinang, Malaysia" or "Pulau Pinang, Malaysia".
+ * Canonical Noon 2.0 unified place formatter shared across Phone UI, Timer
+ * (expanded & collapsed), Reminders, Watch, and Widget:
+ *
+ * - Malaysia: `District, State` ("Kulai, Johor") · `"JHR02 JAKIM"` (drops "Malaysia";
+ *   collapsed timer uses short state names `P. Pinang`, `N. Sembilan`, `Trg`).
+ * - Indonesia: `City/Regency, Province` ("Kota Bandung, Jawa Barat") · `"Kemenag"` (drops "Indonesia").
+ * - Singapore: `"Singapura"` / localized · `"MUIS"` (or `"kaedah MUIS"` if calculated).
+ * - Elsewhere: `City, Country` ("London, United Kingdom") · authority name.
+ * - Housing estate (`locality`) appears ONLY in `inAppDetail` when `surface === "app"`.
  */
-export function formatFullLocationName(meta: LocationFormatInput): string {
+export function formatNoonPlace(
+  meta: LocationFormatInput,
+  options?: FormatNoonPlaceOptions
+): FormattedNoonPlace {
+  const surface = options?.surface ?? "app";
+  const lang = options?.lang ?? "ms";
+  const source = options?.source ?? null;
   const enriched = enrichLocationFields(meta);
-  const parts: string[] = [];
 
-  const locality = cleanSegment(enriched.locality);
-  const state = cleanSegment(enriched.state);
-  const country = resolveCountryName(enriched.countryCode, enriched.countryName);
+  const cc = (enriched.countryCode ?? "").trim().toUpperCase();
+  const auth = (enriched.authority ?? "").trim().toLowerCase();
+  const zoneCode = enriched.zone?.trim() ?? "";
+  const isCalculated = source === "calculated";
+  const estimateWord = localizeEstimateWord(lang);
 
-  if (locality) {
-    pushUniqueSegment(parts, locality);
-    pushUniqueSegment(parts, state);
-  } else {
-    const area = extractFallbackAreaFromZoneName(enriched.zoneName, state);
-    pushUniqueSegment(parts, area);
-    pushUniqueSegment(parts, state);
+  // 1. Singapore
+  if (cc === "SG" || auth === "muis" || zoneCode.toUpperCase() === "SG") {
+    const sgName = localizeSingaporeName(lang);
+    const sourceLine =
+      source === "official_authority" || (!source && auth === "muis")
+        ? "MUIS"
+        : source === "global_api" || source === "calculated" || auth === "aladhan"
+          ? localizeMuisMethodLabel(lang)
+          : "MUIS";
+    const housing =
+      surface === "app" && cleanSegment(enriched.locality)
+        ? cleanSegment(enriched.locality)
+        : undefined;
+    return {
+      place: sgName,
+      sourceLine,
+      shortPlace: sgName,
+      inAppDetail:
+        housing && !isRedundantPart(housing, [sgName]) ? housing : undefined,
+    };
   }
 
+  // 2. Malaysia
+  if (cc === "MY" || auth === "jakim") {
+    const rawState = cleanSegment(enriched.state);
+    const state =
+      rawState && surface === "timer_collapsed"
+        ? shortenMalaysiaStateForCollapsedTimer(rawState)
+        : rawState;
+    const district =
+      cleanSegment(enriched.district) ??
+      extractFallbackAreaFromZoneName(enriched.zoneName, rawState);
+
+    const parts: string[] = [];
+    if (district) pushUniqueSegment(parts, district);
+    if (state) {
+      // Never compare shortened state against full district using substring match; compare against rawState
+      const dupOfDistrict =
+        district !== undefined &&
+        rawState !== undefined &&
+        normalizeForCompare(district) === normalizeForCompare(rawState);
+      if (!dupOfDistrict) {
+        parts.push(state);
+      }
+    }
+    const place =
+      parts.length > 0
+        ? parts.join(", ")
+        : state ?? cleanSegment(enriched.zoneName) ?? zoneCode ?? "Malaysia";
+    const shortPlace = district ?? state ?? place;
+    const baseSource = zoneCode ? `${zoneCode} JAKIM` : "JAKIM";
+    const sourceLine = isCalculated
+      ? zoneCode
+        ? `${zoneCode} · ${estimateWord}`
+        : estimateWord
+      : baseSource;
+
+    const housing =
+      surface === "app" ? cleanSegment(enriched.locality) : undefined;
+    const inAppDetail =
+      housing &&
+      !isRedundantPart(housing, [district ?? "", rawState ?? ""].filter(Boolean))
+        ? housing
+        : undefined;
+
+    return { place, sourceLine, shortPlace, inAppDetail };
+  }
+
+  // 3. Indonesia
+  if (cc === "ID" || auth === "kemenag") {
+    const province = cleanSegment(enriched.state);
+    const cityOrRegency =
+      cleanSegment(enriched.district) ??
+      extractFallbackAreaFromZoneName(enriched.zoneName, province);
+    const parts: string[] = [];
+    pushUniqueSegment(parts, cityOrRegency);
+    pushUniqueSegment(parts, province);
+    const place =
+      parts.length > 0
+        ? parts.join(", ")
+        : province ?? cleanSegment(enriched.zoneName) ?? zoneCode ?? "Indonesia";
+    const shortPlace = cityOrRegency ?? province ?? place;
+    const sourceLine = isCalculated ? estimateWord : "Kemenag";
+    const housing =
+      surface === "app" ? cleanSegment(enriched.locality) : undefined;
+    const inAppDetail =
+      housing &&
+      !isRedundantPart(housing, [cityOrRegency ?? "", province ?? ""].filter(Boolean))
+        ? housing
+        : undefined;
+    return { place, sourceLine, shortPlace, inAppDetail };
+  }
+
+  // 4. Elsewhere (Global): City, Country · authority name
+  const city =
+    cleanSegment(enriched.district) ??
+    cleanSegment(enriched.locality) ??
+    extractFallbackAreaFromZoneName(enriched.zoneName, enriched.state) ??
+    cleanSegment(enriched.state);
+  const country = resolveCountryName(enriched.countryCode, enriched.countryName);
+  const parts: string[] = [];
+  pushUniqueSegment(parts, city);
   pushUniqueSegment(parts, country);
+  const place =
+    parts.length > 0
+      ? parts.join(", ")
+      : cleanSegment(enriched.zoneName) ?? zoneCode ?? "Unknown location";
+  const shortPlace = city ?? country ?? place;
+  const authorityName =
+    cleanSegment(enriched.methodName) ?? formatAuthorityShortLabel(enriched.authority);
+  const sourceLine = isCalculated ? estimateWord : authorityName;
 
-  if (parts.length > 0) {
-    return parts.join(", ");
-  }
-  return cleanSegment(meta.zoneName) ?? meta.zone?.trim() ?? "Unknown location";
+  return { place, sourceLine, shortPlace };
 }
 
 /**
- * Concise readable area for Schedule header pill and Watch App headers:
- * - When locality + state exist: "Bayan Lepas, Pulau Pinang"
- * - Otherwise: "Pulau Pinang, Malaysia" or "Singapore"
+ * Primary human-readable location for Settings, Qibla, and expanded Timer.
+ * Delegates to the single canonical `formatNoonPlace` formatter.
  */
-export function formatCompactLocationName(meta: LocationFormatInput): string {
-  const enriched = enrichLocationFields(meta);
-  const parts: string[] = [];
-
-  const locality = cleanSegment(enriched.locality);
-  const state = cleanSegment(enriched.state);
-  const country = resolveCountryName(enriched.countryCode, enriched.countryName);
-
-  if (locality) {
-    pushUniqueSegment(parts, locality);
-    pushUniqueSegment(parts, state ?? country);
-  } else {
-    const area = extractFallbackAreaFromZoneName(enriched.zoneName, state);
-    pushUniqueSegment(parts, area);
-    if (parts.length < 2) {
-      pushUniqueSegment(parts, state);
-    }
-    if (parts.length < 2) {
-      pushUniqueSegment(parts, country);
-    }
-  }
-
-  if (parts.length > 0) {
-    return parts.join(", ");
-  }
-  return cleanSegment(meta.zoneName) ?? meta.zone?.trim() ?? "Unknown";
+export function formatFullLocationName(
+  meta: LocationFormatInput,
+  lang: AppLanguageId = "en"
+): string {
+  return formatNoonPlace(meta, { surface: "timer_expanded", lang }).place;
 }
 
 /**
- * Short Wear OS Tile & Watch header area string (keeps circular OLED safe clearance):
- * e.g. "Bayan Lepas", "Pulau Pinang", "Kuala Lumpur", "Jakarta", "Singapore".
+ * Concise readable area for Schedule header pill and Watch App headers.
+ */
+export function formatCompactLocationName(
+  meta: LocationFormatInput,
+  lang: AppLanguageId = "en"
+): string {
+  return formatNoonPlace(meta, { surface: "timer_collapsed", lang }).place;
+}
+
+/**
+ * Short Wear OS Tile & Watch header area string (keeps circular OLED safe clearance).
  */
 export function formatShortWatchArea(
   meta: LocationFormatInput,
-  maxLength = 18
+  maxLength = 18,
+  lang: AppLanguageId = "en"
 ): string {
-  const enriched = enrichLocationFields(meta);
-  const primary =
-    cleanSegment(enriched.locality) ??
-    extractFallbackAreaFromZoneName(enriched.zoneName, enriched.state) ??
-    cleanSegment(enriched.state) ??
-    resolveCountryName(enriched.countryCode, enriched.countryName) ??
-    meta.zone?.trim() ??
-    "Noon";
-
+  const primary = formatNoonPlace(meta, { surface: "watch", lang }).shortPlace;
   if (primary.length <= maxLength) return primary;
   return `${primary.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
 }
 
 /**
- * Calm secondary metadata caption (keeps official authority & zone code visible
- * without forcing users to memorize codes):
- * e.g. "PNG01 · JAKIM · Asia/Kuala_Lumpur".
+ * Calm secondary metadata caption (keeps official authority & zone code visible).
  */
-export function formatTechnicalZoneCaption(meta: LocationFormatInput): string {
-  const pieces: string[] = [];
-  if (meta.zone && meta.zone.trim() && meta.zone.toUpperCase() !== "ALADHAN") {
-    pieces.push(meta.zone.trim());
-  }
-  if (meta.authority) {
-    pieces.push(formatAuthorityShortLabel(meta.authority));
-  }
+export function formatTechnicalZoneCaption(
+  meta: LocationFormatInput,
+  source?: ScheduleSource | null,
+  lang: AppLanguageId = "en"
+): string {
+  const formatted = formatNoonPlace(meta, { surface: "app", lang, source });
+  const pieces: string[] = [formatted.sourceLine];
   if (meta.timezone && meta.timezone.trim()) {
     pieces.push(meta.timezone.trim());
   }
@@ -291,12 +447,14 @@ export function formatTechnicalZoneCaption(meta: LocationFormatInput): string {
 export function formatQuickZoneChipLabel(preset: {
   zone: string;
   zoneName?: string;
+  district?: string;
   state?: string;
   countryCode?: string;
   authority?: string;
 }): string {
   const enriched = enrichLocationFields(preset);
   const primary =
+    cleanSegment(enriched.district) ??
     extractFallbackAreaFromZoneName(enriched.zoneName, enriched.state) ??
     cleanSegment(enriched.state) ??
     preset.zone;

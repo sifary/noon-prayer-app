@@ -9,9 +9,7 @@ import {
 } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import {
-  formatAuthorityShortLabel,
-  formatCompactLocationName,
-  formatFullLocationName,
+  formatNoonPlace,
 } from "@shared/src/location-format";
 import type {
   AppLanguageId,
@@ -91,13 +89,18 @@ export function ScheduleScreen({
         ? "offline"
         : "location";
 
-  const compactArea = formatCompactLocationName(location);
-  const fullLocationName = formatFullLocationName(location);
-  const authorityLabel = formatAuthorityShortLabel(location.authority);
+  const formattedPlace = formatNoonPlace(location, {
+    surface: "app",
+    lang: appLanguage,
+    source: schedule?.source ?? null,
+  });
+  const compactArea = formattedPlace.place;
+  const fullLocationName = formattedPlace.inAppDetail
+    ? `${formattedPlace.inAppDetail}, ${formattedPlace.place}`
+    : formattedPlace.place;
+  const authorityLabel = formattedPlace.sourceLine;
 
-  const badgeLabel = isCalculated
-    ? `${compactArea} · ${copy.schedule.estimateTag}`
-    : `${compactArea} · ${authorityLabel}`;
+  const badgeLabel = `${compactArea} · ${authorityLabel}`;
 
   const useNightHeroAtmosphere =
     palette.mode === "dark" && snapshot?.polarity === "night";
@@ -397,6 +400,11 @@ export function ScheduleScreen({
               <Text style={[styles.heroExactTime, { color: palette.text }]}>
                 {snapshot.next.displayTime}
               </Text>
+              {isCalculated && (
+                <Text style={[styles.estimateTimeTag, { color: palette.warning }]}>
+                  {copy.schedule.estimateTag}
+                </Text>
+              )}
             </View>
           </View>
 
@@ -472,6 +480,7 @@ export function ScheduleScreen({
                 row={row}
                 palette={palette}
                 nextBadgeLabel={copy.schedule.nextBadge}
+                estimateTag={isCalculated ? copy.schedule.estimateTag : undefined}
                 isArabicPreset={isArabicPreset}
                 isLast={index === snapshot.todayRows.length - 1}
                 onPress={() => onPressPrayerRow(row)}
@@ -488,6 +497,7 @@ interface PrayerTimelineRowProps {
   row: ResolvedPrayerRow;
   palette: NoonPalette;
   nextBadgeLabel: string;
+  estimateTag?: string;
   isArabicPreset: boolean;
   isLast: boolean;
   onPress: () => void;
@@ -497,6 +507,7 @@ function PrayerTimelineRow({
   row,
   palette,
   nextBadgeLabel,
+  estimateTag,
   isArabicPreset,
   isLast,
   onPress,
@@ -586,6 +597,11 @@ function PrayerTimelineRow({
 
       {/* Isolated LTR tabular numeral container so Arabic RTL never reorders digits */}
       <View style={styles.rowRight}>
+        {estimateTag && (
+          <Text style={[styles.estimateTimeTag, { color: palette.warning }]}>
+            {estimateTag}
+          </Text>
+        )}
         <Text
           style={[
             styles.rowTime,
@@ -896,5 +912,10 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontVariant: ["tabular-nums"],
     writingDirection: "ltr",
+  },
+  estimateTimeTag: {
+    fontSize: 10.5,
+    fontWeight: "600",
+    letterSpacing: 0.2,
   },
 });

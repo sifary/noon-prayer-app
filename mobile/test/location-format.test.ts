@@ -5,6 +5,7 @@ import {
   formatAuthorityShortLabel,
   formatCompactLocationName,
   formatFullLocationName,
+  formatNoonPlace,
   formatQuickZoneChipLabel,
   formatRelativeRefreshAge,
   formatShortWatchArea,
@@ -24,30 +25,59 @@ function createMemoryStore(initial: Record<string, string> = {}): KeyValueStore 
   };
 }
 
-describe("Expanded Area / State / Country Location Formatter", () => {
-  it("formats full, compact, and watch labels with suburb + state + country", () => {
+describe("Unified Noon 2.0 Place & Source Formatter (B6)", () => {
+  it("formats Malaysia places as District, State (drops Malaysia, keeps housing estate in-app only, shortens collapsed states)", () => {
     const meta = {
       zone: "PNG01",
       zoneName: "Pulau Pinang",
+      district: "Barat Daya",
       locality: "Bayan Lepas",
       state: "Pulau Pinang",
       countryCode: "MY",
       authority: "jakim",
       timezone: "Asia/Kuala_Lumpur",
     };
-    assert.equal(
-      formatFullLocationName(meta),
-      "Bayan Lepas, Pulau Pinang, Malaysia"
-    );
-    assert.equal(formatCompactLocationName(meta), "Bayan Lepas, Pulau Pinang");
-    assert.equal(formatShortWatchArea(meta), "Bayan Lepas");
+
+    const appFmt = formatNoonPlace(meta, {
+      surface: "app",
+      lang: "ms",
+      source: "official_authority",
+    });
+    assert.equal(appFmt.place, "Barat Daya, Pulau Pinang");
+    assert.equal(appFmt.sourceLine, "PNG01 JAKIM");
+    assert.equal(appFmt.inAppDetail, "Bayan Lepas");
+
+    const expanded = formatNoonPlace(meta, {
+      surface: "timer_expanded",
+      lang: "ms",
+      source: "official_authority",
+    });
+    assert.equal(expanded.place, "Barat Daya, Pulau Pinang");
+    assert.equal(expanded.inAppDetail, undefined);
+
+    assert.equal(formatFullLocationName(meta), "Barat Daya, Pulau Pinang");
+    assert.equal(formatCompactLocationName(meta), "Barat Daya, P. Pinang");
+    assert.equal(formatShortWatchArea(meta), "Barat Daya");
     assert.equal(
       formatTechnicalZoneCaption(meta),
-      "PNG01 · JAKIM · Asia/Kuala_Lumpur"
+      "PNG01 JAKIM · Asia/Kuala_Lumpur"
     );
   });
 
-  it("deduplicates identical state/city names and enriches legacy cached zones without state", () => {
+  it("deduplicates Federal Territories/Perlis, formats Indonesia without Indonesia, and distinguishes MUIS vs kaedah MUIS", () => {
+    const kl = formatNoonPlace(
+      {
+        zone: "WLY01",
+        district: "Kuala Lumpur",
+        state: "Kuala Lumpur",
+        countryCode: "MY",
+        authority: "jakim",
+      },
+      { surface: "timer_expanded", lang: "ms", source: "official_authority" }
+    );
+    assert.equal(kl.place, "Kuala Lumpur");
+    assert.equal(kl.sourceLine, "WLY01 JAKIM");
+
     const legacyPenang = enrichLocationFields({
       zone: "PNG01",
       zoneName: "Pulau Pinang",
@@ -55,63 +85,68 @@ describe("Expanded Area / State / Country Location Formatter", () => {
     });
     assert.equal(legacyPenang.state, "Pulau Pinang");
     assert.equal(legacyPenang.countryName, "Malaysia");
-    assert.equal(formatFullLocationName(legacyPenang), "Pulau Pinang, Malaysia");
+    assert.equal(formatFullLocationName(legacyPenang), "Pulau Pinang");
 
-    const singapore = {
-      zone: "SG",
-      zoneName: "Singapore",
-      state: "Singapore",
-      countryCode: "SG",
-      countryName: "Singapore",
-    };
-    assert.equal(formatFullLocationName(singapore), "Singapore");
-    assert.equal(formatCompactLocationName(singapore), "Singapore");
-    assert.equal(formatShortWatchArea(singapore), "Singapore");
+    const sgOfficial = formatNoonPlace(
+      { zone: "SG", zoneName: "Singapore", countryCode: "SG", authority: "muis" },
+      { surface: "timer_expanded", lang: "ms", source: "official_authority" }
+    );
+    assert.equal(sgOfficial.place, "Singapura");
+    assert.equal(sgOfficial.sourceLine, "MUIS");
 
-    const jakarta = {
-      zone: "1301",
-      zoneName: "Kota Jakarta",
-      state: "DKI Jakarta",
-      countryCode: "ID",
-      authority: "kemenag",
-    };
-    assert.equal(formatFullLocationName(jakarta), "Kota Jakarta, Indonesia");
-    assert.equal(formatAuthorityShortLabel(jakarta.authority), "Kemenag");
+    const sgCalc = formatNoonPlace(
+      { zone: "SG", zoneName: "Singapore", countryCode: "SG", authority: "muis" },
+      { surface: "timer_expanded", lang: "ms", source: "global_api" }
+    );
+    assert.equal(sgCalc.place, "Singapura");
+    assert.equal(sgCalc.sourceLine, "kaedah MUIS");
+
+    const bandung = formatNoonPlace(
+      {
+        zone: "1219",
+        zoneName: "Kota Bandung",
+        state: "Jawa Barat",
+        countryCode: "ID",
+        authority: "kemenag",
+      },
+      { surface: "timer_expanded", lang: "id", source: "official_authority" }
+    );
+    assert.equal(bandung.place, "Kota Bandung, Jawa Barat");
+    assert.equal(bandung.sourceLine, "Kemenag");
+    assert.equal(formatAuthorityShortLabel("kemenag"), "Kemenag");
   });
 
-  it("avoids dumping multi-district JAKIM zone strings when GPS locality is unavailable", () => {
+  it("avoids dumping multi-district JAKIM zone strings when district is unavailable", () => {
     const selangor = {
       zone: "SGR01",
       zoneName:
         "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, Shah Alam",
       countryCode: "MY",
+      authority: "jakim",
     };
-    assert.equal(formatFullLocationName(selangor), "Selangor, Malaysia");
+    assert.equal(formatFullLocationName(selangor), "Selangor");
     assert.equal(formatShortWatchArea(selangor), "Selangor");
 
     const melaka = {
       zone: "MLK01",
       zoneName: "Seluruh Negeri Melaka",
       countryCode: "MY",
+      authority: "jakim",
     };
-    assert.equal(formatFullLocationName(melaka), "Melaka, Malaysia");
+    assert.equal(formatFullLocationName(melaka), "Melaka");
   });
 
-  it("ignores raw coordinate strings when reverse-geocoded global locality exists", () => {
+  it("formats global places as City, Country while ignoring raw coordinate strings", () => {
     const london = {
       zone: "ALADHAN",
       zoneName: "51.5074, -0.1278",
-      locality: "Westminster",
-      state: "England",
+      locality: "London",
       countryCode: "GB",
       countryName: "United Kingdom",
       authority: "aladhan",
       timezone: "Europe/London",
     };
-    assert.equal(
-      formatFullLocationName(london),
-      "Westminster, England, United Kingdom"
-    );
+    assert.equal(formatFullLocationName(london, "en"), "London, United Kingdom");
     assert.equal(
       formatTechnicalZoneCaption(london),
       "AlAdhan · Europe/London"
@@ -160,7 +195,7 @@ describe("Expanded Area / State / Country Location Formatter", () => {
     );
   });
 
-  it("hydrates legacy cached locations cleanly and populates Wear OS displayArea", async () => {
+  it("hydrates legacy cached locations cleanly and populates Wear OS displayArea from district", async () => {
     const store = createMemoryStore({
       "@noon/location_v1": JSON.stringify({
         lat: 3.1579,
@@ -177,9 +212,10 @@ describe("Expanded Area / State / Country Location Formatter", () => {
       new Date("2026-12-22T05:00:00Z"),
       "en"
     );
-    assert.equal(hydrated.location.zone, "WLY01");
-    assert.notEqual(hydrated.location.state, "Pulau Pinang");
-    assert.equal(hydrated.location.countryName, "Malaysia");
+    assert.ok(hydrated.location);
+    assert.equal(hydrated.location!.zone, "WLY01");
+    assert.notEqual(hydrated.location!.state, "Pulau Pinang");
+    assert.equal(hydrated.location!.countryName, "Malaysia");
 
     const schedule: MonthlyPrayerSchedule = {
       authority: "jakim",
@@ -208,15 +244,13 @@ describe("Expanded Area / State / Country Location Formatter", () => {
       ],
     };
     const watchPayload = toWatchSchedulePayload(schedule, {
+      district: "George Town",
       locality: "Bayan Lepas",
       state: "Pulau Pinang",
       countryCode: "MY",
       countryName: "Malaysia",
     });
-    assert.equal(watchPayload.displayArea, "Bayan Lepas");
-    assert.equal(
-      watchPayload.displayLocation,
-      "Bayan Lepas, Pulau Pinang, Malaysia"
-    );
+    assert.equal(watchPayload.displayArea, "George Town");
+    assert.equal(watchPayload.displayLocation, "George Town, Pulau Pinang");
   });
 });

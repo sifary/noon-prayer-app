@@ -20,6 +20,7 @@ import {
 } from "@shared/src/location-format";
 import type { AppLanguageId } from "@shared/src/prayer-types";
 import {
+  computeIstiwaAzam,
   computeQiblaGeodesy,
   computeSolarPosition,
   normalizeDegrees,
@@ -148,8 +149,21 @@ export function QiblaScreen({
   );
 
   const solar = useMemo(
-    () => computeSolarPosition(location.lat, location.lng, liveNow, geodesy.bearingDeg),
-    [location.lat, location.lng, liveNow, geodesy.bearingDeg]
+    () =>
+      computeSolarPosition(
+        location.lat,
+        location.lng,
+        liveNow,
+        geodesy.bearingDeg,
+        location.timezone
+      ),
+    [location.lat, location.lng, liveNow, geodesy.bearingDeg, location.timezone]
+  );
+
+  const istiwaAzam = useMemo(
+    () =>
+      computeIstiwaAzam(location.lat, location.lng, liveNow, location.timezone),
+    [location.lat, location.lng, liveNow, location.timezone]
   );
 
   // Update NOAA solar position every 15 seconds while in Sun tab
@@ -851,7 +865,7 @@ export function QiblaScreen({
             </Pressable>
           </View>
 
-          {solar.isIstiwaAzamSeason && (
+          {istiwaAzam?.isActive && (
             <View
               style={[
                 styles.bannerCard,
@@ -860,7 +874,7 @@ export function QiblaScreen({
             >
               <NoonIcon name="sun" size={18} color={palette.emerald} />
               <Text style={[styles.bannerBody, { color: palette.text, flex: 1 }]}>
-                {qCopy.istiwaAzamNotice}
+                {qCopy.istiwaAzamNotice(istiwaAzam.localTimeLabel)}
               </Text>
             </View>
           )}
