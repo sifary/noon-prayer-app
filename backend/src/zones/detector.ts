@@ -64,6 +64,8 @@ export interface IndonesiaCityRecord {
 
 export const MALAYSIA_DISTRICT_ATTRIBUTION =
   "District boundaries adapted from open data by the Department of Statistics Malaysia.";
+export const INDONESIA_COORDS_ATTRIBUTION =
+  "Indonesian regency coordinates adapted from cahyadsn/wilayah (MIT License).";
 
 const malaysiaZonesUrl = new URL("../data/malaysia-zones.json", import.meta.url);
 const malaysiaDistrictsUrl = new URL(
@@ -298,6 +300,7 @@ export function detectZone(lat: number, lng: number): ZoneDetectionResponse {
       state: bestCity.province,
       countryCode: "ID",
       timezone: bestCity.timezone,
+      attribution: INDONESIA_COORDS_ATTRIBUTION,
       confidence: calibrateConfidence(roundedDist, 60, 180),
       distanceKm: roundedDist,
     };

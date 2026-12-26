@@ -5,6 +5,7 @@ import { Storage } from "@google-cloud/storage";
 import { z, ZodError } from "zod";
 import { fetchJakimMonthly, scheduleCoversMonth } from "./providers/jakim.js";
 import { fetchKemenagMonthly, kemenagTimezone } from "./providers/kemenag.js";
+import { computeCalculatedHijriIso } from "./providers/hijri-fallback.js";
 import { fetchAlAdhanMonthly } from "./providers/aladhan.js";
 import { detectZone } from "./zones/detector.js";
 
@@ -201,7 +202,8 @@ export function repairCachedSchedule(
   try {
     const parsed = JSON.parse(rawJson) as {
       timezone?: string;
-      days?: { gregorianDate: string }[];
+      hijriSource?: string;
+      days?: { gregorianDate: string; hijriDate?: string }[];
     };
     if (
       !Array.isArray(parsed.days) ||
@@ -211,6 +213,16 @@ export function repairCachedSchedule(
     }
     if (params.authority === "kemenag") {
       parsed.timezone = kemenagTimezone(params.zone);
+      let filledHijri = false;
+      for (const day of parsed.days) {
+        if (!day.hijriDate || !day.hijriDate.trim()) {
+          day.hijriDate = computeCalculatedHijriIso(day.gregorianDate);
+          filledHijri = true;
+        }
+      }
+      if (filledHijri || !parsed.hijriSource) {
+        parsed.hijriSource = "calculated";
+      }
       return JSON.stringify(parsed);
     }
     return rawJson;

@@ -32,11 +32,28 @@ describe("Malaysia 60-zone static JAKIM dataset", () => {
     assert.equal(prefixes.size, 14);
   });
 
-  it("contains valid 4-digit Kemenag city IDs in Indonesia lookup dataset", () => {
-    assert.ok(INDONESIA_CITIES.length >= 20);
+  it("contains all 518 valid 4-digit Kemenag regency/city IDs across WIB/WITA/WIT", () => {
+    assert.equal(INDONESIA_CITIES.length, 518);
+    const seen = new Set<string>();
+    const tzs = new Set<string>();
     for (const city of INDONESIA_CITIES) {
       assert.match(city.kotaId, /^[0-9]{4}$/, `Invalid kotaId: ${city.kotaId}`);
+      assert.ok(!seen.has(city.kotaId), `Duplicate kotaId: ${city.kotaId}`);
+      seen.add(city.kotaId);
+      tzs.add(city.timezone);
+      assert.ok(city.lat >= -11.2 && city.lat <= 6.2, `Lat out of ID range: ${city.kotaId}`);
+      assert.ok(city.lng >= 94.8 && city.lng <= 141.2, `Lng out of ID range: ${city.kotaId}`);
     }
+    assert.deepEqual(
+      [...tzs].sort(),
+      ["Asia/Jakarta", "Asia/Jayapura", "Asia/Makassar"]
+    );
+
+    // Bug A13 regression: Cirebon resolves to Cirebon (not Bandung 105 km away)
+    const cirebon = detectZone(-6.7063, 108.557);
+    assert.equal(cirebon.authority, "kemenag");
+    assert.match(cirebon.zoneName, /cirebon/i);
+    assert.ok((cirebon.distanceKm ?? 999) < 15);
   });
 });
 

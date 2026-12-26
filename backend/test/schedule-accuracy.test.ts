@@ -161,25 +161,28 @@ describe("Indonesia has three time zones", () => {
     },
   });
 
-  it("labels Denpasar as WITA and Jakarta as WIB", async (t) => {
+  it("labels Denpasar as WITA and Jakarta as WIB and fills calculated Hijri", async (t) => {
     for (const [id, tz] of [
       ["1709", "Asia/Makassar"],
       ["1301", "Asia/Jakarta"],
     ] as const) {
       t.mock.method(globalThis, "fetch", async () => json(kemenagBody(id)));
-      assert.equal((await fetchKemenagMonthly(id, 2027, 1)).timezone, tz);
+      const sched = await fetchKemenagMonthly(id, 2027, 1);
+      assert.equal(sched.timezone, tz);
+      assert.equal(sched.hijriSource, "calculated");
+      assert.match(sched.days[0].hijriDate, /^1448-\d{2}-\d{2}$/);
       t.mock.restoreAll();
     }
   });
 
-  it("corrects entries saved with the wrong time zone", async () => {
+  it("corrects entries saved with the wrong time zone and backfills empty Hijri", async () => {
     const out = await resolveSchedule(
       { authority: "kemenag", zone: "1709", year: 2027, month: 1 },
       {
         cacheStore: memoryStore({
           "schedules/kemenag/1709/2027-01.json": JSON.stringify({
             timezone: "Asia/Jakarta",
-            days: [{ gregorianDate: "2027-01-01" }],
+            days: [{ gregorianDate: "2027-01-01", hijriDate: "" }],
           }),
         }),
         fetchJakim: (async () => assert.fail("unused")) as never,
@@ -189,7 +192,10 @@ describe("Indonesia has three time zones", () => {
       }
     );
     assert.equal(out.cacheState, "HIT");
-    assert.equal(JSON.parse(out.payload).timezone, "Asia/Makassar");
+    const parsed = JSON.parse(out.payload);
+    assert.equal(parsed.timezone, "Asia/Makassar");
+    assert.equal(parsed.hijriSource, "calculated");
+    assert.match(parsed.days[0].hijriDate, /^1448-\d{2}-\d{2}$/);
   });
 });
 

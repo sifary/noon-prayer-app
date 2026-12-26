@@ -1,31 +1,4146 @@
 [
-  { "kotaId": "1301", "zoneName": "Kota Jakarta", "province": "DKI Jakarta", "timezone": "Asia/Jakarta", "lat": -6.2088, "lng": 106.8456 },
-  { "kotaId": "1221", "zoneName": "Kota Bekasi", "province": "Jawa Barat", "timezone": "Asia/Jakarta", "lat": -6.2383, "lng": 106.9756 },
-  { "kotaId": "1222", "zoneName": "Kota Bogor", "province": "Jawa Barat", "timezone": "Asia/Jakarta", "lat": -6.5971, "lng": 106.806 },
-  { "kotaId": "1225", "zoneName": "Kota Depok", "province": "Jawa Barat", "timezone": "Asia/Jakarta", "lat": -6.4025, "lng": 106.7942 },
-  { "kotaId": "1107", "zoneName": "Kota Tangerang", "province": "Banten", "timezone": "Asia/Jakarta", "lat": -6.1783, "lng": 106.6319 },
-  { "kotaId": "1219", "zoneName": "Kota Bandung", "province": "Jawa Barat", "timezone": "Asia/Jakarta", "lat": -6.9175, "lng": 107.6191 },
-  { "kotaId": "1433", "zoneName": "Kota Semarang", "province": "Jawa Tengah", "timezone": "Asia/Jakarta", "lat": -6.9667, "lng": 110.4167 },
-  { "kotaId": "1505", "zoneName": "Kota Yogyakarta", "province": "DI Yogyakarta", "timezone": "Asia/Jakarta", "lat": -7.7956, "lng": 110.3695 },
-  { "kotaId": "1434", "zoneName": "Kota Surakarta", "province": "Jawa Tengah", "timezone": "Asia/Jakarta", "lat": -7.5755, "lng": 110.8243 },
-  { "kotaId": "1638", "zoneName": "Kota Surabaya", "province": "Jawa Timur", "timezone": "Asia/Jakarta", "lat": -7.2575, "lng": 112.7521 },
-  { "kotaId": "1634", "zoneName": "Kota Malang", "province": "Jawa Timur", "timezone": "Asia/Jakarta", "lat": -7.9666, "lng": 112.6326 },
-  { "kotaId": "0119", "zoneName": "Kota Banda Aceh", "province": "Aceh", "timezone": "Asia/Jakarta", "lat": 5.5483, "lng": 95.3238 },
-  { "kotaId": "0228", "zoneName": "Kota Medan", "province": "Sumatera Utara", "timezone": "Asia/Jakarta", "lat": 3.5952, "lng": 98.6722 },
-  { "kotaId": "0314", "zoneName": "Kota Padang", "province": "Sumatera Barat", "timezone": "Asia/Jakarta", "lat": -0.9471, "lng": 100.4172 },
-  { "kotaId": "0412", "zoneName": "Kota Pekanbaru", "province": "Riau", "timezone": "Asia/Jakarta", "lat": 0.5071, "lng": 101.4478 },
-  { "kotaId": "0506", "zoneName": "Kota Batam", "province": "Kepulauan Riau", "timezone": "Asia/Jakarta", "lat": 1.0456, "lng": 104.0305 },
-  { "kotaId": "0610", "zoneName": "Kota Jambi", "province": "Jambi", "timezone": "Asia/Jakarta", "lat": -1.6101, "lng": 103.6131 },
-  { "kotaId": "0816", "zoneName": "Kota Palembang", "province": "Sumatera Selatan", "timezone": "Asia/Jakarta", "lat": -2.9761, "lng": 104.7754 },
-  { "kotaId": "1014", "zoneName": "Kota Bandar Lampung", "province": "Lampung", "timezone": "Asia/Jakarta", "lat": -5.4292, "lng": 105.261 },
-  { "kotaId": "1709", "zoneName": "Kota Denpasar", "province": "Bali", "timezone": "Asia/Makassar", "lat": -8.6705, "lng": 115.2126 },
-  { "kotaId": "1810", "zoneName": "Kota Mataram", "province": "Nusa Tenggara Barat", "timezone": "Asia/Makassar", "lat": -8.5833, "lng": 116.1167 },
-  { "kotaId": "2013", "zoneName": "Kota Pontianak", "province": "Kalimantan Barat", "timezone": "Asia/Jakarta", "lat": -0.0263, "lng": 109.3425 },
-  { "kotaId": "2212", "zoneName": "Kota Banjarmasin", "province": "Kalimantan Selatan", "timezone": "Asia/Makassar", "lat": -3.3194, "lng": 114.5908 },
-  { "kotaId": "2308", "zoneName": "Kota Balikpapan", "province": "Kalimantan Timur", "timezone": "Asia/Makassar", "lat": -1.2379, "lng": 116.8529 },
-  { "kotaId": "2310", "zoneName": "Kota Samarinda", "province": "Kalimantan Timur", "timezone": "Asia/Makassar", "lat": -0.5022, "lng": 117.1536 },
-  { "kotaId": "2622", "zoneName": "Kota Makassar", "province": "Sulawesi Selatan", "timezone": "Asia/Makassar", "lat": -5.1477, "lng": 119.4327 },
-  { "kotaId": "2512", "zoneName": "Kota Manado", "province": "Sulawesi Utara", "timezone": "Asia/Makassar", "lat": 1.4748, "lng": 124.8421 },
-  { "kotaId": "3110", "zoneName": "Kota Ambon", "province": "Maluku", "timezone": "Asia/Jayapura", "lat": -3.6954, "lng": 128.1814 },
-  { "kotaId": "3329", "zoneName": "Kota Jayapura", "province": "Papua", "timezone": "Asia/Jayapura", "lat": -2.5916, "lng": 140.669 }
+  {
+    "kotaId": "0101",
+    "zoneName": "Kab. Aceh Barat",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.153,
+    "lng": 96.1314
+  },
+  {
+    "kotaId": "0102",
+    "zoneName": "Kab. Aceh Barat Daya",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.7391,
+    "lng": 96.8515
+  },
+  {
+    "kotaId": "0103",
+    "zoneName": "Kab. Aceh Besar",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.2973,
+    "lng": 95.6109
+  },
+  {
+    "kotaId": "0104",
+    "zoneName": "Kab. Aceh Jaya",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.6241,
+    "lng": 95.6168
+  },
+  {
+    "kotaId": "0105",
+    "zoneName": "Kab. Aceh Selatan",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.2548,
+    "lng": 97.1741
+  },
+  {
+    "kotaId": "0106",
+    "zoneName": "Kab. Aceh Singkil",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.2711,
+    "lng": 97.8153
+  },
+  {
+    "kotaId": "0107",
+    "zoneName": "Kab. Aceh Tamiang",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.3013,
+    "lng": 98.0457
+  },
+  {
+    "kotaId": "0108",
+    "zoneName": "Kab. Aceh Tengah",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.6221,
+    "lng": 96.8457
+  },
+  {
+    "kotaId": "0109",
+    "zoneName": "Kab. Aceh Tenggara",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.4734,
+    "lng": 97.8192
+  },
+  {
+    "kotaId": "0110",
+    "zoneName": "Kab. Aceh Timur",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.9327,
+    "lng": 97.7838
+  },
+  {
+    "kotaId": "0111",
+    "zoneName": "Kab. Aceh Utara",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.0757,
+    "lng": 97.3026
+  },
+  {
+    "kotaId": "0112",
+    "zoneName": "Kab. Bener Meriah",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.7028,
+    "lng": 96.862
+  },
+  {
+    "kotaId": "0113",
+    "zoneName": "Kab. Bireuen",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.2076,
+    "lng": 96.7264
+  },
+  {
+    "kotaId": "0114",
+    "zoneName": "Kab. Gayo Lues",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.9935,
+    "lng": 97.3245
+  },
+  {
+    "kotaId": "0115",
+    "zoneName": "Kab. Nagan Raya",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.1694,
+    "lng": 96.3244
+  },
+  {
+    "kotaId": "0116",
+    "zoneName": "Kab. Pidie",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.3676,
+    "lng": 95.9579
+  },
+  {
+    "kotaId": "0117",
+    "zoneName": "Kab. Pidie Jaya",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.2289,
+    "lng": 96.2448
+  },
+  {
+    "kotaId": "0118",
+    "zoneName": "Kab. Simeulue",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.4614,
+    "lng": 96.3804
+  },
+  {
+    "kotaId": "0119",
+    "zoneName": "Kota Banda Aceh",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.55,
+    "lng": 95.3178
+  },
+  {
+    "kotaId": "0120",
+    "zoneName": "Kota Langsa",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.4695,
+    "lng": 97.9664
+  },
+  {
+    "kotaId": "0121",
+    "zoneName": "Kota Lhokseumawe",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.1794,
+    "lng": 97.1489
+  },
+  {
+    "kotaId": "0122",
+    "zoneName": "Kota Sabang",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 5.8927,
+    "lng": 95.3211
+  },
+  {
+    "kotaId": "0123",
+    "zoneName": "Kota Subulussalam",
+    "province": "Aceh",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.6708,
+    "lng": 97.993
+  },
+  {
+    "kotaId": "0201",
+    "zoneName": "Kab. Asahan",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.9881,
+    "lng": 99.6128
+  },
+  {
+    "kotaId": "0202",
+    "zoneName": "Kab. Batubara",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.1718,
+    "lng": 99.421
+  },
+  {
+    "kotaId": "0203",
+    "zoneName": "Kab. Dairi",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.748,
+    "lng": 98.314
+  },
+  {
+    "kotaId": "0204",
+    "zoneName": "Kab. Deli Serdang",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.5507,
+    "lng": 98.8664
+  },
+  {
+    "kotaId": "0205",
+    "zoneName": "Kab. Humbang Hasundutan",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.2503,
+    "lng": 98.7905
+  },
+  {
+    "kotaId": "0206",
+    "zoneName": "Kab. Karo",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.1107,
+    "lng": 98.5013
+  },
+  {
+    "kotaId": "0207",
+    "zoneName": "Kab. Labuhanbatu",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.0701,
+    "lng": 99.8571
+  },
+  {
+    "kotaId": "0208",
+    "zoneName": "Kab. Labuhanbatu Selatan",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.8682,
+    "lng": 100.0411
+  },
+  {
+    "kotaId": "0209",
+    "zoneName": "Kab. Labuhanbatu Utara",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.5628,
+    "lng": 99.6581
+  },
+  {
+    "kotaId": "0210",
+    "zoneName": "Kab. Langkat",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.7427,
+    "lng": 98.4475
+  },
+  {
+    "kotaId": "0211",
+    "zoneName": "Kab. Mandailing Natal",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.7967,
+    "lng": 99.5788
+  },
+  {
+    "kotaId": "0212",
+    "zoneName": "Kab. Nias",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.2418,
+    "lng": 97.6499
+  },
+  {
+    "kotaId": "0213",
+    "zoneName": "Kab. Nias Barat",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.999,
+    "lng": 97.4953
+  },
+  {
+    "kotaId": "0214",
+    "zoneName": "Kab. Nias Selatan",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.5834,
+    "lng": 97.7779
+  },
+  {
+    "kotaId": "0215",
+    "zoneName": "Kab. Nias Utara",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.3893,
+    "lng": 97.3814
+  },
+  {
+    "kotaId": "0216",
+    "zoneName": "Kab. Padang Lawas",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.0556,
+    "lng": 99.7755
+  },
+  {
+    "kotaId": "0217",
+    "zoneName": "Kab. Padang Lawas Utara",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.4945,
+    "lng": 99.6197
+  },
+  {
+    "kotaId": "0218",
+    "zoneName": "Kab. Pakpak Bharat",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.5411,
+    "lng": 98.3226
+  },
+  {
+    "kotaId": "0219",
+    "zoneName": "Kab. Samosir",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.5599,
+    "lng": 98.7224
+  },
+  {
+    "kotaId": "0220",
+    "zoneName": "Kab. Serdang Bedagai",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.4913,
+    "lng": 99.1259
+  },
+  {
+    "kotaId": "0221",
+    "zoneName": "Kab. Simalungun",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.9653,
+    "lng": 98.8621
+  },
+  {
+    "kotaId": "0222",
+    "zoneName": "Kab. Tapanuli Selatan",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.5197,
+    "lng": 99.3028
+  },
+  {
+    "kotaId": "0223",
+    "zoneName": "Kab. Tapanuli Tengah",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.6847,
+    "lng": 98.8277
+  },
+  {
+    "kotaId": "0224",
+    "zoneName": "Kab. Tapanuli Utara",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.0218,
+    "lng": 98.9618
+  },
+  {
+    "kotaId": "0225",
+    "zoneName": "Kab. Toba Samosir",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.3318,
+    "lng": 99.051
+  },
+  {
+    "kotaId": "0226",
+    "zoneName": "Kota Binjai",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.603,
+    "lng": 98.4832
+  },
+  {
+    "kotaId": "0227",
+    "zoneName": "Kota Gunungsitoli",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.2826,
+    "lng": 97.6135
+  },
+  {
+    "kotaId": "0228",
+    "zoneName": "Kota Medan",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.5902,
+    "lng": 98.675
+  },
+  {
+    "kotaId": "0229",
+    "zoneName": "Kota Padangsidempuan",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.3776,
+    "lng": 99.2714
+  },
+  {
+    "kotaId": "0230",
+    "zoneName": "Kota Pematangsiantar",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.9565,
+    "lng": 99.0618
+  },
+  {
+    "kotaId": "0231",
+    "zoneName": "Kota Sibolga",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.746,
+    "lng": 98.7756
+  },
+  {
+    "kotaId": "0232",
+    "zoneName": "Kota Tanjungbalai",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.9478,
+    "lng": 99.7667
+  },
+  {
+    "kotaId": "0233",
+    "zoneName": "Kota Tebing Tinggi",
+    "province": "Sumatera Utara",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.3276,
+    "lng": 99.1663
+  },
+  {
+    "kotaId": "0301",
+    "zoneName": "Kab. Agam",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.3152,
+    "lng": 100.0297
+  },
+  {
+    "kotaId": "0302",
+    "zoneName": "Kab. Dharmasraya",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.953,
+    "lng": 101.4941
+  },
+  {
+    "kotaId": "0303",
+    "zoneName": "Kab. Kepulauan Mentawai",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.0542,
+    "lng": 99.5805
+  },
+  {
+    "kotaId": "0304",
+    "zoneName": "Kab. Lima Puluh Kota",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.1524,
+    "lng": 100.6607
+  },
+  {
+    "kotaId": "0305",
+    "zoneName": "Kab. Padang Pariaman",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.621,
+    "lng": 100.3065
+  },
+  {
+    "kotaId": "0306",
+    "zoneName": "Kab. Pasaman",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.1404,
+    "lng": 100.167
+  },
+  {
+    "kotaId": "0307",
+    "zoneName": "Kab. Pasaman Barat",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.1104,
+    "lng": 99.8278
+  },
+  {
+    "kotaId": "0308",
+    "zoneName": "Kab. Pesisir Selatan",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.348,
+    "lng": 100.5777
+  },
+  {
+    "kotaId": "0309",
+    "zoneName": "Kab. Sijunjung",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.6658,
+    "lng": 100.9446
+  },
+  {
+    "kotaId": "0310",
+    "zoneName": "Kab. Solok",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.9516,
+    "lng": 100.6214
+  },
+  {
+    "kotaId": "0311",
+    "zoneName": "Kab. Solok Selatan",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.5562,
+    "lng": 101.2395
+  },
+  {
+    "kotaId": "0312",
+    "zoneName": "Kab. Tanah Datar",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.4744,
+    "lng": 100.6234
+  },
+  {
+    "kotaId": "0313",
+    "zoneName": "Kota Bukittinggi",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.2855,
+    "lng": 100.3678
+  },
+  {
+    "kotaId": "0314",
+    "zoneName": "Kota Padang",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.8759,
+    "lng": 100.3873
+  },
+  {
+    "kotaId": "0315",
+    "zoneName": "Kota Padangpanjang",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.4621,
+    "lng": 100.3904
+  },
+  {
+    "kotaId": "0316",
+    "zoneName": "Kota Pariaman",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.629,
+    "lng": 100.1377
+  },
+  {
+    "kotaId": "0317",
+    "zoneName": "Kota Payakumbuh",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.2225,
+    "lng": 100.632
+  },
+  {
+    "kotaId": "0318",
+    "zoneName": "Kota Sawahlunto",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.675,
+    "lng": 100.7675
+  },
+  {
+    "kotaId": "0319",
+    "zoneName": "Kota Solok",
+    "province": "Sumatera Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.7995,
+    "lng": 100.6528
+  },
+  {
+    "kotaId": "0401",
+    "zoneName": "Kab. Bengkalis",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.4732,
+    "lng": 102.1133
+  },
+  {
+    "kotaId": "0402",
+    "zoneName": "Kab. Indragiri Hilir",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.3152,
+    "lng": 103.1579
+  },
+  {
+    "kotaId": "0403",
+    "zoneName": "Kab. Indragiri Hulu",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.393,
+    "lng": 102.4376
+  },
+  {
+    "kotaId": "0404",
+    "zoneName": "Kab. Kampar",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.3139,
+    "lng": 101.018
+  },
+  {
+    "kotaId": "0405",
+    "zoneName": "Kab. Kepulauan Meranti",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.0007,
+    "lng": 102.7257
+  },
+  {
+    "kotaId": "0406",
+    "zoneName": "Kab. Kuantan Singingi",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.5053,
+    "lng": 101.5381
+  },
+  {
+    "kotaId": "0407",
+    "zoneName": "Kab. Pelalawan",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.3838,
+    "lng": 101.842
+  },
+  {
+    "kotaId": "0408",
+    "zoneName": "Kab. Rokan Hilir",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.0995,
+    "lng": 100.8177
+  },
+  {
+    "kotaId": "0409",
+    "zoneName": "Kab. Rokan Hulu",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.8997,
+    "lng": 100.3074
+  },
+  {
+    "kotaId": "0410",
+    "zoneName": "Kab. Siak",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.8045,
+    "lng": 102.0203
+  },
+  {
+    "kotaId": "0411",
+    "zoneName": "Kota Dumai",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.6054,
+    "lng": 101.3917
+  },
+  {
+    "kotaId": "0412",
+    "zoneName": "Kota Pekanbaru",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.5134,
+    "lng": 101.447
+  },
+  {
+    "kotaId": "0501",
+    "zoneName": "Kab. Bintan",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.0867,
+    "lng": 104.5021
+  },
+  {
+    "kotaId": "0502",
+    "zoneName": "Kab. Karimun",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.033,
+    "lng": 103.3758
+  },
+  {
+    "kotaId": "0503",
+    "zoneName": "Kab. Kepulauan Anambas",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.2145,
+    "lng": 106.2487
+  },
+  {
+    "kotaId": "0504",
+    "zoneName": "Kab. Lingga",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.21,
+    "lng": 104.6047
+  },
+  {
+    "kotaId": "0505",
+    "zoneName": "Kab. Natuna",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 3.9234,
+    "lng": 108.3369
+  },
+  {
+    "kotaId": "0506",
+    "zoneName": "Kota Batam",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.1287,
+    "lng": 104.0553
+  },
+  {
+    "kotaId": "0507",
+    "zoneName": "Kota Tanjung Pinang",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.9653,
+    "lng": 104.441
+  },
+  {
+    "kotaId": "0508",
+    "zoneName": "Pulau Tambelan Kab. Bintan",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.9833,
+    "lng": 107.5667
+  },
+  {
+    "kotaId": "0509",
+    "zoneName": "Pekajang Kab. Lingga",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.1592,
+    "lng": 105.2966
+  },
+  {
+    "kotaId": "0510",
+    "zoneName": "Pulau Serasan Kab. Natuna",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.5125,
+    "lng": 109.0592
+  },
+  {
+    "kotaId": "0511",
+    "zoneName": "Pulau Midai Kab. Natuna",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 2.9981,
+    "lng": 107.7808
+  },
+  {
+    "kotaId": "0512",
+    "zoneName": "Pulau Laut Kab. Natuna",
+    "province": "Kepulauan Riau",
+    "timezone": "Asia/Jakarta",
+    "lat": 4.7167,
+    "lng": 107.9833
+  },
+  {
+    "kotaId": "0601",
+    "zoneName": "Kab. Batanghari",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.6936,
+    "lng": 103.273
+  },
+  {
+    "kotaId": "0602",
+    "zoneName": "Kab. Bungo",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.5163,
+    "lng": 102.1187
+  },
+  {
+    "kotaId": "0603",
+    "zoneName": "Kab. Kerinci",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.0574,
+    "lng": 101.3885
+  },
+  {
+    "kotaId": "0604",
+    "zoneName": "Kab. Merangin",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.0601,
+    "lng": 102.2743
+  },
+  {
+    "kotaId": "0605",
+    "zoneName": "Kab. Muaro Jambi",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.4483,
+    "lng": 103.5155
+  },
+  {
+    "kotaId": "0606",
+    "zoneName": "Kab. Sarolangun",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.3132,
+    "lng": 102.7504
+  },
+  {
+    "kotaId": "0607",
+    "zoneName": "Kab. Tanjung Jabung Barat",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.8267,
+    "lng": 103.4612
+  },
+  {
+    "kotaId": "0608",
+    "zoneName": "Kab. Tanjung Jabung Timur",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.2062,
+    "lng": 103.7904
+  },
+  {
+    "kotaId": "0609",
+    "zoneName": "Kab. Tebo",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.4662,
+    "lng": 102.3583
+  },
+  {
+    "kotaId": "0610",
+    "zoneName": "Kota Jambi",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.6305,
+    "lng": 103.6073
+  },
+  {
+    "kotaId": "0611",
+    "zoneName": "Kota Sungai Penuh",
+    "province": "Jambi",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.0709,
+    "lng": 101.3961
+  },
+  {
+    "kotaId": "0701",
+    "zoneName": "Kab. Bengkulu Selatan",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.4399,
+    "lng": 102.8952
+  },
+  {
+    "kotaId": "0702",
+    "zoneName": "Kab. Bengkulu Tengah",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.7729,
+    "lng": 102.39
+  },
+  {
+    "kotaId": "0703",
+    "zoneName": "Kab. Bengkulu Utara",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.4369,
+    "lng": 102.2018
+  },
+  {
+    "kotaId": "0704",
+    "zoneName": "Kab. Kaur",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.7591,
+    "lng": 103.3491
+  },
+  {
+    "kotaId": "0705",
+    "zoneName": "Kab. Kepahiang",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.6251,
+    "lng": 102.5563
+  },
+  {
+    "kotaId": "0706",
+    "zoneName": "Kab. Lebong",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.1574,
+    "lng": 102.1828
+  },
+  {
+    "kotaId": "0707",
+    "zoneName": "Kab. Mukomuko",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.5528,
+    "lng": 101.1042
+  },
+  {
+    "kotaId": "0708",
+    "zoneName": "Kab. Rejang Lebong",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.478,
+    "lng": 102.5319
+  },
+  {
+    "kotaId": "0709",
+    "zoneName": "Kab. Seluma",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.0776,
+    "lng": 102.5563
+  },
+  {
+    "kotaId": "0710",
+    "zoneName": "Kota Bengkulu",
+    "province": "Bengkulu",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.7928,
+    "lng": 102.2608
+  },
+  {
+    "kotaId": "0801",
+    "zoneName": "Kab. Banyuasin",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.9168,
+    "lng": 104.4066
+  },
+  {
+    "kotaId": "0802",
+    "zoneName": "Kab. Empat Lawang",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.6098,
+    "lng": 103.1028
+  },
+  {
+    "kotaId": "0803",
+    "zoneName": "Kab. Lahat",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.7782,
+    "lng": 103.5505
+  },
+  {
+    "kotaId": "0804",
+    "zoneName": "Kab. Muara Enim",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.6556,
+    "lng": 103.777
+  },
+  {
+    "kotaId": "0805",
+    "zoneName": "Kab. Musi Banyuasin",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.8888,
+    "lng": 103.8402
+  },
+  {
+    "kotaId": "0806",
+    "zoneName": "Kab. Musi Rawas",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.2435,
+    "lng": 103.0116
+  },
+  {
+    "kotaId": "0807",
+    "zoneName": "Kab. Musi Rawas Utara",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.7347,
+    "lng": 102.9011
+  },
+  {
+    "kotaId": "0808",
+    "zoneName": "Kab. Ogan Ilir",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.2606,
+    "lng": 104.6525
+  },
+  {
+    "kotaId": "0809",
+    "zoneName": "Kab. Ogan Komering Ilir",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.4116,
+    "lng": 104.823
+  },
+  {
+    "kotaId": "0810",
+    "zoneName": "Kab. Ogan Komering Ulu",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.1657,
+    "lng": 104.1978
+  },
+  {
+    "kotaId": "0811",
+    "zoneName": "Kab. Ogan Komering Ulu Selatan",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.5323,
+    "lng": 104.0954
+  },
+  {
+    "kotaId": "0812",
+    "zoneName": "Kab. Ogan Komering Ulu Timur",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.3688,
+    "lng": 104.3584
+  },
+  {
+    "kotaId": "0813",
+    "zoneName": "Kab. Penukal Abab Lematang Ilir",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.3099,
+    "lng": 103.8841
+  },
+  {
+    "kotaId": "0814",
+    "zoneName": "Kota Lubuklinggau",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.3258,
+    "lng": 102.8254
+  },
+  {
+    "kotaId": "0815",
+    "zoneName": "Kota Pagar Alam",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.0393,
+    "lng": 103.197
+  },
+  {
+    "kotaId": "0816",
+    "zoneName": "Kota Palembang",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.991,
+    "lng": 104.7568
+  },
+  {
+    "kotaId": "0817",
+    "zoneName": "Kota Prabumulih",
+    "province": "Sumatera Selatan",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.3689,
+    "lng": 104.3084
+  },
+  {
+    "kotaId": "0901",
+    "zoneName": "Kab. Bangka",
+    "province": "Kepulauan Bangka Belitung",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.8873,
+    "lng": 106.1048
+  },
+  {
+    "kotaId": "0902",
+    "zoneName": "Kab. Bangka Barat",
+    "province": "Kepulauan Bangka Belitung",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.0586,
+    "lng": 105.2014
+  },
+  {
+    "kotaId": "0903",
+    "zoneName": "Kab. Bangka Selatan",
+    "province": "Kepulauan Bangka Belitung",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.0197,
+    "lng": 106.5117
+  },
+  {
+    "kotaId": "0904",
+    "zoneName": "Kab. Bangka Tengah",
+    "province": "Kepulauan Bangka Belitung",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.5153,
+    "lng": 106.4159
+  },
+  {
+    "kotaId": "0905",
+    "zoneName": "Kab. Belitung",
+    "province": "Kepulauan Bangka Belitung",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.7423,
+    "lng": 107.6543
+  },
+  {
+    "kotaId": "0906",
+    "zoneName": "Kab. Belitung Timur",
+    "province": "Kepulauan Bangka Belitung",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.8833,
+    "lng": 108.2393
+  },
+  {
+    "kotaId": "0907",
+    "zoneName": "Kota Pangkal Pinang",
+    "province": "Kepulauan Bangka Belitung",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.141,
+    "lng": 106.1159
+  },
+  {
+    "kotaId": "1001",
+    "zoneName": "Kab. Lampung Tengah",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.9772,
+    "lng": 105.2101
+  },
+  {
+    "kotaId": "1002",
+    "zoneName": "Kab. Lampung Utara",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.8292,
+    "lng": 104.8874
+  },
+  {
+    "kotaId": "1003",
+    "zoneName": "Kab. Lampung Selatan",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.7177,
+    "lng": 105.5853
+  },
+  {
+    "kotaId": "1004",
+    "zoneName": "Kab. Lampung Barat",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.019,
+    "lng": 104.0608
+  },
+  {
+    "kotaId": "1005",
+    "zoneName": "Kab. Lampung Timur",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.0482,
+    "lng": 105.5283
+  },
+  {
+    "kotaId": "1006",
+    "zoneName": "Kab. Mesuji",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.8732,
+    "lng": 105.4279
+  },
+  {
+    "kotaId": "1007",
+    "zoneName": "Kab. Pesawaran",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.3975,
+    "lng": 105.0701
+  },
+  {
+    "kotaId": "1008",
+    "zoneName": "Kab. Pesisir Barat",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.1884,
+    "lng": 103.9346
+  },
+  {
+    "kotaId": "1009",
+    "zoneName": "Kab. Pringsewu",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.3442,
+    "lng": 105.0064
+  },
+  {
+    "kotaId": "1010",
+    "zoneName": "Kab. Tulang Bawang",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.495,
+    "lng": 105.2202
+  },
+  {
+    "kotaId": "1011",
+    "zoneName": "Kab. Tulang Bawang Barat",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.4994,
+    "lng": 105.1199
+  },
+  {
+    "kotaId": "1012",
+    "zoneName": "Kab. Tanggamus",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.4807,
+    "lng": 104.6823
+  },
+  {
+    "kotaId": "1013",
+    "zoneName": "Kab. Way Kanan",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -4.5062,
+    "lng": 104.5113
+  },
+  {
+    "kotaId": "1014",
+    "zoneName": "Kota Bandar Lampung",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.4296,
+    "lng": 105.2626
+  },
+  {
+    "kotaId": "1015",
+    "zoneName": "Kota Metro",
+    "province": "Lampung",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.1137,
+    "lng": 105.3069
+  },
+  {
+    "kotaId": "1101",
+    "zoneName": "Kab. Lebak",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.3608,
+    "lng": 106.2462
+  },
+  {
+    "kotaId": "1102",
+    "zoneName": "Kab. Pandeglang",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.3169,
+    "lng": 106.1148
+  },
+  {
+    "kotaId": "1103",
+    "zoneName": "Kab. Serang",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.1153,
+    "lng": 106.152
+  },
+  {
+    "kotaId": "1104",
+    "zoneName": "Kab. Tangerang",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.2696,
+    "lng": 106.4844
+  },
+  {
+    "kotaId": "1105",
+    "zoneName": "Kota Cilegon",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.0098,
+    "lng": 106.0421
+  },
+  {
+    "kotaId": "1106",
+    "zoneName": "Kota Serang",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.1197,
+    "lng": 106.1735
+  },
+  {
+    "kotaId": "1107",
+    "zoneName": "Kota Tangerang",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.1644,
+    "lng": 106.6411
+  },
+  {
+    "kotaId": "1108",
+    "zoneName": "Kota Tangerang Selatan",
+    "province": "Banten",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.3216,
+    "lng": 106.7077
+  },
+  {
+    "kotaId": "1201",
+    "zoneName": "Kab. Bandung",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.0219,
+    "lng": 107.5276
+  },
+  {
+    "kotaId": "1202",
+    "zoneName": "Kab. Bandung Barat",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8652,
+    "lng": 107.492
+  },
+  {
+    "kotaId": "1203",
+    "zoneName": "Kab. Bekasi",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.2474,
+    "lng": 107.1485
+  },
+  {
+    "kotaId": "1204",
+    "zoneName": "Kab. Bogor",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.4795,
+    "lng": 106.8247
+  },
+  {
+    "kotaId": "1205",
+    "zoneName": "Kab. Ciamis",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3259,
+    "lng": 108.3514
+  },
+  {
+    "kotaId": "1206",
+    "zoneName": "Kab. Cianjur",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8227,
+    "lng": 107.1395
+  },
+  {
+    "kotaId": "1207",
+    "zoneName": "Kab. Cirebon",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.7645,
+    "lng": 108.4786
+  },
+  {
+    "kotaId": "1208",
+    "zoneName": "Kab. Garut",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.2027,
+    "lng": 107.8861
+  },
+  {
+    "kotaId": "1209",
+    "zoneName": "Kab. Indramayu",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.3271,
+    "lng": 108.3232
+  },
+  {
+    "kotaId": "1210",
+    "zoneName": "Kab. Karawang",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.3016,
+    "lng": 107.3049
+  },
+  {
+    "kotaId": "1211",
+    "zoneName": "Kab. Kuningan",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9759,
+    "lng": 108.4831
+  },
+  {
+    "kotaId": "1212",
+    "zoneName": "Kab. Majalengka",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8363,
+    "lng": 108.2276
+  },
+  {
+    "kotaId": "1213",
+    "zoneName": "Kab. Pangandaran",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.6151,
+    "lng": 108.4988
+  },
+  {
+    "kotaId": "1214",
+    "zoneName": "Kab. Purwakarta",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.5562,
+    "lng": 107.4413
+  },
+  {
+    "kotaId": "1215",
+    "zoneName": "Kab. Subang",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.5713,
+    "lng": 107.7624
+  },
+  {
+    "kotaId": "1216",
+    "zoneName": "Kab. Sukabumi",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9892,
+    "lng": 106.5502
+  },
+  {
+    "kotaId": "1217",
+    "zoneName": "Kab. Sumedang",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8612,
+    "lng": 107.9206
+  },
+  {
+    "kotaId": "1218",
+    "zoneName": "Kab. Tasikmalaya",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.361,
+    "lng": 108.1131
+  },
+  {
+    "kotaId": "1219",
+    "zoneName": "Kota Bandung",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9107,
+    "lng": 107.6099
+  },
+  {
+    "kotaId": "1220",
+    "zoneName": "Kota Banjar",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3622,
+    "lng": 108.5596
+  },
+  {
+    "kotaId": "1221",
+    "zoneName": "Kota Bekasi",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.236,
+    "lng": 106.9942
+  },
+  {
+    "kotaId": "1222",
+    "zoneName": "Kota Bogor",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.5951,
+    "lng": 106.7941
+  },
+  {
+    "kotaId": "1223",
+    "zoneName": "Kota Cimahi",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8708,
+    "lng": 107.5552
+  },
+  {
+    "kotaId": "1224",
+    "zoneName": "Kota Cirebon",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.7067,
+    "lng": 108.5582
+  },
+  {
+    "kotaId": "1225",
+    "zoneName": "Kota Depok",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.3942,
+    "lng": 106.8227
+  },
+  {
+    "kotaId": "1226",
+    "zoneName": "Kota Sukabumi",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9176,
+    "lng": 106.9319
+  },
+  {
+    "kotaId": "1227",
+    "zoneName": "Kota Tasikmalaya",
+    "province": "Jawa Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3161,
+    "lng": 108.197
+  },
+  {
+    "kotaId": "1301",
+    "zoneName": "Kota Jakarta",
+    "province": "Daerah Khusus Ibukota Jakarta",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.1778,
+    "lng": 106.8284
+  },
+  {
+    "kotaId": "1302",
+    "zoneName": "Kab. Kepulauan Seribu",
+    "province": "Daerah Khusus Ibukota Jakarta",
+    "timezone": "Asia/Jakarta",
+    "lat": -5.7465,
+    "lng": 106.6132
+  },
+  {
+    "kotaId": "1401",
+    "zoneName": "Kab. Banjarnegara",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3957,
+    "lng": 109.6961
+  },
+  {
+    "kotaId": "1402",
+    "zoneName": "Kab. Banyumas",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.4228,
+    "lng": 109.2301
+  },
+  {
+    "kotaId": "1403",
+    "zoneName": "Kab. Batang",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9107,
+    "lng": 109.7297
+  },
+  {
+    "kotaId": "1404",
+    "zoneName": "Kab. Blora",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9697,
+    "lng": 111.4149
+  },
+  {
+    "kotaId": "1405",
+    "zoneName": "Kab. Boyolali",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.5457,
+    "lng": 110.6106
+  },
+  {
+    "kotaId": "1406",
+    "zoneName": "Kab. Brebes",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8701,
+    "lng": 109.0392
+  },
+  {
+    "kotaId": "1407",
+    "zoneName": "Kab. Cilacap",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.7256,
+    "lng": 109.0095
+  },
+  {
+    "kotaId": "1408",
+    "zoneName": "Kab. Demak",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8914,
+    "lng": 110.6384
+  },
+  {
+    "kotaId": "1409",
+    "zoneName": "Kab. Grobogan",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.0821,
+    "lng": 110.9174
+  },
+  {
+    "kotaId": "1410",
+    "zoneName": "Kab. Jepara",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.5901,
+    "lng": 110.6681
+  },
+  {
+    "kotaId": "1411",
+    "zoneName": "Kab. Karanganyar",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.5955,
+    "lng": 110.9396
+  },
+  {
+    "kotaId": "1412",
+    "zoneName": "Kab. Kebumen",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.6684,
+    "lng": 109.6537
+  },
+  {
+    "kotaId": "1413",
+    "zoneName": "Kab. Kendal",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9228,
+    "lng": 110.2036
+  },
+  {
+    "kotaId": "1414",
+    "zoneName": "Kab. Klaten",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.7124,
+    "lng": 110.5921
+  },
+  {
+    "kotaId": "1415",
+    "zoneName": "Kab. Kudus",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8057,
+    "lng": 110.8422
+  },
+  {
+    "kotaId": "1416",
+    "zoneName": "Kab. Magelang",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.597,
+    "lng": 110.2235
+  },
+  {
+    "kotaId": "1417",
+    "zoneName": "Kab. Pati",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.7522,
+    "lng": 111.0399
+  },
+  {
+    "kotaId": "1418",
+    "zoneName": "Kab. Pekalongan",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.025,
+    "lng": 109.5911
+  },
+  {
+    "kotaId": "1419",
+    "zoneName": "Kab. Pemalang",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8932,
+    "lng": 109.3807
+  },
+  {
+    "kotaId": "1420",
+    "zoneName": "Kab. Purbalingga",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3888,
+    "lng": 109.3641
+  },
+  {
+    "kotaId": "1421",
+    "zoneName": "Kab. Purworejo",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.714,
+    "lng": 110.0083
+  },
+  {
+    "kotaId": "1422",
+    "zoneName": "Kab. Rembang",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.7035,
+    "lng": 111.3426
+  },
+  {
+    "kotaId": "1423",
+    "zoneName": "Kab. Semarang",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.129,
+    "lng": 110.4041
+  },
+  {
+    "kotaId": "1424",
+    "zoneName": "Kab. Sragen",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.4264,
+    "lng": 111.0232
+  },
+  {
+    "kotaId": "1425",
+    "zoneName": "Kab. Sukoharjo",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.6646,
+    "lng": 110.8359
+  },
+  {
+    "kotaId": "1426",
+    "zoneName": "Kab. Tegal",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9954,
+    "lng": 109.1279
+  },
+  {
+    "kotaId": "1427",
+    "zoneName": "Kab. Temanggung",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3153,
+    "lng": 110.1819
+  },
+  {
+    "kotaId": "1428",
+    "zoneName": "Kab. Wonogiri",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.8151,
+    "lng": 110.9257
+  },
+  {
+    "kotaId": "1429",
+    "zoneName": "Kab. Wonosobo",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3583,
+    "lng": 109.9052
+  },
+  {
+    "kotaId": "1430",
+    "zoneName": "Kota Magelang",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.5037,
+    "lng": 110.2215
+  },
+  {
+    "kotaId": "1431",
+    "zoneName": "Kota Pekalongan",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8969,
+    "lng": 109.6621
+  },
+  {
+    "kotaId": "1432",
+    "zoneName": "Kota Salatiga",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.3304,
+    "lng": 110.5008
+  },
+  {
+    "kotaId": "1433",
+    "zoneName": "Kota Semarang",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.9817,
+    "lng": 110.4122
+  },
+  {
+    "kotaId": "1434",
+    "zoneName": "Kota Surakarta",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.5693,
+    "lng": 110.8295
+  },
+  {
+    "kotaId": "1435",
+    "zoneName": "Kota Tegal",
+    "province": "Jawa Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8704,
+    "lng": 109.1374
+  },
+  {
+    "kotaId": "1501",
+    "zoneName": "Kab. Bantul",
+    "province": "Daerah Istimewa Yogyakarta",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.8862,
+    "lng": 110.3278
+  },
+  {
+    "kotaId": "1502",
+    "zoneName": "Kab. Gunungkidul",
+    "province": "Daerah Istimewa Yogyakarta",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.9641,
+    "lng": 110.6015
+  },
+  {
+    "kotaId": "1503",
+    "zoneName": "Kab. Kulon Progo",
+    "province": "Daerah Istimewa Yogyakarta",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.8578,
+    "lng": 110.1592
+  },
+  {
+    "kotaId": "1504",
+    "zoneName": "Kab. Sleman",
+    "province": "Daerah Istimewa Yogyakarta",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.7165,
+    "lng": 110.3558
+  },
+  {
+    "kotaId": "1505",
+    "zoneName": "Kota Yogyakarta",
+    "province": "Daerah Istimewa Yogyakarta",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.7999,
+    "lng": 110.3914
+  },
+  {
+    "kotaId": "1601",
+    "zoneName": "Kab. Bangkalan",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.0464,
+    "lng": 112.7371
+  },
+  {
+    "kotaId": "1602",
+    "zoneName": "Kab. Banyuwangi",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.223,
+    "lng": 114.3664
+  },
+  {
+    "kotaId": "1603",
+    "zoneName": "Kab. Blitar",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.1239,
+    "lng": 112.2131
+  },
+  {
+    "kotaId": "1604",
+    "zoneName": "Kab. Bojonegoro",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.1499,
+    "lng": 111.8815
+  },
+  {
+    "kotaId": "1605",
+    "zoneName": "Kab. Bondowoso",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.9144,
+    "lng": 113.8219
+  },
+  {
+    "kotaId": "1606",
+    "zoneName": "Kab. Gresik",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.1706,
+    "lng": 112.5997
+  },
+  {
+    "kotaId": "1607",
+    "zoneName": "Kab. Jember",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.1697,
+    "lng": 113.7022
+  },
+  {
+    "kotaId": "1608",
+    "zoneName": "Kab. Jombang",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.5564,
+    "lng": 112.2346
+  },
+  {
+    "kotaId": "1609",
+    "zoneName": "Kab. Kediri",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.8022,
+    "lng": 112.0411
+  },
+  {
+    "kotaId": "1610",
+    "zoneName": "Kab. Lamongan",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.121,
+    "lng": 112.4154
+  },
+  {
+    "kotaId": "1611",
+    "zoneName": "Kab. Lumajang",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.1352,
+    "lng": 113.2244
+  },
+  {
+    "kotaId": "1612",
+    "zoneName": "Kab. Madiun",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.5385,
+    "lng": 111.6535
+  },
+  {
+    "kotaId": "1613",
+    "zoneName": "Kab. Magetan",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.6562,
+    "lng": 111.3293
+  },
+  {
+    "kotaId": "1614",
+    "zoneName": "Kab. Malang",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.1055,
+    "lng": 112.5733
+  },
+  {
+    "kotaId": "1615",
+    "zoneName": "Kab. Mojokerto",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.4628,
+    "lng": 112.4334
+  },
+  {
+    "kotaId": "1616",
+    "zoneName": "Kab. Nganjuk",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.602,
+    "lng": 111.9019
+  },
+  {
+    "kotaId": "1617",
+    "zoneName": "Kab. Ngawi",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.4013,
+    "lng": 111.4454
+  },
+  {
+    "kotaId": "1618",
+    "zoneName": "Kab. Pacitan",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.1945,
+    "lng": 111.1032
+  },
+  {
+    "kotaId": "1619",
+    "zoneName": "Kab. Pamekasan",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.1569,
+    "lng": 113.4719
+  },
+  {
+    "kotaId": "1620",
+    "zoneName": "Kab. Pasuruan",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.649,
+    "lng": 112.9052
+  },
+  {
+    "kotaId": "1621",
+    "zoneName": "Kab. Ponorogo",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.8709,
+    "lng": 111.4625
+  },
+  {
+    "kotaId": "1622",
+    "zoneName": "Kab. Probolinggo",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.7618,
+    "lng": 113.416
+  },
+  {
+    "kotaId": "1623",
+    "zoneName": "Kab. Sampang",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.1875,
+    "lng": 113.2373
+  },
+  {
+    "kotaId": "1624",
+    "zoneName": "Kab. Sidoarjo",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.4472,
+    "lng": 112.7181
+  },
+  {
+    "kotaId": "1625",
+    "zoneName": "Kab. Situbondo",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.7073,
+    "lng": 114.0018
+  },
+  {
+    "kotaId": "1626",
+    "zoneName": "Kab. Sumenep",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.014,
+    "lng": 113.8635
+  },
+  {
+    "kotaId": "1627",
+    "zoneName": "Kab. Trenggalek",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.0479,
+    "lng": 111.7092
+  },
+  {
+    "kotaId": "1628",
+    "zoneName": "Kab. Tuban",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.8961,
+    "lng": 112.0651
+  },
+  {
+    "kotaId": "1629",
+    "zoneName": "Kab. Tulungagung",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.0644,
+    "lng": 111.9007
+  },
+  {
+    "kotaId": "1630",
+    "zoneName": "Kota Batu",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.8625,
+    "lng": 112.5134
+  },
+  {
+    "kotaId": "1631",
+    "zoneName": "Kota Blitar",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -8.0992,
+    "lng": 112.1646
+  },
+  {
+    "kotaId": "1632",
+    "zoneName": "Kota Kediri",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.8122,
+    "lng": 112.0143
+  },
+  {
+    "kotaId": "1633",
+    "zoneName": "Kota Madiun",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.6244,
+    "lng": 111.5206
+  },
+  {
+    "kotaId": "1634",
+    "zoneName": "Kota Malang",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.9778,
+    "lng": 112.6338
+  },
+  {
+    "kotaId": "1635",
+    "zoneName": "Kota Mojokerto",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.4628,
+    "lng": 112.4334
+  },
+  {
+    "kotaId": "1636",
+    "zoneName": "Kota Pasuruan",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.6474,
+    "lng": 112.9086
+  },
+  {
+    "kotaId": "1637",
+    "zoneName": "Kota Probolinggo",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.7537,
+    "lng": 113.2142
+  },
+  {
+    "kotaId": "1638",
+    "zoneName": "Kota Surabaya",
+    "province": "Jawa Timur",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.2589,
+    "lng": 112.747
+  },
+  {
+    "kotaId": "1701",
+    "zoneName": "Kab. Badung",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.6019,
+    "lng": 115.1791
+  },
+  {
+    "kotaId": "1702",
+    "zoneName": "Kab. Bangli",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.4618,
+    "lng": 115.3525
+  },
+  {
+    "kotaId": "1703",
+    "zoneName": "Kab. Buleleng",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.1252,
+    "lng": 115.0928
+  },
+  {
+    "kotaId": "1704",
+    "zoneName": "Kab. Gianyar",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.5409,
+    "lng": 115.3241
+  },
+  {
+    "kotaId": "1705",
+    "zoneName": "Kab. Jembrana",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.3573,
+    "lng": 114.6369
+  },
+  {
+    "kotaId": "1706",
+    "zoneName": "Kab. Karangasem",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.4388,
+    "lng": 115.6122
+  },
+  {
+    "kotaId": "1707",
+    "zoneName": "Kab. Klungkung",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.5344,
+    "lng": 115.403
+  },
+  {
+    "kotaId": "1708",
+    "zoneName": "Kab. Tabanan",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.5395,
+    "lng": 115.131
+  },
+  {
+    "kotaId": "1709",
+    "zoneName": "Kota Denpasar",
+    "province": "Bali",
+    "timezone": "Asia/Makassar",
+    "lat": -8.6545,
+    "lng": 115.2165
+  },
+  {
+    "kotaId": "1801",
+    "zoneName": "Kab. Bima",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.5565,
+    "lng": 118.6702
+  },
+  {
+    "kotaId": "1802",
+    "zoneName": "Kab. Dompu",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.5341,
+    "lng": 118.4647
+  },
+  {
+    "kotaId": "1803",
+    "zoneName": "Kab. Lombok Barat",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.6814,
+    "lng": 116.1367
+  },
+  {
+    "kotaId": "1804",
+    "zoneName": "Kab. Lombok Tengah",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.7061,
+    "lng": 116.27
+  },
+  {
+    "kotaId": "1805",
+    "zoneName": "Kab. Lombok Timur",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.6509,
+    "lng": 116.5297
+  },
+  {
+    "kotaId": "1806",
+    "zoneName": "Kab. Lombok Utara",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.3563,
+    "lng": 116.1593
+  },
+  {
+    "kotaId": "1807",
+    "zoneName": "Kab. Sumbawa",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.4895,
+    "lng": 117.4197
+  },
+  {
+    "kotaId": "1808",
+    "zoneName": "Kab. Sumbawa Barat",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.7539,
+    "lng": 116.8543
+  },
+  {
+    "kotaId": "1809",
+    "zoneName": "Kota Bima",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.4617,
+    "lng": 118.7487
+  },
+  {
+    "kotaId": "1810",
+    "zoneName": "Kota Mataram",
+    "province": "Nusa Tenggara Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -8.5827,
+    "lng": 116.1081
+  },
+  {
+    "kotaId": "1901",
+    "zoneName": "Kab. Alor",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.2093,
+    "lng": 124.5735
+  },
+  {
+    "kotaId": "1902",
+    "zoneName": "Kab. Belu",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.1059,
+    "lng": 124.8736
+  },
+  {
+    "kotaId": "1903",
+    "zoneName": "Kab. Ende",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.8434,
+    "lng": 121.6622
+  },
+  {
+    "kotaId": "1904",
+    "zoneName": "Kab. Flores Timur",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.3265,
+    "lng": 123.0031
+  },
+  {
+    "kotaId": "1905",
+    "zoneName": "Kab. Kupang",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -10.0728,
+    "lng": 123.8645
+  },
+  {
+    "kotaId": "1906",
+    "zoneName": "Kab. Lembata",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.3599,
+    "lng": 123.4592
+  },
+  {
+    "kotaId": "1907",
+    "zoneName": "Kab. Malaka",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.4446,
+    "lng": 124.9176
+  },
+  {
+    "kotaId": "1908",
+    "zoneName": "Kab. Manggarai",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.6114,
+    "lng": 120.4643
+  },
+  {
+    "kotaId": "1909",
+    "zoneName": "Kab. Manggarai Barat",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.496,
+    "lng": 119.8943
+  },
+  {
+    "kotaId": "1910",
+    "zoneName": "Kab. Manggarai Timur",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.7495,
+    "lng": 120.6086
+  },
+  {
+    "kotaId": "1911",
+    "zoneName": "Kab. Ngada",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.7852,
+    "lng": 120.9747
+  },
+  {
+    "kotaId": "1912",
+    "zoneName": "Kab. Nagekeo",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.5755,
+    "lng": 121.2811
+  },
+  {
+    "kotaId": "1913",
+    "zoneName": "Kab. Rote Ndao",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -10.7578,
+    "lng": 123.0626
+  },
+  {
+    "kotaId": "1914",
+    "zoneName": "Kab. Sabu Raijua",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -10.4528,
+    "lng": 121.878
+  },
+  {
+    "kotaId": "1915",
+    "zoneName": "Kab. Sikka",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -8.6166,
+    "lng": 122.2081
+  },
+  {
+    "kotaId": "1916",
+    "zoneName": "Kab. Sumba Barat",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.6473,
+    "lng": 119.394
+  },
+  {
+    "kotaId": "1917",
+    "zoneName": "Kab. Sumba Barat Daya",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.3917,
+    "lng": 119.181
+  },
+  {
+    "kotaId": "1918",
+    "zoneName": "Kab. Sumba Tengah",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.6227,
+    "lng": 119.6004
+  },
+  {
+    "kotaId": "1919",
+    "zoneName": "Kab. Sumba Timur",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.6608,
+    "lng": 120.2613
+  },
+  {
+    "kotaId": "1920",
+    "zoneName": "Kab. Timor Tengah Selatan",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.8518,
+    "lng": 124.2665
+  },
+  {
+    "kotaId": "1921",
+    "zoneName": "Kab. Timor Tengah Utara",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -9.4569,
+    "lng": 124.4751
+  },
+  {
+    "kotaId": "1922",
+    "zoneName": "Kota Kupang",
+    "province": "Nusa Tenggara Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -10.1539,
+    "lng": 123.6194
+  },
+  {
+    "kotaId": "2001",
+    "zoneName": "Kab. Bengkayang",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.8691,
+    "lng": 109.4975
+  },
+  {
+    "kotaId": "2002",
+    "zoneName": "Kab. Kapuas Hulu",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.8793,
+    "lng": 112.9254
+  },
+  {
+    "kotaId": "2003",
+    "zoneName": "Kab. Kayong Utara",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.2533,
+    "lng": 109.9544
+  },
+  {
+    "kotaId": "2004",
+    "zoneName": "Kab. Ketapang",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.8442,
+    "lng": 109.9789
+  },
+  {
+    "kotaId": "2005",
+    "zoneName": "Kab. Kubu Raya",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.1269,
+    "lng": 109.404
+  },
+  {
+    "kotaId": "2006",
+    "zoneName": "Kab. Landak",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.3748,
+    "lng": 109.9383
+  },
+  {
+    "kotaId": "2007",
+    "zoneName": "Kab. Melawi",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.3769,
+    "lng": 111.7644
+  },
+  {
+    "kotaId": "2008",
+    "zoneName": "Kab. Mempawah",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.3507,
+    "lng": 108.9625
+  },
+  {
+    "kotaId": "2009",
+    "zoneName": "Kab. Sambas",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 1.3611,
+    "lng": 109.3285
+  },
+  {
+    "kotaId": "2010",
+    "zoneName": "Kab. Sanggau",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.1235,
+    "lng": 110.596
+  },
+  {
+    "kotaId": "2011",
+    "zoneName": "Kab. Sekadau",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.0072,
+    "lng": 110.9547
+  },
+  {
+    "kotaId": "2012",
+    "zoneName": "Kab. Sintang",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.0787,
+    "lng": 111.4955
+  },
+  {
+    "kotaId": "2013",
+    "zoneName": "Kota Pontianak",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.0221,
+    "lng": 109.3381
+  },
+  {
+    "kotaId": "2014",
+    "zoneName": "Kota Singkawang",
+    "province": "Kalimantan Barat",
+    "timezone": "Asia/Jakarta",
+    "lat": 0.9048,
+    "lng": 108.9774
+  },
+  {
+    "kotaId": "2101",
+    "zoneName": "Kab. Balangan",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.3636,
+    "lng": 115.4711
+  },
+  {
+    "kotaId": "2102",
+    "zoneName": "Kab. Banjar",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.4087,
+    "lng": 114.8482
+  },
+  {
+    "kotaId": "2103",
+    "zoneName": "Kab. Barito Kuala",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.9783,
+    "lng": 114.7658
+  },
+  {
+    "kotaId": "2104",
+    "zoneName": "Kab. Hulu Sungai Selatan",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.7865,
+    "lng": 115.2659
+  },
+  {
+    "kotaId": "2105",
+    "zoneName": "Kab. Hulu Sungai Tengah",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.5848,
+    "lng": 115.3845
+  },
+  {
+    "kotaId": "2106",
+    "zoneName": "Kab. Hulu Sungai Utara",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.4189,
+    "lng": 115.2543
+  },
+  {
+    "kotaId": "2107",
+    "zoneName": "Kab. Kotabaru",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.2362,
+    "lng": 116.228
+  },
+  {
+    "kotaId": "2108",
+    "zoneName": "Kab. Tabalong",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.1644,
+    "lng": 115.3824
+  },
+  {
+    "kotaId": "2109",
+    "zoneName": "Kab. Tanah Bumbu",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.4832,
+    "lng": 115.9468
+  },
+  {
+    "kotaId": "2110",
+    "zoneName": "Kab. Tanah Laut",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.7995,
+    "lng": 114.7826
+  },
+  {
+    "kotaId": "2111",
+    "zoneName": "Kab. Tapin",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.9321,
+    "lng": 115.1633
+  },
+  {
+    "kotaId": "2112",
+    "zoneName": "Kota Banjarbaru",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.4386,
+    "lng": 114.8311
+  },
+  {
+    "kotaId": "2113",
+    "zoneName": "Kota Banjarmasin",
+    "province": "Kalimantan Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.3275,
+    "lng": 114.589
+  },
+  {
+    "kotaId": "2201",
+    "zoneName": "Kab. Barito Selatan",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.719,
+    "lng": 114.8451
+  },
+  {
+    "kotaId": "2202",
+    "zoneName": "Kab. Barito Timur",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.1153,
+    "lng": 115.1692
+  },
+  {
+    "kotaId": "2203",
+    "zoneName": "Kab. Barito Utara",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.9521,
+    "lng": 114.8985
+  },
+  {
+    "kotaId": "2204",
+    "zoneName": "Kab. Gunung Mas",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.1273,
+    "lng": 113.8439
+  },
+  {
+    "kotaId": "2205",
+    "zoneName": "Kab. Kapuas",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.9645,
+    "lng": 114.4161
+  },
+  {
+    "kotaId": "2206",
+    "zoneName": "Kab. Katingan",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -1.8807,
+    "lng": 113.3992
+  },
+  {
+    "kotaId": "2207",
+    "zoneName": "Kab. Kotawaringin Barat",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.6922,
+    "lng": 111.6343
+  },
+  {
+    "kotaId": "2208",
+    "zoneName": "Kab. Kotawaringin Timur",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.5375,
+    "lng": 112.941
+  },
+  {
+    "kotaId": "2209",
+    "zoneName": "Kab. Lamandau",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.1848,
+    "lng": 111.4276
+  },
+  {
+    "kotaId": "2210",
+    "zoneName": "Kab. Murung Raya",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -0.6402,
+    "lng": 114.5687
+  },
+  {
+    "kotaId": "2211",
+    "zoneName": "Kab. Pulang Pisau",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.7164,
+    "lng": 114.3047
+  },
+  {
+    "kotaId": "2212",
+    "zoneName": "Kab. Sukamara",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.7605,
+    "lng": 111.1766
+  },
+  {
+    "kotaId": "2213",
+    "zoneName": "Kab. Seruyan",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -3.4138,
+    "lng": 112.5417
+  },
+  {
+    "kotaId": "2214",
+    "zoneName": "Kota Palangkaraya",
+    "province": "Kalimantan Tengah",
+    "timezone": "Asia/Jakarta",
+    "lat": -2.174,
+    "lng": 113.8803
+  },
+  {
+    "kotaId": "2301",
+    "zoneName": "Kab. Berau",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": 2.15,
+    "lng": 117.5076
+  },
+  {
+    "kotaId": "2302",
+    "zoneName": "Kab. Kutai Barat",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -0.2365,
+    "lng": 115.6964
+  },
+  {
+    "kotaId": "2303",
+    "zoneName": "Kab. Kutai Kartanegara",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -0.4428,
+    "lng": 116.9987
+  },
+  {
+    "kotaId": "2304",
+    "zoneName": "Kab. Kutai Timur",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": 0.5257,
+    "lng": 117.6082
+  },
+  {
+    "kotaId": "2305",
+    "zoneName": "Kab. Mahakam Ulu",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": 0.5057,
+    "lng": 115.2708
+  },
+  {
+    "kotaId": "2306",
+    "zoneName": "Kab. Paser",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -1.9104,
+    "lng": 116.1913
+  },
+  {
+    "kotaId": "2307",
+    "zoneName": "Kab. Penajam Paser Utara",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -1.3082,
+    "lng": 116.7269
+  },
+  {
+    "kotaId": "2308",
+    "zoneName": "Kota Balikpapan",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -1.2763,
+    "lng": 116.8278
+  },
+  {
+    "kotaId": "2309",
+    "zoneName": "Kota Bontang",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": 0.0695,
+    "lng": 117.4442
+  },
+  {
+    "kotaId": "2310",
+    "zoneName": "Kota Samarinda",
+    "province": "Kalimantan Timur",
+    "timezone": "Asia/Makassar",
+    "lat": -0.4914,
+    "lng": 117.146
+  },
+  {
+    "kotaId": "2401",
+    "zoneName": "Kab. Bulungan",
+    "province": "Kalimantan Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 2.8409,
+    "lng": 117.3981
+  },
+  {
+    "kotaId": "2402",
+    "zoneName": "Kab. Malinau",
+    "province": "Kalimantan Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 3.5519,
+    "lng": 116.6221
+  },
+  {
+    "kotaId": "2403",
+    "zoneName": "Kab. Nunukan",
+    "province": "Kalimantan Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 4.0771,
+    "lng": 117.7189
+  },
+  {
+    "kotaId": "2404",
+    "zoneName": "Kab. Tana Tidung",
+    "province": "Kalimantan Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 3.6023,
+    "lng": 116.9028
+  },
+  {
+    "kotaId": "2405",
+    "zoneName": "Kota Tarakan",
+    "province": "Kalimantan Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 3.3137,
+    "lng": 117.6049
+  },
+  {
+    "kotaId": "2501",
+    "zoneName": "Kab. Boalemo",
+    "province": "Gorontalo",
+    "timezone": "Asia/Makassar",
+    "lat": 0.5293,
+    "lng": 122.3475
+  },
+  {
+    "kotaId": "2502",
+    "zoneName": "Kab. Bone Bolango",
+    "province": "Gorontalo",
+    "timezone": "Asia/Makassar",
+    "lat": 0.5574,
+    "lng": 123.1439
+  },
+  {
+    "kotaId": "2503",
+    "zoneName": "Kab. Gorontalo",
+    "province": "Gorontalo",
+    "timezone": "Asia/Makassar",
+    "lat": 0.629,
+    "lng": 122.9809
+  },
+  {
+    "kotaId": "2504",
+    "zoneName": "Kab. Gorontalo Utara",
+    "province": "Gorontalo",
+    "timezone": "Asia/Makassar",
+    "lat": 0.7909,
+    "lng": 122.8687
+  },
+  {
+    "kotaId": "2505",
+    "zoneName": "Kab. Pohuwato",
+    "province": "Gorontalo",
+    "timezone": "Asia/Makassar",
+    "lat": 0.7055,
+    "lng": 121.7195
+  },
+  {
+    "kotaId": "2506",
+    "zoneName": "Kota Gorontalo",
+    "province": "Gorontalo",
+    "timezone": "Asia/Makassar",
+    "lat": 0.5319,
+    "lng": 123.0595
+  },
+  {
+    "kotaId": "2601",
+    "zoneName": "Kab. Bantaeng",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.5532,
+    "lng": 119.9672
+  },
+  {
+    "kotaId": "2602",
+    "zoneName": "Kab. Barru",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -4.414,
+    "lng": 119.6173
+  },
+  {
+    "kotaId": "2603",
+    "zoneName": "Kab. Bone",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -4.5393,
+    "lng": 120.3093
+  },
+  {
+    "kotaId": "2604",
+    "zoneName": "Kab. Bulukumba",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.5582,
+    "lng": 120.1931
+  },
+  {
+    "kotaId": "2605",
+    "zoneName": "Kab. Enrekang",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.5883,
+    "lng": 119.7703
+  },
+  {
+    "kotaId": "2606",
+    "zoneName": "Kab. Gowa",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.1998,
+    "lng": 119.4532
+  },
+  {
+    "kotaId": "2607",
+    "zoneName": "Kab. Jeneponto",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.6769,
+    "lng": 119.7494
+  },
+  {
+    "kotaId": "2608",
+    "zoneName": "Kab. Kepulauan Selayar",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -6.1202,
+    "lng": 120.4663
+  },
+  {
+    "kotaId": "2609",
+    "zoneName": "Kab. Luwu",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.3947,
+    "lng": 120.3655
+  },
+  {
+    "kotaId": "2610",
+    "zoneName": "Kab. Luwu Timur",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.6162,
+    "lng": 121.1241
+  },
+  {
+    "kotaId": "2611",
+    "zoneName": "Kab. Luwu Utara",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.5499,
+    "lng": 120.3462
+  },
+  {
+    "kotaId": "2612",
+    "zoneName": "Kab. Maros",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.0161,
+    "lng": 119.5745
+  },
+  {
+    "kotaId": "2613",
+    "zoneName": "Kab. Pangkajene Dan Kepulauan",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -4.8457,
+    "lng": 119.5598
+  },
+  {
+    "kotaId": "2614",
+    "zoneName": "Kab. Pinrang",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.8093,
+    "lng": 119.65
+  },
+  {
+    "kotaId": "2615",
+    "zoneName": "Kab. Sidenreng Rappang",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.9331,
+    "lng": 119.7693
+  },
+  {
+    "kotaId": "2616",
+    "zoneName": "Kab. Sinjai",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.1199,
+    "lng": 120.2354
+  },
+  {
+    "kotaId": "2617",
+    "zoneName": "Kab. Soppeng",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -4.3644,
+    "lng": 119.8978
+  },
+  {
+    "kotaId": "2618",
+    "zoneName": "Kab. Takalar",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.4255,
+    "lng": 119.4406
+  },
+  {
+    "kotaId": "2619",
+    "zoneName": "Kab. Tana Toraja",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.0865,
+    "lng": 119.8571
+  },
+  {
+    "kotaId": "2620",
+    "zoneName": "Kab. Toraja Utara",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -2.9736,
+    "lng": 119.8948
+  },
+  {
+    "kotaId": "2621",
+    "zoneName": "Kab. Wajo",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -4.1121,
+    "lng": 120.0272
+  },
+  {
+    "kotaId": "2622",
+    "zoneName": "Kota Makassar",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -5.1332,
+    "lng": 119.4078
+  },
+  {
+    "kotaId": "2623",
+    "zoneName": "Kota Palopo",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -3.0084,
+    "lng": 120.2016
+  },
+  {
+    "kotaId": "2624",
+    "zoneName": "Kota Parepare",
+    "province": "Sulawesi Selatan",
+    "timezone": "Asia/Makassar",
+    "lat": -4.0278,
+    "lng": 119.6333
+  },
+  {
+    "kotaId": "2701",
+    "zoneName": "Kab. Bombana",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.7472,
+    "lng": 122.0111
+  },
+  {
+    "kotaId": "2702",
+    "zoneName": "Kab. Buton",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -5.4958,
+    "lng": 122.8401
+  },
+  {
+    "kotaId": "2703",
+    "zoneName": "Kab. Buton Selatan",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -5.6082,
+    "lng": 122.6006
+  },
+  {
+    "kotaId": "2704",
+    "zoneName": "Kab. Buton Tengah",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -5.3164,
+    "lng": 122.532
+  },
+  {
+    "kotaId": "2705",
+    "zoneName": "Kab. Buton Utara",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.801,
+    "lng": 122.9831
+  },
+  {
+    "kotaId": "2706",
+    "zoneName": "Kab. Kolaka",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.0608,
+    "lng": 121.6161
+  },
+  {
+    "kotaId": "2707",
+    "zoneName": "Kab. Kolaka Timur",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.0005,
+    "lng": 121.8619
+  },
+  {
+    "kotaId": "2708",
+    "zoneName": "Kab. Kolaka Utara",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -3.4901,
+    "lng": 120.8875
+  },
+  {
+    "kotaId": "2709",
+    "zoneName": "Kab. Konawe",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -3.8542,
+    "lng": 122.0427
+  },
+  {
+    "kotaId": "2710",
+    "zoneName": "Kab. Konawe Kepulauan",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.0526,
+    "lng": 122.9886
+  },
+  {
+    "kotaId": "2711",
+    "zoneName": "Kab. Konawe Selatan",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.332,
+    "lng": 122.2813
+  },
+  {
+    "kotaId": "2712",
+    "zoneName": "Kab. Konawe Utara",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -3.5124,
+    "lng": 122.1107
+  },
+  {
+    "kotaId": "2713",
+    "zoneName": "Kab. Muna",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.7979,
+    "lng": 122.719
+  },
+  {
+    "kotaId": "2714",
+    "zoneName": "Kab. Muna Barat",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -4.7917,
+    "lng": 122.4942
+  },
+  {
+    "kotaId": "2715",
+    "zoneName": "Kab. Wakatobi",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -5.3285,
+    "lng": 123.5389
+  },
+  {
+    "kotaId": "2716",
+    "zoneName": "Kota Bau-Bau",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -5.4851,
+    "lng": 122.5848
+  },
+  {
+    "kotaId": "2717",
+    "zoneName": "Kota Kendari",
+    "province": "Sulawesi Tenggara",
+    "timezone": "Asia/Makassar",
+    "lat": -3.9729,
+    "lng": 122.5117
+  },
+  {
+    "kotaId": "2801",
+    "zoneName": "Kab. Banggai",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -0.9943,
+    "lng": 122.7885
+  },
+  {
+    "kotaId": "2802",
+    "zoneName": "Kab. Banggai Kepulauan",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -1.3119,
+    "lng": 123.2984
+  },
+  {
+    "kotaId": "2803",
+    "zoneName": "Kab. Banggai Laut",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -1.6063,
+    "lng": 123.4964
+  },
+  {
+    "kotaId": "2804",
+    "zoneName": "Kab. Buol",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": 1.1691,
+    "lng": 121.4098
+  },
+  {
+    "kotaId": "2805",
+    "zoneName": "Kab. Donggala",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -0.6785,
+    "lng": 119.7526
+  },
+  {
+    "kotaId": "2806",
+    "zoneName": "Kab. Morowali",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -2.4809,
+    "lng": 121.9343
+  },
+  {
+    "kotaId": "2807",
+    "zoneName": "Kab. Morowali Utara",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -1.9773,
+    "lng": 121.3355
+  },
+  {
+    "kotaId": "2808",
+    "zoneName": "Kab. Parigi Moutong",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -0.8054,
+    "lng": 120.1603
+  },
+  {
+    "kotaId": "2809",
+    "zoneName": "Kab. Poso",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -1.3952,
+    "lng": 120.7548
+  },
+  {
+    "kotaId": "2810",
+    "zoneName": "Kab. Sigi",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -1.0474,
+    "lng": 119.9503
+  },
+  {
+    "kotaId": "2811",
+    "zoneName": "Kab. Tojo Una-Una",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -0.9147,
+    "lng": 121.5885
+  },
+  {
+    "kotaId": "2812",
+    "zoneName": "Kab. Toli-Toli",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": 1.0185,
+    "lng": 120.798
+  },
+  {
+    "kotaId": "2813",
+    "zoneName": "Kota Palu",
+    "province": "Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "lat": -0.9,
+    "lng": 119.891
+  },
+  {
+    "kotaId": "2901",
+    "zoneName": "Kab. Bolaang Mongondow",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 0.8706,
+    "lng": 124.0244
+  },
+  {
+    "kotaId": "2902",
+    "zoneName": "Kab. Bolaang Mongondow Selatan",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 0.3835,
+    "lng": 124.0479
+  },
+  {
+    "kotaId": "2903",
+    "zoneName": "Kab. Bolaang Mongondow Timur",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 0.7685,
+    "lng": 124.6132
+  },
+  {
+    "kotaId": "2904",
+    "zoneName": "Kab. Bolaang Mongondow Utara",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 0.9065,
+    "lng": 123.2591
+  },
+  {
+    "kotaId": "2905",
+    "zoneName": "Kab. Kepulauan Sangihe",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 3.6125,
+    "lng": 125.4996
+  },
+  {
+    "kotaId": "2906",
+    "zoneName": "Kab. Kepulauan Siau Tagulandang Biaro",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 2.7446,
+    "lng": 125.3623
+  },
+  {
+    "kotaId": "2907",
+    "zoneName": "Kab. Kepulauan Talaud",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 4.0058,
+    "lng": 126.6819
+  },
+  {
+    "kotaId": "2908",
+    "zoneName": "Kab. Minahasa",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 1.3008,
+    "lng": 124.9109
+  },
+  {
+    "kotaId": "2909",
+    "zoneName": "Kab. Minahasa Selatan",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 1.2133,
+    "lng": 124.5972
+  },
+  {
+    "kotaId": "2910",
+    "zoneName": "Kab. Minahasa Tenggara",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 1.0418,
+    "lng": 124.7976
+  },
+  {
+    "kotaId": "2911",
+    "zoneName": "Kab. Minahasa Utara",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 1.4591,
+    "lng": 124.9747
+  },
+  {
+    "kotaId": "2912",
+    "zoneName": "Kota Bitung",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 1.4454,
+    "lng": 125.182
+  },
+  {
+    "kotaId": "2913",
+    "zoneName": "Kota Kotamobagu",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 0.7435,
+    "lng": 124.3127
+  },
+  {
+    "kotaId": "2914",
+    "zoneName": "Kota Manado",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 1.4846,
+    "lng": 124.8491
+  },
+  {
+    "kotaId": "2915",
+    "zoneName": "Kota Tomohon",
+    "province": "Sulawesi Utara",
+    "timezone": "Asia/Makassar",
+    "lat": 1.3145,
+    "lng": 124.8274
+  },
+  {
+    "kotaId": "3001",
+    "zoneName": "Kab. Majene",
+    "province": "Sulawesi Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -3.5481,
+    "lng": 118.9593
+  },
+  {
+    "kotaId": "3002",
+    "zoneName": "Kab. Mamasa",
+    "province": "Sulawesi Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -2.9556,
+    "lng": 119.3629
+  },
+  {
+    "kotaId": "3003",
+    "zoneName": "Kab. Mamuju",
+    "province": "Sulawesi Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -2.6897,
+    "lng": 118.8845
+  },
+  {
+    "kotaId": "3004",
+    "zoneName": "Kab. Mamuju Tengah",
+    "province": "Sulawesi Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -2.0819,
+    "lng": 119.301
+  },
+  {
+    "kotaId": "3005",
+    "zoneName": "Kab. Mamuju Utara",
+    "province": "Sulawesi Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -1.1737,
+    "lng": 119.3772
+  },
+  {
+    "kotaId": "3006",
+    "zoneName": "Kab. Polewali Mandar",
+    "province": "Sulawesi Barat",
+    "timezone": "Asia/Makassar",
+    "lat": -3.4077,
+    "lng": 119.3112
+  },
+  {
+    "kotaId": "3101",
+    "zoneName": "Kab. Buru",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.2592,
+    "lng": 127.1028
+  },
+  {
+    "kotaId": "3102",
+    "zoneName": "Kab. Buru Selatan",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.8378,
+    "lng": 126.7343
+  },
+  {
+    "kotaId": "3103",
+    "zoneName": "Kab. Kepulauan Aru",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -5.7752,
+    "lng": 134.2146
+  },
+  {
+    "kotaId": "3104",
+    "zoneName": "Kab. Maluku Barat Daya",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -8.148,
+    "lng": 127.8016
+  },
+  {
+    "kotaId": "3105",
+    "zoneName": "Kab. Maluku Tengah",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.3043,
+    "lng": 128.9541
+  },
+  {
+    "kotaId": "3106",
+    "zoneName": "Kab. Maluku Tenggara",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -5.6829,
+    "lng": 132.7173
+  },
+  {
+    "kotaId": "3107",
+    "zoneName": "Kab. Maluku Tenggara Barat",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -7.9701,
+    "lng": 131.3123
+  },
+  {
+    "kotaId": "3108",
+    "zoneName": "Kab. Seram Bagian Barat",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.0667,
+    "lng": 128.23
+  },
+  {
+    "kotaId": "3109",
+    "zoneName": "Kab. Seram Bagian Timur",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.1037,
+    "lng": 130.4886
+  },
+  {
+    "kotaId": "3110",
+    "zoneName": "Kota Ambon",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.6943,
+    "lng": 128.1813
+  },
+  {
+    "kotaId": "3111",
+    "zoneName": "Kota Tual",
+    "province": "Maluku",
+    "timezone": "Asia/Jayapura",
+    "lat": -5.6347,
+    "lng": 132.7517
+  },
+  {
+    "kotaId": "3201",
+    "zoneName": "Kab. Halmahera Barat",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 1.0805,
+    "lng": 127.4802
+  },
+  {
+    "kotaId": "3202",
+    "zoneName": "Kab. Halmahera Tengah",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 0.3304,
+    "lng": 127.8703
+  },
+  {
+    "kotaId": "3203",
+    "zoneName": "Kab. Halmahera Utara",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 1.7282,
+    "lng": 127.9922
+  },
+  {
+    "kotaId": "3204",
+    "zoneName": "Kab. Halmahera Selatan",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": -0.6455,
+    "lng": 127.505
+  },
+  {
+    "kotaId": "3205",
+    "zoneName": "Kab. Kepulauan Sula",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.007,
+    "lng": 125.9641
+  },
+  {
+    "kotaId": "3206",
+    "zoneName": "Kab. Halmahera Timur",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 0.6774,
+    "lng": 128.2841
+  },
+  {
+    "kotaId": "3207",
+    "zoneName": "Kab. Pulau Morotai",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 2.0133,
+    "lng": 128.2837
+  },
+  {
+    "kotaId": "3208",
+    "zoneName": "Kab. Pulau Taliabu",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.9474,
+    "lng": 124.3872
+  },
+  {
+    "kotaId": "3209",
+    "zoneName": "Kota Ternate",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 0.7858,
+    "lng": 127.3878
+  },
+  {
+    "kotaId": "3210",
+    "zoneName": "Kota Tidore Kepulauan",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 0.6716,
+    "lng": 127.4467
+  },
+  {
+    "kotaId": "3211",
+    "zoneName": "Kota Sofifi",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 0.7559,
+    "lng": 127.6098
+  },
+  {
+    "kotaId": "3212",
+    "zoneName": "Kota Sofifi",
+    "province": "Maluku Utara",
+    "timezone": "Asia/Jayapura",
+    "lat": 0.7559,
+    "lng": 127.6098
+  },
+  {
+    "kotaId": "3301",
+    "zoneName": "Kab. Asmat",
+    "province": "Papua Selatan",
+    "timezone": "Asia/Jayapura",
+    "lat": -5.5409,
+    "lng": 138.1368
+  },
+  {
+    "kotaId": "3302",
+    "zoneName": "Kab. Biak Numfor",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.1707,
+    "lng": 136.0902
+  },
+  {
+    "kotaId": "3303",
+    "zoneName": "Kab. Boven Digoel",
+    "province": "Papua Selatan",
+    "timezone": "Asia/Jayapura",
+    "lat": -6.1004,
+    "lng": 140.3206
+  },
+  {
+    "kotaId": "3304",
+    "zoneName": "Kab. Deiyai",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -4.0322,
+    "lng": 136.299
+  },
+  {
+    "kotaId": "3305",
+    "zoneName": "Kab. Dogiyai",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -4.0046,
+    "lng": 136.0378
+  },
+  {
+    "kotaId": "3306",
+    "zoneName": "Kab. Intan Jaya",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.7405,
+    "lng": 137.044
+  },
+  {
+    "kotaId": "3307",
+    "zoneName": "Kab. Jayapura",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.5499,
+    "lng": 140.4771
+  },
+  {
+    "kotaId": "3308",
+    "zoneName": "Kab. Jayawijaya",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -4.0993,
+    "lng": 138.9431
+  },
+  {
+    "kotaId": "3309",
+    "zoneName": "Kab. Keerom",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.9087,
+    "lng": 140.7733
+  },
+  {
+    "kotaId": "3310",
+    "zoneName": "Kab. Kepulauan Yapen",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.8741,
+    "lng": 136.2371
+  },
+  {
+    "kotaId": "3311",
+    "zoneName": "Kab. Lanny Jaya",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.9236,
+    "lng": 138.4496
+  },
+  {
+    "kotaId": "3312",
+    "zoneName": "Kab. Mamberamo Raya",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.3708,
+    "lng": 138.0499
+  },
+  {
+    "kotaId": "3313",
+    "zoneName": "Kab. Mamberamo Tengah",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.6716,
+    "lng": 139.0608
+  },
+  {
+    "kotaId": "3314",
+    "zoneName": "Kab. Mappi",
+    "province": "Papua Selatan",
+    "timezone": "Asia/Jayapura",
+    "lat": -6.5281,
+    "lng": 139.3193
+  },
+  {
+    "kotaId": "3315",
+    "zoneName": "Kab. Merauke",
+    "province": "Papua Selatan",
+    "timezone": "Asia/Jayapura",
+    "lat": -8.5087,
+    "lng": 140.4097
+  },
+  {
+    "kotaId": "3316",
+    "zoneName": "Kab. Mimika",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -4.4559,
+    "lng": 136.8537
+  },
+  {
+    "kotaId": "3317",
+    "zoneName": "Kab. Nabire",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.3634,
+    "lng": 135.5039
+  },
+  {
+    "kotaId": "3318",
+    "zoneName": "Kab. Nduga",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -4.4069,
+    "lng": 138.2394
+  },
+  {
+    "kotaId": "3319",
+    "zoneName": "Kab. Paniai",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.9414,
+    "lng": 136.4216
+  },
+  {
+    "kotaId": "3320",
+    "zoneName": "Kab. Pegunungan Bintang",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -4.8909,
+    "lng": 140.6399
+  },
+  {
+    "kotaId": "3321",
+    "zoneName": "Kab. Puncak",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.9716,
+    "lng": 137.6418
+  },
+  {
+    "kotaId": "3322",
+    "zoneName": "Kab. Puncak Jaya",
+    "province": "Papua Tengah",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.7162,
+    "lng": 137.9878
+  },
+  {
+    "kotaId": "3323",
+    "zoneName": "Kab. Sarmi",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.8686,
+    "lng": 138.7442
+  },
+  {
+    "kotaId": "3324",
+    "zoneName": "Kab. Supiori",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -0.7307,
+    "lng": 135.7326
+  },
+  {
+    "kotaId": "3325",
+    "zoneName": "Kab. Tolikara",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.6823,
+    "lng": 138.4735
+  },
+  {
+    "kotaId": "3326",
+    "zoneName": "Kab. Waropen",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.2408,
+    "lng": 136.3795
+  },
+  {
+    "kotaId": "3327",
+    "zoneName": "Kab. Yahukimo",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -4.8869,
+    "lng": 139.5205
+  },
+  {
+    "kotaId": "3328",
+    "zoneName": "Kab. Yalimo",
+    "province": "Papua Pegunungan",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.7789,
+    "lng": 139.3832
+  },
+  {
+    "kotaId": "3329",
+    "zoneName": "Kota Jayapura",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.5626,
+    "lng": 140.6926
+  },
+  {
+    "kotaId": "3330",
+    "zoneName": "Kab. Yapen Waropen",
+    "province": "Papua",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.8741,
+    "lng": 136.2371
+  },
+  {
+    "kotaId": "3401",
+    "zoneName": "Kab. Fakfak",
+    "province": "Papua Barat",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.9289,
+    "lng": 132.2936
+  },
+  {
+    "kotaId": "3402",
+    "zoneName": "Kab. Kaimana",
+    "province": "Papua Barat",
+    "timezone": "Asia/Jayapura",
+    "lat": -3.6397,
+    "lng": 133.7401
+  },
+  {
+    "kotaId": "3403",
+    "zoneName": "Kab. Manokwari",
+    "province": "Papua Barat",
+    "timezone": "Asia/Jayapura",
+    "lat": -0.8908,
+    "lng": 134.0401
+  },
+  {
+    "kotaId": "3404",
+    "zoneName": "Kab. Manokwari Selatan",
+    "province": "Papua Barat",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.5064,
+    "lng": 134.1686
+  },
+  {
+    "kotaId": "3405",
+    "zoneName": "Kab. Maybrat",
+    "province": "Papua Barat Daya",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.2573,
+    "lng": 132.4986
+  },
+  {
+    "kotaId": "3406",
+    "zoneName": "Kab. Pegunungan Arfak",
+    "province": "Papua Barat",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.325,
+    "lng": 133.9166
+  },
+  {
+    "kotaId": "3407",
+    "zoneName": "Kab. Raja Ampat",
+    "province": "Papua Barat Daya",
+    "timezone": "Asia/Jayapura",
+    "lat": -0.4185,
+    "lng": 130.8288
+  },
+  {
+    "kotaId": "3408",
+    "zoneName": "Kab. Sorong",
+    "province": "Papua Barat Daya",
+    "timezone": "Asia/Jayapura",
+    "lat": -0.9882,
+    "lng": 131.3662
+  },
+  {
+    "kotaId": "3409",
+    "zoneName": "Kab. Sorong Selatan",
+    "province": "Papua Barat Daya",
+    "timezone": "Asia/Jayapura",
+    "lat": -1.4752,
+    "lng": 132.0856
+  },
+  {
+    "kotaId": "3410",
+    "zoneName": "Kab. Tambrauw",
+    "province": "Papua Barat Daya",
+    "timezone": "Asia/Jayapura",
+    "lat": -0.4973,
+    "lng": 132.0881
+  },
+  {
+    "kotaId": "3411",
+    "zoneName": "Kab. Teluk Bintuni",
+    "province": "Papua Barat",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.035,
+    "lng": 133.7318
+  },
+  {
+    "kotaId": "3412",
+    "zoneName": "Kab. Teluk Wondama",
+    "province": "Papua Barat",
+    "timezone": "Asia/Jayapura",
+    "lat": -2.8277,
+    "lng": 134.5357
+  },
+  {
+    "kotaId": "3413",
+    "zoneName": "Kota Sorong",
+    "province": "Papua Barat Daya",
+    "timezone": "Asia/Jayapura",
+    "lat": -0.8811,
+    "lng": 131.2876
+  }
 ]

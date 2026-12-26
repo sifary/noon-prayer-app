@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INDONESIA_CITIES } from "../zones/detector.js";
+import { computeCalculatedHijriIso } from "./hijri-fallback.js";
 
 const KemenagDaySchema = z.object({
   date: z.string(), // YYYY-MM-DD
@@ -52,7 +53,7 @@ export async function fetchKemenagMonthly(
 
   const days = parsed.data.jadwal.map((d) => ({
     gregorianDate: d.date,
-    hijriDate: "",
+    hijriDate: computeCalculatedHijriIso(d.date),
     times: {
       imsak: d.imsak.slice(0, 5),
       fajr: d.subuh.slice(0, 5),
@@ -68,6 +69,8 @@ export async function fetchKemenagMonthly(
     authority: "kemenag" as const,
     source: "official_authority" as const,
     freshness: "fresh" as const,
+    upstreamProvider: "myquran" as const,
+    hijriSource: "calculated" as const,
     zone: String(parsed.data.id),
     zoneName: parsed.data.lokasi,
     timezone: kemenagTimezone(kotaId),
