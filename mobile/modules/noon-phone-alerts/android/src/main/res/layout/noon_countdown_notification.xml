@@ -27,7 +27,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:fontFamily="serif"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="Zohor · 13:11"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -38,8 +38,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Pulau Pinang, Malaysia · JAKIM"
+                android:maxLines="2"
+                android:text="George Town, P. Pinang · PNG01 JAKIM"
                 android:textSize="12sp" />
         </LinearLayout>
 

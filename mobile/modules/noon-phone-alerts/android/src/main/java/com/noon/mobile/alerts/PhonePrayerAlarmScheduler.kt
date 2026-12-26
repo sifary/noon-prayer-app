@@ -9,6 +9,7 @@ import android.telephony.TelephonyManager
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -19,8 +20,8 @@ import kotlin.math.abs
 /**
  * Persists Noon's 30-day schedule & alert preferences natively in SharedPreferences,
  * chains ONLY the single next deduplicated phone prayer alert (60-second Waktu window),
- * and keeps the Duolingo-style live countdown notification synced automatically across
- * prayer transitions and device reboots.
+ * and keeps the live countdown notification synced automatically across prayer transitions,
+ * package updates (`MY_PACKAGE_REPLACED`), and device reboots.
  */
 object PhonePrayerAlarmScheduler {
 
@@ -30,25 +31,30 @@ object PhonePrayerAlarmScheduler {
     private const val KEY_PREFS_JSON = "prefs_json"
     private const val KEY_LOCATION_JSON = "location_json"
     private const val KEY_NATIVE_REFRESHED_SCHEDULE = "pending_native_schedule_json"
+    private const val KEY_NATIVE_SYNCED_LOCATION = "pending_native_location_json"
     private const val KEY_LAST_TRAVEL_PROMPT_SIG = "last_travel_prompt_sig"
     private const val KEY_LAST_TRAVEL_PROMPT_MS = "last_travel_prompt_ms"
+    private const val KEY_TRAVEL_MUTED_SIGNAL = "travel_muted_signal"
     private const val KEY_LAST_EXPIRY_PROMPT_MS = "last_expiry_prompt_ms"
 
     const val ACTION_PRAYER_ALERT = "com.noon.mobile.ACTION_PRAYER_ALERT"
     const val ACTION_COUNTDOWN_ROLLOVER = "com.noon.mobile.ACTION_COUNTDOWN_ROLLOVER"
     const val ACTION_SETUP_REMINDER = "com.noon.mobile.ACTION_SETUP_REMINDER"
+    const val ACTION_DISMISS_TRAVEL_STILL_HERE = "com.noon.mobile.ACTION_DISMISS_TRAVEL_STILL_HERE"
 
     const val EXTRA_PRAYER_KEY = "prayer_key"
     const val EXTRA_PRAYER_LABEL = "prayer_label"
     const val EXTRA_PRAYER_TIME = "prayer_time"
     const val EXTRA_PHASE = "phase"
     const val EXTRA_OFFSET_MINUTES = "offset_minutes"
+    const val EXTRA_TRAVEL_SIGNAL = "travel_signal"
 
     private const val REQUEST_CODE_NEXT_ALERT = 6810
     private const val REQUEST_CODE_COUNTDOWN_ROLLOVER = 6811
     private const val REQUEST_CODE_SETUP_REMINDER = 6812
     private const val WAKTU_COLLISION_WINDOW_MS = 60_000L
     private const val TWO_WEEKS_MS = 14L * 24L * 3_600_000L
+    private const val DAY_MS = 24L * 3_600_000L
 
     private val ORDERED_PRAYERS = listOf("imsak", "fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
 
@@ -77,13 +83,18 @@ object PhonePrayerAlarmScheduler {
         val authority: String,
         val zone: String,
         val zoneName: String,
+        val district: String = "",
+        val alsoIn: List<String> = emptyList(),
         val locality: String = "",
         val state: String = "",
         val countryCode: String,
         val countryName: String = "",
         val displayLocation: String = "",
         val timezone: String,
-        val recommendedAladhanMethod: Int
+        val recommendedAladhanMethod: Int,
+        val methodName: String = "",
+        val lastLocationCheckEpochMs: Long = 0L,
+        val unchangedLocationChecks: Int = 0
     )
 
     data class StoredPrefs(
@@ -149,10 +160,22 @@ object PhonePrayerAlarmScheduler {
     }
 
     /**
-     * Prevents a normal foreground app open from clobbering native stage-2 (+14 day)
-     * setup reminder state with a stale past post-Isyak timestamp from JS AsyncStorage.
-     * If JS clears deferred steps OR supplies a fresh future reminder timestamp, JS wins.
+     * A5: "Not set" is a real state — clears saved location/schedule and stops all alarms & timer.
      */
+    fun clearLocationAndAlerts(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_LOCATION_JSON)
+            .remove(KEY_SCHEDULE_JSON)
+            .remove(KEY_NATIVE_REFRESHED_SCHEDULE)
+            .remove(KEY_NATIVE_SYNCED_LOCATION)
+            .remove(KEY_TRAVEL_MUTED_SIGNAL)
+            .apply()
+        cancelPendingAlarms(context)
+        NoonCountdownNotificationManager.cancelLiveCountdown(context)
+        NoonCountdownNotificationManager.cancelScheduleHealthPrompt(context)
+    }
+
     private fun preserveNativeSetupReminderProgress(
         existingPrefsRaw: String?,
         incomingPrefsRaw: String,
@@ -198,49 +221,84 @@ object PhonePrayerAlarmScheduler {
         return null
     }
 
+    fun saveNativeSyncedLocation(context: Context, locationJson: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LOCATION_JSON, locationJson)
+            .putString(KEY_NATIVE_SYNCED_LOCATION, locationJson)
+            .apply()
+    }
+
+    fun consumeNativeSyncedLocation(context: Context): String? {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val pending = sp.getString(KEY_NATIVE_SYNCED_LOCATION, null)
+        if (!pending.isNullOrBlank()) {
+            sp.edit().remove(KEY_NATIVE_SYNCED_LOCATION).apply()
+            return pending
+        }
+        return null
+    }
+
+    fun muteTravelSignal(context: Context, signalKey: String) {
+        val trimmed = signalKey.trim()
+        if (trimmed.isNotEmpty()) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_TRAVEL_MUTED_SIGNAL, trimmed)
+                .apply()
+        }
+        NoonCountdownNotificationManager.cancelScheduleHealthPrompt(context)
+    }
+
+    fun clearMutedTravelSignal(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_TRAVEL_MUTED_SIGNAL)
+            .apply()
+    }
+
     fun readStoredLocation(context: Context): StoredLocation? {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val rawLoc = sp.getString(KEY_LOCATION_JSON, null)
         if (!rawLoc.isNullOrBlank()) {
             val obj = runCatching { JSONObject(rawLoc) }.getOrNull()
             if (obj != null && obj.optString("zone").isNotBlank()) {
+                val alsoList = mutableListOf<String>()
+                val alsoArr = obj.optJSONArray("alsoIn")
+                if (alsoArr != null) {
+                    for (i in 0 until alsoArr.length()) {
+                        val s = alsoArr.optString(i, "").trim()
+                        if (s.isNotEmpty()) alsoList += s
+                    }
+                }
+                val parsedRefreshedMs = obj.optString("refreshedAtIso", "").let { iso ->
+                    if (iso.isBlank()) 0L else runCatching { Instant.parse(iso).toEpochMilli() }.getOrDefault(0L)
+                }
+                val lastCheckMs = obj.optLong("lastLocationCheckEpochMs", 0L).let {
+                    if (it > 0L) it else parsedRefreshedMs
+                }
                 return StoredLocation(
-                    lat = obj.optDouble("lat", 5.2946),
-                    lng = obj.optDouble("lng", 100.2593),
+                    lat = obj.optDouble("lat", 0.0),
+                    lng = obj.optDouble("lng", 0.0),
                     authority = obj.optString("authority", "jakim"),
-                    zone = obj.optString("zone", "PNG01"),
-                    zoneName = obj.optString("zoneName", "Pulau Pinang"),
+                    zone = obj.optString("zone", ""),
+                    zoneName = obj.optString("zoneName", ""),
+                    district = obj.optString("district", "").trim(),
+                    alsoIn = alsoList,
                     locality = obj.optString("locality", "").trim(),
                     state = obj.optString("state", "").trim(),
-                    countryCode = obj.optString("countryCode", "MY").uppercase(Locale.ROOT),
+                    countryCode = obj.optString("countryCode", "").uppercase(Locale.ROOT),
                     countryName = obj.optString("countryName", "").trim(),
                     displayLocation = obj.optString("displayLocation", "").trim(),
                     timezone = obj.optString("timezone", "Asia/Kuala_Lumpur"),
-                    recommendedAladhanMethod = obj.optInt("recommendedAladhanMethod", 0)
+                    recommendedAladhanMethod = obj.optInt("recommendedAladhanMethod", 0),
+                    methodName = obj.optString("methodName", "").trim(),
+                    lastLocationCheckEpochMs = lastCheckMs,
+                    unchangedLocationChecks = obj.optInt("unchangedLocationChecks", 0).coerceAtLeast(0)
                 )
             }
         }
-        val rawSched = sp.getString(KEY_SCHEDULE_JSON, null) ?: return null
-        val sObj = runCatching { JSONObject(rawSched) }.getOrNull() ?: return null
-        val zone = sObj.optString("zone", "")
-        if (zone.isBlank()) return null
-        val auth = sObj.optString("authority", "jakim")
-        val fallbackCc = when (auth.lowercase(Locale.ROOT)) {
-            "jakim" -> "MY"
-            "kemenag" -> "ID"
-            "muis" -> "SG"
-            else -> sObj.optString("countryCode", "")
-        }
-        return StoredLocation(
-            lat = sObj.optDouble("lat", 5.2946),
-            lng = sObj.optDouble("lng", 100.2593),
-            authority = auth,
-            zone = zone,
-            zoneName = sObj.optString("zoneName", zone),
-            countryCode = sObj.optString("countryCode", fallbackCc).uppercase(Locale.ROOT),
-            timezone = sObj.optString("timezone", "Asia/Kuala_Lumpur"),
-            recommendedAladhanMethod = 0
-        )
+        return null
     }
 
     fun computeRemainingCachedDays(context: Context): Int {
@@ -260,62 +318,88 @@ object PhonePrayerAlarmScheduler {
         return count
     }
 
+    private fun formatUtcOffsetLabel(offsetSeconds: Int): String {
+        val sign = if (offsetSeconds >= 0) "+" else "-"
+        val absSec = abs(offsetSeconds)
+        val hours = absSec / 3600
+        val mins = (absSec % 3600) / 60
+        return String.format(Locale.US, "UTC%s%02d:%02d", sign, hours, mins)
+    }
+
     /**
-     * Play-Store-safe background travel & 30-day cache expiry monitor (zero `ACCESS_BACKGROUND_LOCATION`):
-     * 1. Detects OS timezone changes (`ACTION_TIMEZONE_CHANGED` or rollover mismatch).
-     * 2. Detects cross-border cellular network ISO country changes (`TelephonyManager.networkCountryIso`, zero permissions).
-     * 3. Auto-schedules `NoonScheduleSyncJobService` when <= 4 cached days remain and alerts when <= 1 day remains.
+     * Play-Store-safe zero-permission travel & 30-day cache expiry monitor (A11):
+     * 1. Cellular network ISO country change (`TelephonyManager.networkCountryIso`, zero permissions).
+     * 2. Phone clock UTC offset change (compares whole-second UTC offsets, NOT IANA IDs, so
+     *    `Asia/Singapore` and `Asia/Kuala_Lumpur` at `+08:00` never false-trigger).
+     * 3. Respects `"Masih di <State>"` mute until the signal changes again.
+     * 4. Auto-schedules `NoonScheduleSyncJobService` when <= 4 cached days remain.
      */
     fun checkTravelAndExpiryHealth(context: Context, triggeredByTimezoneBroadcast: Boolean = false) {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val loc = readStoredLocation(context) ?: return
         val prefs = readStoredPrefs(context)
-        val loc = readStoredLocation(context)
         val nowMs = System.currentTimeMillis()
         val lastTravelMs = sp.getLong(KEY_LAST_TRAVEL_PROMPT_MS, 0L)
         val lastTravelSig = sp.getString(KEY_LAST_TRAVEL_PROMPT_SIG, "") ?: ""
+        val mutedSig = sp.getString(KEY_TRAVEL_MUTED_SIGNAL, null)
 
-        // Signal 1: System timezone changed vs saved zone timezone
-        if (loc != null && loc.timezone.isNotBlank()) {
-            val sysTz = ZoneId.systemDefault().id
-            if (sysTz != loc.timezone && (triggeredByTimezoneBroadcast || nowMs - lastTravelMs > 12L * 3_600_000L)) {
-                val sig = "tz:$sysTz"
-                if (sig != lastTravelSig || nowMs - lastTravelMs > 12L * 3_600_000L) {
+        val formattedLoc = NoonPlaceFormatter.format(
+            location = loc,
+            surface = NoonPlaceFormatter.Surface.REMINDER,
+            lang = prefs.appLanguage
+        )
+
+        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        val netIso = runCatching { tm?.networkCountryIso?.trim()?.uppercase(Locale.ROOT) }.getOrNull().orEmpty()
+        val savedCc = loc.countryCode.trim().uppercase(Locale.ROOT)
+
+        val nowInstant = Instant.ofEpochMilli(nowMs)
+        val savedOffsetSec = runCatching {
+            ZoneId.of(loc.timezone).rules.getOffset(nowInstant).totalSeconds
+        }.getOrNull()
+        val sysOffsetSec = ZoneId.systemDefault().rules.getOffset(nowInstant).totalSeconds
+
+        // Evaluate signal priority: concrete cellular country first, then UTC clock offset
+        val activeSignal: Triple<String, String, String>? = when {
+            savedCc.length == 2 && netIso.length == 2 && netIso != savedCc -> {
+                Triple("country", "cc:$netIso", netIso)
+            }
+            savedOffsetSec != null && savedOffsetSec != sysOffsetSec -> {
+                Triple("timezone", "off:$sysOffsetSec", formatUtcOffsetLabel(sysOffsetSec))
+            }
+            else -> null
+        }
+
+        if (activeSignal == null) {
+            // Back to matching region/offset -> clear any prior mute so future travel triggers cleanly
+            if (!mutedSig.isNullOrBlank()) {
+                sp.edit().remove(KEY_TRAVEL_MUTED_SIGNAL).apply()
+            }
+        } else {
+            val (reason, signalKey, detail) = activeSignal
+            if (mutedSig != signalKey) {
+                val shouldPost = signalKey != lastTravelSig ||
+                    triggeredByTimezoneBroadcast ||
+                    (nowMs - lastTravelMs > 12L * 3_600_000L)
+                if (shouldPost) {
                     sp.edit()
-                        .putString(KEY_LAST_TRAVEL_PROMPT_SIG, sig)
+                        .putString(KEY_LAST_TRAVEL_PROMPT_SIG, signalKey)
                         .putLong(KEY_LAST_TRAVEL_PROMPT_MS, nowMs)
                         .apply()
-                    NoonCountdownNotificationManager.showScheduleHealthPrompt(
+                    NoonCountdownNotificationManager.showTravelPrompt(
                         context = context,
-                        reason = "timezone",
-                        detail = sysTz,
+                        reason = reason,
+                        detail = detail,
+                        signalKey = signalKey,
+                        currentPlace = formattedLoc.shortPlace,
+                        currentStateOrRegion = formattedLoc.stateOrRegion,
                         appLanguage = prefs.appLanguage
                     )
                 }
             }
         }
 
-        // Signal 2: Zero-permission Telephony network country ISO travel check (e.g. MY <-> SG / ID)
-        if (loc != null && loc.countryCode.length == 2) {
-            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            val netIso = runCatching { tm?.networkCountryIso?.trim()?.uppercase(Locale.ROOT) }.getOrNull().orEmpty()
-            if (netIso.length == 2 && netIso != loc.countryCode) {
-                val sig = "cc:$netIso"
-                if (sig != lastTravelSig || nowMs - lastTravelMs > 12L * 3_600_000L) {
-                    sp.edit()
-                        .putString(KEY_LAST_TRAVEL_PROMPT_SIG, sig)
-                        .putLong(KEY_LAST_TRAVEL_PROMPT_MS, nowMs)
-                        .apply()
-                    NoonCountdownNotificationManager.showScheduleHealthPrompt(
-                        context = context,
-                        reason = "country",
-                        detail = netIso,
-                        appLanguage = prefs.appLanguage
-                    )
-                }
-            }
-        }
-
-        // Signal 3: Outdated / expiring 30-day offline schedule check -> silent JobScheduler refresh + expiry prompt
+        // Signal 3: Outdated / expiring 30-day offline schedule check -> silent JobScheduler refresh
         val remainingDays = computeRemainingCachedDays(context)
         val rawSched = sp.getString(KEY_SCHEDULE_JSON, null)
         val isCalculated = rawSched?.contains("\"calculated\"") == true
@@ -329,7 +413,7 @@ object PhonePrayerAlarmScheduler {
                 NoonCountdownNotificationManager.showScheduleHealthPrompt(
                     context = context,
                     reason = if (remainingDays <= 0) "expired" else "expiring",
-                    detail = loc?.displayLocation?.ifBlank { loc.zoneName.ifBlank { loc.zone } } ?: "Noon",
+                    detail = formattedLoc.place,
                     appLanguage = prefs.appLanguage
                 )
             }
@@ -355,7 +439,6 @@ object PhonePrayerAlarmScheduler {
         val phoneAlertsEnabled = obj.optBoolean("phoneAlertsEnabled", true)
         val rawUsage = obj.optString("hapticVibrationUsage", "alarm")
         val hasV12PromptedVersion = obj.optString("lastPromptedAppVersion", "").isNotBlank()
-        // Migrate stale v1.1.0 persisted "notification" usage to "alarm" when alerts are enabled
         val effectiveUsage = if (phoneAlertsEnabled && rawUsage == "notification" && !hasV12PromptedVersion) {
             "alarm"
         } else {
@@ -410,9 +493,11 @@ object PhonePrayerAlarmScheduler {
     fun syncAlarmsAndCountdown(context: Context, nowEpochMs: Long = System.currentTimeMillis()) {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val scheduleRaw = sp.getString(KEY_SCHEDULE_JSON, null)
+        val storedLoc = readStoredLocation(context)
         val prefs = readStoredPrefs(context)
 
-        if (scheduleRaw.isNullOrBlank()) {
+        // A5: No location or no schedule -> no timer, no alarms
+        if (storedLoc == null || scheduleRaw.isNullOrBlank()) {
             cancelPendingAlarms(context)
             NoonCountdownNotificationManager.cancelLiveCountdown(context)
             return
@@ -420,37 +505,36 @@ object PhonePrayerAlarmScheduler {
 
         val scheduleObj = runCatching { JSONObject(scheduleRaw) }.getOrNull() ?: return
         val zoneId = runCatching {
-            ZoneId.of(scheduleObj.optString("timezone", "Asia/Kuala_Lumpur"))
+            ZoneId.of(scheduleObj.optString("timezone", storedLoc.timezone))
         }.getOrElse { ZoneId.systemDefault() }
 
-        val zoneCode = scheduleObj.optString("zone", "PNG01")
-        val authorityRaw = scheduleObj.optString("authority", "jakim").lowercase(Locale.ROOT)
-        val authorityLabel = when (authorityRaw) {
-            "jakim" -> "JAKIM"
-            "kemenag" -> "Kemenag"
-            "muis" -> "MUIS"
-            "aladhan" -> "AlAdhan"
-            else -> authorityRaw.uppercase(Locale.ROOT)
-        }
         val source = scheduleObj.optString("source", "official_authority")
-        val storedLoc = readStoredLocation(context)
-        val readableLocation = buildReadableLocationLabel(storedLoc, scheduleObj, zoneCode)
-        val estimateSuffix = when (prefs.appLanguage.lowercase(Locale.ROOT)) {
-            "ms" -> "Anggaran"
-            "id" -> "Perkiraan"
-            "ar" -> "تقديري"
-            else -> "Estimate"
-        }
-        val zoneBadge = if (source == "calculated") {
-            "$readableLocation · $estimateSuffix"
-        } else {
-            "$readableLocation · $authorityLabel"
-        }
+        val isEstimate = source == "calculated"
+
+        // B6: Unified place formatter for collapsed & expanded timer surfaces
+        val collapsedFormatted = NoonPlaceFormatter.format(
+            location = storedLoc,
+            surface = NoonPlaceFormatter.Surface.TIMER_COLLAPSED,
+            lang = prefs.appLanguage,
+            source = source
+        )
+        val expandedFormatted = NoonPlaceFormatter.format(
+            location = storedLoc,
+            surface = NoonPlaceFormatter.Surface.TIMER_EXPANDED,
+            lang = prefs.appLanguage,
+            source = source
+        )
+
+        // 7-day -> 30-day timer button prompt (no extra notification)
+        val staleThresholdDays = if (storedLoc.unchangedLocationChecks >= 2) 30L else 7L
+        val isLocationCheckStale = storedLoc.lastLocationCheckEpochMs > 0L &&
+            (nowEpochMs - storedLoc.lastLocationCheckEpochMs) >= staleThresholdDays * DAY_MS
+        val staleCheckShortPlace = if (isLocationCheckStale) expandedFormatted.shortPlace else null
 
         val daysArray = scheduleObj.optJSONArray("days") ?: JSONArray()
         val instants = collectPrayerInstants(daysArray, zoneId, prefs)
 
-        // 1. Live Duolingo-style countdown notification + automatic rollover at next Waktu
+        // 1. Live countdown notification + automatic rollover at next Waktu
         val nextInstant = instants.firstOrNull { it.epochMs > nowEpochMs }
         val prevInstant = instants.lastOrNull { it.epochMs <= nowEpochMs }
 
@@ -467,8 +551,10 @@ object PhonePrayerAlarmScheduler {
                 prayerDisplayTime = nextInstant.displayTime,
                 previousLabel = prevInstant?.label ?: "",
                 previousDisplayTime = prevInstant?.displayTime ?: "",
-                zoneBadge = zoneBadge,
-                profileName = prefs.phoneHapticProfile.displayName,
+                collapsedPlaceLine = collapsedFormatted.combinedLine,
+                expandedPlaceLine = expandedFormatted.combinedLine,
+                isEstimate = isEstimate,
+                staleCheckShortPlace = staleCheckShortPlace,
                 nextEpochMs = nextInstant.epochMs,
                 progressPercent = pct,
                 pinned = prefs.liveCountdownPinned,
@@ -480,10 +566,10 @@ object PhonePrayerAlarmScheduler {
             cancelRolloverAlarm(context)
         }
 
-        // 3. Deferred onboarding setup reminder (silent post-Isyak + optional 14-day follow-up)
+        // 2. Deferred onboarding setup reminder (silent post-Isyak + optional 14-day follow-up)
         syncSetupReminderAlarm(context, prefs, nowEpochMs)
 
-        // 2. Single-next-event custom vibration prayer alert (60-second Waktu deduplication)
+        // 3. Single-next-event custom vibration prayer alert (60-second Waktu deduplication)
         if (!prefs.phoneAlertsEnabled) {
             cancelNextAlertAlarm(context)
             return
@@ -495,48 +581,6 @@ object PhonePrayerAlarmScheduler {
         } else {
             cancelNextAlertAlarm(context)
         }
-    }
-
-    private fun buildReadableLocationLabel(
-        loc: StoredLocation?,
-        scheduleObj: JSONObject,
-        zoneCode: String
-    ): String {
-        if (loc != null && loc.displayLocation.isNotBlank()) {
-            return loc.displayLocation
-        }
-        val parts = mutableListOf<String>()
-        fun addUnique(raw: String?) {
-            val trimmed = raw?.trim().orEmpty()
-                .replace(Regex("^Seluruh Negeri\\s+", RegexOption.IGNORE_CASE), "")
-            if (trimmed.isBlank()) return
-            val lower = trimmed.lowercase(Locale.ROOT)
-            if (parts.none { existing ->
-                    val el = existing.lowercase(Locale.ROOT)
-                    el == lower || el.contains(lower) || lower.contains(el)
-                }
-            ) {
-                parts.add(trimmed)
-            }
-        }
-        val rawArea = loc?.locality?.ifBlank {
-            val zn = loc.zoneName.ifBlank { scheduleObj.optString("zoneName", "") }
-            val segments = zn.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-            if (segments.size >= 3 && loc.state.isNotBlank()) loc.state else segments.firstOrNull().orEmpty()
-        } ?: scheduleObj.optString("zoneName", "")
-        addUnique(rawArea)
-        addUnique(loc?.state)
-        val country = loc?.countryName?.ifBlank {
-            when (loc.countryCode.uppercase(Locale.ROOT)) {
-                "MY" -> "Malaysia"
-                "ID" -> "Indonesia"
-                "SG" -> "Singapore"
-                "BN" -> "Brunei"
-                else -> ""
-            }
-        }
-        addUnique(country)
-        return if (parts.isNotEmpty()) parts.joinToString(", ") else zoneCode
     }
 
     private fun resolveLabel(prayerKey: String, prefs: StoredPrefs): String {
@@ -731,7 +775,6 @@ object PhonePrayerAlarmScheduler {
             appLanguage = prefs.appLanguage
         )
 
-        // Advance stage 1 (post-Isyak) -> stage 2 (single final 14-day follow-up), then stop
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = sp.getString(KEY_PREFS_JSON, null)
         val obj = raw?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()

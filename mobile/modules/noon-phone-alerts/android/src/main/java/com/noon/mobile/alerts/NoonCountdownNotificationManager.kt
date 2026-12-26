@@ -20,10 +20,13 @@ import java.util.Locale
 /**
  * Manages Noon's Android phone notification experiences in 4 languages (`ms`, `id`, `en`, `ar`):
  * 1. Live Countdown Timer (`noon_live_countdown_v1`): silent SystemUI `<Chronometer>` countdown.
- * 2. Silent Tactile Prayer Nudge Banner (`noon_prayer_nudges_silent_v1`): paired with `NoonPhoneHapticsEngine`.
- * 3. Silent-Sound Custom-Waveform Fallback Channel (`noon_prayer_nudges_fallback_v1`): backup if FGS blocked.
- * 4. Quiet Schedule & Travel Updates (`noon_schedule_updates_v1`): prompts 1-tap refresh when
- *    offline schedule is expiring/outdated or timezone/country travel is detected while app is closed.
+ *    - Body tap opens `MainActivity` cleanly on Schedule without forcing a GPS pull.
+ *    - Action button (`"Kemas kini lokasi"` / `"Masih di <Place>?"`) opens transparent native
+ *      `QuickLocationActivity` with zero React Native boot.
+ * 2. Silent Tactile Prayer Nudge Banner (`noon_prayer_nudges_silent_v1`).
+ * 3. Silent-Sound Custom-Waveform Fallback Channels.
+ * 4. Quiet Schedule & Travel Updates (`noon_schedule_updates_v1`): two-button `L-Moved` notice
+ *    (`"Kemas kini"` + `"Masih di <State>"`) and expiry reminders.
  */
 object NoonCountdownNotificationManager {
 
@@ -40,6 +43,10 @@ object NoonCountdownNotificationManager {
     const val NOTIFICATION_ID_SCHEDULE_HEALTH = 6804
     const val NOTIFICATION_ID_SETUP_REMINDER = 6805
 
+    private const val REQUEST_CODE_QUICK_LOC_TIMER = 6815
+    private const val REQUEST_CODE_TRAVEL_UPDATE = 6816
+    private const val REQUEST_CODE_TRAVEL_STILL_HERE = 6817
+
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
@@ -51,11 +58,6 @@ object NoonCountdownNotificationManager {
         }
     }
 
-    /**
-     * Read-only inspection of Noon's own prayer nudge channel (API 26+, zero extra permissions —
-     * never requires ACCESS_NOTIFICATION_POLICY). Returns true when the user enabled
-     * "Override Do Not Disturb" on Noon's prayer channel in Android Settings.
-     */
     fun canPrayerChannelBypassDnd(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         return runCatching {
@@ -166,11 +168,11 @@ object NoonCountdownNotificationManager {
         else -> "NEXT PRAYER"
     }
 
-    private fun tapToUpdateHint(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
-        "ms" -> "Sentuh untuk kemas kini lokasi & waktu solat"
-        "id" -> "Ketuk untuk perbarui lokasi & waktu salat"
-        "ar" -> "اضغط لتحديث الموقع ومواقيت الصلاة"
-        else -> "Tap to update location & prayer times"
+    private fun tapToOpenHint(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms" -> "Sentuh untuk buka Noon"
+        "id" -> "Ketuk untuk membuka Noon"
+        "ar" -> "اضغط لفتح نون"
+        else -> "Tap to open Noon"
     }
 
     private fun updateLocationActionLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
@@ -180,14 +182,40 @@ object NoonCountdownNotificationManager {
         else -> "Update location"
     }
 
+    private fun stillInPlaceActionLabel(lang: String, shortPlace: String): String =
+        when (lang.lowercase(Locale.ROOT)) {
+            "ms" -> "Masih di $shortPlace?"
+            "id" -> "Masih di $shortPlace?"
+            "ar" -> "ما زلت في $shortPlace؟"
+            else -> "Still in $shortPlace?"
+        }
+
+    private fun buildQuickLocationPendingIntent(context: Context, requestCode: Int): PendingIntent {
+        val intent = Intent(context, QuickLocationActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+            )
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     fun showLiveCountdown(
         context: Context,
         prayerLabel: String,
         prayerDisplayTime: String,
         previousLabel: String,
         previousDisplayTime: String,
-        zoneBadge: String,
-        @Suppress("UNUSED_PARAMETER") profileName: String = "",
+        collapsedPlaceLine: String,
+        expandedPlaceLine: String,
+        isEstimate: Boolean = false,
+        staleCheckShortPlace: String? = null,
         nextEpochMs: Long,
         progressPercent: Int,
         pinned: Boolean,
@@ -201,13 +229,18 @@ object NoonCountdownNotificationManager {
         val chronoBase = SystemClock.elapsedRealtime() + remainingMs
         val clampedPct = progressPercent.coerceIn(0, 100)
 
-        val title = "$prayerLabel · $prayerDisplayTime"
-        // Keep full readable Area, State, Country · Authority visible without haptic-profile clutter.
-        val subtitle = zoneBadge.ifBlank { "Noon" }
+        // A6: Estimates always carry "Anggaran" / localized estimate word directly next to the time
+        val title = if (isEstimate) {
+            "$prayerLabel · $prayerDisplayTime (${NoonPlaceFormatter.localizeEstimateWord(appLanguage)})"
+        } else {
+            "$prayerLabel · $prayerDisplayTime"
+        }
+        val compactSubtitle = collapsedPlaceLine.ifBlank { "Noon" }
+        val bigSubtitle = expandedPlaceLine.ifBlank { compactSubtitle }
 
         val compact = RemoteViews(context.packageName, R.layout.noon_countdown_notification).apply {
             setTextViewText(R.id.noon_notif_title, title)
-            setTextViewText(R.id.noon_notif_subtitle, subtitle)
+            setTextViewText(R.id.noon_notif_subtitle, compactSubtitle)
             setChronometer(R.id.noon_chronometer, chronoBase, null, true)
             setChronometerCountDown(R.id.noon_chronometer, true)
             setProgressBar(R.id.noon_notif_progress, 100, clampedPct, false)
@@ -216,44 +249,48 @@ object NoonCountdownNotificationManager {
         val expanded = RemoteViews(context.packageName, R.layout.noon_countdown_notification_expanded).apply {
             setTextViewText(R.id.noon_notif_overline, nextPrayerOverline(appLanguage))
             setTextViewText(R.id.noon_notif_title, title)
-            setTextViewText(R.id.noon_notif_subtitle, subtitle)
+            setTextViewText(R.id.noon_notif_subtitle, bigSubtitle)
             setChronometer(R.id.noon_chronometer, chronoBase, null, true)
             setChronometerCountDown(R.id.noon_chronometer, true)
             setProgressBar(R.id.noon_notif_progress, 100, clampedPct, false)
             setTextViewText(R.id.noon_notif_prev, "$previousLabel $previousDisplayTime")
             setTextViewText(R.id.noon_notif_pct, elapsedLabel(appLanguage, clampedPct))
-            setTextViewText(R.id.noon_notif_tap_hint, tapToUpdateHint(appLanguage))
+            setTextViewText(R.id.noon_notif_tap_hint, tapToOpenHint(appLanguage))
         }
 
-        val refreshIntent = Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse("com.noon.prayer://refresh-location?source=countdown")
-        ).apply {
-            setPackage(context.packageName)
+        // Body tap opens MainActivity cleanly without triggering a GPS pull on every glance
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP
             )
         }
-        val contentPendingIntent = PendingIntent.getActivity(
+        val contentPendingIntent = launchIntent?.let {
+            PendingIntent.getActivity(
+                context,
+                NOTIFICATION_ID_COUNTDOWN,
+                it,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        // Action button opens translucent QuickLocationActivity (zero React Native startup)
+        val actionLabel = if (!staleCheckShortPlace.isNullOrBlank()) {
+            stillInPlaceActionLabel(appLanguage, staleCheckShortPlace)
+        } else {
+            updateLocationActionLabel(appLanguage)
+        }
+        val updateActionPendingIntent = buildQuickLocationPendingIntent(
             context,
-            NOTIFICATION_ID_COUNTDOWN,
-            refreshIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val updateActionPendingIntent = PendingIntent.getActivity(
-            context,
-            NOTIFICATION_ID_COUNTDOWN + 100,
-            refreshIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            REQUEST_CODE_QUICK_LOC_TIMER
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_LIVE_COUNTDOWN)
             .setSmallIcon(R.drawable.ic_noon_notification)
             .setColor(0xFFE8C680.toInt())
             .setContentTitle(title)
-            .setContentText(subtitle)
+            .setContentText(bigSubtitle)
             .setWhen(nextEpochMs)
             .setShowWhen(true)
             .setUsesChronometer(true)
@@ -266,8 +303,10 @@ object NoonCountdownNotificationManager {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(contentPendingIntent)
-            .addAction(0, updateLocationActionLabel(appLanguage), updateActionPendingIntent)
+            .apply {
+                if (contentPendingIntent != null) setContentIntent(contentPendingIntent)
+            }
+            .addAction(0, actionLabel, updateActionPendingIntent)
             .build()
 
         runCatching {
@@ -433,12 +472,101 @@ object NoonCountdownNotificationManager {
     }
 
     /**
-     * Posts a quiet, actionable travel or expiring-schedule notification that deep-links
-     * directly into Noon (`com.noon.prayer://travel-check`) for 1-tap zone/30-day refresh.
+     * Two-button `L-Moved.png` travel notice when cellular country or UTC clock offset changes:
+     * - Action 1: `"Kemas kini"` -> opens translucent `QuickLocationActivity` (zero React Native).
+     * - Action 2: `"Masih di <State>"` -> silences this signal until it changes again.
+     */
+    fun showTravelPrompt(
+        context: Context,
+        reason: String, // "country" | "timezone"
+        detail: String, // ISO country code (e.g. "SG") or UTC offset label (e.g. "UTC+09:00")
+        signalKey: String,
+        currentPlace: String,
+        currentStateOrRegion: String,
+        appLanguage: String = "ms"
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannels(context)
+        val lang = appLanguage.lowercase(Locale.ROOT)
+        val placeName = currentPlace.ifBlank { "Noon" }
+        val stateName = currentStateOrRegion.ifBlank { placeName }
+
+        val (title, body) = if (reason == "country") {
+            val countryLabel = NoonPlaceFormatter.localizeCountryCode(detail, lang)
+            when (lang) {
+                "ms" -> "Anda di $countryLabel?" to
+                    "Telefon anda guna rangkaian $countryLabel, tetapi Noon masih guna waktu $placeName."
+                "id" -> "Anda di $countryLabel?" to
+                    "Ponsel Anda memakai jaringan $countryLabel, tetapi Noon masih memakai waktu $placeName."
+                "ar" -> "هل أنت في $countryLabel؟" to
+                    "يستخدم هاتفك شبكة $countryLabel، لكن نون ما زال يعرض مواقيت $placeName."
+                else -> "Are you in $countryLabel?" to
+                    "Your phone is on a $countryLabel network, but Noon is still using $placeName times."
+            }
+        } else {
+            when (lang) {
+                "ms" -> "Zon masa telefon berubah?" to
+                    "Jam telefon anda bertukar ke $detail, tetapi Noon masih guna waktu $placeName."
+                "id" -> "Zona waktu ponsel berubah?" to
+                    "Jam ponsel Anda berubah ke $detail, tetapi Noon masih memakai waktu $placeName."
+                "ar" -> "تغيّرت المنطقة الزمنية؟" to
+                    "تغيّرت ساعة هاتفك إلى $detail، لكن نون ما زال يعرض مواقيت $placeName."
+                else -> "Phone time zone changed?" to
+                    "Your phone clock moved to $detail, but Noon is still using $placeName times."
+            }
+        }
+
+        val updateBtnLabel = when (lang) {
+            "ms" -> "Kemas kini"
+            "id" -> "Perbarui"
+            "ar" -> "تحديث"
+            else -> "Update"
+        }
+        val stillHereBtnLabel = when (lang) {
+            "ms" -> "Masih di $stateName"
+            "id" -> "Masih di $stateName"
+            "ar" -> "ما زلت في $stateName"
+            else -> "Still in $stateName"
+        }
+
+        val updatePi = buildQuickLocationPendingIntent(context, REQUEST_CODE_TRAVEL_UPDATE)
+        val stillHereIntent = Intent(context, PhonePrayerAlarmReceiver::class.java).apply {
+            action = PhonePrayerAlarmScheduler.ACTION_DISMISS_TRAVEL_STILL_HERE
+            putExtra(PhonePrayerAlarmScheduler.EXTRA_TRAVEL_SIGNAL, signalKey)
+        }
+        val stillHerePi = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_TRAVEL_STILL_HERE,
+            stillHereIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_SCHEDULE_UPDATES)
+            .setSmallIcon(R.drawable.ic_noon_notification)
+            .setColor(0xFFE8C680.toInt())
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setContentIntent(updatePi)
+            .addAction(0, updateBtnLabel, updatePi)
+            .addAction(0, stillHereBtnLabel, stillHerePi)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_SCHEDULE_HEALTH, notification)
+        }
+    }
+
+    /**
+     * Posts a quiet expiring/expired offline schedule notice.
      */
     fun showScheduleHealthPrompt(
         context: Context,
-        reason: String, // "timezone" | "country" | "expiring" | "expired"
+        reason: String, // "expiring" | "expired"
         detail: String,
         appLanguage: String = "en"
     ) {
@@ -447,12 +575,6 @@ object NoonCountdownNotificationManager {
         val lang = appLanguage.lowercase(Locale.ROOT)
 
         val (title, body) = when (reason) {
-            "timezone", "country" -> when (lang) {
-                "ms" -> "Lokasi perjalanan dikesan" to "Perubahan lokasi ($detail) dikesan. Sentuh untuk kemas kini zon & jadual solat 30 hari."
-                "id" -> "Perubahan lokasi terdeteksi" to "Perpindahan ke $detail terdeteksi. Ketuk untuk perbarui zona & jadwal salat 30 hari."
-                "ar" -> "تم رصد تغيّر الموقع" to "تم رصد الانتقال إلى ($detail). اضغط لتحديث المنطقة وجدول 30 يوماً."
-                else -> "Travel location change detected" to "Moved to $detail. Tap to update your prayer zone & 30-day schedule."
-            }
             "expired" -> when (lang) {
                 "ms" -> "Jadual solat luar talian telah tamat" to "Jadual 30 hari ($detail) perlu dikemas kini. Sentuh untuk muat turun jadual terkini."
                 "id" -> "Jadwal salat luring kedaluwarsa" to "Jadwal 30 hari ($detail) perlu diperbarui. Ketuk untuk memuat jadwal terbaru."
@@ -502,11 +624,6 @@ object NoonCountdownNotificationManager {
         }
     }
 
-    /**
-     * Posts a single silent reminder (`enableVibration(false)`) after Isyak (or 2 weeks later)
-     * inviting the user to finish setup steps they deferred via "Remind me later".
-     * Tapping deep-links directly to `com.noon.prayer://setup-resume`.
-     */
     fun showDeferredSetupReminder(
         context: Context,
         pendingCount: Int,

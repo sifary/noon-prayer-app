@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- B7: Debug-only diagnostic receiver (never merged into release builds) -->
+        <receiver
+            android:name="com.noon.mobile.alerts.DebugHapticDiagReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.noon.mobile.ACTION_DIAG_HAPTIC" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

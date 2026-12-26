@@ -4,27 +4,24 @@ import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 
 /**
- * Fires Noon's custom phone tactile prayer nudge in the background:
- * - Launches `PhonePrayerAlertForegroundService` (`shortService`, ~1.5 s lifetime) so
- *   Android 13–16 `VibratorManagerService` delivers Noon's custom vibration reliably
- *   while screen-locked or app-closed (never silently dropped for background UIDs).
- * - If foreground promotion is disallowed (e.g. exact alarm revoked), gracefully falls
- *   back to direct vibration + silent-sound custom-waveform notification channel so the
- *   user never misses an alert and never hears a generic OEM ringtone.
- * - Updates the live countdown timer and chain-schedules only the next prayer event.
+ * Private (`android:exported="false"`) BroadcastReceiver for Noon's scheduled alerts,
+ * countdown rollovers, travel notice dismissal, and protected OS lifecycle broadcasts
+ * (`BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIMEZONE_CHANGED`, `TIME_CHANGED`,
+ * `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`).
+ *
+ * Per B7: Diagnostic commands live strictly in `src/debug/` (`DebugHapticDiagReceiver`)
+ * and are never compiled into release builds.
  */
 class PhonePrayerAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "NoonPhoneReceiver"
-        const val ACTION_DIAG_HAPTIC = "com.noon.mobile.ACTION_DIAG_HAPTIC"
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -77,8 +74,6 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                 sourcePath = "receiver_fallback",
                                 repeatTwice = prefs.hapticRepeatTwice
                             )
-                            // On Android 13+, background BroadcastReceiver vibrate may still be muted by OS
-                            // when FGS was blocked, so use silent-sound custom-waveform fallback channel.
                             if (!playedDirect || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 NoonCountdownNotificationManager.showPrayerStageNudgeFallback(
                                     context = appContext,
@@ -119,63 +114,10 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                 }
             }
 
-            ACTION_DIAG_HAPTIC -> {
-                val isDebuggable =
-                    (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                if (!isDebuggable) {
-                    Log.w(TAG, "Ignoring ACTION_DIAG_HAPTIC in non-debuggable release build")
-                    return
-                }
-                val mode = intent.getStringExtra("mode")?.trim()?.lowercase() ?: "caps"
-                when (mode) {
-                    "caps" -> {
-                        val caps = NoonPhoneHapticsEngine.getDetailedCapabilitiesJson(appContext)
-                        Log.i(NoonPhoneHapticsEngine.DIAG_TAG, "CAPS: $caps")
-                    }
-                    "probe" -> {
-                        val probeId = intent.getStringExtra("probe_id") ?: "control_classic_waktu"
-                        val renderMode = intent.getStringExtra("render_mode") ?: "auto"
-                        val usage = intent.getStringExtra("usage") ?: "alarm"
-                        NoonPhoneHapticsEngine.playDiagnosticProbe(
-                            context = appContext,
-                            probeId = probeId,
-                            renderMode = renderMode,
-                            usage = usage
-                        )
-                    }
-                    "profile" -> {
-                        val profile = PhoneHapticProfile.fromWire(intent.getStringExtra("profile"))
-                        val phase = PhoneHapticPhase.fromWire(intent.getStringExtra("phase"))
-                        val strength = PhoneHapticStrength.fromWire(intent.getStringExtra("strength"))
-                        val usage = intent.getStringExtra("usage") ?: "alarm"
-                        val reduced = intent.getBooleanExtra("reduced_sensory", false)
-                        val repeatTwice = intent.getBooleanExtra("repeat_twice", false)
-                        NoonPhoneHapticsEngine.vibrate(
-                            context = appContext,
-                            profile = profile,
-                            phase = phase,
-                            usage = usage,
-                            strength = strength,
-                            reducedSensory = reduced,
-                            sourcePath = "diag_profile",
-                            repeatTwice = repeatTwice
-                        )
-                    }
-                    "fgs_test" -> {
-                        val phase = PhoneHapticPhase.fromWire(intent.getStringExtra("phase"))
-                        val serviceIntent = Intent(appContext, PhonePrayerAlertForegroundService::class.java).apply {
-                            putExtra(PhonePrayerAlarmScheduler.EXTRA_PRAYER_LABEL, "DiagTest")
-                            putExtra(PhonePrayerAlarmScheduler.EXTRA_PRAYER_TIME, "12:00")
-                            putExtra(PhonePrayerAlarmScheduler.EXTRA_PHASE, phase.wireId)
-                            putExtra(PhonePrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, 15)
-                        }
-                        runCatching {
-                            ContextCompat.startForegroundService(appContext, serviceIntent)
-                        }.onFailure { err ->
-                            Log.w(NoonPhoneHapticsEngine.DIAG_TAG, "FGS_TEST_BLOCKED: ${err.message}")
-                        }
-                    }
-                }
+            PhonePrayerAlarmScheduler.ACTION_DISMISS_TRAVEL_STILL_HERE -> {
+                val signal = intent.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_TRAVEL_SIGNAL).orEmpty()
+                Log.i(TAG, "User confirmed still in saved region; muting travel signal=$signal")
+                PhonePrayerAlarmScheduler.muteTravelSignal(appContext, signal)
             }
 
             PhonePrayerAlarmScheduler.ACTION_SETUP_REMINDER -> {
@@ -185,6 +127,7 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
 
             PhonePrayerAlarmScheduler.ACTION_COUNTDOWN_ROLLOVER,
             Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {

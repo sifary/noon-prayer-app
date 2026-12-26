@@ -1,11 +1,15 @@
 package com.noon.mobile.compass
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.location.LocationManager
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import com.google.android.gms.location.DeviceOrientation
@@ -49,6 +53,7 @@ class NoonCompassModule : Module(), SensorEventListener {
 
     @Volatile private var running = false
     @Volatile private var usingFop = false
+    @Volatile private var fopProvidesTrueNorth = false
     @Volatile private var hasMagnetometer = false
 
     @Volatile private var declinationDeg = 0f
@@ -56,7 +61,7 @@ class NoonCompassModule : Module(), SensorEventListener {
     @Volatile private var measuredFluxUt = 42f
     @Volatile private var sensorAccuracyStr = "MEDIUM"
 
-    @Volatile private var latestMagHeadingDeg = 0f
+    @Volatile private var latestRawHeadingDeg = 0f
     @Volatile private var latestErrorConeDeg = 12f
     @Volatile private var latestPitchDeg = 0f
     @Volatile private var latestRollDeg = 0f
@@ -118,6 +123,10 @@ class NoonCompassModule : Module(), SensorEventListener {
         declinationDeg = geo?.declination ?: 0f
         expectedFluxUt = ((geo?.fieldStrength ?: 42_000f) / 1000f).coerceIn(22f, 68f)
         measuredFluxUt = expectedFluxUt
+        // B8: Google's FusedOrientationProviderClient already outputs True North when location
+        // is available to GMS; only add GeomagneticField declination when location is unavailable
+        // or when falling back to RotationVector / Accel+Mag.
+        fopProvidesTrueNorth = hasDeviceLocationAvailable(context)
 
         hasSmoothInit = false
         lastEmitMs = 0L
@@ -139,7 +148,7 @@ class NoonCompassModule : Module(), SensorEventListener {
             val listener = DeviceOrientationListener { orientation: DeviceOrientation ->
                 if (!running) return@DeviceOrientationListener
                 usingFop = true
-                latestMagHeadingDeg = normalizeDeg(orientation.headingDegrees)
+                latestRawHeadingDeg = normalizeDeg(orientation.headingDegrees)
                 val err = orientation.conservativeHeadingErrorDegrees
                 latestErrorConeDeg = if (err.isFinite() && err > 0f) err.coerceIn(3f, 180f) else 10f
 
@@ -194,6 +203,7 @@ class NoonCompassModule : Module(), SensorEventListener {
     private fun stopEngine() {
         running = false
         usingFop = false
+        fopProvidesTrueNorth = false
         val listener = fopListener
         if (listener != null) {
             runCatching { fopClient?.removeOrientationUpdates(listener) }
@@ -245,7 +255,7 @@ class NoonCompassModule : Module(), SensorEventListener {
                     if (SensorManager.getRotationMatrix(rot, null, lastAccel, lastMag)) {
                         val angles = FloatArray(3)
                         SensorManager.getOrientation(rot, angles)
-                        latestMagHeadingDeg = normalizeDeg(Math.toDegrees(angles[0].toDouble()).toFloat())
+                        latestRawHeadingDeg = normalizeDeg(Math.toDegrees(angles[0].toDouble()).toFloat())
                         latestPitchDeg = Math.toDegrees(angles[1].toDouble()).toFloat()
                         latestRollDeg = Math.toDegrees(angles[2].toDouble()).toFloat()
                     }
@@ -259,7 +269,7 @@ class NoonCompassModule : Module(), SensorEventListener {
                 val angles = FloatArray(3)
                 SensorManager.getRotationMatrixFromVector(rot, event.values)
                 SensorManager.getOrientation(rot, angles)
-                latestMagHeadingDeg = normalizeDeg(Math.toDegrees(angles[0].toDouble()).toFloat())
+                latestRawHeadingDeg = normalizeDeg(Math.toDegrees(angles[0].toDouble()).toFloat())
                 latestPitchDeg = Math.toDegrees(angles[1].toDouble()).toFloat()
                 latestRollDeg = Math.toDegrees(angles[2].toDouble()).toFloat()
                 emitTelemetry(force = false)
@@ -279,7 +289,17 @@ class NoonCompassModule : Module(), SensorEventListener {
         if (!force && nowMs - lastEmitMs < EMIT_INTERVAL_MS) return
         lastEmitMs = nowMs
 
-        val rawTrueDeg = normalizeDeg(latestMagHeadingDeg + declinationDeg)
+        // B8: FOP already points to True North when device location is available; never double-add declination.
+        val rawTrueDeg = if (usingFop && fopProvidesTrueNorth) {
+            normalizeDeg(latestRawHeadingDeg)
+        } else {
+            normalizeDeg(latestRawHeadingDeg + declinationDeg)
+        }
+        val reportedMagDeg = if (usingFop && fopProvidesTrueNorth) {
+            normalizeDeg(latestRawHeadingDeg - declinationDeg)
+        } else {
+            normalizeDeg(latestRawHeadingDeg)
+        }
         val smoothTrueDeg = smoothCircular(rawTrueDeg)
         val tiltDeg = hypot(latestPitchDeg.toDouble(), latestRollDeg.toDouble()).toFloat()
 
@@ -289,7 +309,7 @@ class NoonCompassModule : Module(), SensorEventListener {
                 mapOf(
                     "hasMagnetometer" to hasMagnetometer,
                     "trueHeadingDeg" to smoothTrueDeg.toDouble(),
-                    "magneticHeadingDeg" to latestMagHeadingDeg.toDouble(),
+                    "magneticHeadingDeg" to reportedMagDeg.toDouble(),
                     "declinationDeg" to declinationDeg.toDouble(),
                     "errorConeDeg" to latestErrorConeDeg.toDouble(),
                     "measuredFluxUt" to measuredFluxUt.toDouble(),
@@ -301,6 +321,23 @@ class NoonCompassModule : Module(), SensorEventListener {
                     "usingFusedOrientation" to usingFop
                 )
             )
+        }
+    }
+
+    private fun hasDeviceLocationAvailable(context: Context): Boolean {
+        val fineGranted = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val coarseGranted = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) return false
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching { lm.isLocationEnabled }.getOrDefault(false)
+        } else {
+            runCatching {
+                lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            }.getOrDefault(false)
         }
     }
 

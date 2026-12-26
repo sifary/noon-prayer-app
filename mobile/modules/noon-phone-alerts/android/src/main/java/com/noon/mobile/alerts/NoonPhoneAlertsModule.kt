@@ -35,6 +35,22 @@ class NoonPhoneAlertsModule : Module() {
             PhonePrayerAlarmScheduler.consumeNativeRefreshedSchedule(context)
         }
 
+        AsyncFunction("consumeNativeSyncedLocation") {
+            val context = appContext.reactContext ?: return@AsyncFunction null
+            PhonePrayerAlarmScheduler.consumeNativeSyncedLocation(context)
+        }
+
+        AsyncFunction("clearLocationAndAlerts") {
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            PhonePrayerAlarmScheduler.clearLocationAndAlerts(context)
+            true
+        }
+
+        AsyncFunction("findMalaysiaZoneOffline") { lat: Double, lng: Double ->
+            val context = appContext.reactContext ?: return@AsyncFunction null
+            MalaysiaZoneLookup.findMalaysiaOnly(context, lat, lng)?.toJsonString()
+        }
+
         AsyncFunction("playHaptic") { profileId: String, phase: String, usage: String, strength: String, reducedSensory: Boolean, repeatTwice: Boolean? ->
             val context = appContext.reactContext ?: return@AsyncFunction false
             NoonPhoneHapticsEngine.vibrate(

@@ -2,6 +2,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application>
+        <activity
+            android:name="com.noon.mobile.alerts.QuickLocationActivity"
+            android:enabled="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@style/Theme.Noon.QuickLocation" />
+
         <service
             android:name="com.noon.mobile.alerts.PhonePrayerAlertForegroundService"
             android:enabled="true"
@@ -14,15 +23,18 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- B7: Private receiver; protected Android system broadcasts still deliver when exported="false" -->
         <receiver
             android:name="com.noon.mobile.alerts.PhonePrayerAlarmReceiver"
             android:enabled="true"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.noon.mobile.ACTION_PRAYER_ALERT" />
                 <action android:name="com.noon.mobile.ACTION_COUNTDOWN_ROLLOVER" />
                 <action android:name="com.noon.mobile.ACTION_SETUP_REMINDER" />
+                <action android:name="com.noon.mobile.ACTION_DISMISS_TRAVEL_STILL_HERE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
