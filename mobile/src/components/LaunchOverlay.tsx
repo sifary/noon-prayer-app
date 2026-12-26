@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as SplashScreen from "expo-splash-screen";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
@@ -25,12 +24,15 @@ import { playChoreographyCue } from "../services/haptics";
 
 interface LaunchOverlayProps {
   visible: boolean;
-  tier: LaunchTier;
+  /** `null` while saved data is still hydrating; animation starts only once decided. */
+  tier: LaunchTier | null;
   polarity: CelestialPolarity;
   isDataReady: boolean;
   reducedMotion?: boolean;
   reducedSensory?: boolean;
   statusText?: string;
+  tapToDismissLabel?: string;
+  onTimeout?: () => void;
   onComplete: () => void;
 }
 
@@ -51,26 +53,19 @@ const NIGHT_STARS: readonly { x: number; y: number; r: number; o: number }[] = [
   { x: 88, y: 96, r: 1.1, o: 0.44 },
 ];
 
-let nativeSplashDismissed = false;
-
-function dismissNativeSplashOnce() {
-  if (nativeSplashDismissed) return;
-  nativeSplashDismissed = true;
-  void SplashScreen.hideAsync().catch(() => {
-    // Ignore on web or runtimes where splash screen is already dismissed.
-  });
-}
+const LOADING_MAX_TIMEOUT_MS =
+  LAUNCH_TIER_SPECS.zenith_loading_cycle.maxTimeoutMs ?? 8_000;
 
 /**
- * v1.2.0 Calligraphic Mountain -> Zenith Sun (Day) / Hilal Crescent (Night) -> نٓ Splash.
+ * Noon 2.0 Calligraphic Mountain -> Zenith Sun (Day) / Hilal Crescent (Night) -> نٓ Splash.
  *
- * - Hides native Android OS splash precisely as frame 0 mounts (`onLayout`) so Android's
- *   launcher splash never overlaps the calligraphy sweep.
- * - First-open cold launch (`origin_reveal`): elongated 3.1 s R->L sweep with synchronized
- *   visual-haptic micro-strokes (reed-pen sweep -> zenith rise pulse -> Maddah lock tick).
- * - Everyday cold launch (`zenith_breath`): snappy 1.35 s sweep.
- * - Loading wait (`zenith_loading_cycle`): smooth R->L Zenith loop until 30-day data resolves.
- * - Express / Warm Resume / Reduced Motion (`express`): crisp 180 ms fade.
+ * Repairs implemented (B1, B2, B3):
+ * - Native Android splash dismissal is owned strictly by `App.tsx` root (never here).
+ * - Animation starts ONLY after saved data has loaded (`tier !== null`), chooses its
+ *   tier once per visible cycle, and never restarts if props change mid-flight.
+ * - Container opacity and dock motion run on React Native's native driver (`useNativeDriver: true`).
+ * - Loading loop (`zenith_loading_cycle`) can be tapped away at any time and ends after
+ *   8 seconds with an offline notice.
  */
 export function LaunchOverlay({
   visible,
@@ -80,45 +75,101 @@ export function LaunchOverlay({
   reducedMotion = false,
   reducedSensory = false,
   statusText,
+  tapToDismissLabel,
+  onTimeout,
   onComplete,
 }: LaunchOverlayProps) {
-  const spec = LAUNCH_TIER_SPECS[tier];
   const samples = useMemo(() => getMountainSkylineSamples(), []);
 
-  const [frameZeroMounted, setFrameZeroMounted] = useState(nativeSplashDismissed);
-  const [progress, setProgress] = useState(0);
-  const [overlayOpacity, setOverlayOpacity] = useState(1);
+  // Lock tier once per visible session so state updates during boot never restart animation (B2)
+  const lockedTierRef = useRef<LaunchTier | null>(null);
+  const startedSessionRef = useRef(false);
   const completedRef = useRef(false);
-  const fastFinishRef = useRef(false);
+  const exitingRef = useRef(false);
   const readyRef = useRef(isDataReady);
   readyRef.current = isDataReady;
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const onTimeoutRef = useRef(onTimeout);
+  onTimeoutRef.current = onTimeout;
   const firedCuesRef = useRef<Set<string>>(new Set());
 
-  // Safety guard so animation starts even on runtimes where onLayout is delayed
-  useEffect(() => {
-    if (!visible) return;
-    if (frameZeroMounted) return;
-    const guard = setTimeout(() => {
-      dismissNativeSplashOnce();
-      setFrameZeroMounted(true);
-    }, 180);
-    return () => clearTimeout(guard);
-  }, [visible, frameZeroMounted]);
+  const [progress, setProgress] = useState(0);
+  const overlayOpacity = useRef(new Animated.Value(1)).current;
+  const dockTranslateY = useRef(new Animated.Value(0)).current;
+  const dockScale = useRef(new Animated.Value(1)).current;
+  const progressAnim = useRef(new Animated.Value(0)).current;
+  const progressValueRef = useRef(0);
 
+  // Reset session lock cleanly whenever overlay hides
   useEffect(() => {
-    if (!visible || !frameZeroMounted) return;
+    if (!visible) {
+      lockedTierRef.current = null;
+      startedSessionRef.current = false;
+      completedRef.current = false;
+      exitingRef.current = false;
+      progressAnim.stopAnimation();
+      overlayOpacity.stopAnimation();
+      dockTranslateY.stopAnimation();
+      dockScale.stopAnimation();
+    }
+  }, [visible, progressAnim, overlayOpacity, dockTranslateY, dockScale]);
+
+  const finishWithNativeFade = (durationMs = 180) => {
+    if (completedRef.current || exitingRef.current) return;
+    exitingRef.current = true;
+    progressAnim.stopAnimation();
+    Animated.parallel([
+      Animated.timing(overlayOpacity, {
+        toValue: 0,
+        duration: durationMs,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(dockTranslateY, {
+        toValue: -20,
+        duration: durationMs,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(dockScale, {
+        toValue: 0.92,
+        duration: durationMs,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      onCompleteRef.current();
+    });
+  };
+
+  // Start the animation ONCE per session strictly after saved data decides `tier`
+  useEffect(() => {
+    if (!visible || !tier || startedSessionRef.current) return;
+
+    startedSessionRef.current = true;
+    lockedTierRef.current = tier;
     completedRef.current = false;
-    fastFinishRef.current = false;
+    exitingRef.current = false;
     firedCuesRef.current = new Set();
-    setProgress(0);
-    setOverlayOpacity(1);
+    progressValueRef.current = 0;
 
-    let rafId = 0;
-    const startMs = Date.now();
+    const spec = LAUNCH_TIER_SPECS[tier];
+    overlayOpacity.setValue(1);
+    dockTranslateY.setValue(0);
+    dockScale.setValue(1);
+
+    if (tier === "express") {
+      setProgress(0.84);
+      finishWithNativeFade(spec.durationMs);
+      return;
+    }
+
     const shouldPlayStrokeHaptics =
       !reducedMotion &&
       !reducedSensory &&
-      tier !== "express" &&
       tier !== "zenith_loading_cycle";
 
     const fireCueOnce = (
@@ -131,105 +182,125 @@ export function LaunchOverlay({
       void playChoreographyCue(cue, { reducedMotion, reducedSensory });
     };
 
-    const finishOnce = () => {
-      if (completedRef.current) return;
-      completedRef.current = true;
-      onComplete();
-    };
+    if (tier === "zenith_loading_cycle") {
+      setProgress(0);
+      progressAnim.setValue(0);
+      const listenerId = progressAnim.addListener(({ value }) => {
+        progressValueRef.current = value;
+        setProgress(value);
+      });
 
-    const tick = () => {
-      if (completedRef.current) return;
-      const elapsed = Date.now() - startMs;
+      const loopAnim = Animated.loop(
+        Animated.timing(progressAnim, {
+          toValue: 1,
+          duration: spec.durationMs,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        })
+      );
+      loopAnim.start();
 
-      if (tier === "express") {
-        const p = clamp01(elapsed / spec.durationMs);
-        setProgress(0.84);
-        setOverlayOpacity(1 - easeOutCubic(p));
-        if (p >= 1) {
-          finishOnce();
-          return;
+      // Poll readiness softly so data arrival docks cleanly after initial 450 ms
+      const readyCheck = setInterval(() => {
+        if (readyRef.current && !exitingRef.current) {
+          clearInterval(readyCheck);
+          clearTimeout(hardTimeout);
+          loopAnim.stop();
+          finishWithNativeFade(spec.fastDockDurationMs);
         }
-        rafId = requestAnimationFrame(tick);
-        return;
-      }
+      }, 120);
 
-      if (fastFinishRef.current) {
-        setOverlayOpacity((prev) => {
-          const next = Math.max(0, prev - 0.14);
-          if (next <= 0.01) finishOnce();
-          return next;
-        });
-        rafId = requestAnimationFrame(tick);
-        return;
-      }
-
-      if (tier === "zenith_loading_cycle") {
-        const cycleP = (elapsed % spec.durationMs) / spec.durationMs;
-        setProgress(cycleP);
-        if (readyRef.current && elapsed >= 650) {
-          fastFinishRef.current = true;
+      // B3: Hard 8-second cap so loading loop can NEVER run forever
+      const hardTimeout = setTimeout(() => {
+        clearInterval(readyCheck);
+        loopAnim.stop();
+        if (!exitingRef.current && !completedRef.current) {
+          onTimeoutRef.current?.();
+          finishWithNativeFade(spec.fastDockDurationMs);
         }
-        rafId = requestAnimationFrame(tick);
-        return;
+      }, LOADING_MAX_TIMEOUT_MS);
+
+      return () => {
+        clearInterval(readyCheck);
+        clearTimeout(hardTimeout);
+        loopAnim.stop();
+        progressAnim.removeListener(listenerId);
+      };
+    }
+
+    // Cold-start Mountain -> Zenith -> Pure نٓ Lockup -> Dock
+    // (3.1 s on first-open origin_reveal; 1.35 s on everyday zenith_breath)
+    setProgress(0);
+    progressAnim.setValue(0);
+    const listenerId = progressAnim.addListener(({ value }) => {
+      progressValueRef.current = value;
+      setProgress(value);
+      if (value >= 0.04) fireCueOnce("glide_1", "stroke_glide");
+      if (value >= 0.14) fireCueOnce("glide_2", "stroke_glide");
+      if (value >= 0.24) fireCueOnce("glide_3", "stroke_glide");
+      if (value >= 0.34) fireCueOnce("glide_4", "stroke_glide");
+      if (value >= 0.42) fireCueOnce("zenith_rise", "zenith_rise");
+      if (value >= 0.68) fireCueOnce("maddah_lock", "maddah_lock");
+    });
+
+    const strokeDuration = Math.max(200, Math.round(spec.durationMs * 0.86));
+    const dockDuration = Math.max(160, spec.durationMs - strokeDuration);
+
+    const mainAnim = Animated.timing(progressAnim, {
+      toValue: 1,
+      duration: strokeDuration,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    });
+    mainAnim.start(({ finished }) => {
+      if (finished && !exitingRef.current && !completedRef.current) {
+        finishWithNativeFade(dockDuration);
       }
+    });
 
-      // Cold-start Mountain -> Zenith -> Pure نٓ Lockup -> Dock
-      // (3.1 s on first-open origin_reveal; 1.35 s on everyday zenith_breath)
-      const p = clamp01(elapsed / spec.durationMs);
-      setProgress(p);
-
-      // Synchronized Duolingo-style reed-pen visual-haptic strokes:
-      // 1. Soft gliding reed-pen ticks along R->L Eastern Ridge -> ن Bowl -> Western Slope
-      if (p >= 0.04) fireCueOnce("glide_1", "stroke_glide");
-      if (p >= 0.14) fireCueOnce("glide_2", "stroke_glide");
-      if (p >= 0.24) fireCueOnce("glide_3", "stroke_glide");
-      if (p >= 0.34) fireCueOnce("glide_4", "stroke_glide");
-      // 2. Gentle rising pulse as Diamond Nuqta (Day) / Hilal Crescent (Night) rises to Zenith
-      if (p >= 0.42) fireCueOnce("zenith_rise", "zenith_rise");
-      // 3. Crisp settle tick when Maddah crest (ٓ) locks into the pure نٓ emblem
-      if (p >= 0.68) fireCueOnce("maddah_lock", "maddah_lock");
-
-      // Smooth dock fade during final 14%
-      const dockFade = 1 - smoothstep(0.86, 1.0, p);
-      setOverlayOpacity(dockFade);
-
-      if (p >= 1) {
-        finishOnce();
-        return;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
     return () => {
-      cancelAnimationFrame(rafId);
+      mainAnim.stop();
+      progressAnim.removeListener(listenerId);
     };
   }, [
     visible,
-    frameZeroMounted,
     tier,
-    spec.durationMs,
     reducedMotion,
     reducedSensory,
-    onComplete,
+    progressAnim,
+    overlayOpacity,
+    dockTranslateY,
+    dockScale,
   ]);
 
   if (!visible) return null;
 
+  const activeTier = lockedTierRef.current ?? tier;
   const isNight = polarity === "night";
-  const isCycle = tier === "zenith_loading_cycle";
+  const bgColor = isNight
+    ? NOON_LOGO_COLORS.nightBgBottom
+    : NOON_LOGO_COLORS.obsidianBgEdge;
 
-  // SVG stage geometry (360 x 260) centered around (180, 128)
+  // Before saved data loads (`activeTier === null`), show only the quiet dark background
+  if (!activeTier) {
+    return (
+      <View
+        style={[styles.overlay, { backgroundColor: bgColor }]}
+        pointerEvents="auto"
+      />
+    );
+  }
+
+  const spec = LAUNCH_TIER_SPECS[activeTier];
+  const isCycle = activeTier === "zenith_loading_cycle";
+
   const W = 360;
   const H = 260;
   const cx = 180;
   const cy = 128;
-  const scale = 112; // maps [-1, +1] of the 512x512 Classic Qalam space to 224x224
+  const scale = 112;
 
-  // Choreography channels matching noon_calligraphic_mountain_zenith_sun_studio.html
-  const drawHead = isCycle
-    ? easeOutCubic(progress / 0.4)
-    : easeOutCubic(progress / 0.4);
+  const drawHead = easeOutCubic(progress / 0.42);
   const eraseHead =
     isCycle && progress > 0.64 ? ((progress - 0.64) / 0.28) * 1.1 - 0.05 : -0.1;
 
@@ -238,21 +309,14 @@ export function LaunchOverlay({
     ? smoothstep(0.22, 0.46, progress) * (1 - smoothstep(0.68, 0.9, progress))
     : smoothstep(0.24, 0.5, progress);
 
-  // Outer mountain slopes dissolve cleanly into the pure نٓ emblem between 0.54..0.76
   const outerSlopeOpacity = isCycle
     ? 1
-    : 1 - smoothstep(0.54, 0.76, progress);
+    : 1 - smoothstep(0.54, 0.78, progress);
 
-  // Sweeping Maddah crest (ٓ) gently illuminates above the risen Zenith Nuqta as ridges dissolve
-  const maddahOpacity = isCycle ? 0 : smoothstep(0.58, 0.8, progress);
+  const maddahOpacity = isCycle ? 0 : smoothstep(0.58, 0.84, progress);
   const maddahLift = (1 - easeOutCubic(maddahOpacity)) * 8;
+  const wordmarkOpacity = isCycle ? 0.85 : smoothstep(0.62, 0.86, progress);
 
-  // Wordmark reveal & gentle upward dock motion
-  const wordmarkOpacity = isCycle ? 0.85 : smoothstep(0.6, 0.82, progress);
-  const dockShiftY = isCycle ? 0 : -smoothstep(0.86, 1.0, progress) * 28;
-  const dockScale = isCycle ? 1 : 1 - smoothstep(0.86, 1.0, progress) * 0.1;
-
-  // Compute R->L ribbon slices: outer east (0..0.26), core ن bowl (0.26..0.74), outer west (0.74..1.0)
   const eastStart = Math.max(0, eraseHead);
   const eastEnd = Math.min(0.26, drawHead);
   const eastPath =
@@ -274,7 +338,6 @@ export function LaunchOverlay({
       ? buildSkylineSliceSvgPath(samples, westStart, westEnd, cx, cy, scale)
       : "";
 
-  // Classic Qalam Diamond Nuqta zenith anchor in 360x260 stage:
   const zenithX = cx + ((249 - 256) / 256) * scale;
   const zenithY = cy + ((258 - 256) / 256) * scale;
   const valleyStartY = cy + 0.32 * scale;
@@ -297,9 +360,6 @@ export function LaunchOverlay({
   const logoOriginX = cx - 256 * logoScaleFactor;
   const logoOriginY = cy - 256 * logoScaleFactor;
 
-  const bgColor = isNight
-    ? NOON_LOGO_COLORS.nightBgBottom
-    : NOON_LOGO_COLORS.obsidianBgEdge;
   const inkLight = isNight
     ? NOON_LOGO_COLORS.nightInkStart
     : NOON_LOGO_COLORS.goldLight;
@@ -311,16 +371,10 @@ export function LaunchOverlay({
     : NOON_LOGO_COLORS.goldDeep;
 
   const skipRatio =
-    spec.durationMs > 0 ? spec.skipUnlockedAfterMs / spec.durationMs : 0.34;
+    spec.durationMs > 0 ? spec.skipUnlockedAfterMs / spec.durationMs : 0;
 
   return (
-    <View
-      onLayout={() => {
-        dismissNativeSplashOnce();
-        if (!frameZeroMounted) {
-          setFrameZeroMounted(true);
-        }
-      }}
+    <Animated.View
       style={[
         styles.overlay,
         { backgroundColor: bgColor, opacity: overlayOpacity },
@@ -330,18 +384,23 @@ export function LaunchOverlay({
       <Pressable
         style={styles.pressTarget}
         onPress={() => {
-          if (progress >= skipRatio && !isCycle) {
-            fastFinishRef.current = true;
+          // B3: Loading cycle is tappable away at any time; normal tiers unlock after skipRatio
+          if (isCycle || progressValueRef.current >= skipRatio) {
+            finishWithNativeFade(spec.fastDockDurationMs);
           }
         }}
         accessibilityRole="button"
-        accessibilityLabel="Noon launch animation"
+        accessibilityLabel={
+          isCycle
+            ? tapToDismissLabel ?? "Tap anywhere to continue"
+            : "Noon launch animation"
+        }
       >
-        <View
+        <Animated.View
           style={[
             styles.stage,
             {
-              transform: [{ translateY: dockShiftY }, { scale: dockScale }],
+              transform: [{ translateY: dockTranslateY }, { scale: dockScale }],
             },
           ]}
         >
@@ -466,15 +525,20 @@ export function LaunchOverlay({
             NOON
           </Text>
           {isCycle && statusText ? (
-            <Text style={styles.statusLine}>{statusText}</Text>
+            <>
+              <Text style={styles.statusLine}>{statusText}</Text>
+              {tapToDismissLabel ? (
+                <Text style={styles.dismissHint}>{tapToDismissLabel}</Text>
+              ) : null}
+            </>
           ) : (
             <Text style={[styles.tagline, { opacity: wordmarkOpacity * 0.8 }]}>
               Time, felt. Faith, remembered.
             </Text>
           )}
-        </View>
+        </Animated.View>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -512,5 +576,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 12,
     color: "#B3BDB7",
+  },
+  dismissHint: {
+    marginTop: 14,
+    fontSize: 11.5,
+    color: "#8D9B95",
   },
 });

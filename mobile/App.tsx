@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import * as SplashScreen from "expo-splash-screen";
 import * as Localization from "expo-localization";
 import * as Location from "expo-location";
 import {
@@ -126,11 +127,30 @@ async function reverseGeocodeQuietly(
   }
 }
 
+const NATIVE_SPLASH_HARD_LIMIT_MS = 2_500;
+let nativeSplashHidden = false;
+
+function hideNativeSplashOnce() {
+  if (nativeSplashHidden) return;
+  nativeSplashHidden = true;
+  void SplashScreen.hideAsync().catch(() => {
+    // Ignore on web or runtimes where splash screen is already dismissed.
+  });
+}
+
 export default function App() {
+  useEffect(() => {
+    // B1 hard safety ceiling: native splash is always hidden within 2.5 s no matter what
+    const ceiling = setTimeout(hideNativeSplashOnce, NATIVE_SPLASH_HARD_LIMIT_MS);
+    return () => clearTimeout(ceiling);
+  }, []);
+
   return (
-    <SafeAreaProvider>
-      <NoonMobileShell />
-    </SafeAreaProvider>
+    <View style={{ flex: 1 }} onLayout={hideNativeSplashOnce}>
+      <SafeAreaProvider>
+        <NoonMobileShell />
+      </SafeAreaProvider>
+    </View>
   );
 }
 
@@ -214,7 +234,7 @@ function NoonMobileShell() {
   hapticsLabVisibleRef.current = hapticsLabVisible;
 
   const [launchVisible, setLaunchVisible] = useState(true);
-  const [launchTier, setLaunchTier] = useState<LaunchTier>("origin_reveal");
+  const [launchTier, setLaunchTier] = useState<LaunchTier | null>(null);
   const [isDataReady, setIsDataReady] = useState(false);
   const [launchStatusText, setLaunchStatusText] = useState<string | undefined>(
     undefined
@@ -698,17 +718,20 @@ function NoonMobileShell() {
         pendingOnboardingRef.current = shouldPrompt;
       }
 
-      const tier = selectLaunchTier({
-        isFirstInstall: hydrated.isFirstInstall,
-        manualReplay: false,
-        expressLaunch: effectivePrefs.expressLaunch,
-        reducedMotion: reducedMotion || permStatus.osReducedMotion,
-        isWarmResume: false,
-        cacheHydrationMs: hydrated.hydrationMs,
-        needsNetworkFetch: hydrated.needsRefresh && !effectiveSchedule,
-      });
-
-      setLaunchTier(tier);
+      if (suppressSplashForDeepLinkRef.current) {
+        setLaunchVisible(false);
+      } else {
+        const tier = selectLaunchTier({
+          isFirstInstall: hydrated.isFirstInstall,
+          manualReplay: false,
+          expressLaunch: effectivePrefs.expressLaunch,
+          reducedMotion: reducedMotion || permStatus.osReducedMotion,
+          isWarmResume: false,
+          cacheHydrationMs: hydrated.hydrationMs,
+          needsNetworkFetch: hydrated.needsRefresh && !effectiveSchedule,
+        });
+        setLaunchTier(tier);
+      }
       if (effectiveSchedule) {
         setIsDataReady(true);
         void syncPhoneAlertsAndCountdown(
@@ -1322,7 +1345,7 @@ function NoonMobileShell() {
         onComplete={handleDismissOnboarding}
       />
 
-      {/* Elongated 3.1 s First-Open / 1.35 s Everyday Splash with Stroke Haptics (zero Quranic verse) */}
+      {/* Elongated 3.1 s First-Open / 1.35 s Everyday Splash with Stroke Haptics */}
       <LaunchOverlay
         visible={launchVisible}
         tier={launchTier}
@@ -1331,6 +1354,11 @@ function NoonMobileShell() {
         reducedMotion={reducedMotionEnabled}
         reducedSensory={preferences.reducedSensoryHaptics}
         statusText={launchStatusText}
+        tapToDismissLabel={copy.feedback.tapToDismissLoading}
+        onTimeout={() => {
+          const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+          setTravelBanner(curCopy.feedback.loadingTimeoutOffline);
+        }}
         onComplete={handleLaunchComplete}
       />
 

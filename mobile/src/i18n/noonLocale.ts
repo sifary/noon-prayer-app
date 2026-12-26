@@ -333,6 +333,8 @@ export interface NoonUiCopy {
     gpsDeclined: string;
     gpsFailed: string;
     updatingLocationNow: string;
+    loadingTimeoutOffline: string;
+    tapToDismissLoading: string;
     stageName: Record<HapticPhase, string>;
     playingOnPhone: (profileName: string, stageLabel: string) => string;
     playingFullArc: (profileName: string) => string;
@@ -736,6 +738,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       gpsDeclined: "Location permission declined — select a zone manually",
       gpsFailed: "Could not lock GPS — keeping current zone",
       updatingLocationNow: "Updating location & prayer times...",
+      loadingTimeoutOffline: "No connection. Using saved schedule.",
+      tapToDismissLoading: "Tap anywhere to continue",
       stageName: {
         pre: "Pre-prayer",
         waktu: "Waktu",
@@ -1144,6 +1148,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       gpsDeclined: "Kebenaran lokasi ditolak — pilih zon secara manual",
       gpsFailed: "Tidak dapat mengunci GPS — mengekalkan zon semasa",
       updatingLocationNow: "Mengemas kini lokasi & waktu solat...",
+      loadingTimeoutOffline: "Tiada sambungan. Guna jadual tersimpan.",
+      tapToDismissLoading: "Sentuh di mana-mana untuk teruskan",
       stageName: {
         pre: "Pra-solat",
         waktu: "Waktu",
@@ -1552,6 +1558,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       gpsDeclined: "Izin lokasi ditolak — pilih zona secara manual",
       gpsFailed: "Tidak dapat mengunci GPS — mempertahankan zona saat ini",
       updatingLocationNow: "Memperbarui lokasi & waktu salat...",
+      loadingTimeoutOffline: "Tidak ada koneksi. Menggunakan jadwal tersimpan.",
+      tapToDismissLoading: "Ketuk di mana saja untuk lanjut",
       stageName: {
         pre: "Pra-salat",
         waktu: "Waktu",
@@ -1960,6 +1968,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       gpsDeclined: "تم رفض إذن الموقع — اختر المنطقة يدوياً",
       gpsFailed: "تعذّر تحديد موقع GPS — الإبقاء على المنطقة الحالية",
       updatingLocationNow: "جارٍ تحديث الموقع ومواقيت الصلاة...",
+      loadingTimeoutOffline: "لا يوجد اتصال. يتم استخدام الجدول المحفوظ.",
+      tapToDismissLoading: "اضغط في أي مكان للمتابعة",
       stageName: {
         pre: "قبل الصلاة",
         waktu: "دخول الوقت",
