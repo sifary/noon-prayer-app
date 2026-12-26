@@ -1182,6 +1182,15 @@ export function SettingsScreen({
           })}
         </View>
 
+        <Text
+          style={[
+            styles.microLabel,
+            { color: palette.muted, paddingHorizontal: 4 },
+          ]}
+        >
+          {copy.tetapan.themeAppOnlyNote}
+        </Text>
+
         <View
           style={[
             styles.groupCard,
@@ -1403,6 +1412,14 @@ export function SettingsScreen({
           <Pressable onPress={handleAboutTitlePress}>
             <Text style={[styles.cardTitle, { color: palette.text }]}>
               {copy.tetapan.aboutHeadingLine}
+            </Text>
+            <Text
+              style={[
+                styles.microLabel,
+                { color: palette.gold, marginTop: 4, fontWeight: "700" },
+              ]}
+            >
+              Noon {copy.tetapan.aboutVersionTag}
             </Text>
           </Pressable>
           <Text style={[styles.rowSub, { color: palette.muted }]}>

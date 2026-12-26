@@ -389,13 +389,15 @@ describe("Phase 2 — Lunar Position, Sky Clock Honesty, Two Halos, Season & B4 
     assert.ok(fs.existsSync(path.join(modRoot, "java", "com", "noon", "design", "NoonLight.kt")));
     assert.ok(fs.existsSync(path.join(modRoot, "assets", "islamic-dates-1448.json")));
 
-    // 2. All 46 handoff drawables copied into res/drawable/ plus ic_noon_pin.xml
+    // 2. All active handoff drawables copied into res/drawable/ plus ic_noon_pin.xml
+    //    (Phase 8 removed the 12 superseded collapsed-only *_small sky/sun drawables; noon_star_small stays for Sehari)
     const drawableDir = path.join(modRoot, "res", "drawable");
     const handoffDrawables = fs.readdirSync(
       path.join(REPO_ROOT, "design", "noon-2", "android", "drawable")
     );
     assert.equal(handoffDrawables.length, 46);
     for (const file of handoffDrawables) {
+      if (/^noon_sky_.*_small\.xml$|^noon_sun_small\.xml$/.test(file)) continue;
       assert.ok(fs.existsSync(path.join(drawableDir, file)), `Missing drawable ${file}`);
     }
     assert.ok(fs.existsSync(path.join(drawableDir, "ic_noon_pin.xml")));

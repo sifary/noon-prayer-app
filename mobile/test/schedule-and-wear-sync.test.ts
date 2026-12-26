@@ -252,7 +252,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 3. B11: An app update NEVER reopens setup, even if a permission is off (Semak Noon handles it)
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "2.1.0",
+        currentAppVersion: "2.2.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,
@@ -266,7 +266,7 @@ describe("Offline Fallback, Onboarding Readiness, Alarm Usage Migration & Wear O
     // 4. B11: After version update, stays quiet when all core alerts & permissions are already enabled
     assert.equal(
       shouldShowOnboardingReadiness({
-        currentAppVersion: "2.1.0",
+        currentAppVersion: "2.2.0",
         isFirstInstall: false,
         preferences: {
           ...defaultPrefs,

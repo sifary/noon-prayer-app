@@ -92,6 +92,7 @@ export interface Phase3UiCopy {
     themeDarkShort: string;
     themeLightShort: string;
     themeSystemShort: string;
+    themeAppOnlyNote: string;
     reduceOpeningAnimTitle: string;
     reduceOpeningAnimSub: string;
     watchRow: string;
@@ -452,6 +453,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       themeDarkShort: "Gelap",
       themeLightShort: "Cerah",
       themeSystemShort: "Sistem",
+      themeAppOnlyNote: "Untuk aplikasi sahaja. Timer ikut tema telefon.",
       reduceOpeningAnimTitle: "Buka Jadual terus",
       reduceOpeningAnimSub: "Kurangkan animasi semasa membuka Noon",
       watchRow: "Jam",
@@ -463,7 +465,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       watchStyleTitle: "Gaya getaran jam",
       watchSyncNowBtn: "Segerak jadual ke jam sekarang",
       aboutRow: "Tentang Noon",
-      aboutVersionTag: "2.0",
+      aboutVersionTag: "2.1.0",
       aboutHeadingLine: "Noon (نٓ) · Masa dirasai. Iman diingati.",
       aboutBody:
         "Waktu solat dengan getaran senyap dan Kiblat jujur untuk telefon Android dan jam Wear OS, disimpan untuk 30 hari tanpa internet.",
@@ -693,6 +695,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       themeDarkShort: "Dark",
       themeLightShort: "Light",
       themeSystemShort: "System",
+      themeAppOnlyNote: "For the app only. The timer follows your phone.",
       reduceOpeningAnimTitle: "Open Schedule straight away",
       reduceOpeningAnimSub: "Skip the opening animation when opening Noon",
       watchRow: "Watch",
@@ -704,7 +707,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       watchStyleTitle: "Watch vibration style",
       watchSyncNowBtn: "Sync schedule to watch now",
       aboutRow: "About Noon",
-      aboutVersionTag: "2.0",
+      aboutVersionTag: "2.1.0",
       aboutHeadingLine: "Noon (نٓ) · Time, felt. Faith, remembered.",
       aboutBody:
         "Quiet prayer vibrations and honest Qibla for Android phones and Wear OS watches, saved for 30 days offline.",
@@ -934,6 +937,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       themeDarkShort: "Gelap",
       themeLightShort: "Terang",
       themeSystemShort: "Sistem",
+      themeAppOnlyNote: "Hanya untuk aplikasi. Timer mengikuti tema ponsel.",
       reduceOpeningAnimTitle: "Langsung buka Jadwal",
       reduceOpeningAnimSub: "Kurangi animasi saat membuka Noon",
       watchRow: "Jam",
@@ -945,7 +949,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       watchStyleTitle: "Gaya getaran jam",
       watchSyncNowBtn: "Sinkronkan jadwal ke jam sekarang",
       aboutRow: "Tentang Noon",
-      aboutVersionTag: "2.0",
+      aboutVersionTag: "2.1.0",
       aboutHeadingLine: "Noon (نٓ) · Waktu terasa. Iman terjaga.",
       aboutBody:
         "Pengingat getaran hening dan Kiblat jujur untuk ponsel Android dan jam Wear OS, tersimpan 30 hari tanpa internet.",
@@ -1175,6 +1179,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       themeDarkShort: "داكن",
       themeLightShort: "فاتح",
       themeSystemShort: "النظام",
+      themeAppOnlyNote: "للتطبيق فقط. يتبع المؤقت مظهر الهاتف.",
       reduceOpeningAnimTitle: "فتح المواقيت مباشرة",
       reduceOpeningAnimSub: "تقليل الحركة عند فتح نون",
       watchRow: "الساعة",
@@ -1186,7 +1191,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       watchStyleTitle: "نمط اهتزاز الساعة",
       watchSyncNowBtn: "مزامنة المواقيت مع الساعة الآن",
       aboutRow: "عن نون",
-      aboutVersionTag: "2.0",
+      aboutVersionTag: "2.1.0",
       aboutHeadingLine: "نون (نٓ) · وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.",
       aboutBody:
         "مواقيت صلاة باهتزازات هادئة وقبلة صادقة لهواتف أندرويد وساعات Wear OS، محفوظة لمدة 30 يوماً دون اتصال.",

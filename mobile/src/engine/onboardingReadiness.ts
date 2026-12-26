@@ -8,7 +8,7 @@ import type {
 import type { PhoneAlertsPermissionStatus } from "../services/phoneAlertsBridge";
 import { wallTimeToEpochMs } from "./prayerEngine";
 
-export const CURRENT_NOON_APP_VERSION = "2.0.0";
+export const CURRENT_NOON_APP_VERSION = "2.1.0";
 export const SETUP_REMINDER_AFTER_ISYAK_OFFSET_MS = 5 * 60 * 1000;
 export const SETUP_REMINDER_TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
 

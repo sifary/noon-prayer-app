@@ -273,9 +273,12 @@ export async function syncPhoneAlertsAndCountdown(
       displayCollapsed: collapsed.place,
       displaySourceLine: expanded.sourceLine,
     };
+    // Phase 8: Never pass Noon's own app theme to native notification code —
+    // the notification always follows the phone's light/dark theme via values-night/.
+    const { theme: _appOnlyTheme, ...nativePreferences } = preferences;
     return await mod.syncScheduleAndPreferences(
       JSON.stringify(schedule),
-      JSON.stringify(preferences),
+      JSON.stringify(nativePreferences),
       JSON.stringify(enrichedLocation)
     );
   } catch {

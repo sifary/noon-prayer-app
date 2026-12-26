@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useColorScheme, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
@@ -56,6 +56,16 @@ export function TimerDesignCard({
   sehariPrayers,
   onPress,
 }: TimerDesignCardProps) {
+  // Phase 8: Timer previews ALWAYS reflect the phone's light/dark theme, never Noon's app theme.
+  const phoneScheme = useColorScheme();
+  const isPhoneLight = phoneScheme === "light";
+  const notifCardBg = isPhoneLight ? "#F8F9F7" : "#1D2024";
+  const notifCardBorder = isPhoneLight ? "#DFE3DE" : "#2D3238";
+  const notifTitleColor = isPhoneLight ? "#181C1B" : "#F4F1E9";
+  const notifPlaceColor = isPhoneLight ? "#444C49" : "#C6CEC9";
+  const notifGold = isPhoneLight ? "#795714" : "#E8C680";
+  const notifMint = isPhoneLight ? "#006B4F" : "#83DDB9";
+
   return (
     <Pressable
       onPress={onPress}
@@ -72,26 +82,180 @@ export function TimerDesignCard({
       accessibilityState={{ checked: selected }}
       accessibilityLabel={`${title}. ${subtitle}`}
     >
-      {/* Miniature Timer Preview Panel (always LTR geometry so sun/halos never flip in Arabic) */}
-      <View style={styles.previewShell}>
-        {mode === "cincin" ? (
-          <CincinMiniPreview
-            showRamadanHalo={showRamadanHalo}
-            placeLabel={placeLabel}
-            nextPrayerLabel={nextPrayerLabel}
-            nextPrayerTime={nextPrayerTime}
-            countdownLabel={countdownLabel}
-          />
-        ) : (
-          <SehariMiniPreview
-            showRamadanHalo={showRamadanHalo}
-            placeLabel={placeLabel}
-            nextPrayerLabel={nextPrayerLabel}
-            nextPrayerTime={nextPrayerTime}
-            countdownLabel={countdownLabel}
-            prayers={sehariPrayers}
-          />
-        )}
+      {/* Phone-themed Notification Preview Shell (collapsed card on Android's own surface + expanded sky) */}
+      <View
+        style={[
+          styles.phonePreviewWrap,
+          { backgroundColor: notifCardBg, borderColor: notifCardBorder },
+        ]}
+      >
+        {/* Phase 8 Collapsed Timer Preview (drawn straight on phone's light/dark card) */}
+        <View
+          style={[
+            styles.collapsedStrip,
+            { borderBottomColor: notifCardBorder },
+          ]}
+        >
+          {mode === "cincin" ? (
+            <View style={styles.collapsedCincinRow}>
+              <View style={{ flex: 1 }}>
+                <View style={styles.collapsedTopLine}>
+                  <Text
+                    style={[styles.collapsedTitle, { color: notifTitleColor }]}
+                    numberOfLines={1}
+                  >
+                    {nextPrayerLabel} · {nextPrayerTime}
+                  </Text>
+                  <Text
+                    style={[styles.collapsedCountdown, { color: notifGold }]}
+                    numberOfLines={1}
+                  >
+                    {countdownLabel}
+                  </Text>
+                </View>
+                <Text
+                  style={[styles.collapsedPlace, { color: notifPlaceColor }]}
+                  numberOfLines={1}
+                >
+                  {placeLabel || "George Town, P. Pinang"}
+                </Text>
+              </View>
+              <Svg width={34} height={34} viewBox="0 0 44 44">
+                <Circle
+                  cx={22}
+                  cy={22}
+                  r={showRamadanHalo ? 6.5 : 8.5}
+                  fill={isPhoneLight ? "#FFC23D" : "#FBE3AE"}
+                  stroke={isPhoneLight ? "#A97410" : "none"}
+                  strokeWidth={isPhoneLight ? 1 : 0}
+                />
+                <Circle
+                  cx={22}
+                  cy={22}
+                  r={showRamadanHalo ? 12 : 16}
+                  fill="none"
+                  stroke={isPhoneLight ? "#6B6455" : "#F3E3BE"}
+                  strokeOpacity={0.5}
+                  strokeWidth={1.6}
+                  strokeDasharray="3.2 2.8"
+                />
+                <Path
+                  d={
+                    showRamadanHalo
+                      ? "M 22 10 A 12 12 0 1 1 14 31"
+                      : "M 22 6 A 16 16 0 1 1 11 33.5"
+                  }
+                  fill="none"
+                  stroke={notifGold}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+                {showRamadanHalo && (
+                  <>
+                    <Circle
+                      cx={22}
+                      cy={22}
+                      r={17.8}
+                      fill="none"
+                      stroke={isPhoneLight ? "#4F6B61" : "#BFEBD9"}
+                      strokeOpacity={0.5}
+                      strokeWidth={1.3}
+                      strokeDasharray="2.5 2.4"
+                    />
+                    <Path
+                      d="M 22 4.2 A 17.8 17.8 0 0 1 35 34"
+                      fill="none"
+                      stroke={notifMint}
+                      strokeWidth={1.6}
+                      strokeLinecap="round"
+                    />
+                  </>
+                )}
+              </Svg>
+            </View>
+          ) : (
+            <View style={{ gap: 2 }}>
+              <View style={styles.collapsedTopLine}>
+                <Text
+                  style={[styles.collapsedTitle, { color: notifTitleColor }]}
+                  numberOfLines={1}
+                >
+                  {nextPrayerLabel} · {nextPrayerTime}
+                </Text>
+                <Text
+                  style={[styles.collapsedCountdown, { color: notifGold }]}
+                  numberOfLines={1}
+                >
+                  {countdownLabel}
+                </Text>
+              </View>
+              <Svg width="100%" height={12} viewBox="0 0 268 14">
+                <Path
+                  d="M 7 5.2 L 261 5.2"
+                  stroke={isPhoneLight ? "#6B6455" : "#F3E3BE"}
+                  strokeOpacity={0.48}
+                  strokeWidth={1.3}
+                  strokeDasharray="4 4"
+                />
+                <Path
+                  d="M 7 5.2 L 166 5.2"
+                  stroke={notifGold}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+                <Polygon
+                  points="196,1.6 199.2,5.2 196,8.8 192.8,5.2"
+                  fill={notifGold}
+                />
+                {showRamadanHalo && (
+                  <>
+                    <Path
+                      d="M 7 10.8 L 261 10.8"
+                      stroke={isPhoneLight ? "#4F6B61" : "#BFEBD9"}
+                      strokeOpacity={0.48}
+                      strokeWidth={1}
+                      strokeDasharray="3 3"
+                    />
+                    <Path
+                      d="M 7 10.8 L 128 10.8"
+                      stroke={notifMint}
+                      strokeWidth={1.4}
+                      strokeLinecap="round"
+                    />
+                  </>
+                )}
+              </Svg>
+              <Text
+                style={[styles.collapsedPlace, { color: notifPlaceColor }]}
+                numberOfLines={1}
+              >
+                {placeLabel || "George Town, P. Pinang"}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Expanded Sky Panel Preview (always LTR geometry so sun/halos never flip in Arabic) */}
+        <View style={styles.previewShell}>
+          {mode === "cincin" ? (
+            <CincinMiniPreview
+              showRamadanHalo={showRamadanHalo}
+              placeLabel={placeLabel}
+              nextPrayerLabel={nextPrayerLabel}
+              nextPrayerTime={nextPrayerTime}
+              countdownLabel={countdownLabel}
+            />
+          ) : (
+            <SehariMiniPreview
+              showRamadanHalo={showRamadanHalo}
+              placeLabel={placeLabel}
+              nextPrayerLabel={nextPrayerLabel}
+              nextPrayerTime={nextPrayerTime}
+              countdownLabel={countdownLabel}
+              prayers={sehariPrayers}
+            />
+          )}
+        </View>
       </View>
 
       {/* Bottom Title + Radio Row */}
@@ -471,6 +635,43 @@ const styles = StyleSheet.create({
     borderRadius: NOON_RADIUS.card,
     padding: 12,
     gap: 12,
+  },
+  phonePreviewWrap: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 8,
+    gap: 8,
+  },
+  collapsedStrip: {
+    paddingHorizontal: 4,
+    paddingBottom: 7,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  collapsedCincinRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  collapsedTopLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  collapsedTitle: {
+    fontFamily: NOON_FONTS.serif,
+    fontSize: 13,
+    fontWeight: "700",
+    flex: 1,
+  },
+  collapsedCountdown: {
+    fontSize: 14,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  collapsedPlace: {
+    fontSize: 11,
+    marginTop: 2,
   },
   previewShell: {
     borderRadius: 12,

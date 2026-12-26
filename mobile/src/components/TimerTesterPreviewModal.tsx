@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  useColorScheme,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -113,6 +114,8 @@ export function TimerTesterPreviewModal({
   onClose,
 }: TimerTesterPreviewModalProps) {
   const insets = useSafeAreaInsets();
+  const phoneScheme = useColorScheme();
+  const isPhoneLight = phoneScheme === "light";
   const copy = getNoonCopy(preferences.appLanguage);
   const [activePreviewMs, setActivePreviewMs] = useState<number | null>(null);
   const [selectedMs, setSelectedMs] = useState<number>(() =>
@@ -348,13 +351,34 @@ export function TimerTesterPreviewModal({
             <View
               style={[
                 styles.card,
-                { backgroundColor: palette.surface, borderColor: palette.lineSoft },
+                {
+                  backgroundColor: isPhoneLight ? "#F8F9F7" : "#1D2024",
+                  borderColor: isPhoneLight ? "#DFE3DE" : "#2D3238",
+                },
               ]}
             >
-              <Text style={[styles.expectedLine, { color: palette.emerald }]}>
+              <Text
+                style={[
+                  styles.expectedLine,
+                  {
+                    color: expectedSeason.outerIsGold
+                      ? isPhoneLight
+                        ? "#795714"
+                        : "#E8C680"
+                      : isPhoneLight
+                        ? "#006B4F"
+                        : "#83DDB9",
+                  },
+                ]}
+              >
                 {expectedSeason.expandedCincinLine}
               </Text>
-              <Text style={[styles.expectedMeta, { color: palette.muted }]}>
+              <Text
+                style={[
+                  styles.expectedMeta,
+                  { color: isPhoneLight ? "#3F4744" : "#B3BDB7" },
+                ]}
+              >
                 Phase: {expectedSeason.phase} · Outer halo:{" "}
                 {!expectedSeason.showOuterHalo
                   ? "hidden (1 halo)"
@@ -363,8 +387,14 @@ export function TimerTesterPreviewModal({
                     : `${expectedSeason.outerLeft}/30 left (${30 - expectedSeason.outerLeft} passed${expectedSeason.lastUnconfirmed ? ", dash 30 split" : ""})`}
               </Text>
               {expectedSeason.collapsedTag ? (
-                <Text style={[styles.expectedMeta, { color: palette.subtle }]}>
-                  Collapsed tag: {expectedSeason.collapsedTag}
+                <Text
+                  style={[
+                    styles.expectedMeta,
+                    { color: isPhoneLight ? "#5B6561" : "#8D9B95" },
+                  ]}
+                >
+                  Collapsed tag ({isPhoneLight ? "Phone Light" : "Phone Dark"}):{" "}
+                  {expectedSeason.collapsedTag}
                 </Text>
               ) : null}
             </View>
