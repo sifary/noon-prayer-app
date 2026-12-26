@@ -435,6 +435,10 @@ export interface MonthlyPrayerSchedule {
   cachedAt: string; // ISO-8601 UTC timestamp
   validThrough?: string; // YYYY-MM-DD
   upstreamProvider?: "e-solat" | "waktusolat" | "myquran" | "aladhan";
+  providerLabel?: string;
+  hijriSource?: "authority" | "calculated";
+  methodName?: string;
+  attribution?: string;
   staleFallback?: boolean;
   days: DailyPrayerTimes[];
 }
@@ -446,10 +450,14 @@ export interface ZoneDetectionResponse {
   source: Exclude<ScheduleSource, "unavailable">;
   zone: string;
   zoneName: string;
+  district?: string;
   state?: string;
-  countryCode: string; // "MY" | "ID" | "SG" | "GLOBAL"
+  alsoIn?: string[];
+  countryCode: string; // "MY" | "ID" | "SG" | "BN" | "GLOBAL"
   timezone: string;
   recommendedAladhanMethod?: number;
+  methodName?: string;
+  attribution?: string;
   confidence: ZoneDetectionConfidence;
   distanceKm?: number;
 }

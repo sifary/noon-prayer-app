@@ -1,4 +1,8 @@
 import fs from "node:fs";
+import {
+  findMalaysiaZone,
+  type DistrictShape,
+} from "./malaysia-zone-lookup.js";
 
 export type ZoneDetectionConfidence = "high" | "medium" | "low";
 
@@ -7,10 +11,14 @@ export interface ZoneDetectionResponse {
   source: "official_authority" | "global_api" | "calculated";
   zone: string;
   zoneName: string;
+  district?: string;
   state?: string;
+  alsoIn?: string[];
   countryCode: string;
   timezone: string;
   recommendedAladhanMethod?: number;
+  methodName?: string;
+  attribution?: string;
   confidence: ZoneDetectionConfidence;
   distanceKm?: number;
 }
@@ -39,6 +47,12 @@ export interface MalaysiaZoneRecord {
   anchors?: LatLng[];
 }
 
+export interface MalaysiaDistrictDataset {
+  source: string;
+  order: string;
+  districts: DistrictShape[];
+}
+
 export interface IndonesiaCityRecord {
   kotaId: string;
   zoneName: string;
@@ -48,27 +62,37 @@ export interface IndonesiaCityRecord {
   lng: number;
 }
 
+export const MALAYSIA_DISTRICT_ATTRIBUTION =
+  "District boundaries adapted from open data by the Department of Statistics Malaysia.";
+
 const malaysiaZonesUrl = new URL("../data/malaysia-zones.json", import.meta.url);
-const indonesiaCitiesUrl = new URL("../data/indonesia-cities.json", import.meta.url);
+const malaysiaDistrictsUrl = new URL(
+  "../data/malaysia-zones-by-district.json",
+  import.meta.url
+);
+const indonesiaCitiesUrl = new URL(
+  "../data/indonesia-cities.json",
+  import.meta.url
+);
 
 export const MALAYSIA_ZONES: readonly MalaysiaZoneRecord[] = JSON.parse(
   fs.readFileSync(malaysiaZonesUrl, "utf-8")
 ) as MalaysiaZoneRecord[];
 
+const malaysiaZoneNameByCode = new Map<string, string>(
+  MALAYSIA_ZONES.map((z) => [z.zone, z.zoneName])
+);
+
+const malaysiaDistrictDataset = JSON.parse(
+  fs.readFileSync(malaysiaDistrictsUrl, "utf-8")
+) as MalaysiaDistrictDataset;
+
+export const MALAYSIA_DISTRICTS: readonly DistrictShape[] =
+  malaysiaDistrictDataset.districts;
+
 export const INDONESIA_CITIES: readonly IndonesiaCityRecord[] = JSON.parse(
   fs.readFileSync(indonesiaCitiesUrl, "utf-8")
 ) as IndonesiaCityRecord[];
-
-const PRIORITY_BOUNDED_ZONES = new Set([
-  "WLY01",
-  "WLY02",
-  "PNG01",
-  "KDH06",
-  "PHG01",
-  "JHR01",
-  "MLK01",
-  "PLS01",
-]);
 
 function toRadians(deg: number): number {
   return (deg * Math.PI) / 180;
@@ -91,18 +115,10 @@ export function haversineKm(
   return 2 * earthRadiusKm * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-function inBox(lat: number, lng: number, box: BoundingBox): boolean {
-  return (
-    lat >= box.minLat &&
-    lat <= box.maxLat &&
-    lng >= box.minLng &&
-    lng <= box.maxLng
-  );
-}
-
 /**
  * Singapore's sea border, clockwise from the south-west. The north side follows the middle
- * of the Johor Strait, so Johor Bahru, Iskandar Puteri and Pasir Gudang stay in Malaysia.
+ * of the Johor Strait, keeping Johor Bahru, Iskandar Puteri, Pasir Gudang and Tanjung Langsat
+ * in Malaysia while keeping Woodlands, Sembawang, Pulau Ubin and Pulau Tekong in Singapore.
  */
 const SINGAPORE_BORDER: readonly LatLng[] = [
   { lat: 1.13, lng: 103.57 },
@@ -118,10 +134,11 @@ const SINGAPORE_BORDER: readonly LatLng[] = [
   { lat: 1.4795, lng: 103.828 },
   { lat: 1.466, lng: 103.858 },
   { lat: 1.443, lng: 103.88 },
-  { lat: 1.4285, lng: 103.915 },
+  { lat: 1.425, lng: 103.895 },
+  { lat: 1.426, lng: 103.915 },
   { lat: 1.4295, lng: 103.96 },
   { lat: 1.4275, lng: 104.0 },
-  { lat: 1.441, lng: 104.045 },
+  { lat: 1.434, lng: 104.045 },
   { lat: 1.42, lng: 104.082 },
   { lat: 1.36, lng: 104.085 },
   { lat: 1.27, lng: 104.13 },
@@ -143,56 +160,26 @@ function inPolygon(lat: number, lng: number, ring: readonly LatLng[]): boolean {
   return inside;
 }
 
-function isSingapore(lat: number, lng: number): boolean {
+export function isSingapore(lat: number, lng: number): boolean {
   return inPolygon(lat, lng, SINGAPORE_BORDER);
 }
 
-function isBrunei(lat: number, lng: number): boolean {
-  const westBrunei = lat >= 4.0 && lat <= 5.05 && lng >= 114.07 && lng <= 114.93;
-  const temburong = lat >= 4.3 && lat <= 4.95 && lng >= 115.08 && lng <= 115.24;
+/**
+ * Covers West Brunei (Belait, Tutong, Brunei-Muara, Muara, Bandar Seri Begawan)
+ * and Temburong. Always evaluated AFTER exact Malaysian DOSM polygon hits (`gapKm === 0`)
+ * so Limbang and Lawas in Sarawak never match Brunei.
+ */
+export function isBrunei(lat: number, lng: number): boolean {
+  const westBrunei =
+    lat >= 4.0 && lat <= 5.08 && lng >= 114.07 && lng <= 115.09;
+  const temburong =
+    lat >= 4.3 && lat <= 4.95 && lng >= 115.05 && lng <= 115.26;
   return westBrunei || temburong;
-}
-
-function isPeninsularMalaysia(lat: number, lng: number): boolean {
-  if (lat < 1.22 || lat > 6.75 || lng < 99.55 || lng > 104.65) return false;
-  if (isSingapore(lat, lng)) return false;
-
-  // Exclude southern Thailand north-east of Kelantan border
-  if (lat > 6.26 && lng > 102.35) return false;
-
-  // Western Strait of Malacca separation line (excludes Sumatra)
-  let minMalayLng: number;
-  if (lat >= 6.0) minMalayLng = 99.55;
-  else if (lat >= 5.0) minMalayLng = 100.05;
-  else if (lat >= 3.6) minMalayLng = 100.45;
-  else if (lat >= 2.4) minMalayLng = 101.1;
-  else minMalayLng = 101.95;
-
-  return lng >= minMalayLng;
-}
-
-function isEastMalaysia(lat: number, lng: number): boolean {
-  if (isBrunei(lat, lng)) return false;
-
-  // Sabah + Labuan
-  if (lat >= 4.1 && lat <= 7.45 && lng >= 115.1 && lng <= 119.35) {
-    return true;
-  }
-
-  // Sarawak (north of West/Central/North Kalimantan border)
-  if (lat >= 0.85 && lat <= 5.05 && lng >= 109.5 && lng <= 115.65) {
-    if (lng < 111.5) return lat >= 0.85;
-    if (lng < 113.5) return lat >= 1.2;
-    return lat >= 2.4;
-  }
-
-  return false;
 }
 
 function isIndonesia(lat: number, lng: number): boolean {
   if (lat < -11.2 || lat > 6.0 || lng < 94.8 || lng > 141.05) return false;
   if (isSingapore(lat, lng) || isBrunei(lat, lng)) return false;
-  if (isPeninsularMalaysia(lat, lng) || isEastMalaysia(lat, lng)) return false;
 
   // Exclude Timor-Leste
   if (lat >= -9.55 && lat <= -8.1 && lng >= 124.0 && lng <= 127.4) return false;
@@ -200,22 +187,13 @@ function isIndonesia(lat: number, lng: number): boolean {
   // Exclude far-north Australia waters/mainland
   if (lat < -10.5 && lng > 128.0) return false;
 
-  return true;
-}
+  // Exclude Southern Thailand & Peninsular Malaysia northern waters
+  if (lat > 5.7 && lng >= 98.5 && lng <= 105.0) return false;
 
-function minDistanceToMalaysiaZone(
-  lat: number,
-  lng: number,
-  z: MalaysiaZoneRecord
-): number {
-  let best = haversineKm(lat, lng, z.lat, z.lng);
-  if (z.anchors) {
-    for (const anchor of z.anchors) {
-      const d = haversineKm(lat, lng, anchor.lat, anchor.lng);
-      if (d < best) best = d;
-    }
-  }
-  return best;
+  // Exclude Sabah/Sarawak coastal sea north of Borneo
+  if (lat > 4.2 && lng >= 110.0 && lng <= 119.5) return false;
+
+  return true;
 }
 
 function calibrateConfidence(
@@ -240,7 +218,7 @@ function recommendGlobalAladhanMethod(lat: number, lng: number): number {
 }
 
 export function detectZone(lat: number, lng: number): ZoneDetectionResponse {
-  // 1. Singapore carve-out (immediately callable via AlAdhan MUIS method 11)
+  // 1. Check Singapore BEFORE Malaysia: Woodlands & Pulau Ubin sit < 2.7 km from Johor.
   if (isSingapore(lat, lng)) {
     const dist = Number(haversineKm(lat, lng, 1.3521, 103.8198).toFixed(1));
     return {
@@ -256,65 +234,50 @@ export function detectZone(lat: number, lng: number): ZoneDetectionResponse {
     };
   }
 
-  // 2. Malaysia — Official JAKIM 60-zone resolver
-  const inPeninsular = isPeninsularMalaysia(lat, lng);
-  const inEast = !inPeninsular && isEastMalaysia(lat, lng);
-  if (inPeninsular || inEast) {
-    const candidates = MALAYSIA_ZONES.filter((z) =>
-      inPeninsular ? z.region === "peninsular" : z.region !== "peninsular"
-    );
-
-    // Check explicit enclave / island bounding boxes first (e.g. WLY01 inside SGR01)
-    for (const z of candidates) {
-      if (
-        PRIORITY_BOUNDED_ZONES.has(z.zone) &&
-        z.bounds?.some((b) => inBox(lat, lng, b))
-      ) {
-        const dist = Number(minDistanceToMalaysiaZone(lat, lng, z).toFixed(1));
-        return {
-          authority: "jakim",
-          source: "official_authority",
-          zone: z.zone,
-          zoneName: z.zoneName,
-          state: z.state,
-          countryCode: "MY",
-          timezone: "Asia/Kuala_Lumpur",
-          confidence: "high",
-          distanceKm: dist,
-        };
-      }
-    }
-
-    // Nearest centroid/anchor match across the region's JAKIM zones
-    let bestZone = candidates[0];
-    let bestDistance = Number.POSITIVE_INFINITY;
-    for (const z of candidates) {
-      const dist = minDistanceToMalaysiaZone(lat, lng, z);
-      if (dist < bestDistance) {
-        bestDistance = dist;
-        bestZone = z;
-      }
-    }
-
-    const roundedDist = Number(bestDistance.toFixed(1));
+  // 2. Malaysia — DOSM district polygon lookup mapped to official JAKIM zones.
+  const myMatch = findMalaysiaZone(
+    lat,
+    lng,
+    MALAYSIA_DISTRICTS as DistrictShape[],
+    3
+  );
+  if (myMatch && (myMatch.gapKm === 0 || !isBrunei(lat, lng))) {
+    const alsoIn = myMatch.alsoIn.length > 0 ? myMatch.alsoIn : undefined;
+    const officialName =
+      malaysiaZoneNameByCode.get(myMatch.zone) ?? myMatch.district;
     return {
       authority: "jakim",
       source: "official_authority",
-      zone: bestZone.zone,
-      zoneName: bestZone.zoneName,
-      state: bestZone.state,
+      zone: myMatch.zone,
+      zoneName: officialName,
+      district: myMatch.district,
+      state: myMatch.state,
+      ...(alsoIn ? { alsoIn } : {}),
       countryCode: "MY",
       timezone: "Asia/Kuala_Lumpur",
-      confidence: calibrateConfidence(
-        roundedDist,
-        Math.max(35, bestZone.radiusKm),
-        95
-      ),
-      distanceKm: roundedDist,
+      attribution: MALAYSIA_DISTRICT_ATTRIBUTION,
+      confidence: alsoIn ? "medium" : "high",
+      distanceKm: Number(myMatch.gapKm.toFixed(1)),
     };
   }
 
-  // 3. Indonesia — Kemenag RI via MyQuran v2 city table
+  // 3. Brunei Darussalam — own country code & Asia/Brunei timezone, never Sarawak.
+  if (isBrunei(lat, lng)) {
+    const dist = Number(haversineKm(lat, lng, 4.9031, 114.9398).toFixed(1));
+    return {
+      authority: "aladhan",
+      source: "global_api",
+      zone: "BN",
+      zoneName: "Brunei Darussalam",
+      countryCode: "BN",
+      timezone: "Asia/Brunei",
+      recommendedAladhanMethod: 11,
+      confidence: "high",
+      distanceKm: dist,
+    };
+  }
+
+  // 4. Indonesia — Kemenag RI via MyQuran v2 regency/city table
   if (isIndonesia(lat, lng)) {
     let bestCity = INDONESIA_CITIES[0];
     let bestDistance = Number.POSITIVE_INFINITY;
@@ -340,7 +303,7 @@ export function detectZone(lat: number, lng: number): ZoneDetectionResponse {
     };
   }
 
-  // 4. Global fallback — AlAdhan API
+  // 5. Global fallback — AlAdhan API
   const method = recommendGlobalAladhanMethod(lat, lng);
   return {
     authority: "aladhan",

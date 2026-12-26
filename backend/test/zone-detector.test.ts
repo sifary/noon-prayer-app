@@ -1,10 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   detectZone,
+  MALAYSIA_DISTRICTS,
   MALAYSIA_ZONES,
   INDONESIA_CITIES,
 } from "../src/zones/detector.js";
+import {
+  findMalaysiaZone,
+  type DistrictShape,
+} from "../src/zones/malaysia-zone-lookup.js";
 
 describe("Malaysia 60-zone static JAKIM dataset", () => {
   it("contains exactly 60 unique official JAKIM zones across all 14 states/territories", () => {
@@ -128,5 +134,98 @@ describe("detectZone — Slice 6A required coordinates & edge cases", () => {
     const makkah = detectZone(21.4225, 39.8262);
     assert.equal(makkah.authority, "aladhan");
     assert.equal(makkah.recommendedAladhanMethod, 4);
+  });
+
+  it("matches all 20 named Malaysia/border test points from DOSM district lookup", () => {
+    const testPointsUrl = new URL(
+      "../../design/noon-2/data/malaysia-zone-test-points.json",
+      import.meta.url
+    );
+    if (fs.existsSync(testPointsUrl)) {
+      const fixture = JSON.parse(fs.readFileSync(testPointsUrl, "utf-8")) as {
+        points: Array<{ name: string; lat: number; lng: number; zone: string | null }>;
+      };
+      for (const pt of fixture.points) {
+        const rawMatch = findMalaysiaZone(
+          pt.lat,
+          pt.lng,
+          MALAYSIA_DISTRICTS as DistrictShape[]
+        );
+        assert.equal(
+          rawMatch?.zone ?? null,
+          pt.zone,
+          `findMalaysiaZone mismatch for ${pt.name}`
+        );
+        if (pt.zone !== null) {
+          const detected = detectZone(pt.lat, pt.lng);
+          assert.equal(detected.zone, pt.zone, `detectZone mismatch for ${pt.name}`);
+          assert.equal(detected.authority, "jakim");
+          assert.equal(detected.countryCode, "MY");
+          assert.ok(detected.district && detected.district.length > 0);
+        }
+      }
+    }
+
+    // Hardcoded core A4 regression assertions (always run even in CI without design/noon-2)
+    assert.equal(detectZone(6.4318, 100.4303).zone, "KDH01"); // Changlun, Kedah (not PLS01)
+    assert.equal(detectZone(6.5106, 100.4205).zone, "KDH01"); // Bukit Kayu Hitam (not PLS01)
+    assert.equal(detectZone(3.1073, 101.6067).zone, "SGR01"); // Petaling Jaya (not WLY01)
+    assert.equal(detectZone(3.15, 101.7667).zone, "SGR01"); // Ampang, Selangor (not WLY01)
+    assert.equal(detectZone(2.8167, 101.8).zone, "NGS03"); // Nilai (not WLY01/SGR01)
+    assert.equal(detectZone(5.44, 100.312).zone, "PNG01"); // Off Pulau Tikus, at sea
+  });
+
+  it("returns split-district alsoIn alternatives (e.g. Bentong/Genting) without guessing", () => {
+    // Bentong town -> main zone PHG04, alsoIn PHG05 (Genting Sempah/Janda Baik) & PHG06 (Genting)
+    const bentong = detectZone(3.5223, 101.9086);
+    assert.equal(bentong.authority, "jakim");
+    assert.equal(bentong.zone, "PHG04");
+    assert.equal(bentong.district, "Bentong");
+    assert.deepEqual(bentong.alsoIn, ["PHG05", "PHG06"]);
+    assert.equal(bentong.confidence, "medium");
+  });
+
+  it("resolves Pulau Ubin / Tekong sea edge cleanly to SG and Pasir Gudang / Tanjung Langsat to JHR02", () => {
+    for (const [name, lat, lng] of [
+      ["Punggol Point", 1.421, 103.912],
+      ["Coney Island", 1.413, 103.918],
+      ["Pulau Ubin North shore", 1.4225, 103.963],
+      ["Pulau Ubin Chek Jawa", 1.4095, 103.9905],
+      ["Pulau Ubin West tip", 1.4195, 103.93],
+      ["Pulau Tekong North", 1.428, 104.042],
+      ["Pulau Tekong East", 1.412, 104.076],
+    ] as const) {
+      assert.equal(detectZone(lat, lng).countryCode, "SG", name);
+    }
+
+    for (const [name, lat, lng] of [
+      ["Pasir Gudang Port", 1.4335, 103.902],
+      ["Tanjung Langsat Johor", 1.448, 104.012],
+      ["Kg Kong Kong Johor", 1.456, 103.985],
+      ["Pengerang / Pengelih", 1.366, 104.102],
+    ] as const) {
+      const res = detectZone(lat, lng);
+      assert.equal(res.countryCode, "MY", name);
+      assert.equal(res.zone, "JHR02", name);
+    }
+  });
+
+  it("assigns Brunei its own BN country code and Asia/Brunei timezone while keeping Limbang & Lawas in Sarawak", () => {
+    for (const [name, lat, lng] of [
+      ["Bandar Seri Begawan", 4.9031, 114.9398],
+      ["Muara", 5.0289, 115.0706],
+      ["Kuala Belait", 4.5836, 114.2312],
+      ["Tutong", 4.8028, 114.6492],
+      ["Bangar Temburong", 4.7086, 115.0717],
+    ] as const) {
+      const res = detectZone(lat, lng);
+      assert.equal(res.countryCode, "BN", name);
+      assert.equal(res.timezone, "Asia/Brunei", name);
+      assert.equal(res.zone, "BN", name);
+    }
+
+    assert.equal(detectZone(4.7503, 115.0085).zone, "SWK01"); // Limbang, Sarawak
+    assert.equal(detectZone(4.8594, 115.409).zone, "SWK01"); // Lawas, Sarawak
+    assert.equal(detectZone(4.3995, 113.9914).zone, "SWK02"); // Miri, Sarawak
   });
 });
