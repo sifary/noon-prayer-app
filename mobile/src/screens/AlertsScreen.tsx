@@ -1548,22 +1548,123 @@ export function AlertsScreen({
             </View>
 
             {preferences.liveCountdownNotificationEnabled && (
-              <View style={styles.subSwitchRow}>
-                <Text style={[styles.subSwitchLabel, { color: palette.muted }]}>
-                  {copy.alerts.pinCountdownLabel}
-                </Text>
-                <Switch
-                  value={preferences.liveCountdownPinned}
-                  onValueChange={(liveCountdownPinned) => {
-                    void playUiMicroTick();
-                    onUpdatePreferences((p) => ({ ...p, liveCountdownPinned }));
-                  }}
-                  trackColor={{ false: palette.border, true: palette.track }}
-                  thumbColor={
-                    preferences.liveCountdownPinned ? palette.gold : palette.muted
-                  }
-                />
-              </View>
+              <>
+                <View style={styles.subSwitchRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowTitle, { color: palette.text, fontSize: 13.5 }]}>
+                      {copy.alerts.pinCountdownLabel}
+                    </Text>
+                    <Text style={[styles.subSwitchLabel, { color: palette.muted }]}>
+                      {copy.alerts.alwaysShowSub}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={preferences.liveCountdownPinned}
+                    onValueChange={(liveCountdownPinned) => {
+                      void playUiMicroTick();
+                      onUpdatePreferences((p) => ({ ...p, liveCountdownPinned }));
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      preferences.liveCountdownPinned ? palette.gold : palette.muted
+                    }
+                  />
+                </View>
+
+                <View style={styles.timerDesignSection}>
+                  <Text style={[styles.usageLabel, { color: palette.subtle }]}>
+                    {copy.alerts.timerStyleHeading}
+                  </Text>
+                  <View style={styles.timerDesignRow}>
+                    {(
+                      [
+                        {
+                          id: "cincin",
+                          title: copy.alerts.timerStyleCincin,
+                          sub: copy.alerts.timerStyleCincinSub,
+                        },
+                        {
+                          id: "sehari",
+                          title: copy.alerts.timerStyleSehari,
+                          sub: copy.alerts.timerStyleSehariSub,
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const selected = preferences.timerStyle === opt.id;
+                      return (
+                        <Pressable
+                          key={opt.id}
+                          onPress={() => {
+                            void playUiMicroTick();
+                            onUpdatePreferences((p) => ({
+                              ...p,
+                              timerStyle: opt.id,
+                            }));
+                          }}
+                          style={[
+                            styles.timerDesignCard,
+                            {
+                              backgroundColor: selected
+                                ? palette.activeRow
+                                : palette.raised,
+                              borderColor: selected
+                                ? palette.gold
+                                : palette.border,
+                            },
+                          ]}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected }}
+                          accessibilityLabel={`${opt.title}: ${opt.sub}`}
+                        >
+                          <Text
+                            style={[
+                              styles.timerDesignTitle,
+                              { color: selected ? palette.gold : palette.text },
+                            ]}
+                          >
+                            {opt.title}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.timerDesignSub,
+                              { color: palette.muted },
+                            ]}
+                          >
+                            {opt.sub}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={styles.subSwitchRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowTitle, { color: palette.text, fontSize: 13.5 }]}>
+                      {copy.alerts.seasonalHaloTitle}
+                    </Text>
+                    <Text style={[styles.subSwitchLabel, { color: palette.muted }]}>
+                      {copy.alerts.seasonalHaloSub}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={preferences.seasonalHaloEnabled}
+                    onValueChange={(seasonalHaloEnabled) => {
+                      void playUiMicroTick();
+                      onUpdatePreferences((p) => ({
+                        ...p,
+                        seasonalHaloEnabled,
+                      }));
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      preferences.seasonalHaloEnabled
+                        ? palette.gold
+                        : palette.muted
+                    }
+                  />
+                </View>
+              </>
             )}
 
             {/* Vibration channel mode */}
@@ -2011,6 +2112,30 @@ const styles = StyleSheet.create({
   subSwitchLabel: {
     flex: 1,
     fontSize: 12,
+  },
+  timerDesignSection: {
+    gap: 8,
+    paddingLeft: 30,
+  },
+  timerDesignRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  timerDesignCard: {
+    flex: 1,
+    minHeight: 68,
+    padding: 11,
+    borderRadius: NOON_RADIUS.control,
+    borderWidth: 1,
+    gap: 3,
+  },
+  timerDesignTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  timerDesignSub: {
+    fontSize: 11.5,
+    lineHeight: 15,
   },
   usageRow: {
     flexDirection: "row",

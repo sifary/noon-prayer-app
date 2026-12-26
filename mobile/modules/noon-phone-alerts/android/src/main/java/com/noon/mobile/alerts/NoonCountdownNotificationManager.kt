@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
@@ -250,11 +251,20 @@ object NoonCountdownNotificationManager {
         // prioritize Location visibility by shortening/hiding seasonal text first.
         val cfg = context.resources.configuration
         val isTightLayout = cfg.fontScale >= 1.45f || (cfg.smallestScreenWidthDp in 1..335)
+        val isDarkShade =
+            (cfg.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
+        // Colors inside the dark art panel always sit on deep sky tones
         val seasonColor = when {
             payload.season.outerIsGold -> 0xFFE8C680.toInt()
             payload.season.showOuterHalo -> 0xFF83DDB9.toInt()
             else -> 0xFFC8D1CE.toInt()
+        }
+        // Colors below the art panel (Sehari expanded right tag) adapt to Light/Dark shade for WCAG AA contrast
+        val surfaceSeasonColor = when {
+            payload.season.outerIsGold -> if (isDarkShade) 0xFFE8C680.toInt() else 0xFF795714.toInt()
+            payload.season.showOuterHalo -> if (isDarkShade) 0xFF83DDB9.toInt() else 0xFF006B4F.toInt()
+            else -> if (isDarkShade) 0xFFB3BDB7.toInt() else 0xFF4F5D57.toInt()
         }
 
         val compact: RemoteViews
@@ -282,7 +292,11 @@ object NoonCountdownNotificationManager {
                 if (seasonRight.isNotBlank() && cfg.fontScale < 1.85f) {
                     setViewVisibility(R.id.noon_season_line, View.VISIBLE)
                     setTextViewText(R.id.noon_season_line, seasonRight)
-                    setTextColor(R.id.noon_season_line, seasonColor)
+                    setTextColor(R.id.noon_season_line, surfaceSeasonColor)
+                } else if (payload.sourceLine.isNotBlank() && !isTightLayout) {
+                    setViewVisibility(R.id.noon_season_line, View.VISIBLE)
+                    setTextViewText(R.id.noon_season_line, payload.sourceLine)
+                    setTextColor(R.id.noon_season_line, surfaceSeasonColor)
                 } else {
                     setViewVisibility(R.id.noon_season_line, View.GONE)
                 }

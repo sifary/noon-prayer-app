@@ -22,6 +22,13 @@ export interface PhoneAlertsPermissionStatus {
   deviceManufacturer: string;
 }
 
+export type CountdownHealthStatus =
+  | "ok"
+  | "no_location"
+  | "notifications_off"
+  | "timer_off"
+  | "stopped_by_phone";
+
 export interface NoonPhoneAlertsNativeModule {
   syncScheduleAndPreferences(
     scheduleJson: string,
@@ -32,6 +39,10 @@ export interface NoonPhoneAlertsNativeModule {
   consumeNativeSyncedSchedule?(): Promise<string | null>;
   consumeNativeSyncedLocation?(): Promise<string | null>;
   findMalaysiaZoneOffline?(lat: number, lng: number): Promise<string | null>;
+  getCountdownHealthStatus?(): Promise<string>;
+  consumeNativePrefUpdates?(): Promise<string | null>;
+  setTimerPreviewEpochMs?(epochMs: number | null): Promise<boolean>;
+  getTimerPreviewEpochMs?(): Promise<number | null>;
   playHaptic(
     profileId: string,
     phase: string,

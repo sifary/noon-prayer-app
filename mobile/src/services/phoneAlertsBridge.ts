@@ -8,13 +8,18 @@ import type {
   NoonUserPreferences,
 } from "@shared/src/prayer-types";
 import type {
+  CountdownHealthStatus,
   NoonPhoneAlertsNativeModule,
   PhoneAlertsPermissionStatus,
 } from "../../modules/noon-phone-alerts";
 import { MonthlyScheduleResponseSchema } from "./apiClient";
 import type { StoredLocationMeta } from "./scheduleRepository";
 
-export type { PhoneAlertsPermissionStatus };
+export type { CountdownHealthStatus, PhoneAlertsPermissionStatus };
+
+export interface NativePrefUpdates {
+  liveCountdownPinned?: boolean;
+}
 
 function getNativeAlertsModule(): NoonPhoneAlertsNativeModule | null {
   if (Platform.OS !== "android") return null;
@@ -100,6 +105,67 @@ export async function openPhonePrayerChannelSettings(): Promise<boolean> {
     return await mod.openNotificationSettings();
   } catch {
     return false;
+  }
+}
+
+export async function getCountdownHealthStatus(): Promise<CountdownHealthStatus> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.getCountdownHealthStatus !== "function") return "ok";
+  try {
+    const raw = await mod.getCountdownHealthStatus();
+    if (
+      raw === "ok" ||
+      raw === "no_location" ||
+      raw === "notifications_off" ||
+      raw === "timer_off" ||
+      raw === "stopped_by_phone"
+    ) {
+      return raw;
+    }
+    return "ok";
+  } catch {
+    return "ok";
+  }
+}
+
+export async function consumeNativePrefUpdates(): Promise<NativePrefUpdates | null> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.consumeNativePrefUpdates !== "function") return null;
+  try {
+    const raw = await mod.consumeNativePrefUpdates();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NativePrefUpdates>;
+    if (typeof parsed.liveCountdownPinned === "boolean") {
+      return { liveCountdownPinned: parsed.liveCountdownPinned };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setTimerPreviewEpochMs(
+  epochMs: number | null
+): Promise<boolean> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.setTimerPreviewEpochMs !== "function") return false;
+  try {
+    return await mod.setTimerPreviewEpochMs(epochMs);
+  } catch {
+    return false;
+  }
+}
+
+export async function getTimerPreviewEpochMs(): Promise<number | null> {
+  const mod = getNativeAlertsModule();
+  if (!mod || typeof mod.getTimerPreviewEpochMs !== "function") return null;
+  try {
+    const val = await mod.getTimerPreviewEpochMs();
+    return typeof val === "number" && Number.isFinite(val) && val > 0
+      ? Math.round(val)
+      : null;
+  } catch {
+    return null;
   }
 }
 

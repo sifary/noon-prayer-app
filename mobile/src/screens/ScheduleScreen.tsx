@@ -45,6 +45,8 @@ interface ScheduleScreenProps {
   deferredSetupCount?: number;
   onResumeDeferredSetup?: () => void;
   onDismissDeferredSetup?: () => void;
+  timerMissingCause?: "notifications_off" | "timer_off" | "stopped_by_phone" | null;
+  onFixMissingTimer?: () => void;
   onRefresh: () => void;
   onDetectLocation?: () => void;
   onPressPrayerRow: (row: ResolvedPrayerRow) => void;
@@ -66,6 +68,8 @@ export function ScheduleScreen({
   deferredSetupCount,
   onResumeDeferredSetup,
   onDismissDeferredSetup,
+  timerMissingCause,
+  onFixMissingTimer,
   onRefresh,
   onDetectLocation,
   onPressPrayerRow,
@@ -206,6 +210,53 @@ export function ScheduleScreen({
             accessibilityLabel={copy.schedule.dismissNoticeA11y}
           >
             <NoonIcon name="close" size={16} color={palette.muted} />
+          </Pressable>
+        </View>
+      )}
+
+      {/* B4: Calm single card when timer was missing on open — names exact cause + 1-tap fix */}
+      {location && timerMissingCause && onFixMissingTimer && (
+        <View
+          style={[
+            styles.deferredCard,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.gold,
+            },
+          ]}
+        >
+          <View style={styles.deferredCardTop}>
+            <NoonIcon name="timer" size={18} color={palette.gold} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.deferredTitle, { color: palette.text }]}>
+                {copy.schedule.timerMissingTitle}
+              </Text>
+              <Text style={[styles.deferredBody, { color: palette.muted }]}>
+                {timerMissingCause === "notifications_off"
+                  ? copy.schedule.timerMissingNotificationsOff
+                  : timerMissingCause === "timer_off"
+                    ? copy.schedule.timerMissingTimerOff
+                    : copy.schedule.timerMissingStoppedByPhone}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            onPress={onFixMissingTimer}
+            style={({ pressed }) => [
+              styles.deferredCtaBtn,
+              {
+                backgroundColor: palette.gold,
+                minHeight: NOON_TOUCH_TARGET,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={copy.schedule.timerMissingFixBtn}
+          >
+            <Text style={[styles.deferredCtaText, { color: palette.onGold }]}>
+              {copy.schedule.timerMissingFixBtn}
+            </Text>
+            <NoonIcon name="chevron-right" size={15} color={palette.onGold} />
           </Pressable>
         </View>
       )}

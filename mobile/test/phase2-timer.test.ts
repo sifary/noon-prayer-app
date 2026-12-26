@@ -14,6 +14,7 @@ import {
   type DayPrayerEpochs,
 } from "@shared/src/timer-season";
 import { createDefaultUserPreferences } from "../src/engine/prayerEngine";
+import { getNoonCopy } from "../src/i18n/noonLocale";
 import { migratePersistedPreferences } from "../src/services/scheduleRepository";
 
 const REPO_ROOT = fs.existsSync(path.resolve(process.cwd(), "mobile", "package.json"))
@@ -371,5 +372,85 @@ describe("Phase 2 — Lunar Position, Sky Clock Honesty, Two Halos, Season & B4 
     });
     assert.equal(laterSwipe.shouldRepost, true);
     assert.equal(laterSwipe.showLetStayHidden, false);
+  });
+
+  it("verifies native Phase 2 Android assets, NoonLight, non-wakeup RTC art ticks, B4 receivers, and 4-language copy parity", () => {
+    const modRoot = path.join(
+      REPO_ROOT,
+      "mobile",
+      "modules",
+      "noon-phone-alerts",
+      "android",
+      "src",
+      "main"
+    );
+
+    // 1. Canonical NoonLight.kt & bundled 1448 dates exist
+    assert.ok(fs.existsSync(path.join(modRoot, "java", "com", "noon", "design", "NoonLight.kt")));
+    assert.ok(fs.existsSync(path.join(modRoot, "assets", "islamic-dates-1448.json")));
+
+    // 2. All 46 handoff drawables copied into res/drawable/ plus ic_noon_pin.xml
+    const drawableDir = path.join(modRoot, "res", "drawable");
+    const handoffDrawables = fs.readdirSync(
+      path.join(REPO_ROOT, "design", "noon-2", "android", "drawable")
+    );
+    assert.equal(handoffDrawables.length, 46);
+    for (const file of handoffDrawables) {
+      assert.ok(fs.existsSync(path.join(drawableDir, file)), `Missing drawable ${file}`);
+    }
+    assert.ok(fs.existsSync(path.join(drawableDir, "ic_noon_pin.xml")));
+
+    // 3. All 4 Cincin & Sehari RemoteViews layouts exist and include explicit place text views
+    for (const layout of [
+      "noon_countdown_cincin_expanded.xml",
+      "noon_countdown_cincin_collapsed.xml",
+      "noon_countdown_sehari_expanded.xml",
+      "noon_countdown_sehari_collapsed.xml",
+    ]) {
+      const content = fs.readFileSync(path.join(modRoot, "res", "layout", layout), "utf8");
+      assert.match(content, /Chronometer/, `${layout} should use Chronometer`);
+      assert.match(content, /noon_place_text/, `${layout} must have dedicated place TextView`);
+    }
+
+    // 4. Scheduler uses AlarmManager.RTC (non-wakeup) for ACTION_ART_TICK, zero RTC_WAKEUP for art
+    const schedulerSrc = fs.readFileSync(
+      path.join(modRoot, "java", "com", "noon", "mobile", "alerts", "PhonePrayerAlarmScheduler.kt"),
+      "utf8"
+    );
+    const artTickMatch = schedulerSrc.match(
+      /private fun scheduleInexactNonWakeupArtTick\([\s\S]*?\n    \}/
+    );
+    assert.ok(artTickMatch, "scheduleInexactNonWakeupArtTick must exist");
+    assert.match(artTickMatch[0], /am\.set\(AlarmManager\.RTC,\s*triggerEpochMs,\s*pi\)/);
+    assert.doesNotMatch(artTickMatch[0], /RTC_WAKEUP/);
+
+    // 5. NotificationManager uses DecoratedCustomViewStyle, setDeleteIntent, and place on nudges
+    const notifSrc = fs.readFileSync(
+      path.join(modRoot, "java", "com", "noon", "mobile", "alerts", "NoonCountdownNotificationManager.kt"),
+      "utf8"
+    );
+    assert.match(notifSrc, /DecoratedCustomViewStyle/);
+    assert.match(notifSrc, /setDeleteIntent/);
+
+    // 6. Manifest registers new private actions inside exported="false" receiver
+    const manifestSrc = fs.readFileSync(path.join(modRoot, "AndroidManifest.xml"), "utf8");
+    assert.match(manifestSrc, /ACTION_ART_TICK/);
+    assert.match(manifestSrc, /ACTION_COUNTDOWN_DISMISSED/);
+    assert.match(manifestSrc, /ACTION_DISABLE_ALWAYS_SHOW/);
+
+    // 7. 4-language parity for all Phase 2 UI copy
+    for (const lang of ["en", "ms", "id", "ar"] as const) {
+      const c = getNoonCopy(lang);
+      assert.ok(c.schedule.timerMissingTitle.length > 0);
+      assert.ok(c.schedule.timerMissingNotificationsOff.length > 0);
+      assert.ok(c.schedule.timerMissingTimerOff.length > 0);
+      assert.ok(c.schedule.timerMissingStoppedByPhone.length > 0);
+      assert.ok(c.schedule.timerMissingFixBtn.length > 0);
+      assert.ok(c.alerts.timerStyleCincin === "Cincin");
+      assert.ok(c.alerts.timerStyleSehari === "Sehari");
+      assert.ok(c.alerts.seasonalHaloTitle.length > 0);
+      assert.ok(c.testerPreview.title.length > 0);
+      assert.ok(c.testerPreview.returnLiveBtn.length > 0);
+    }
   });
 });

@@ -84,6 +84,11 @@ export interface NoonUiCopy {
     deferredSetupTitle: string;
     deferredSetupBody: (count: number) => string;
     deferredSetupBtn: string;
+    timerMissingTitle: string;
+    timerMissingNotificationsOff: string;
+    timerMissingTimerOff: string;
+    timerMissingStoppedByPhone: string;
+    timerMissingFixBtn: string;
   };
   qibla: {
     screenTitle: string;
@@ -161,6 +166,14 @@ export interface NoonUiCopy {
     liveCountdownTitle: string;
     liveCountdownSub: string;
     pinCountdownLabel: string;
+    alwaysShowSub: string;
+    timerStyleHeading: string;
+    timerStyleCincin: string;
+    timerStyleCincinSub: string;
+    timerStyleSehari: string;
+    timerStyleSehariSub: string;
+    seasonalHaloTitle: string;
+    seasonalHaloSub: string;
     vibrationChannelLabel: string;
     channelPocketStrong: string;
     channelQuietMute: string;
@@ -347,6 +360,18 @@ export interface NoonUiCopy {
     travelAutoUpdated: (zone: string, authority: string) => string;
     updatingStatus: (zone: string, authority: string) => string;
   };
+  testerPreview: {
+    openFromLabBtn: string;
+    title: string;
+    subtitle: string;
+    activeBanner: string;
+    returnLiveBtn: string;
+    presetsHeading: string;
+    timeOfDayHeading: string;
+    designHeading: string;
+    expectedReadoutHeading: string;
+    closeBtn: string;
+  };
 }
 
 const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
@@ -389,6 +414,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       deferredSetupBody: (count) =>
         `${count} optional setup ${count === 1 ? "step" : "steps"} left — resume anytime.`,
       deferredSetupBtn: "Continue setup",
+      timerMissingTitle: "Timer is not showing",
+      timerMissingNotificationsOff: "Notifications are turned off for Noon.",
+      timerMissingTimerOff: "The live prayer timer is turned off.",
+      timerMissingStoppedByPhone: "Your phone closed or dismissed the timer.",
+      timerMissingFixBtn: "Turn back on",
     },
     qibla: {
       screenTitle: "Qibla",
@@ -490,7 +520,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       liveCountdownTitle: "Live countdown notification",
       liveCountdownSub:
         "Quiet ticking timer to the next prayer in your shade & lock screen",
-      pinCountdownLabel: "Pin timer in notification shade (non-dismissible)",
+      pinCountdownLabel: "Always show",
+      alwaysShowSub: "Reappears within seconds if swiped away",
+      timerStyleHeading: "Timer design",
+      timerStyleCincin: "Cincin",
+      timerStyleCincinSub: "Focus on the next prayer",
+      timerStyleSehari: "Sehari",
+      timerStyleSehariSub: "All five prayers at a glance",
+      seasonalHaloTitle: "Ramadan & Eid halo",
+      seasonalHaloSub:
+        "Shows the 30-day outer halo before and during Ramadan and on Eid",
       vibrationChannelLabel: "Vibration channel",
       channelPocketStrong: "Pocket strong",
       channelQuietMute: "Quiet (follows mute)",
@@ -762,6 +801,19 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         `Location moved — updated schedule to ${zone} · ${auth}`,
       updatingStatus: (zone, auth) => `Updating ${zone} · ${auth}...`,
     },
+    testerPreview: {
+      openFromLabBtn: "Timer Preview (Ramadan–Raya)",
+      title: "Timer Tester Preview",
+      subtitle:
+        "Jump to any date and time from 40 days before Ramadan 1448 to 4 Syawal and check the notification shade immediately.",
+      activeBanner: "Preview time active in notification shade",
+      returnLiveBtn: "Return to live time",
+      presetsHeading: "KEY DATES (1448H)",
+      timeOfDayHeading: "TIME OF DAY & STEPPERS",
+      designHeading: "TIMER DESIGN & SEASONAL HALO",
+      expectedReadoutHeading: "EXPECTED WORDS & HALO",
+      closeBtn: "Close",
+    },
   },
 
   ms: {
@@ -803,6 +855,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       deferredSetupBody: (count) =>
         `${count} langkah persediaan pilihan masih tinggal — sambung bila-bila masa.`,
       deferredSetupBtn: "Sambung persediaan",
+      timerMissingTitle: "Timer tidak kelihatan",
+      timerMissingNotificationsOff: "Notifikasi Noon dimatikan.",
+      timerMissingTimerOff: "Pemasa waktu solat dimatikan.",
+      timerMissingStoppedByPhone: "Telefon anda menutup atau memadam pemasa.",
+      timerMissingFixBtn: "Hidupkan semula",
     },
     qibla: {
       screenTitle: "Arah Kiblat",
@@ -904,7 +961,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       liveCountdownTitle: "Notifikasi kiraan detik langsung",
       liveCountdownSub:
         "Pemasa senyap menuju waktu solat seterusnya pada skrin kunci",
-      pinCountdownLabel: "Semat pemasa di ruang notifikasi (kekal)",
+      pinCountdownLabel: "Sentiasa papar",
+      alwaysShowSub: "Muncul semula dalam beberapa saat jika terpadam",
+      timerStyleHeading: "Reka bentuk timer",
+      timerStyleCincin: "Cincin",
+      timerStyleCincinSub: "Fokus pada solat seterusnya",
+      timerStyleSehari: "Sehari",
+      timerStyleSehariSub: "Kelima-lima waktu sekali pandang",
+      seasonalHaloTitle: "Halo Ramadan dan Raya",
+      seasonalHaloSub:
+        "Memaparkan halo luar 30 hari sebelum dan sepanjang Ramadan serta Raya",
       vibrationChannelLabel: "Saluran getaran",
       channelPocketStrong: "Kuat di poket",
       channelQuietMute: "Senyap (ikut bisu)",
@@ -1177,6 +1243,19 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         `Lokasi berubah — jadual dikemas kini ke ${zone} · ${auth}`,
       updatingStatus: (zone, auth) => `Mengemas kini ${zone} · ${auth}...`,
     },
+    testerPreview: {
+      openFromLabBtn: "Pratonton Timer (Ramadan–Raya)",
+      title: "Pratonton Penguji Timer",
+      subtitle:
+        "Pilih mana-mana tarikh dan masa daripada 40 hari sebelum Ramadan 1448 hingga 4 Syawal untuk melihat notifikasi timer serta-merta.",
+      activeBanner: "Masa pratonton sedang aktif di ruang notifikasi",
+      returnLiveBtn: "Kembali ke masa sebenar",
+      presetsHeading: "TARIKH UTAMA (1448H)",
+      timeOfDayHeading: "MASA HARI & LANGKAH",
+      designHeading: "REKA BENTUK & HALO MUSIM",
+      expectedReadoutHeading: "PERKATAAN & HALO DIJANGKA",
+      closeBtn: "Tutup",
+    },
   },
 
   id: {
@@ -1218,6 +1297,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       deferredSetupBody: (count) =>
         `${count} langkah persiapan opsional tersisa — lanjutkan kapan saja.`,
       deferredSetupBtn: "Lanjutkan persiapan",
+      timerMissingTitle: "Timer tidak terlihat",
+      timerMissingNotificationsOff: "Notifikasi Noon sedang dimatikan.",
+      timerMissingTimerOff: "Timer waktu salat sedang dimatikan.",
+      timerMissingStoppedByPhone: "Ponsel Anda menutup atau menghapus timer.",
+      timerMissingFixBtn: "Aktifkan lagi",
     },
     qibla: {
       screenTitle: "Arah Kiblat",
@@ -1319,7 +1403,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       liveCountdownTitle: "Notifikasi hitung mundur langsung",
       liveCountdownSub:
         "Timer hening menuju waktu salat berikutnya di layar kunci",
-      pinCountdownLabel: "Sematkan timer di bilah notifikasi",
+      pinCountdownLabel: "Selalu tampilkan",
+      alwaysShowSub: "Muncul lagi dalam beberapa detik jika terhapus",
+      timerStyleHeading: "Desain timer",
+      timerStyleCincin: "Cincin",
+      timerStyleCincinSub: "Fokus pada salat berikutnya",
+      timerStyleSehari: "Sehari",
+      timerStyleSehariSub: "Kelima waktu sekali pandang",
+      seasonalHaloTitle: "Halo Ramadan dan Lebaran",
+      seasonalHaloSub:
+        "Menampilkan halo luar 30 hari sebelum dan selama Ramadan serta Lebaran",
       vibrationChannelLabel: "Saluran getaran",
       channelPocketStrong: "Kuat di saku",
       channelQuietMute: "Hening (ikuti bisu)",
@@ -1592,6 +1685,19 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
         `Lokasi berpindah — jadwal diperbarui ke ${zone} · ${auth}`,
       updatingStatus: (zone, auth) => `Memperbarui ${zone} · ${auth}...`,
     },
+    testerPreview: {
+      openFromLabBtn: "Pratinjau Timer (Ramadan–Lebaran)",
+      title: "Pratinjau Penguji Timer",
+      subtitle:
+        "Pilih tanggal dan waktu mana pun dari 40 hari sebelum Ramadan 1448 hingga 4 Syawal untuk melihat notifikasi timer seketika.",
+      activeBanner: "Waktu pratinjau aktif di bilah notifikasi",
+      returnLiveBtn: "Kembali ke waktu nyata",
+      presetsHeading: "TANGGAL UTAMA (1448H)",
+      timeOfDayHeading: "WAKTU HARI & LANGKAH",
+      designHeading: "DESAIN TIMER & HALO MUSIM",
+      expectedReadoutHeading: "TEKS & HALO YANG DIHARAPKAN",
+      closeBtn: "Tutup",
+    },
   },
 
   ar: {
@@ -1633,6 +1739,11 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       deferredSetupBody: (count) =>
         `تبقّت ${count} من خطوات الإعداد الاختيارية — يمكنك المتابعة في أي وقت.`,
       deferredSetupBtn: "متابعة الإعداد",
+      timerMissingTitle: "المؤقت غير ظاهر",
+      timerMissingNotificationsOff: "إشعارات نون متوقفة حالياً.",
+      timerMissingTimerOff: "مؤقت الصلاة المباشر متوقف.",
+      timerMissingStoppedByPhone: "قام هاتفك بإغلاق المؤقت أو إزالته.",
+      timerMissingFixBtn: "إعادة التشغيل",
     },
     qibla: {
       screenTitle: "اتجاه القبلة",
@@ -1734,7 +1845,16 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       liveCountdownTitle: "إشعار العد التنازلي المباشر",
       liveCountdownSub:
         "مؤقت هادئ للصلاة القادمة في شريط الإشعارات وشاشة القفل",
-      pinCountdownLabel: "تثبيت المؤقت في شريط الإشعارات",
+      pinCountdownLabel: "إظهار دائم",
+      alwaysShowSub: "يعود تلقائياً خلال ثوانٍ إذا أُزيل",
+      timerStyleHeading: "تصميم المؤقت",
+      timerStyleCincin: "Cincin",
+      timerStyleCincinSub: "التركيز على الصلاة القادمة",
+      timerStyleSehari: "Sehari",
+      timerStyleSehariSub: "الصلوات الخمس بنظرة واحدة",
+      seasonalHaloTitle: "هالة رمضان والعيد",
+      seasonalHaloSub:
+        "يعرض الهالة الخارجية لـ 30 يوماً قبل رمضان وخلاله وفي العيد",
       vibrationChannelLabel: "قناة الاهتزاز",
       channelPocketStrong: "واضح في الجيب",
       channelQuietMute: "هادئ (يتبع الصامت)",
@@ -2006,6 +2126,19 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       travelAutoUpdated: (zone, auth) =>
         `تغيّر الموقع — تم تحديث الجدول إلى ${zone} · ${auth}`,
       updatingStatus: (zone, auth) => `جارٍ تحديث ${zone} · ${auth}...`,
+    },
+    testerPreview: {
+      openFromLabBtn: "معاينة المؤقت (رمضان والعيد)",
+      title: "معاينة المؤقت للاختبار",
+      subtitle:
+        "انتقل إلى أي تاريخ ووقت من 40 يوماً قبل رمضان 1448 إلى 4 شوال لمعاينة إشعار المؤقت فوراً.",
+      activeBanner: "وقت المعاينة نشط في شريط الإشعارات",
+      returnLiveBtn: "العودة إلى الوقت الحقيقي",
+      presetsHeading: "التواريخ الرئيسية (1448هـ)",
+      timeOfDayHeading: "وقت اليوم والتقديم",
+      designHeading: "تصميم المؤقت وهالة الموسم",
+      expectedReadoutHeading: "النص والهالة المتوقعة",
+      closeBtn: "إغلاق",
     },
   },
 };

@@ -67,6 +67,8 @@ interface HapticsDiagnosticLabModalProps {
   palette: NoonPalette;
   strength: HapticStrengthPreset;
   reducedSensory: boolean;
+  timerPreviewLabel?: string;
+  onOpenTimerPreview?: () => void;
   onClose: () => void;
 }
 
@@ -114,6 +116,8 @@ export function HapticsDiagnosticLabModal({
   palette,
   strength,
   reducedSensory,
+  timerPreviewLabel,
+  onOpenTimerPreview,
   onClose,
 }: HapticsDiagnosticLabModalProps) {
   const [tab, setTab] = useState<LabTab>("candidates");
@@ -264,6 +268,47 @@ export function HapticsDiagnosticLabModal({
             <NoonIcon name="close" size={18} color={palette.text} />
           </Pressable>
         </View>
+
+        {onOpenTimerPreview && (
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              backgroundColor: palette.surface,
+              borderBottomWidth: StyleSheet.hairlineWidth,
+              borderBottomColor: palette.border,
+            }}
+          >
+            <Pressable
+              onPress={() => {
+                void stopNoonPhoneHaptic();
+                onOpenTimerPreview();
+              }}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                minHeight: NOON_TOUCH_TARGET,
+                borderRadius: NOON_RADIUS.control,
+                backgroundColor: palette.gold,
+                opacity: pressed ? 0.85 : 1,
+                paddingHorizontal: 14,
+              })}
+            >
+              <NoonIcon name="timer" size={16} color={palette.onGold} />
+              <Text
+                style={{
+                  color: palette.onGold,
+                  fontSize: 13.5,
+                  fontWeight: "700",
+                }}
+              >
+                {timerPreviewLabel ?? "Timer Preview (Ramadan–Raya)"}
+              </Text>
+            </Pressable>
+          </View>
+        )}
 
         {/* 4 Lab Tabs */}
         <View

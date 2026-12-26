@@ -71,15 +71,19 @@ import {
   type PhoneHapticUsageMode,
 } from "./src/services/haptics";
 import {
+  consumeNativePrefUpdates,
   consumeNativeSyncedLocation,
   consumeNativeSyncedSchedule,
   DEFAULT_PHONE_PERMISSIONS,
   findMalaysiaZoneOfflineNative,
+  getCountdownHealthStatus,
   getPhoneAlertsPermissionStatus,
   openPhoneExactAlarmSettings,
+  openPhoneNotificationSettings,
   openPhonePrayerChannelSettings,
   requestPhoneNotificationPermission,
   syncPhoneAlertsAndCountdown,
+  type CountdownHealthStatus,
   type PhoneAlertsPermissionStatus,
 } from "./src/services/phoneAlertsBridge";
 import {
@@ -95,6 +99,7 @@ import {
 import { NoonIcon, type NoonIconName } from "./src/components/NoonIcons";
 import { LaunchOverlay } from "./src/components/LaunchOverlay";
 import { HapticsDiagnosticLabModal } from "./src/components/HapticsDiagnosticLabModal";
+import { TimerTesterPreviewModal } from "./src/components/TimerTesterPreviewModal";
 import { OnboardingReadinessModal } from "./src/components/OnboardingReadinessModal";
 import { NoonEmblemRevealModal } from "./src/components/NoonEmblemRevealModal";
 import { QuickPrayerAlertSheet } from "./src/components/QuickPrayerAlertSheet";
@@ -104,6 +109,23 @@ import { AlertsScreen } from "./src/screens/AlertsScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 
 type TabId = "schedule" | "qibla" | "alerts" | "settings";
+type TimerMissingCause =
+  | "notifications_off"
+  | "timer_off"
+  | "stopped_by_phone";
+
+function toTimerMissingCause(
+  status: CountdownHealthStatus
+): TimerMissingCause | null {
+  if (
+    status === "notifications_off" ||
+    status === "timer_off" ||
+    status === "stopped_by_phone"
+  ) {
+    return status;
+  }
+  return null;
+}
 
 /**
  * Best-effort, zero-cost on-device reverse geocoding (Android Geocoder) with a
@@ -228,6 +250,9 @@ function NoonMobileShell() {
   const [deferredCardDismissedForSession, setDeferredCardDismissedForSession] =
     useState(false);
   const [hapticsLabVisible, setHapticsLabVisible] = useState(false);
+  const [timerPreviewVisible, setTimerPreviewVisible] = useState(false);
+  const [timerMissingCause, setTimerMissingCause] =
+    useState<TimerMissingCause | null>(null);
   const pendingOnboardingRef = useRef(false);
   const hydratedRef = useRef(false);
   const pendingSetupResumeDeepLinkRef = useRef(false);
@@ -237,6 +262,8 @@ function NoonMobileShell() {
   sheetPrayerKeyRef.current = sheetPrayerKey;
   const hapticsLabVisibleRef = useRef(hapticsLabVisible);
   hapticsLabVisibleRef.current = hapticsLabVisible;
+  const timerPreviewVisibleRef = useRef(timerPreviewVisible);
+  timerPreviewVisibleRef.current = timerPreviewVisible;
 
   const [launchVisible, setLaunchVisible] = useState(true);
   const [launchTier, setLaunchTier] = useState<LaunchTier | null>(null);
@@ -296,7 +323,13 @@ function NoonMobileShell() {
           scheduleRef.current,
           next,
           locationRef.current
-        );
+        ).then(() => {
+          if (locationRef.current) {
+            void getCountdownHealthStatus().then((h) =>
+              setTimerMissingCause(toTimerMissingCause(h))
+            );
+          }
+        });
         void pushPreferencesToWatch(next).then((res) =>
           setWearSyncDetailOverride(res.detail)
         );
@@ -404,7 +437,12 @@ function NoonMobileShell() {
         }
         setSchedule(fresh);
         setNow(new Date());
-        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current, stampedMeta);
+        void syncPhoneAlertsAndCountdown(fresh, prefsRef.current, stampedMeta).then(
+          () =>
+            getCountdownHealthStatus().then((h) =>
+              setTimerMissingCause(toTimerMissingCause(h))
+            )
+        );
         const curCopy = getNoonCopy(prefsRef.current.appLanguage);
         const formatted = formatNoonPlace(stampedMeta, {
           surface: "app",
@@ -706,6 +744,12 @@ function NoonMobileShell() {
         setHapticsLabVisible(true);
         return;
       }
+      if (lower.includes("://timer-preview")) {
+        suppressSplashForDeepLinkRef.current = true;
+        setLaunchVisible(false);
+        setTimerPreviewVisible(true);
+        return;
+      }
       if (lower.includes("://setup-resume")) {
         suppressSplashForDeepLinkRef.current = true;
         setLaunchVisible(false);
@@ -761,13 +805,21 @@ function NoonMobileShell() {
       reducedMotionRef.current = reducedMotion;
       if (active) setReducedMotionEnabled(reducedMotion);
 
-      const [hydrated, permStatus, nativeRefreshed, nativeLocation] =
-        await Promise.all([
-          repo.hydrateOnFrameZero(new Date(), deviceLanguage),
-          getPhoneAlertsPermissionStatus(),
-          consumeNativeSyncedSchedule(),
-          consumeNativeSyncedLocation(),
-        ]);
+      const [
+        hydrated,
+        permStatus,
+        nativeRefreshed,
+        nativeLocation,
+        nativePrefUpdates,
+        initialTimerHealth,
+      ] = await Promise.all([
+        repo.hydrateOnFrameZero(new Date(), deviceLanguage),
+        getPhoneAlertsPermissionStatus(),
+        consumeNativeSyncedSchedule(),
+        consumeNativeSyncedLocation(),
+        consumeNativePrefUpdates(),
+        getCountdownHealthStatus(),
+      ]);
       if (!active) return;
 
       let effectiveLocation = hydrated.location;
@@ -799,7 +851,7 @@ function NoonMobileShell() {
         }
         return true;
       });
-      const effectivePrefs: NoonUserPreferences =
+      const effectivePrefsBase: NoonUserPreferences =
         prunedDeferred.length !== currentDeferred.length
           ? {
               ...rawEffectivePrefs,
@@ -815,17 +867,41 @@ function NoonMobileShell() {
             }
           : rawEffectivePrefs;
 
+      const adoptedNativePinned =
+        nativePrefUpdates?.liveCountdownPinned !== undefined &&
+        nativePrefUpdates.liveCountdownPinned !==
+          effectivePrefsBase.liveCountdownPinned;
+
+      const effectivePrefs: NoonUserPreferences = adoptedNativePinned
+        ? {
+            ...effectivePrefsBase,
+            liveCountdownPinned: nativePrefUpdates!.liveCountdownPinned!,
+          }
+        : effectivePrefsBase;
+
+      const initialMissingCause = effectiveLocation
+        ? toTimerMissingCause(initialTimerHealth)
+        : null;
+
       setSchedule(effectiveSchedule);
-      if (!hasUserEditedPrefsRef.current || prunedDeferred.length !== currentDeferred.length) {
+      if (
+        !hasUserEditedPrefsRef.current ||
+        prunedDeferred.length !== currentDeferred.length ||
+        adoptedNativePinned
+      ) {
         setPreferences(effectivePrefs);
         prefsRef.current = effectivePrefs;
-        if (prunedDeferred.length !== currentDeferred.length) {
+        if (
+          prunedDeferred.length !== currentDeferred.length ||
+          adoptedNativePinned
+        ) {
           void repo.savePreferences(effectivePrefs);
         }
       }
       setLocation(effectiveLocation);
       locationRef.current = effectiveLocation;
       setPhonePermissions(permStatus);
+      setTimerMissingCause(initialMissingCause);
       hydratedRef.current = true;
       void refreshLocationPermission();
 
@@ -877,11 +953,13 @@ function NoonMobileShell() {
 
       if (effectiveSchedule) {
         setIsDataReady(true);
-        void syncPhoneAlertsAndCountdown(
-          effectiveSchedule,
-          effectivePrefs,
-          effectiveLocation
-        );
+        if (initialMissingCause !== "stopped_by_phone") {
+          void syncPhoneAlertsAndCountdown(
+            effectiveSchedule,
+            effectivePrefs,
+            effectiveLocation
+          );
+        }
       }
 
       if (needsNetworkFetch) {
@@ -956,7 +1034,24 @@ function NoonMobileShell() {
         void Promise.all([
           consumeNativeSyncedSchedule(),
           consumeNativeSyncedLocation(),
-        ]).then(async ([nativeSched, nativeLoc]) => {
+          consumeNativePrefUpdates(),
+          getCountdownHealthStatus(),
+        ]).then(async ([nativeSched, nativeLoc, nativePrefUpd, timerHealth]) => {
+          let activePrefs = prefsRef.current;
+          if (
+            nativePrefUpd?.liveCountdownPinned !== undefined &&
+            nativePrefUpd.liveCountdownPinned !== activePrefs.liveCountdownPinned
+          ) {
+            activePrefs = {
+              ...activePrefs,
+              liveCountdownPinned: nativePrefUpd.liveCountdownPinned,
+            };
+            setPreferences(activePrefs);
+            prefsRef.current = activePrefs;
+            await repo.savePreferences(activePrefs);
+            void pushPreferencesToWatch(activePrefs);
+          }
+
           let activeLoc = locationRef.current;
           if (nativeLoc) {
             activeLoc = nativeLoc;
@@ -965,9 +1060,14 @@ function NoonMobileShell() {
             await repo.saveLocation(nativeLoc);
           }
           if (!activeLoc) {
-            void syncPhoneAlertsAndCountdown(null, prefsRef.current, null);
+            setTimerMissingCause(null);
+            void syncPhoneAlertsAndCountdown(null, activePrefs, null);
             return;
           }
+
+          const resumeMissingCause = toTimerMissingCause(timerHealth);
+          setTimerMissingCause(resumeMissingCause);
+
           if (nativeSched) {
             const adopted = await repo.adoptNativeSyncedSchedule(
               nativeSched,
@@ -976,19 +1076,23 @@ function NoonMobileShell() {
             setSchedule(adopted);
             void syncPhoneAlertsAndCountdown(
               adopted,
-              prefsRef.current,
+              activePrefs,
               activeLoc
+            ).then(() =>
+              getCountdownHealthStatus().then((h) =>
+                setTimerMissingCause(toTimerMissingCause(h))
+              )
             );
             const res = await pushScheduleToWatch(
               adopted,
               activeLoc,
-              prefsRef.current.appLanguage
+              activePrefs.appLanguage
             );
             setWearSyncDetailOverride(res.detail);
-          } else {
+          } else if (nativeLoc || resumeMissingCause !== "stopped_by_phone") {
             void syncPhoneAlertsAndCountdown(
               scheduleRef.current,
-              prefsRef.current,
+              activePrefs,
               activeLoc
             );
           }
@@ -1000,7 +1104,8 @@ function NoonMobileShell() {
           suppressSplashForDeepLinkRef.current ||
           onboardingVisibleRef.current ||
           sheetPrayerKeyRef.current !== null ||
-          hapticsLabVisibleRef.current
+          hapticsLabVisibleRef.current ||
+          timerPreviewVisibleRef.current
         ) {
           suppressSplashForDeepLinkRef.current = false;
           setLaunchVisible(false);
@@ -1265,6 +1370,42 @@ function NoonMobileShell() {
     await openPhonePrayerChannelSettings();
   }, []);
 
+  const handleFixMissingTimer = useCallback(() => {
+    void playUiMicroTick();
+    if (timerMissingCause === "notifications_off") {
+      if (prefsRef.current.lastPromptedAppVersion != null) {
+        void openPhoneNotificationSettings();
+      } else {
+        void handleRequestNotifications();
+      }
+      return;
+    }
+    if (timerMissingCause === "timer_off") {
+      setTimerMissingCause(null);
+      handleUpdatePreferences((prev) => ({
+        ...prev,
+        liveCountdownNotificationEnabled: true,
+      }));
+      return;
+    }
+    if (timerMissingCause === "stopped_by_phone") {
+      setTimerMissingCause(null);
+      void syncPhoneAlertsAndCountdown(
+        scheduleRef.current,
+        prefsRef.current,
+        locationRef.current
+      ).then(() =>
+        getCountdownHealthStatus().then((h) =>
+          setTimerMissingCause(toTimerMissingCause(h))
+        )
+      );
+    }
+  }, [
+    timerMissingCause,
+    handleRequestNotifications,
+    handleUpdatePreferences,
+  ]);
+
   const handleLaunchComplete = useCallback(() => {
     setLaunchVisible(false);
     void repo.markFirstLaunchCompleted();
@@ -1312,6 +1453,8 @@ function NoonMobileShell() {
             onDismissDeferredSetup={() =>
               setDeferredCardDismissedForSession(true)
             }
+            timerMissingCause={timerMissingCause}
+            onFixMissingTimer={handleFixMissingTimer}
             onRefresh={() => void handleRefresh()}
             onDetectLocation={() =>
               void handleDetectGpsLocation({
@@ -1562,7 +1705,22 @@ function NoonMobileShell() {
         palette={palette}
         strength={preferences.hapticStrength}
         reducedSensory={preferences.reducedSensoryHaptics}
+        timerPreviewLabel={copy.testerPreview.openFromLabBtn}
+        onOpenTimerPreview={() => {
+          setHapticsLabVisible(false);
+          setTimerPreviewVisible(true);
+        }}
         onClose={() => setHapticsLabVisible(false)}
+      />
+
+      {/* Debug / Closed-Test Timer Preview (40 days before Ramadan 1448 to 4 Syawal) */}
+      <TimerTesterPreviewModal
+        visible={timerPreviewVisible}
+        preferences={preferences}
+        location={location}
+        palette={palette}
+        onUpdatePreferences={handleUpdatePreferences}
+        onClose={() => setTimerPreviewVisible(false)}
       />
     </SafeAreaView>
   );
