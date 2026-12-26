@@ -209,7 +209,7 @@ export async function stopNoonPhoneHaptic(): Promise<void> {
 /**
  * Synchronized visual-haptic choreography micro-cues for:
  * - Elongated first-open splash strokes (`stroke_glide`, `zenith_rise`, `maddah_lock`)
- * - Surah Al-Qalam (68:1) emblem morph & R->L calligraphy writing (`morph_anchor`, `pen_write_soft`, `pen_write_accent`)
+ * - Calligraphic emblem reveal & R->L reed-pen writing (`morph_anchor`, `pen_write_soft`, `pen_write_accent`)
  * - Qibla compass ±3° Emerald alignment lock-on (`qibla_lock`)
  */
 export async function playChoreographyCue(

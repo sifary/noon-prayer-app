@@ -5,12 +5,6 @@ import type {
   HapticStrengthPreset,
   NamingPresetId,
 } from "@shared/src/prayer-types";
-import {
-  AL_QALAM_TAFSIR_BY_LANG,
-  type TafsirSection,
-} from "./alQalamTafsir";
-
-export type { TafsirSection };
 
 export const APP_LANGUAGE_OPTIONS: readonly {
   id: AppLanguageId;
@@ -48,101 +42,6 @@ export function mapLanguageToNamingPreset(
   }
 }
 
-export interface AyahTranslationLine {
-  lang: "ms" | "id" | "en";
-  langLabel: string;
-  text: string;
-  isPrimary: boolean;
-}
-
-export interface SacredVersePack {
-  surahRef: string;
-  arabic: string;
-  waqf: string;
-  verseRemainder: string;
-  transliteration: string;
-  translations: AyahTranslationLine[];
-  tafsirSourceLabel: string;
-  tafsiranLabel: string;
-  tafsiran: string;
-  tafsirFullTitle: string;
-  tafsirFullSections: readonly TafsirSection[];
-  tafsirFullSectionsOriginalEn: readonly TafsirSection[];
-  showFullTafsirLabel: string;
-  showLessTafsirLabel: string;
-  originalEnglishLabel: string;
-  translatedLabel: string;
-  tapToReturnHint: string;
-  returnButtonLabel: string;
-  isArabicUi: boolean;
-}
-
-const AYAH_TRANSLATIONS: Record<
-  "ms" | "id" | "en",
-  { langLabel: string; text: string }
-> = {
-  ms: {
-    langLabel: "Bahasa Melayu",
-    text: "“Nun. Demi pena dan apa yang mereka tulis.”",
-  },
-  id: {
-    langLabel: "Bahasa Indonesia",
-    text: "“Nun. Demi pena dan apa yang mereka tuliskan.”",
-  },
-  en: {
-    langLabel: "English",
-    text: "“Nūn. By the pen and what they inscribe.”",
-  },
-};
-
-export function getSacredVersePack(langOrLocale: string): SacredVersePack {
-  const lang = resolveDefaultAppLanguage(langOrLocale);
-  const waqf = "ۚ";
-  const verseRemainder = "وَالْقَلَمِ وَمَا يَسْطُرُونَ";
-  const arabic = `نٓ ${waqf} ${verseRemainder}`;
-  const surahRef = "SURAH AL-QALAM  ·  68:1";
-  const transliteration = "Nūn. Wal-qalami wa mā yasṭurūn.";
-
-  const orderedLangs: ("ms" | "id" | "en")[] =
-    lang === "ms"
-      ? ["ms", "id", "en"]
-      : lang === "id"
-        ? ["id", "ms", "en"]
-        : lang === "en"
-          ? ["en", "ms", "id"]
-          : ["ms", "id", "en"];
-
-  const translations: AyahTranslationLine[] = orderedLangs.map((code) => ({
-    lang: code,
-    langLabel: AYAH_TRANSLATIONS[code].langLabel,
-    text: AYAH_TRANSLATIONS[code].text,
-    isPrimary: lang === code,
-  }));
-
-  const taf = AL_QALAM_TAFSIR_BY_LANG[lang] ?? AL_QALAM_TAFSIR_BY_LANG.en;
-  return {
-    surahRef,
-    arabic,
-    waqf,
-    verseRemainder,
-    transliteration,
-    translations,
-    tafsirSourceLabel: taf.sourceLabel,
-    tafsiranLabel: taf.summaryLabel,
-    tafsiran: taf.summary,
-    tafsirFullTitle: taf.fullTitle,
-    tafsirFullSections: taf.sections,
-    tafsirFullSectionsOriginalEn: AL_QALAM_TAFSIR_BY_LANG.en.sections,
-    showFullTafsirLabel: taf.showMoreLabel,
-    showLessTafsirLabel: taf.showLessLabel,
-    originalEnglishLabel: taf.originalEnglishLabel,
-    translatedLabel: taf.translatedLabel,
-    tapToReturnHint: taf.tapToReturn,
-    returnButtonLabel: taf.returnButtonLabel,
-    isArabicUi: lang === "ar",
-  };
-}
-
 export interface LocalizedHapticProfileCopy {
   category: string;
   tagline: string;
@@ -150,6 +49,12 @@ export interface LocalizedHapticProfileCopy {
 }
 
 export interface NoonUiCopy {
+  emblemReveal: {
+    tagline: string;
+    tapToReturnHint: string;
+    a11yLabel: string;
+    scheduleA11yHint: string;
+  };
   tabs: {
     schedule: string;
     qibla: string;
@@ -440,6 +345,12 @@ export interface NoonUiCopy {
 
 const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
   en: {
+    emblemReveal: {
+      tagline: "Time, felt. Faith, remembered.",
+      tapToReturnHint: "Tap anywhere to return",
+      a11yLabel: "Noon emblem animation. Tap anywhere to return.",
+      scheduleA11yHint: "Double tap to replay the Noon emblem animation",
+    },
     tabs: {
       schedule: "Schedule",
       qibla: "Qibla",
@@ -694,7 +605,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       screenTitle: "Settings",
       languageHeading: "APP LANGUAGE",
       languageSub:
-        "Updates interface text, Ayah 68:1 tafsir, notifications, and default prayer naming.",
+        "Updates interface text, notifications, and default prayer naming.",
       locationHeading: "LOCATION & AUTHORITY",
       detectGpsBtn: "Detect my zone via GPS",
       detectingGpsBtn: "Detecting zone...",
@@ -726,8 +637,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       aboutHeading: "ABOUT NOON",
       aboutTitle: "Noon (نٓ) · Time, felt. Faith, remembered.",
       aboutDescription:
-        "Inspired by Surah Al-Qalam (68:1). Quiet tactile prayer nudges and honest Qibla for Android & Wear OS with a 30-day offline cache and zero watch GPS polling.",
-      viewMorphBtn: "View Surah Al-Qalam (68:1) Emblem Morph",
+        "Quiet tactile prayer nudges and honest Qibla for Android & Wear OS with a 30-day offline cache and zero watch GPS polling.",
+      viewMorphBtn: "Replay Noon emblem animation",
       reopenSetupBtn: "Open setup & permissions readiness guide",
     },
     onboarding: {
@@ -741,7 +652,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepTab3: "3. Vibration",
       stepLanguageTitle: "Choose your language",
       stepLanguageBody:
-        "Updates the interface, prayer naming preset, notifications, and Surah Al-Qalam tafsir immediately.",
+        "Updates the interface, prayer naming preset, and notifications immediately.",
       stepLocationTitle: "Enable precise location",
       stepLocationSub:
         "Choose Precise and While using the app so Noon loads your local official prayer times and pins your exact rooftop on the Qibla Satellite Map.",
@@ -841,6 +752,12 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
   },
 
   ms: {
+    emblemReveal: {
+      tagline: "Masa dirasai. Iman diingati.",
+      tapToReturnHint: "Sentuh di mana-mana untuk kembali",
+      a11yLabel: "Animasi lambang Noon. Sentuh di mana-mana untuk kembali.",
+      scheduleA11yHint: "Ketik dua kali untuk melihat animasi lambang Noon",
+    },
     tabs: {
       schedule: "Jadual",
       qibla: "Kiblat",
@@ -1096,7 +1013,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       screenTitle: "Tetapan",
       languageHeading: "BAHASA APLIKASI",
       languageSub:
-        "Mengemas kini teks antaramuka, tafsir Ayat 68:1, notifikasi dan nama waktu solat.",
+        "Mengemas kini teks antaramuka, notifikasi dan nama waktu solat.",
       locationHeading: "LOKASI & ZON SOLAT",
       detectGpsBtn: "Kesan zon saya melalui GPS",
       detectingGpsBtn: "Mengesan zon...",
@@ -1128,8 +1045,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       aboutHeading: "TENTANG NOON",
       aboutTitle: "Noon (نٓ) · Waktu dirasai, solat diingati.",
       aboutDescription:
-        "Diinspirasikan daripada Surah Al-Qalam (68:1). Getaran solat tenang dan Kiblat jujur untuk Android & Wear OS dengan simpanan luar talian 30 hari tanpa GPS jam.",
-      viewMorphBtn: "Lihat Morfologi Surah Al-Qalam (68:1)",
+        "Getaran solat tenang dan Kiblat jujur untuk Android & Wear OS dengan simpanan luar talian 30 hari tanpa GPS jam.",
+      viewMorphBtn: "Main semula animasi lambang Noon",
       reopenSetupBtn: "Buka panduan persediaan & kebenaran",
     },
     onboarding: {
@@ -1143,7 +1060,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepTab3: "3. Getaran",
       stepLanguageTitle: "Pilih bahasa aplikasi",
       stepLanguageBody:
-        "Mengemas kini antaramuka, nama waktu solat, notifikasi serta tafsir Surah Al-Qalam serta-merta.",
+        "Mengemas kini antaramuka, nama waktu solat dan notifikasi serta-merta.",
       stepLocationTitle: "Aktifkan lokasi tepat",
       stepLocationSub:
         "Pilih Tepat dan Semasa menggunakan aplikasi supaya Noon memuatkan waktu solat rasmi setempat dan menanda bumbung tepat di Peta Satelit Kiblat.",
@@ -1243,6 +1160,12 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
   },
 
   id: {
+    emblemReveal: {
+      tagline: "Waktu terasa. Iman terjaga.",
+      tapToReturnHint: "Ketuk di mana saja untuk kembali",
+      a11yLabel: "Animasi lambang Noon. Ketuk di mana saja untuk kembali.",
+      scheduleA11yHint: "Ketuk dua kali untuk melihat animasi lambang Noon",
+    },
     tabs: {
       schedule: "Jadwal",
       qibla: "Kiblat",
@@ -1498,7 +1421,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       screenTitle: "Pengaturan",
       languageHeading: "BAHASA APLIKASI",
       languageSub:
-        "Memperbarui bahasa antarmuka, tafsir Ayat 68:1, notifikasi, dan nama waktu salat.",
+        "Memperbarui bahasa antarmuka, notifikasi, dan nama waktu salat.",
       locationHeading: "LOKASI & OTORITAS",
       detectGpsBtn: "Deteksi zona lewat GPS",
       detectingGpsBtn: "Mendeteksi zona...",
@@ -1530,8 +1453,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       aboutHeading: "TENTANG NOON",
       aboutTitle: "Noon (نٓ) · Waktu terasa, salat terjaga.",
       aboutDescription:
-        "Terinspirasi dari Surah Al-Qalam (68:1). Pengingat getaran tenang dan Kiblat jujur untuk Android & Wear OS dengan cache luring 30 hari tanpa GPS jam.",
-      viewMorphBtn: "Lihat Morfologi Surah Al-Qalam (68:1)",
+        "Pengingat getaran tenang dan Kiblat jujur untuk Android & Wear OS dengan cache luring 30 hari tanpa GPS jam.",
+      viewMorphBtn: "Putar ulang animasi lambang Noon",
       reopenSetupBtn: "Buka panduan persiapan & izin",
     },
     onboarding: {
@@ -1545,7 +1468,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepTab3: "3. Getaran",
       stepLanguageTitle: "Pilih bahasa aplikasi",
       stepLanguageBody:
-        "Langsung memperbarui tampilan, nama waktu salat, notifikasi, dan tafsir Surah Al-Qalam.",
+        "Langsung memperbarui tampilan, nama waktu salat, dan notifikasi.",
       stepLocationTitle: "Aktifkan lokasi akurat",
       stepLocationSub:
         "Pilih Akurat dan Saat aplikasi digunakan agar Noon memuat jadwal resmi daerah Anda dan menandai atap Anda di Peta Satelit Kiblat.",
@@ -1645,6 +1568,12 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
   },
 
   ar: {
+    emblemReveal: {
+      tagline: "وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.",
+      tapToReturnHint: "اضغط في أي مكان للعودة",
+      a11yLabel: "حركة شعار نون. اضغط في أي مكان للعودة.",
+      scheduleA11yHint: "انقر مرتين لإعادة تشغيل حركة شعار نون",
+    },
     tabs: {
       schedule: "المواقيت",
       qibla: "القبلة",
@@ -1900,7 +1829,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       screenTitle: "الإعدادات",
       languageHeading: "لغة التطبيق",
       languageSub:
-        "تحديث لغة الواجهة وتفسير الآية 68:1 والإشعارات وتسمية الصلوات الافتراضية.",
+        "تحديث لغة الواجهة والإشعارات وتسمية الصلوات الافتراضية.",
       locationHeading: "الموقع والمنطقة",
       detectGpsBtn: "تحديد منطقتي عبر GPS",
       detectingGpsBtn: "جارٍ تحديد المنطقة...",
@@ -1932,8 +1861,8 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       aboutHeading: "عن نون",
       aboutTitle: "نون (نٓ) · وقتٌ يُحَسّ، وإيمانٌ يُذكَر.",
       aboutDescription:
-        "مستلهم من سورة القلم (68:1). تنبيهات اهتزاز هادئة وقبلة صادقة لأندرويد وساعة Wear OS بذاكرة 30 يوماً دون اتصال ودون استنزاف GPS الساعة.",
-      viewMorphBtn: "عرض تحوّل الشعار إلى سورة القلم (68:1)",
+        "تنبيهات اهتزاز هادئة وقبلة صادقة لأندرويد وساعة Wear OS بذاكرة 30 يوماً دون اتصال ودون استنزاف GPS الساعة.",
+      viewMorphBtn: "إعادة عرض حركة شعار نون",
       reopenSetupBtn: "فتح دليل الإعداد والأذونات",
     },
     onboarding: {
@@ -1947,7 +1876,7 @@ const COPY_BY_LANG: Record<AppLanguageId, NoonUiCopy> = {
       stepTab3: "3. الاهتزاز",
       stepLanguageTitle: "اختر لغة التطبيق",
       stepLanguageBody:
-        "يحدّث الواجهة وتسمية الصلوات والإشعارات وتفسير سورة القلم فوراً.",
+        "يحدّث الواجهة وتسمية الصلوات والإشعارات فوراً.",
       stepLocationTitle: "تفعيل الموقع الدقيق",
       stepLocationSub:
         "اختر «دقيق» و«أثناء استخدام التطبيق» ليحمّل نون مواقيت منطقتك الرسمية ويحدد موقع مبناك بدقة على خريطة القبلة.",

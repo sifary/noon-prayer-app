@@ -235,9 +235,9 @@ Implement a `SuspendingComplicationDataSourceService` supporting 3 standard Wear
 - [ ] Add **Standalone Watch Mode** fallback: if the watch has Wi-Fi/LTE and the phone is left at home, the watch can call your Cloud Run API directly!
 
 ### Phase 4: Signature Brand Animations (Week 10)
-- [ ] **Surah Al-Qalam (68:1) FLIP Title Sequence:** Implement smoothly on the Phone app using React Native Reanimated (`LayoutAnimation` / shared-value interpolation) so the **ن** enlarges and docks cleanly into the top-left logo badge while local cache hydrates.
+- [ ] **Calligraphic Emblem Reveal Sequence:** Implement smoothly on the Phone app so the **ن** emblem draws cleanly with reed-pen strokes while local cache hydrates.
 - [ ] **Calligraphic Mountain & Ascending Zenith Sun Animation:** Convert the calligraphic mountain-`ن` path from `noon_calligraphy_studio.html` into a **Lottie** or **Rive** vector animation (or native Jetpack Compose `Canvas` path trim animation) for silky 60fps playback with tiny APK size (<50 KB).
-- [ ] **UX Polish:** Offer a setting for *"Splash Animation Style"* (**Al-Qalam Verse**, **Calligraphic Sun**, or **Express Instant Launch**) so daily power users can get instant access when in a rush, while first-time/cold launches showcase the signature artistry.
+- [ ] **UX Polish:** Offer a setting for *Express Instant Launch* so daily power users can get instant access when in a rush, while first-time/cold launches showcase the signature calligraphic sun artistry.
 
 ### Phase 5: Quality Assurance, Polish & Google Play Release (Weeks 11–12)
 - [ ] Run through **Google Play Wear OS Quality Guidelines** (mandatory for approval!):

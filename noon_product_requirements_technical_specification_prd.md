@@ -24,7 +24,7 @@ In real-world software engineering and product development, the document you are
 
 ### The Origin of "Noon (ن)"
 The name and visual identity of **Noon** weave together three layers of meaning:
-* **Quranic Inspiration (Surah Al-Qalam, 68:1):** *"ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ"* (*"Nūn. By the pen and what they inscribe"*). The Arabic letter **ن (Nūn)** anchors the app in the timeless spirit of sacred calligraphy, knowledge, and mindfulness.
+* **Calligraphic Letterform Origin:** The Arabic letter **ن (Nūn)** anchors the app in calm calligraphic craft and daily mindfulness.
 * **Calligraphic Landscape Metaphor:** Visually, the sweeping curve of the letter **ن** forms a serene valley cleft nestled between two mountain ridges, while its single overhead dot (*nuqta*) represents the **High Noon sun** rising to zenith—a universal symbol of time, light, and daily prayer rhythms.
 * **Tactile, Quiet Presence:** Unlike cluttered, ad-heavy prayer apps that interrupt meetings or prayers with loud audio alarms, **Noon** is designed as a **serene luxury timepiece** on your wrist—communicating prayer stages silently through distinct haptic pulses and glanceable OLED typography.
 
@@ -53,7 +53,7 @@ Build **Noon (ن)**—a cohesive, ad-free **Smartphone + Google Wear OS** ecosys
 | Wear OS Watch Face Complications (`SHORT_TEXT`, `RANGED_VALUE`, `LONG_TEXT`) | Qibla AR camera view *(standard compass planned for v1.1)* |
 | Custom 3-stage haptic waveforms (`~~~ ~ ~`, `~ ~~~ ~`, `~ ~ ~~~`) with per-prayer timers | Home screen widgets for Android Launcher *(v1.1)* |
 | Dual Hijri & Gregorian dates with $\pm 2$ day Hijri offset | Multi-user family tracking |
-| Signature Al-Qalam (68:1) FLIP & Calligraphic Sun splash animations | Cloud subscription billing |
+| Signature Calligraphic Mountain & Zenith Sun splash animations | Cloud subscription billing |
 
 ---
 
@@ -66,7 +66,7 @@ Build **Noon (ن)**—a cohesive, ad-free **Smartphone + Google Wear OS** ecosys
 2. **Official Regional Accuracy + Zero-Anxiety Offline Mode:** Uses authoritative government schedules (JAKIM, Kemenag, MUIS) cached 30 days ahead on both phone and watch, backed by local astronomical calculation (`adhan`) when off-grid.
 3. **Native Wear OS First-Class Citizen:** Purpose-built circular OLED UI, curved-arc **Next Prayer Tile**, **Full Day Tile**, and always-on **Watch Face Complications**.
 4. **Cultural & Personal Flexibility:** Defaults to Malaysian terminology (*Imsak, Subuh, Syuruk, Zohor, Asar, Maghrib, Isyak*) with one-tap switching to **Arabic**, **Indonesian**, **English**, or fully custom labels—plus Hijri moon-sighting adjustments.
-5. **Meditative Minimalist Craft:** Ad-free pure obsidian aesthetic accented with warm gold (`#E8C680`) and emerald (`#10B981`), opening with a fluid calligraphic animation rooted in Surah Al-Qalam.
+5. **Meditative Minimalist Craft:** Ad-free pure obsidian aesthetic accented with warm gold (`#E8C680`) and emerald (`#10B981`), opening with a fluid calligraphic animation.
 
 ---
 
@@ -79,7 +79,7 @@ Build **Noon (ن)**—a cohesive, ad-free **Smartphone + Google Wear OS** ecosys
 ### End-to-End User Journeys
 
 #### Journey 1: First Launch & Onboarding (Cold Start)
-1. **Splash Sequence:** User opens Noon on their phone. Surah Al-Qalam (68:1) fades in like gold ink; the letter **ن** enlarges and docks smoothly into the top-left brand badge (or plays the calligraphic mountain-sun reveal) while background setup runs.
+1. **Splash Sequence:** User opens Noon on their phone. The calligraphic mountain-horizon and zenith sun draw the letter **ن** in warm gold ink before docking smoothly into the Schedule screen while background setup runs.
 2. **Smart Location Permission:** App requests *Approximate/Precise Location* with a clear explanation (*"Used solely to match your official JAKIM/Kemenag prayer zone"*).
 3. **Instant Zone Hydration:** Coordinates resolve locally to `PNG01 (Bayan Lepas, Pulau Pinang)` $\rightarrow$ 30 days of verified schedules download and save locally.
 4. **Automatic Watch Handshake:** Via Google's Wearable Data Layer API, Noon automatically pushes the 30-day timetable and default Malaysian settings to the paired Wear OS watch.
@@ -148,7 +148,7 @@ Build **Noon (ن)**—a cohesive, ad-free **Smartphone + Google Wear OS** ecosys
 | **FR-07** | **Flexible Reminder Timers** | `P0` | Users can configure pre-prayer (`0–60 min`) and post-prayer (`0–60 min`) offsets either globally (same for all) or individually per prayer. |
 | **FR-08** | **Wear OS Tiles** | `P0` | Exposes two selectable Tiles: (1) Next Prayer Curved-Arc Tile and (2) Full Day Schedule Tile, updating dynamically at each prayer transition. |
 | **FR-09** | **Watch Face Complications** | `P1` | Exposes `SHORT_TEXT`, `RANGED_VALUE`, and `LONG_TEXT` complication data sources showing next prayer name, countdown/time, and progress arc. |
-| **FR-10** | **Signature Launch Animations** | `P1` | Implements Surah Al-Qalam (68:1) FLIP logo dock and Calligraphic Mountain-Sun animation, plus a setting for *Express Instant Launch*. |
+| **FR-10** | **Signature Launch Animations** | `P1` | Implements Calligraphic Mountain-Sun launch animation and emblem reveal, plus a setting for *Express Instant Launch*. |
 
 ### 6.3 Haptic Waveform Specification (Wear OS `VibratorManager`)
 

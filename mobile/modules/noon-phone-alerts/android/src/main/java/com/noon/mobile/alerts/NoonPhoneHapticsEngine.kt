@@ -400,7 +400,7 @@ object NoonPhoneHapticsEngine {
      * Synchronized visual-haptic choreography micro-cues for:
      * - Splash reed-pen skyline sweep (`stroke_glide`), Zenith celestial rise (`zenith_rise`),
      *   and Maddah emblem lock (`maddah_lock`).
-     * - Surah Al-Qalam (68:1) emblem morph (`morph_anchor`) & R->L calligraphic reed-pen writing
+     * - Calligraphic emblem reveal (`morph_anchor`) & R->L reed-pen writing
      *   (`pen_write_soft`, `pen_write_accent`).
      */
     fun playChoreographyCue(

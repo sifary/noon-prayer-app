@@ -8,13 +8,13 @@ You are assisting in building **Noon (ن)** — *Prayer, quietly present* (*"Tim
 
 ## Core Product & Brand Identity (Locked — Design System 1.0)
 
-- **App Name & Emblem:** Noon (**ن**, inspired by Surah Al-Qalam 68:1). The vector emblem combines a calligraphic bowl, ascending ridge, and zenith *nuqta* dot. Minimum mark `24dp`, lockup `100dp`, clearspace `1×` dot diameter. Never stretch, add drop shadows, or mirror the emblem/sun direction in RTL layouts.
+- **App Name & Emblem:** Noon (**ن**). The vector emblem combines a calligraphic bowl, ascending ridge, and zenith *nuqta* dot. Minimum mark `24dp`, lockup `100dp`, clearspace `1×` dot diameter. Never stretch, add drop shadows, or mirror the emblem/sun direction in RTL layouts.
 - **Voice & Copy:** Short, factual, non-judgmental — zero moral scoring, guilt, or alarmism. Use *"Post-prayer reminder"* rather than *"prayer ending"* because post-prayer offsets are user-configured, never jurisprudential prayer deadlines.
 - **Canonical Color Tokens** (`shared/tokens/noon.ts`, `shared/tokens/noon.tokens.json`, `wear-os/app/src/main/java/com/noon/design/NoonTokens.kt`):
   - **Dark Phone (Default):** Background `#0D1010` (Obsidian), Surface `#151A1A`, Raised `#1D2423`, Border `#384340`, Outline `#74847F`, Primary Text `#F4F1E9`, Muted `#B3BDB7`, Subtle `#8D9B95`, Brand Gold `#E8C680` (`onGold #241C0D`), Verified Emerald `#10B981` (`onEmerald #06271C`), Warning `#F3CE8B`, Error `#FFB4AB`, Track `#293531`.
   - **Wear OS (OLED Only):** Background `#000000`, Surface `#141818`, Raised `#1D2423`, Gold `#E8C680`, Emerald `#10B981`.
   - **Optional Light Phone Theme:** Background `#F7F5EF`, Surface `#FFFFFF`, Raised `#EAEDE7`, Primary Text `#15231E`, Gold `#795714`, Emerald `#006B4F`, Error `#A92528`.
-  - **Day vs. Night Art Direction Scope:** Keep functional UI controls consistently **Gold (`#E8C680`)** on dark/OLED for WCAG contrast reliability. Restrict Nighttime (`Maghrib → Syuruk`) **Twilight Indigo (`#0A0F1F`) + Pearl Silver (`#DCE6F5`) + Hilal Crescent** strictly to the splash choreography and subtle hero-card sky atmosphere.
+  - **Day vs. Night Art Direction Scope:** Keep functional UI controls consistently **Gold (`#E8C680`)** on dark/OLED for WCAG contrast reliability. Nighttime (`Maghrib → Syuruk`) **Twilight Indigo (`#0A0F1F`) + Pearl Silver (`#DCE6F5`) + Hilal Crescent**, along with timer halos and glow, are approved for the splash choreography, subtle hero-card sky atmosphere, and the live timer notification.
 - **Typography:** System **Roboto** (Android), **Roboto Flex** (Wear OS), and **Noto Sans Arabic** / system Arabic fallback (zero bundled font bloat). Enforce `tabular-nums` on all countdowns (`40sp` phone / `36sp` watch) and prayer times.
 - **Prayer Naming Presets (Default: `malaysia`):**
   - `malaysia`: Imsak, Subuh, Syuruk, Zohor, Asar, Maghrib, Isyak
@@ -39,14 +39,14 @@ You are assisting in building **Noon (ن)** — *Prayer, quietly present* (*"Tim
 
 ---
 
-## Locked Launch Splash & Separate Surah Al-Qalam Morph (v1.2.0)
+## Locked Launch Splash & Calligraphic Emblem Reveal (Zero Quranic Text)
 
-Hold the native OS splash via `SplashScreen.preventAutoHideAsync()` and hide at frame 0 (`t = 0`) of `LaunchOverlay` while hydrating the local 30-day schedule cache in parallel:
+Hold the native OS splash via `SplashScreen.preventAutoHideAsync()` and hide from the **App root** (`onLayout` + hard `2.5 s` ceiling) while hydrating the local 30-day schedule cache in parallel:
 
-1. **First-Open Cold Launch Splash (`origin_reveal`, `3.1 s`, zero Quranic verse):** Elongated fluid R→L reed-pen skyline sweep (Eastern Ridge → Classic Qalam `ن` Bowl → Western Slope) → Diamond Nuqta (Day) or Waxing Hilal Crescent (Night) rises to Zenith → outer slopes dissolve while the sweeping Maddah crest (`ٓ`) locks into the exact `نٓ` emblem, paired with subtle synchronized stroke micro-haptics (`900 ms` skip unlock). Everyday cold launch (`zenith_breath`) stays snappy at `1.35 s`.
-2. **Zenith Loading Cycle (`2.6 s` adaptive loop):** Triggered only when real wait exceeds `400 ms` (zone change, GPS lock, expired cache refresh) with quiet status line (e.g., `"Updating PNG01 · JAKIM..."`). Docks smoothly when data resolves.
+1. **First-Open Cold Launch Splash (`origin_reveal`, `3.1 s`):** Elongated fluid R→L reed-pen skyline sweep (Eastern Ridge → Classic Qalam `ن` Bowl → Western Slope) → Diamond Nuqta (Day) or Waxing Hilal Crescent (Night) rises to Zenith → outer slopes dissolve while the sweeping Maddah crest (`ٓ`) locks into the exact `نٓ` emblem, paired with subtle synchronized stroke micro-haptics (`900 ms` skip unlock). Everyday cold launch (`zenith_breath`) stays snappy at `1.35 s`.
+2. **Zenith Loading Cycle (`2.6 s` adaptive loop, max `8 s`, tappable anytime):** Triggered only when real wait exceeds `400 ms` (zone change, GPS lock, expired cache refresh) with quiet status line. Can be tapped away at any time and ends after `8 s` with `"Tiada sambungan. Guna jadual tersimpan."`.
 3. **Express / Reduced Motion / Warm Resume (`< 200 ms`):** `180 ms` opacity cross-fade straight into Schedule.
-4. **Interactive Logo → Surah Al-Qalam (68:1) Morph (Hold-Until-Tap):** Triggered strictly when the user taps the `نٓ NOON` emblem on the Schedule header (or *Settings → About Noon*). Physically morphs the 3 Classic Qalam contours (`bowl`, `diamond nuqta`, `maddah`) into the RTL opening `نٓ` of `نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ` with progressive R→L reed-pen writing haptics, Romanized transliteration, Malay/Indonesian/English translations, and localized *tafsiran* (`ms`, `id`, `en`, `ar`), holding indefinitely until tapped anywhere to morph back to Schedule.
+4. **Interactive Logo Emblem Reveal (Hold-Until-Tap, Zero Quranic Text):** Triggered when the user taps the `نٓ NOON` emblem on the Schedule header (or *Settings → About Noon*). Plays the calligraphic reed-pen animation + haptics writing only **نٓ** and ends quietly on the tagline until tapped to return. Do **not** include Quranic verse text, quotes, translations, hadith, or scriptural commentary anywhere in the app (KDN compliance).
 5. **Wear OS Launch Discipline:** Zero splash on Tiles and Complications; full Watch App uses a `280 ms` `#000000` OLED fade with the gold `ن` settling at top anchor.
 
 ---
@@ -79,7 +79,7 @@ Hold the native OS splash via `SplashScreen.preventAutoHideAsync()` and hide at 
 - `.agents/skills/` — On-demand Antigravity Agent Skills (`SKILL.md` + `scripts/` + `references/`).
 - `shared/` — Canonical TypeScript contracts (`shared/src/prayer-types.ts`), synced design tokens (`shared/tokens/`), and extracted/generated assets (`shared/assets/`).
 - `backend/` — Lightweight Node 22 + TypeScript Cloud Run prayer aggregator, 60-zone Malaysia/Indonesia zone detector, & GCS cache warmer.
-- `mobile/` — Expo SDK 52 / React Native Android companion app (3-tab shell, 4-tier Surah Al-Qalam launch overlay, Quick Prayer Alert sheet, 30-day offline cache + `adhan` fallback, native Wearable Data Layer sync module).
+- `mobile/` — Expo SDK 52 / React Native Android companion app (4-tab shell, 4-tier launch overlay, emblem-only calligraphic reveal, Quick Prayer Alert sheet, 30-day offline cache + `adhan` fallback, native Wearable Data Layer sync module).
 - `wear-os/` — Native Kotlin Wear OS Gradle 8.8 module (`targetSdk=34`, Design tokens, 970 ms Haptics + collision deduplication, single-event `AlarmManager` chaining, ProtoLayout Tiles, Complications, Data Layer, OLED Watch App).
 - `infra/` — GCP Artifact Registry cleanup policy (`keepCount: 2`), Firestore security rules, and `.env.example`.
 - `docs/` — Cohesive Antigravity workflow guide, `$0/month` GCP setup guide, and `docs/previews/noon-delta-preview.html`.

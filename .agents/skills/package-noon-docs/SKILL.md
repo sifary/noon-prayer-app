@@ -15,7 +15,7 @@ Follow this workflow whenever synchronizing docs or validating the visual delta 
 ## Step 1: Verify Delta Visual Preview (`docs/previews/noon-delta-preview.html`)
 
 Ensure the standalone offline HTML preview demonstrates ONLY the locked interactions added on top of `brand_style_guide/Noon_Design_System.html`:
-1. Interactive switcher for all **4 Launch Tiers** (Tier 1 Origin Reveal 2.8 s with Surah Al-Qalam 68:1 locale switcher `ms`/`en`/`ar`, Tier 2 Zenith Breath 0.75 s, Tier 3 Zenith Loading Cycle 3.0 s with "Resolve data" dock trigger, Tier 4 Express / Reduced Motion < 300 ms) in both **Day** (`#0D1010` + `#E8C680` Zenith Sun) and **Night** (`#0A0F1F` + `#DCE6F5` Hilal Crescent transitioning into Obsidian + Gold UI controls), plus Wear OS `280 ms` `#000000` OLED fade.
+1. Interactive switcher for all **4 Launch Tiers** (Tier 1 Origin Reveal 3.1 s, Tier 2 Zenith Breath 1.35 s, Tier 3 Zenith Loading Cycle 2.6 s with "Resolve data" dock trigger and 8 s cap, Tier 4 Calligraphic Emblem Reveal writing **نٓ** only + tagline) in both **Day** (`#0D1010` + `#E8C680` Zenith Sun) and **Night** (`#0A0F1F` + `#DCE6F5` Hilal Crescent transitioning into Obsidian + Gold UI controls), plus Wear OS `280 ms` `#000000` OLED fade.
 2. Interactive Schedule screen where tapping any prayer row slides up the **quick per-prayer alert bottom sheet** with independent On/Off switches, timing-proportional 970 ms visual waveforms, minute chips (`5m`, `10m`, `15m`, `30m`), `0–60 min` slider, and inline 60-second `Waktu` collision hint.
 3. Verify zero console errors and zero layout clipping in a real browser.
 

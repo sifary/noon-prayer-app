@@ -1,9 +1,4 @@
 import type { LaunchTier } from "@shared/src/prayer-types";
-import {
-  getSacredVersePack,
-  type AyahTranslationLine,
-  type SacredVersePack,
-} from "../i18n/noonLocale";
 
 export interface LaunchDecisionInput {
   isFirstInstall: boolean;
@@ -20,32 +15,19 @@ export interface LaunchTierSpec {
   durationMs: number;
   skipUnlockedAfterMs: number;
   fastDockDurationMs: number;
-  showsVerse: boolean;
   loopsUntilResolved: boolean;
-}
-
-export interface SacredVersePresentation {
-  surahRef: string;
-  arabic: string;
-  waqf: string;
-  verseRemainder: string;
-  transliteration: string;
-  translation: string | null;
-  translations: AyahTranslationLine[];
-  tafsiranLabel: string;
-  tafsiran: string;
-  tapToReturnHint: string;
+  maxTimeoutMs?: number;
 }
 
 /**
- * v1.2.0 Separated Launch & Interactive Morph Choreography:
+ * Separated Launch & Emblem Reveal Choreography:
  * - First-open cold launch (`origin_reveal`): elongated 3.1 s R->L calligraphic sweep
  *   (Eastern Ridge -> Classic Qalam ن Bowl -> Western Slope -> rising Nuqta/Hilal ->
- *   Maddah crest lockup) with synchronized micro-haptics and zero Quranic verse.
+ *   Maddah crest lockup) with synchronized micro-haptics.
  * - Everyday cold launch (`zenith_breath`): crisp 1.35 s mountain-to-zenith sweep.
- * - Loading cycle (`zenith_loading_cycle`): 2.6 s adaptive loop only if wait > 400 ms.
+ * - Loading cycle (`zenith_loading_cycle`): 2.6 s adaptive loop only if wait > 400 ms,
+ *   tappable away anytime, capped at 8 000 ms.
  * - Express / Reduced Motion / Warm Resume (`express`): instant 180 ms fade.
- * - Surah Al-Qalam (68:1) lives exclusively in `QuranicVerseMorphModal` (hold-until-tap).
  */
 export const LAUNCH_TIER_SPECS: Record<LaunchTier, LaunchTierSpec> = {
   origin_reveal: {
@@ -53,7 +35,6 @@ export const LAUNCH_TIER_SPECS: Record<LaunchTier, LaunchTierSpec> = {
     durationMs: 3100,
     skipUnlockedAfterMs: 900,
     fastDockDurationMs: 220,
-    showsVerse: false,
     loopsUntilResolved: false,
   },
   zenith_breath: {
@@ -61,7 +42,6 @@ export const LAUNCH_TIER_SPECS: Record<LaunchTier, LaunchTierSpec> = {
     durationMs: 1350,
     skipUnlockedAfterMs: 450,
     fastDockDurationMs: 180,
-    showsVerse: false,
     loopsUntilResolved: false,
   },
   zenith_loading_cycle: {
@@ -69,15 +49,14 @@ export const LAUNCH_TIER_SPECS: Record<LaunchTier, LaunchTierSpec> = {
     durationMs: 2600,
     skipUnlockedAfterMs: 0,
     fastDockDurationMs: 180,
-    showsVerse: false,
     loopsUntilResolved: true,
+    maxTimeoutMs: 8000,
   },
   express: {
     tier: "express",
     durationMs: 180,
     skipUnlockedAfterMs: 0,
     fastDockDurationMs: 120,
-    showsVerse: false,
     loopsUntilResolved: false,
   },
 };
@@ -102,23 +81,3 @@ export function selectLaunchTier(input: LaunchDecisionInput): LaunchTier {
   return "zenith_breath";
 }
 
-export function getSacredVersePresentation(
-  localeTag: string
-): SacredVersePresentation {
-  const pack: SacredVersePack = getSacredVersePack(localeTag);
-  const primaryTranslation =
-    pack.translations.find((t) => t.isPrimary)?.text ?? null;
-
-  return {
-    surahRef: pack.surahRef,
-    arabic: pack.arabic,
-    waqf: pack.waqf,
-    verseRemainder: pack.verseRemainder,
-    transliteration: pack.transliteration,
-    translation: pack.isArabicUi ? null : primaryTranslation,
-    translations: pack.translations,
-    tafsiranLabel: pack.tafsiranLabel,
-    tafsiran: pack.tafsiran,
-    tapToReturnHint: pack.tapToReturnHint,
-  };
-}

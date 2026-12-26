@@ -536,7 +536,7 @@ export function SettingsScreen({
         </View>
       </View>
 
-      {/* About Noon — Manual Surah Al-Qalam (68:1) Morph */}
+      {/* About Noon — Manual Noon Emblem Reveal */}
       <View style={styles.section}>
         <Text style={[styles.sectionHeading, { color: palette.muted }]}>
           {copy.settings.aboutHeading}

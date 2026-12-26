@@ -12,7 +12,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 /**
  * Expo Local Android Module bridging Noon's React Native UI to:
  * - Multi-tier hardware vibration engine (`NoonPhoneHapticsEngine` + `NoonHapticCatalog`)
- * - Synchronized splash & Surah Al-Qalam choreography cues (`playChoreographyCue`)
+ * - Synchronized splash & calligraphic emblem choreography cues (`playChoreographyCue`)
  * - Live chronometer countdown notifications & silent-sound fallback channel
  * - Single-event exact/inexact prayer alarm chaining (`PhonePrayerAlarmScheduler`)
  * - One-tap Prayer Channel DND override shortcut (`openPrayerChannelSettings`)

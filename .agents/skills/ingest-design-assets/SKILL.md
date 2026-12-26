@@ -37,7 +37,7 @@ Confirm these derived production assets stay synchronized with Design System 1.0
 - **Day & Night Splash Assets** (`shared/assets/splash/`):
   - `noon-splash-day-zenith.svg` & `noon-splash-day-zenith.lottie.json` (Obsidian `#0D1010`, Gold `#E8C680` cleft + rising Zenith Sun)
   - `noon-splash-night-hilal.svg` & `noon-splash-night-hilal.lottie.json` (Twilight Indigo `#0A0F1F`, Pearl Silver `#DCE6F5` cleft + rising Hilal Crescent & star)
-  - `splash-choreography-spec.json` (4-tier state machine timings, locale-matched Surah Al-Qalam 68:1 translations, and FLIP dock parameters)
+  - `splash-choreography-spec.json` (4-tier state machine timings and dock parameters — zero Quranic verse text)
 
 ## Step 3: Validate Integrity
 

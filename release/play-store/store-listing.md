@@ -58,7 +58,7 @@ OFFICIAL REGIONAL AUTHORITIES & 30-DAY OFFLINE CACHE
 
 THOUGHTFUL DAILY DETAILS
 • Tap any prayer row on Schedule for the Quick Alert Sheet (0–60 min sliders, 5m/10m/15m/30m chips, and live Phone & Watch previews).
-• Tap the Noon (نٓ) emblem on Schedule anytime to watch it morph into Surah Al-Qalam (68:1) with expandable Ma'ariful Qur'an tafsir.
+• Tap the Noon (نٓ) emblem on Schedule anytime to replay the calligraphic reed-pen emblem animation.
 • 100% localized in English, Bahasa Melayu, Bahasa Indonesia & Arabic, with Obsidian Dark & Warm Paper Light themes.
 ```
 
@@ -116,7 +116,7 @@ SUMBER RASMI & SIMPANAN LUAR TALIAN 30 HARI
 
 CIRI HARIAN YANG TENANG
 • Ketik mana-mana baris solat untuk melaras peringatan pantas (0–60 minit, pratonton telefon & jam).
-• Ketik logo Noon (نٓ) di halaman Jadual untuk transformasi ke Surah Al-Qalam (68:1) bersama tafsir penuh boleh kembang.
+• Ketik logo Noon (نٓ) di halaman Jadual bila-bila masa untuk melihat semula animasi khat lambang Noon.
 • 100% tersedia dalam Bahasa Melayu, Indonesia, Inggeris & Arab, dengan tema Gelap Obsidian & Cerah Warm Paper.
 ```
 
@@ -174,7 +174,7 @@ OTORITAS RESMI & CACHE OFFLINE 30 HARI
 
 DETAIL HARIAN YANG TENANG
 • Ketuk baris salat mana pun untuk Panel Pengingat Cepat (0–60 menit, pratinjau ponsel & jam).
-• Ketuk logo Noon (نٓ) di halaman Jadwal untuk transisi ke Surah Al-Qalam (68:1) lengkap dengan tafsir yang dapat diperluas.
+• Ketuk logo Noon (نٓ) di halaman Jadwal kapan saja untuk memutar ulang animasi kaligrafi lambang Noon.
 • 100% tersedia dalam Bahasa Indonesia, Melayu, Inggris & Arab, dengan tema Gelap Obsidian & Terang Warm Paper.
 ```
 
@@ -230,6 +230,6 @@ Noon (نٓ) — وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.
 
 تفاصيل يومية مدروسة
 • انقر أي صلاة لضبط تذكيرات 0–60 دقيقة ومعاينة الاهتزاز على الهاتف أو الساعة.
-• انقر شعار نون (نٓ) في صفحة الجدول لمشاهدة تحوّله إلى سورة القلم (68:1) مع التفسير الكامل القابل للتوسيع.
+• انقر شعار نون (نٓ) في صفحة الجدول في أي وقت لإعادة عرض حركة الخط العربي للشعار.
 • واجهة كاملة بالعربية والماليزية والإندونيسية والإنجليزية مع مظهرين داكن وفاتح.
 ```

@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   CLASSIC_SIGNATURE_PROFILE_IDS,
   DEFAULT_HAPTIC_PROFILE_ID,
@@ -19,19 +21,18 @@ import {
   scaleHapticPulseDurationMs,
 } from "@shared/src/prayer-types";
 import {
-  getSacredVersePresentation,
   LAUNCH_TIER_SPECS,
   selectLaunchTier,
 } from "../src/engine/launchChoreography";
-import { getNoonCopy, getSacredVersePack } from "../src/i18n/noonLocale";
+import { getNoonCopy } from "../src/i18n/noonLocale";
 import {
   formatEffectiveHijriDate,
   parseHijriIso,
   shiftHijriDate,
 } from "../src/engine/hijri";
 
-describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68:1)", () => {
-  it("routes first install to elongated 3.1 s origin_reveal and everyday starts to 1.35 s zenith_breath (zero verse on splash)", () => {
+describe("Launch Splash Tiers & Emblem-Only Reveal (Zero Quranic Verse)", () => {
+  it("routes first install to elongated 3.1 s origin_reveal and everyday starts to 1.35 s zenith_breath", () => {
     const firstInstallTier = selectLaunchTier({
       isFirstInstall: true,
       manualReplay: false,
@@ -47,12 +48,6 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
         LAUNCH_TIER_SPECS[firstInstallTier].durationMs <= 3400
     );
     assert.equal(LAUNCH_TIER_SPECS[firstInstallTier].durationMs, 3100);
-    assert.equal(LAUNCH_TIER_SPECS[firstInstallTier].showsVerse, false);
-
-    // Every launch tier must keep showsVerse = false (Surah Al-Qalam lives exclusively in QuranicVerseMorphModal)
-    for (const spec of Object.values(LAUNCH_TIER_SPECS)) {
-      assert.equal(spec.showsVerse, false);
-    }
 
     // Everyday cold start with cached schedule runs snappy 1.35 s zenith_breath
     const everydayTier = selectLaunchTier({
@@ -82,7 +77,7 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
     );
   });
 
-  it("routes Tier 3 loading cycle on waits >= 400ms and Tier 4 Express on reduced motion or warm resume", () => {
+  it("routes Tier 3 loading cycle on waits >= 400ms (capped at 8 s) and Tier 4 Express on reduced motion or warm resume", () => {
     assert.equal(
       selectLaunchTier({
         isFirstInstall: false,
@@ -95,6 +90,7 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
       }),
       "zenith_loading_cycle"
     );
+    assert.equal(LAUNCH_TIER_SPECS.zenith_loading_cycle.maxTimeoutMs, 8000);
 
     assert.equal(
       selectLaunchTier({
@@ -123,58 +119,61 @@ describe("v1.2.0 Elongated First-Open Splash & Hold-Until-Tap Surah Al-Qalam (68
     );
   });
 
-  it("provides Romanized transliteration, Malay/Indonesian/English translations, and full 4-section Ma'ariful Qur'an tafsir for Surah Al-Qalam (68:1)", () => {
-    const ms = getSacredVersePresentation("ms-MY");
-    assert.equal(ms.arabic, "نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ");
-    assert.equal(ms.waqf, "ۚ");
-    assert.equal(ms.verseRemainder, "وَالْقَلَمِ وَمَا يَسْطُرُونَ");
-    assert.equal(ms.transliteration, "Nūn. Wal-qalami wa mā yasṭurūn.");
-    assert.match(ms.translation ?? "", /Demi pena/);
-    assert.equal(ms.translations.length, 3);
-    assert.equal(ms.translations[0]?.lang, "ms");
-    assert.equal(ms.translations[0]?.isPrimary, true);
-    assert.match(ms.tafsiran, /Al-Qalam/);
-    assert.match(ms.tafsiran, /50,000/);
-
-    const id = getSacredVersePack("id-ID");
-    assert.equal(id.translations[0]?.lang, "id");
-    assert.match(id.translations[0]?.text ?? "", /tuliskan/);
-    assert.match(id.tafsiran, /Al-Qalam/);
-    assert.match(id.tafsiran, /50\.000/);
-    assert.equal(id.tafsirFullSections.length, 4);
-    assert.equal(id.tafsirFullSectionsOriginalEn.length, 4);
-
-    const en = getSacredVersePack("en-US");
-    assert.equal(en.translations[0]?.lang, "en");
-    assert.match(en.translations[0]?.text ?? "", /By the pen/);
-    assert.match(en.tafsiran, /isolated letter/);
-    assert.match(en.tafsiran, /50,000/);
-    assert.equal(en.tafsirFullSections.length, 4);
-    // Section 3 preserves Abu Hatim Al-Busti Arabic couplet & Hadiths
-    const penSec = en.tafsirFullSections.find((s) => s.id === "pen_significance");
-    assert.ok(penSec);
-    assert.match(penSec.arabicVerse ?? "", /إِذَا أَقْسَمَ الأَبْطَالُ/);
-    assert.match(penSec.paragraphs.join(" "), /At-Tirmidhi/);
-    assert.match(penSec.paragraphs.join(" "), /Sahih Muslim/);
-
-    const ar = getSacredVersePresentation("ar-SA");
-    assert.equal(ar.translation, null);
-    assert.equal(ar.translations.length, 3);
-    assert.match(ar.tafsiran, /سورة القلم/);
-    assert.match(ar.tapToReturnHint, /اضغط/);
-
-    // Verify all 4 UI languages have complete 4-section tafsir, Silent Mode / DND disclosure, & never say "prayer ending"
+  it("provides localized emblem reveal tagline in all 4 languages with zero Quranic verse text or 'prayer ending' copy", () => {
     for (const lang of ["ms", "id", "en", "ar"] as const) {
-      const pack = getSacredVersePack(lang);
-      assert.equal(pack.tafsirFullSections.length, 4);
-      assert.ok(pack.showFullTafsirLabel.length > 3);
       const copy = getNoonCopy(lang);
+      assert.ok(copy.emblemReveal.tagline.length > 5);
+      assert.ok(copy.emblemReveal.tapToReturnHint.length > 5);
+      assert.ok(copy.emblemReveal.scheduleA11yHint.length > 5);
       assert.ok(copy.alerts.silentDndDisclosure.length > 20);
-      assert.doesNotMatch(
-        JSON.stringify(copy).toLowerCase(),
-        /prayer ending/
-      );
+      const serialized = JSON.stringify(copy);
+      assert.doesNotMatch(serialized.toLowerCase(), /prayer ending/);
+      assert.doesNotMatch(serialized, /al-qalam|68:1|tafsir|وَالْقَلَمِ|يَسْطُرُونَ/i);
     }
+  });
+
+  it("B10 regression guard: fails if Quranic verse text, 68:1, or tafsir ever returns outside brand_style_guide/", () => {
+    const repoRoot = path.resolve(process.cwd(), "..");
+    const banned =
+      /al-qalam|al_qalam|alqalam|68:1|tafsir|getSacredVerse|وَالْقَلَمِ|يَسْطُرُونَ|yastur|yasṭur|QuranicVerseMorphModal|alQalamTafsir/i;
+
+    const dirsToScan = [
+      path.join(repoRoot, "mobile", "src"),
+      path.join(repoRoot, "mobile", "modules"),
+      path.join(repoRoot, "shared"),
+      path.join(repoRoot, "docs"),
+      path.join(repoRoot, ".agents", "rules"),
+      path.join(repoRoot, ".agents", "skills"),
+    ];
+    const filesToScan = [
+      path.join(repoRoot, "mobile", "App.tsx"),
+      path.join(repoRoot, "release", "play-store", "store-listing.md"),
+      path.join(repoRoot, "README.md"),
+      path.join(repoRoot, "AGENTS.md"),
+      path.join(repoRoot, "noon_prayer_times_app_wear_os_prototype.html"),
+      path.join(repoRoot, "noon_product_requirements_technical_specification_prd.md"),
+      path.join(repoRoot, "noon_implementation_plan_gcp_infrastructure_blueprint.md"),
+    ];
+
+    const collect = (dir: string, acc: string[] = []): string[] => {
+      if (!fs.existsSync(dir)) return acc;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === "node_modules" || entry.name === "build" || entry.name === ".gradle") continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) collect(full, acc);
+        else acc.push(full);
+      }
+      return acc;
+    };
+
+    const hits: string[] = [];
+    for (const f of [...filesToScan.filter((p) => fs.existsSync(p)), ...dirsToScan.flatMap((d) => collect(d))]) {
+      if (/\.(png|jpg|jpeg|webp|ttf|otf|json\.gz)$/i.test(f)) continue;
+      if (banned.test(fs.readFileSync(f, "utf8"))) {
+        hits.push(path.relative(repoRoot, f));
+      }
+    }
+    assert.deepEqual(hits, [], `Quranic verse/tafsir reference returned in: ${hits.join(", ")}`);
   });
 });
 

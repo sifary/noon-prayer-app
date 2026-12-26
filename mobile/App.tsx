@@ -89,7 +89,7 @@ import { NoonIcon, type NoonIconName } from "./src/components/NoonIcons";
 import { LaunchOverlay } from "./src/components/LaunchOverlay";
 import { HapticsDiagnosticLabModal } from "./src/components/HapticsDiagnosticLabModal";
 import { OnboardingReadinessModal } from "./src/components/OnboardingReadinessModal";
-import { QuranicVerseMorphModal } from "./src/components/QuranicVerseMorphModal";
+import { NoonEmblemRevealModal } from "./src/components/NoonEmblemRevealModal";
 import { QuickPrayerAlertSheet } from "./src/components/QuickPrayerAlertSheet";
 import { ScheduleScreen } from "./src/screens/ScheduleScreen";
 import { QiblaScreen, type QiblaSubMode } from "./src/screens/QiblaScreen";
@@ -1042,7 +1042,7 @@ function NoonMobileShell() {
     }
   }, [preferences, schedule, location]);
 
-  const handleOpenQuranicMorph = useCallback(() => {
+  const handleOpenEmblemReveal = useCallback(() => {
     void stopNoonPhoneHaptic();
     void playUiMicroTick();
     setActiveTab("schedule");
@@ -1125,7 +1125,7 @@ function NoonMobileShell() {
               void playUiMicroTick();
               setActiveTab("settings");
             }}
-            onPressBrandLogo={handleOpenQuranicMorph}
+            onPressBrandLogo={handleOpenEmblemReveal}
           />
         )}
 
@@ -1184,7 +1184,7 @@ function NoonMobileShell() {
             onDetectGpsLocation={() => void handleDetectGpsLocation()}
             onSelectQuickZone={(z) => void handleSelectZone(z)}
             onSyncWatchNow={() => void handleSyncWatchNow()}
-            onReplayOriginReveal={handleOpenQuranicMorph}
+            onReplayOriginReveal={handleOpenEmblemReveal}
             onOpenReadinessGuide={() => {
               setOnboardingMode("full");
               setOnboardingVisible(true);
@@ -1334,10 +1334,10 @@ function NoonMobileShell() {
         onComplete={handleLaunchComplete}
       />
 
-      {/* Hold-Until-Tap Surah Al-Qalam (68:1) Morph + Expandable Ma'ariful Qur'an Tafsir */}
-      <QuranicVerseMorphModal
+      {/* Hold-Until-Tap Noon (نٓ) Calligraphic Emblem Reveal */}
+      <NoonEmblemRevealModal
         visible={morphModalVisible}
-        localeTag={preferences.appLanguage}
+        appLanguage={preferences.appLanguage}
         reducedMotion={reducedMotionEnabled}
         reducedSensory={preferences.reducedSensoryHaptics}
         onComplete={() => setMorphModalVisible(false)}

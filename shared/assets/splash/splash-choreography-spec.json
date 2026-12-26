@@ -25,42 +25,31 @@
       "lottieAsset": "shared/assets/splash/noon-splash-night-hilal.lottie.json"
     }
   },
-  "sacredVerse": {
-    "surah": "Al-Qalam (68:1)",
-    "arabic": "ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ",
-    "dir": "rtl",
-    "allowedTiers": ["origin_reveal"],
-    "translations": {
-      "ms": "Nun. Demi pena dan apa yang mereka tulis.",
-      "id": "Nun. Demi pena dan apa yang mereka tuliskan.",
-      "en": "Nūn. By the pen and what they inscribe.",
-      "ar": null
-    }
-  },
   "tiers": {
     "origin_reveal": {
       "tierNumber": 1,
       "trigger": "First install launch or manual replay from Settings -> About Noon",
-      "durationMs": 2800,
-      "skipUnlockedAfterMs": 1000,
+      "durationMs": 3100,
+      "skipUnlockedAfterMs": 900,
       "fastDockDurationMs": 220,
-      "showsVerse": true
+      "showsVerse": false
     },
     "zenith_breath": {
       "tierNumber": 2,
       "trigger": "Subsequent cold starts when local 30-day cache hydrates in < 250 ms",
-      "durationMs": 750,
-      "skipUnlockedAfterMs": 0,
+      "durationMs": 1350,
+      "skipUnlockedAfterMs": 450,
       "fastDockDurationMs": 180,
       "showsVerse": false
     },
     "zenith_loading_cycle": {
       "tierNumber": 3,
       "trigger": "Real wait > 400 ms (zone boundary change, GPS lock, expired cache fetch)",
-      "loopDurationMs": 3000,
+      "loopDurationMs": 2600,
+      "maxTimeoutMs": 8000,
       "waitThresholdMs": 400,
       "showsStatusLine": true,
-      "finishesCurrentStrokeBeforeDock": true,
+      "tappableAnytime": true,
       "showsVerse": false
     },
     "express": {

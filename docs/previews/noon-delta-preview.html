@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noon (نٓ) v1.3.0 — Delta Preview (Qibla, 11 Haptics, Launch Motion &amp; Full 68:1 Tafsir)</title>
+  <title>Noon (نٓ) — Delta Preview (Qibla, 7 Haptics &amp; Launch Motion)</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1055,7 +1055,7 @@
         <div>
           <div class="eyebrow">Noon v1.3.0 · Visual Delta Check</div>
           <div class="title-row">
-            <h1 style="font-size:20px;font-weight:600;">Noon (نٓ) Launch Motion, Honest Qibla, 11 Haptics &amp; Full 68:1 Tafsir</h1>
+            <h1 style="font-size:20px;font-weight:600;">Noon (نٓ) Launch Motion, Honest Qibla &amp; 7 Silence-First Haptics</h1>
           </div>
         </div>
       </div>
@@ -1158,10 +1158,9 @@
           <!-- 4-TIER LAUNCH OVERLAY -->
           <div class="launch-overlay" id="launch-overlay" data-polarity="day" aria-live="polite">
             <div class="verse-block" id="verse-block">
-              <div class="verse-arabic" dir="rtl" lang="ar">نٓ ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ</div>
-              <div class="verse-translation" id="verse-translit" style="color:var(--text);font-weight:500;">Nūn. Wal-qalami wa mā yasṭurūn.</div>
-              <div class="verse-translation" id="verse-translation">“Nun. Demi pena dan apa yang mereka tulis.”</div>
-              <div class="verse-translation" id="verse-tafsiran" style="font-size:11px;line-height:1.45;color:var(--subtle);max-width:276px;"></div>
+              <div class="verse-arabic" dir="rtl" lang="ar">نٓ</div>
+              <div class="verse-translation" id="verse-translit" style="color:var(--gold);font-weight:600;letter-spacing:0.28em;">NOON</div>
+              <div class="verse-translation" id="verse-translation">Time, felt. Faith, remembered.</div>
             </div>
 
             <div class="cleft-stage" id="cleft-stage">
@@ -1229,13 +1228,13 @@
               <small>Real wait &gt; 400 ms (zone travel / cache refresh). Loops smoothly until data resolves, then docks cleanly.</small>
             </button>
             <button type="button" class="tier-btn" id="tier-express" onclick="playLaunch('express')">
-              <strong><span>4. Hold-Until-Tap 68:1</span><span class="badge good">Tap to close</span></strong>
-              <small>Logo tap on Schedule opens Surah Al-Qalam (68:1) with transliteration, BM/ID/EN translations &amp; localized tafsiran until tapped.</small>
+              <strong><span>4. Emblem Reveal</span><span class="badge good">Tap to close</span></strong>
+              <small>Logo tap on Schedule plays the calligraphic reed-pen نٓ emblem animation and ends on the tagline until tapped.</small>
             </button>
           </div>
 
           <div class="row-controls">
-            <div class="segment" role="group" aria-label="App language for Ayah 68:1 tafsiran">
+            <div class="segment" role="group" aria-label="App language for tagline">
               <button type="button" class="loc-btn" data-loc="ms" aria-pressed="true" onclick="setLocale('ms')">BM</button>
               <button type="button" class="loc-btn" data-loc="id" aria-pressed="false" onclick="setLocale('id')">ID</button>
               <button type="button" class="loc-btn" data-loc="en" aria-pressed="false" onclick="setLocale('en')">EN</button>
@@ -1312,17 +1311,10 @@
     };
 
     const VERSE_TRANSLATIONS = {
-      ms: "BM: “Nun. Demi pena dan apa yang mereka tulis.” · ID: “...mereka tuliskan.” · EN: “By the pen and what they inscribe.”",
-      id: "ID: “Nun. Demi pena dan apa yang mereka tuliskan.” · BM: “...mereka tulis.” · EN: “By the pen and what they inscribe.”",
-      en: "EN: “Nūn. By the pen and what they inscribe.” · BM: “Demi pena dan apa yang mereka tulis.” · ID: “...tuliskan.”",
-      ar: "BM / ID / EN translations available alongside Arabic calligraphy"
-    };
-
-    const VERSE_TAFSIRAN = {
-      ms: "Tafsiran: Sumpah demi Pena memuliakan ilmu, amanah catatan, dan ingatan yang tenang di setiap waktu.",
-      id: "Tafsiran: Sumpah demi Pena memuliakan ilmu, ketelitian catatan, dan zikir tenang di sepanjang waktu.",
-      en: "Tafsiran: An oath by the Pen honoring sacred knowledge, recorded truth, and calm remembrance across every hour.",
-      ar: "تفسير موجز: قسمٌ بالقلم وبما يسطره الكاتبون؛ إجلالاً للعلم والبيان وتذكيراً بطمأنينة الذكر."
+      ms: "Masa dirasai. Iman diingati.",
+      id: "Waktu terasa. Iman terjaga.",
+      en: "Time, felt. Faith, remembered.",
+      ar: "وقتٌ يُستشعَر، وإيمانٌ يُستحضَر."
     };
 
     const ICON_PATHS = {
@@ -1691,7 +1683,6 @@
       const overlay = document.getElementById("launch-overlay");
       const verseBlock = document.getElementById("verse-block");
       const verseTrans = document.getElementById("verse-translation");
-      const verseTaf = document.getElementById("verse-tafsiran");
       const path = document.getElementById("overlay-cleft-path");
       const daySun = document.getElementById("overlay-day-sun");
       const nightHilal = document.getElementById("overlay-night-hilal");
@@ -1708,7 +1699,6 @@
 
       verseTrans.textContent = VERSE_TRANSLATIONS[state.locale] || VERSE_TRANSLATIONS.en;
       verseTrans.style.display = "block";
-      if (verseTaf) verseTaf.textContent = VERSE_TAFSIRAN[state.locale] || VERSE_TAFSIRAN.en;
 
       // Reset styles
       overlay.classList.remove("docking");
@@ -1742,7 +1732,7 @@
       state.launchCancel = cancelAll;
 
       if (tier === "express") {
-        // Hold-until-tap Surah Al-Qalam (68:1) modal preview (zero auto-close)
+        // Hold-until-tap Noon emblem reveal preview (zero auto-close, zero verse)
         verseBlock.style.display = "flex";
         verseBlock.classList.remove("hidden-phase");
         path.style.strokeDashoffset = "0";
@@ -1751,8 +1741,8 @@
         canSkip = true;
         skipCue.textContent = "Tap anywhere to return";
         skipCue.classList.add("visible");
-        statusEl.textContent = "Surah Al-Qalam (68:1) · Holding until tapped";
-        updateTelemetry("Hold-Until-Tap Surah Al-Qalam (68:1) · Zero auto-close timer");
+        statusEl.textContent = "Noon (نٓ) emblem reveal · Holding until tapped";
+        updateTelemetry("Hold-Until-Tap Noon (نٓ) Emblem Reveal · Zero auto-close timer");
         return;
       }
 

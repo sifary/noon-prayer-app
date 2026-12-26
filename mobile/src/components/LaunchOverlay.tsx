@@ -71,7 +71,6 @@ function dismissNativeSplashOnce() {
  * - Everyday cold launch (`zenith_breath`): snappy 1.35 s sweep.
  * - Loading wait (`zenith_loading_cycle`): smooth R->L Zenith loop until 30-day data resolves.
  * - Express / Warm Resume / Reduced Motion (`express`): crisp 180 ms fade.
- * - Zero Quranic verse on splash (Surah Al-Qalam 68:1 lives strictly in `QuranicVerseMorphModal`).
  */
 export function LaunchOverlay({
   visible,

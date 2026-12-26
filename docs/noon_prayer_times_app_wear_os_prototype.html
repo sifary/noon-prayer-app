@@ -904,7 +904,7 @@
 
     /* =====================================================================
      * PHONE OVERLAYS: DUOLINGO NOTIFICATION SHADE, QUICK ALERT SHEET,
-     * 1.35s MOUNTAIN->ZENITH SPLASH, & SEPARATE 68:1 VECTOR MORPH MODAL
+     * 1.35s MOUNTAIN->ZENITH SPLASH, & SEPARATE EMBLEM REVEAL MODAL
      * ===================================================================== */
     .phone-overlay {
       position: absolute;
@@ -1427,7 +1427,7 @@
             <span class="version-badge">v1.2.0 Prototype</span>
             <span class="abi-badge">Phone + Wear OS 5</span>
           </div>
-          <div class="brand-sub">Time, felt. Faith, remembered. · Classic Qalam <bdi>نٓ</bdi> · 6 Haptic Profiles (Noon Classic Default + Coin Spin) · Hold-Until-Tap 68:1</div>
+          <div class="brand-sub">Time, felt. Faith, remembered. · Classic Qalam <bdi>نٓ</bdi> · 7 Haptic Profiles (Noon Classic Default) · Emblem Reveal</div>
         </div>
       </div>
 
@@ -1462,8 +1462,8 @@
         <button class="cta-gold" onclick="playColdSplash()">
           <span>▶</span> Replay 3.1s First-Open Splash + Stroke Haptics
         </button>
-        <button class="cta-outline" onclick="playQuranicMorph()">
-          <span>نٓ</span> Hold-Until-Tap Surah Al-Qalam (68:1)
+        <button class="cta-outline" onclick="playEmblemReveal()">
+          <span>نٓ</span> Emblem Reveal
         </button>
         <button class="cta-outline" onclick="playLoadingCycle()">
           <span>↻</span> Zenith Loading Cycle
@@ -1583,18 +1583,13 @@
               <div id="splash-status" style="margin-top:10px;font-size:11px;color:#8D9B95;min-height:16px"></div>
             </div>
 
-            <!-- OVERLAY D: Hold-Until-Tap Surah Al-Qalam (68:1) Morph + Transliteration + Translations + Tafsiran -->
+            <!-- OVERLAY D: Hold-Until-Tap Noon Emblem Reveal (writes نٓ + tagline only) -->
             <div id="morph-overlay" class="phone-overlay morph-overlay hidden" onclick="accelerateMorphExit()">
-              <div id="morph-surah-ref" style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:rgba(232,198,128,0.78);margin-bottom:4px;opacity:0">SURAH AL-QALAM · 68:1</div>
+              <div id="morph-surah-ref" style="font-size:11px;font-weight:700;letter-spacing:0.28em;color:rgba(232,198,128,0.85);margin-bottom:4px;opacity:0">NOON</div>
               <div style="position:relative;width:324px;height:156px;display:flex;align-items:center;justify-content:center">
                 <svg id="morph-svg" width="324" height="156" viewBox="0 0 324 156" style="position:absolute;inset:0"></svg>
-                <div id="morph-verse-text" class="arabic-font" style="position:absolute;right:82px;top:52px;font-size:23px;font-weight:700;color:#F4F1E9;white-space:nowrap;opacity:0;clip-path:inset(0 0 0 100%)">
-                  <span style="color:#E8C680">ۚ</span> وَالْقَلَمِ وَمَا يَسْطُرُونَ
-                </div>
               </div>
-              <div id="morph-translit" style="font-size:12.5px;font-weight:600;color:#F4F1E9;opacity:0;margin-bottom:6px">Nūn. Wal-qalami wa mā yasṭurūn.</div>
-              <div id="morph-translation" style="font-size:11px;color:#B3BDB7;max-width:296px;line-height:1.45;opacity:0;background:rgba(21,26,26,0.92);border:1px solid rgba(56,67,64,0.85);border-radius:12px;padding:8px 10px;text-align:left"></div>
-              <div id="morph-tafsiran" style="font-size:10.5px;color:#B3BDB7;max-width:296px;line-height:1.45;opacity:0;margin-top:6px;background:rgba(29,36,35,0.78);border:1px solid rgba(232,198,128,0.25);border-radius:12px;padding:8px 10px;text-align:left"></div>
+              <div id="morph-translation" style="font-size:12px;color:#F4F1E9;max-width:296px;line-height:1.45;opacity:0;text-align:center"></div>
               <div id="morph-hint" style="position:absolute;bottom:16px;font-size:10.5px;color:#B3BDB7">Tap anywhere to return</div>
             </div>
 
@@ -2161,10 +2156,9 @@
 
         body.innerHTML = `
           <div class="p-topbar">
-            <button class="p-logo-btn" onclick="playQuranicMorph()" title="Tap Noon emblem to morph into Surah Al-Qalam (68:1)">
+            <button class="p-logo-btn" onclick="playEmblemReveal()" title="Tap Noon emblem to replay calligraphic reveal">
               ${classicMarkSvg(24, "topMark")}
               <span class="p-wordmark">NOON</span>
-              <span class="p-tap-hint">68:1</span>
             </button>
             <button class="p-zone-pill" onclick="setPhoneTab('settings')">
               <span class="dot-emerald" style="width:7px;height:7px"></span>
@@ -2394,7 +2388,7 @@
             <div class="p-box">
               <span class="p-sec-title">ABOUT NOON (نٓ) · v1.1.1</span>
               <div class="p-action-row">
-                <button class="p-action-btn" onclick="playQuranicMorph()">نٓ Surah 68:1 Morph</button>
+                <button class="p-action-btn" onclick="playEmblemReveal()">نٓ Emblem Reveal</button>
                 <button class="p-action-btn" onclick="playColdSplash()">▶ 1.35s Splash</button>
               </div>
             </div>
@@ -2708,7 +2702,7 @@
     /* =========================================================================
      * 8. REAL 60FPS GEOMETRY ENGINES PORTED VERBATIM FROM shared/tokens/noonLogo.ts
      *    A) 1.35s Calligraphic Mountain Horizon -> Zenith Nuqta/Hilal -> نٓ Splash
-     *    B) ~3.9s Separate 3-Part Logo <-> Surah Al-Qalam (68:1) Vector Morph
+     *    B) Hold-Until-Tap Noon (نٓ) Calligraphic Emblem Reveal (zero Quranic verse)
      * ========================================================================= */
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -2994,7 +2988,7 @@
       playColdSplash(true);
     }
 
-    // ---------- B) Hold-Until-Tap Surah Al-Qalam (68:1) Vector Morph + Transliteration + Translations + Tafsiran ----------
+    // ---------- B) Hold-Until-Tap Noon (نٓ) Emblem Reveal (writes نٓ + tagline only) ----------
     let morphRaf = 0;
     let morphPhase = "entering";
     let morphExitStart = 0;
@@ -3012,7 +3006,7 @@
       playSynthBurst(180, 24, 82);
     }
 
-    function playQuranicMorph() {
+    function playEmblemReveal() {
       stopSplash();
       toggleNotificationShade(false);
       closePrayerSheet();
@@ -3021,36 +3015,23 @@
 
       const overlay = document.getElementById("morph-overlay");
       const svg = document.getElementById("morph-svg");
-      const surahRef = document.getElementById("morph-surah-ref");
-      const verseText = document.getElementById("morph-verse-text");
-      const translitEl = document.getElementById("morph-translit");
+      const titleEl = document.getElementById("morph-surah-ref");
       const transEl = document.getElementById("morph-translation");
-      const tafEl = document.getElementById("morph-tafsiran");
 
       const langKey = state.namingPreset === "indonesia" ? "id" : state.namingPreset === "english" ? "en" : state.namingPreset === "arabic" ? "ar" : "ms";
-      const allTrans = [
-        { k: "ms", l: "BM", t: "“Nun. Demi pena dan apa yang mereka tulis.”" },
-        { k: "id", l: "ID", t: "“Nun. Demi pena dan apa yang mereka tuliskan.”" },
-        { k: "en", l: "EN", t: "“Nūn. By the pen and what they inscribe.”" },
-      ].sort((a, b) => (a.k === langKey ? -1 : b.k === langKey ? 1 : 0));
-
-      transEl.innerHTML = allTrans.map((row) =>
-        `<div style="margin-bottom:3px;color:${row.k === langKey ? "#F4F1E9" : "#8D9B95"};font-weight:${row.k === langKey ? "600" : "400"}"><span style="color:#E8C680;font-size:9.5px;margin-right:5px">${row.l}</span>${row.t}</div>`
-      ).join("");
-
-      const tafs = {
-        ms: "<strong style='color:#E8C680'>Tafsiran Ringkas:</strong> Sumpah demi Pena dan catatan memuliakan ilmu, amanah, dan ingatan yang tenang pada setiap peredaran waktu.",
-        id: "<strong style='color:#E8C680'>Tafsiran Singkat:</strong> Sumpah demi Pena dan tulisan memuliakan ilmu, ketelitian catatan, dan zikir tenang di sepanjang pergantian waktu.",
-        en: "<strong style='color:#E8C680'>Tafsiran & Reflection:</strong> An oath by the Pen and what is inscribed, honoring sacred knowledge, recorded truth, and calm remembrance across every hour.",
-        ar: "<div dir='rtl' style='text-align:right'><strong style='color:#E8C680'>تفسير موجز:</strong> قسمٌ بالقلم وبما يسطره الكاتبون؛ إجلالاً لقيمة العلم والبيان وصدق التدوين، وتذكيراً بطمأنينة الذكر.</div>",
+      const taglines = {
+        ms: "Masa dirasai. Iman diingati.",
+        id: "Waktu terasa. Iman terjaga.",
+        en: "Time, felt. Faith, remembered.",
+        ar: "وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.",
       };
-      tafEl.innerHTML = tafs[langKey] || tafs.en;
+      transEl.textContent = taglines[langKey] || taglines.en;
 
       overlay.classList.remove("hidden");
       overlay.style.opacity = "0";
 
-      const enterMs = 2150 / state.animSpeed;
-      const exitMs = 680 / state.animSpeed;
+      const enterMs = 1900 / state.animSpeed;
+      const exitMs = 420 / state.animSpeed;
       const enterStart = performance.now();
       const fired = new Set();
 
@@ -3061,32 +3042,25 @@
         if (morphPhase === "entering") {
           enterP = clamp01((now - enterStart) / enterMs);
           if (enterP >= 0.10 && !fired.has("a")) { fired.add("a"); playSynthBurst(210, 26, 90); }
-          if (enterP >= 0.30 && !fired.has("w1")) { fired.add("w1"); playSynthBurst(240, 18, 74); }
-          if (enterP >= 0.48 && !fired.has("w2")) { fired.add("w2"); playSynthBurst(260, 20, 86); }
-          if (enterP >= 0.66 && !fired.has("w3")) { fired.add("w3"); playSynthBurst(250, 18, 78); }
+          if (enterP >= 0.36 && !fired.has("w1")) { fired.add("w1"); playSynthBurst(240, 18, 74); }
+          if (enterP >= 0.68 && !fired.has("w2")) { fired.add("w2"); playSynthBurst(260, 20, 86); }
           if (enterP >= 1) morphPhase = "holding";
         } else if (morphPhase === "exiting") {
           exitP = clamp01((now - morphExitStart) / exitMs);
         }
 
         const ovAlpha = morphPhase === "exiting" ? 1 - smoothstep(0.68, 1.0, exitP) : smoothstep(0.0, 0.12, enterP);
-        const morphIn = easeInOutQuart(clamp01((enterP - 0.02) / 0.26));
-        const morphOut = morphPhase === "exiting" ? easeInOutQuart(clamp01((exitP - 0.12) / 0.74)) : 0;
-        const morphT = clamp01(morphIn * (1 - morphOut));
+        const infoAlpha = smoothstep(0.62, 0.94, enterP) * (morphPhase === "exiting" ? 1 - smoothstep(0.0, 0.34, exitP) : 1);
 
-        const wipeIn = smoothstep(0.24, 0.78, enterP);
-        const wipeOut = morphPhase === "exiting" ? smoothstep(0.0, 0.42, exitP) : 0;
-        const wipeP = clamp01(wipeIn * (1 - wipeOut));
+        const cx = 162;
+        const cy = 78;
+        const scale = 64;
 
-        const infoAlpha = smoothstep(0.66, 0.94, enterP) * (morphPhase === "exiting" ? 1 - smoothstep(0.0, 0.34, exitP) : 1);
-
-        const cx = lerp(162, 274, morphT);
-        const cy = lerp(78, 76, morphT) - Math.sin(morphT * Math.PI) * 12;
-        const scale = lerp(64, 32, morphT);
-
-        const bowlD = buildMorphedPath(MORPH_CONTOURS.logoBowl, MORPH_CONTOURS.quranBowl, morphT, cx, cy, scale);
-        const dotD = buildMorphedPath(MORPH_CONTOURS.logoDot, MORPH_CONTOURS.quranDot, morphT, cx, cy, scale);
-        const madD = buildMorphedPath(MORPH_CONTOURS.logoMaddah, MORPH_CONTOURS.quranMaddah, morphT, cx, cy, scale);
+        const bowlD = buildMorphedPath(MORPH_CONTOURS.logoBowl, MORPH_CONTOURS.logoBowl, 0, cx, cy, scale);
+        const dotD = buildMorphedPath(MORPH_CONTOURS.logoDot, MORPH_CONTOURS.logoDot, 0, cx, cy, scale);
+        const madD = buildMorphedPath(MORPH_CONTOURS.logoMaddah, MORPH_CONTOURS.logoMaddah, 0, cx, cy, scale);
+        const dotAlpha = smoothstep(0.32, 0.66, enterP);
+        const madAlpha = smoothstep(0.6, 0.9, enterP);
 
         svg.innerHTML = `
           <defs>
@@ -3096,23 +3070,19 @@
               <stop offset="100%" stop-color="#C8A152"/>
             </linearGradient>
             <radialGradient id="mGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#E8C680" stop-opacity="${(0.26 * (1 - morphT * 0.35)).toFixed(2)}"/>
+              <stop offset="0%" stop-color="#E8C680" stop-opacity="0.26"/>
               <stop offset="100%" stop-color="#E8C680" stop-opacity="0"/>
             </radialGradient>
           </defs>
-          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(scale * 1.45).toFixed(1)}" fill="url(#mGlow)"/>
+          <circle cx="${cx}" cy="${cy}" r="${(scale * 1.45).toFixed(1)}" fill="url(#mGlow)" opacity="${dotAlpha.toFixed(2)}"/>
           <path d="${bowlD}" fill="url(#mGold)"/>
-          <path d="${dotD}" fill="url(#mGold)"/>
-          <path d="${madD}" fill="url(#mGold)"/>
+          <path d="${dotD}" fill="url(#mGold)" opacity="${dotAlpha.toFixed(2)}"/>
+          <path d="${madD}" fill="url(#mGold)" opacity="${madAlpha.toFixed(2)}"/>
         `;
 
         overlay.style.opacity = String(ovAlpha);
-        surahRef.style.opacity = String(infoAlpha);
-        verseText.style.opacity = String(wipeP);
-        verseText.style.clipPath = `inset(0 0 0 ${((1 - wipeP) * 100).toFixed(1)}%)`;
-        translitEl.style.opacity = String(infoAlpha);
+        titleEl.style.opacity = String(infoAlpha);
         transEl.style.opacity = String(infoAlpha);
-        tafEl.style.opacity = String(infoAlpha);
 
         if (morphPhase === "exiting" && exitP >= 1) {
           stopMorph();
