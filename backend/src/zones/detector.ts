@@ -100,8 +100,51 @@ function inBox(lat: number, lng: number, box: BoundingBox): boolean {
   );
 }
 
+/**
+ * Singapore's sea border, clockwise from the south-west. The north side follows the middle
+ * of the Johor Strait, so Johor Bahru, Iskandar Puteri and Pasir Gudang stay in Malaysia.
+ */
+const SINGAPORE_BORDER: readonly LatLng[] = [
+  { lat: 1.13, lng: 103.57 },
+  { lat: 1.26, lng: 103.605 },
+  { lat: 1.313, lng: 103.612 },
+  { lat: 1.349, lng: 103.634 },
+  { lat: 1.383, lng: 103.654 },
+  { lat: 1.424, lng: 103.672 },
+  { lat: 1.445, lng: 103.698 },
+  { lat: 1.4545, lng: 103.73 },
+  { lat: 1.4525, lng: 103.769 },
+  { lat: 1.472, lng: 103.8 },
+  { lat: 1.4795, lng: 103.828 },
+  { lat: 1.466, lng: 103.858 },
+  { lat: 1.443, lng: 103.88 },
+  { lat: 1.4285, lng: 103.915 },
+  { lat: 1.4295, lng: 103.96 },
+  { lat: 1.4275, lng: 104.0 },
+  { lat: 1.441, lng: 104.045 },
+  { lat: 1.42, lng: 104.082 },
+  { lat: 1.36, lng: 104.085 },
+  { lat: 1.27, lng: 104.13 },
+  { lat: 1.17, lng: 103.9 },
+];
+
+function inPolygon(lat: number, lng: number, ring: readonly LatLng[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i];
+    const b = ring[j];
+    if (
+      a.lat > lat !== b.lat > lat &&
+      lng < ((b.lng - a.lng) * (lat - a.lat)) / (b.lat - a.lat) + a.lng
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 function isSingapore(lat: number, lng: number): boolean {
-  return lat >= 1.155 && lat <= 1.472 && lng >= 103.6 && lng <= 104.095;
+  return inPolygon(lat, lng, SINGAPORE_BORDER);
 }
 
 function isBrunei(lat: number, lng: number): boolean {

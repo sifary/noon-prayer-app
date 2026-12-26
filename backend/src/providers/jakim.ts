@@ -124,6 +124,35 @@ function lookupZoneName(zone: string): string | undefined {
   return MALAYSIA_ZONES.find((z) => z.zone === zone)?.zoneName;
 }
 
+/**
+ * e-Solat's `period=month` always answers with the CURRENT month, whatever month was
+ * asked for. Never label those days as another month: reject them so the caller moves on
+ * to a source that has the right month.
+ */
+export function scheduleCoversMonth(
+  days: readonly { gregorianDate: string }[],
+  year: number,
+  month: number
+): boolean {
+  const prefix = `${year}-${String(month).padStart(2, "0")}-`;
+  return days.some((d) => d.gregorianDate.startsWith(prefix));
+}
+
+function requireRequestedMonth<T extends { days: { gregorianDate: string }[] }>(
+  schedule: T,
+  year: number,
+  month: number,
+  label: string
+): T {
+  if (!scheduleCoversMonth(schedule.days, year, month)) {
+    const got = schedule.days[0]?.gregorianDate.slice(0, 7) ?? "nothing";
+    throw new Error(
+      `${label} returned ${got} instead of ${year}-${String(month).padStart(2, "0")}`
+    );
+  }
+  return schedule;
+}
+
 async function fetchJsonStrict(
   fetchImpl: typeof fetch,
   url: string,
@@ -281,7 +310,12 @@ export async function fetchJakimMonthly(
       timeoutMs,
       "JAKIM e-Solat"
     );
-    return normalizeJakimStringPayload(json, cleanZone, year, month, "e-solat");
+    return requireRequestedMonth(
+      normalizeJakimStringPayload(json, cleanZone, year, month, "e-solat"),
+      year,
+      month,
+      "JAKIM e-Solat"
+    );
   } catch (err) {
     primaryErrorMsg = err instanceof Error ? err.message : String(err);
     options.onWarning?.(
@@ -298,7 +332,12 @@ export async function fetchJakimMonthly(
       timeoutMs,
       "waktusolat.app"
     );
-    return normalizeWaktuSolatV2Payload(fallbackJson, cleanZone, year, month);
+    return requireRequestedMonth(
+      normalizeWaktuSolatV2Payload(fallbackJson, cleanZone, year, month),
+      year,
+      month,
+      "waktusolat.app"
+    );
   } catch (err) {
     const fallbackErrorMsg = err instanceof Error ? err.message : String(err);
     throw new JakimUpstreamError(cleanZone, primaryErrorMsg, fallbackErrorMsg);

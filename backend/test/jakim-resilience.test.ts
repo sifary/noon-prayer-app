@@ -238,11 +238,11 @@ describe("HTTP server — /v1/zones/detect & stale GCS freshness: expired resili
       zone: "PNG01",
       timezone: "Asia/Kuala_Lumpur",
       year: 2026,
-      month: 11,
-      cachedAt: "2026-11-01T00:05:00Z",
+      month: 12,
+      cachedAt: "2026-12-01T00:05:00Z",
       days: [
         {
-          gregorianDate: "2026-11-30",
+          gregorianDate: "2026-12-30",
           hijriDate: "1448-06-10",
           times: {
             imsak: "05:49",

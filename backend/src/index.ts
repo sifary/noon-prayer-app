@@ -3,8 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Storage } from "@google-cloud/storage";
 import { z, ZodError } from "zod";
-import { fetchJakimMonthly } from "./providers/jakim.js";
-import { fetchKemenagMonthly } from "./providers/kemenag.js";
+import { fetchJakimMonthly, scheduleCoversMonth } from "./providers/jakim.js";
+import { fetchKemenagMonthly, kemenagTimezone } from "./providers/kemenag.js";
 import { fetchAlAdhanMonthly } from "./providers/aladhan.js";
 import { detectZone } from "./zones/detector.js";
 
@@ -187,6 +187,38 @@ function tagScheduleFreshness(
   }
 }
 
+/**
+ * Checks a cached schedule before it is served:
+ * - Returns null when its days belong to another month, so a bad entry is fetched again
+ *   and overwritten instead of being served forever.
+ * - Corrects the time zone of Kemenag entries cached before it was set per city.
+ */
+export function repairCachedSchedule(
+  rawJson: string | null,
+  params: { authority: string; zone: string; year: number; month: number }
+): string | null {
+  if (!rawJson) return null;
+  try {
+    const parsed = JSON.parse(rawJson) as {
+      timezone?: string;
+      days?: { gregorianDate: string }[];
+    };
+    if (
+      !Array.isArray(parsed.days) ||
+      !scheduleCoversMonth(parsed.days, params.year, params.month)
+    ) {
+      return null;
+    }
+    if (params.authority === "kemenag") {
+      parsed.timezone = kemenagTimezone(params.zone);
+      return JSON.stringify(parsed);
+    }
+    return rawJson;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveSchedule(
   params: ScheduleQuery,
   deps: Required<
@@ -222,7 +254,16 @@ export async function resolveSchedule(
   const zonePrefix = `schedules/${params.authority}/${normalizedZone}/`;
   const cacheKey = `${zonePrefix}${year}-${String(month).padStart(2, "0")}.json`;
 
-  const cached = await deps.cacheStore.readFresh(cacheKey);
+  const cacheParams = {
+    authority: params.authority,
+    zone: normalizedZone,
+    year,
+    month,
+  };
+  const cached = repairCachedSchedule(
+    await deps.cacheStore.readFresh(cacheKey),
+    cacheParams
+  );
   if (cached) {
     return {
       payload: tagScheduleFreshness(cached, "cached_valid"),
@@ -254,7 +295,12 @@ export async function resolveSchedule(
   } catch (upstreamErr) {
     const errMsg =
       upstreamErr instanceof Error ? upstreamErr.message : String(upstreamErr);
-    const stale = await deps.cacheStore.readStale(cacheKey, zonePrefix);
+    // A different month is worse than an error: on an error the app keeps its own saved
+    // times or shows an estimate, but another month leaves it with no times for today.
+    const stale = repairCachedSchedule(
+      await deps.cacheStore.readStale(cacheKey, zonePrefix),
+      cacheParams
+    );
     if (stale) {
       deps.log(
         "WARNING",

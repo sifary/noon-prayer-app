@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INDONESIA_CITIES } from "../zones/detector.js";
 
 const KemenagDaySchema = z.object({
   date: z.string(), // YYYY-MM-DD
@@ -19,6 +20,13 @@ const MyQuranResponseSchema = z.object({
     jadwal: z.array(KemenagDaySchema).min(1),
   }),
 });
+
+/** Indonesia has three time zones: WIB, WITA (e.g. Bali, Makassar) and WIT (Papua). */
+export function kemenagTimezone(kotaId: string): string {
+  return (
+    INDONESIA_CITIES.find((c) => c.kotaId === kotaId)?.timezone ?? "Asia/Jakarta"
+  );
+}
 
 export async function fetchKemenagMonthly(
   kotaId: string,
@@ -62,7 +70,7 @@ export async function fetchKemenagMonthly(
     freshness: "fresh" as const,
     zone: String(parsed.data.id),
     zoneName: parsed.data.lokasi,
-    timezone: "Asia/Jakarta",
+    timezone: kemenagTimezone(kotaId),
     year,
     month,
     cachedAt: new Date().toISOString(),
