@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" role="img" aria-labelledby="title desc">
+  <title id="title">Noon mark</title>
+  <desc id="desc">A calligraphic noon bowl rising like a mountain beneath a zenith dot.</desc>
+  <g fill="currentColor">
+    <path d="M12 45C19 61 32 75 51 75c21 0 37-18 41-44-5 16-19 29-40 31-17 2-30-5-40-17Z"/>
+    <circle cx="53" cy="24" r="7"/>
+  </g>
+</svg>

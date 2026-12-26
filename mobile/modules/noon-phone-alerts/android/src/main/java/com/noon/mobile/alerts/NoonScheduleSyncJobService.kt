@@ -102,8 +102,25 @@ class NoonScheduleSyncJobService : JobService() {
             PhonePrayerAlarmScheduler.saveNativeRefreshedSchedule(context, freshJson)
             NoonCountdownNotificationManager.cancelScheduleHealthPrompt(context)
             fetchRemoteSeasonConfigBestEffort(context)
+            pushRefreshedScheduleToWatchBestEffort(context, freshJson)
             Log.i(TAG, "Schedule download succeeded: zone=${loc.zone}, days=${mergedDays.length()}")
             return true
+        }
+
+        /**
+         * Phase 5 (C1): Pushes refreshed 30-day schedule to Wear OS directly from background
+         * native code without requiring React Native to be open.
+         */
+        fun pushRefreshedScheduleToWatchBestEffort(context: Context, scheduleJson: String) {
+            runCatching {
+                val bridgeCls = Class.forName("com.noon.mobile.wearsync.NoonPhoneWearBridge")
+                val method = bridgeCls.getMethod(
+                    "pushScheduleToWatchAsync",
+                    Context::class.java,
+                    String::class.java
+                )
+                method.invoke(null, context.applicationContext, scheduleJson)
+            }
         }
 
         /**

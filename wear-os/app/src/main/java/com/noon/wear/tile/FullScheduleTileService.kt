@@ -23,6 +23,8 @@ import com.noon.wear.data.NoonDataStore
 import com.noon.wear.data.PrayerScheduleResolver
 import com.noon.wear.data.PrayerSnapshot
 import com.noon.wear.data.ResolvedPrayerEvent
+import com.noon.wear.i18n.WatchLocale
+import com.noon.wear.i18n.WatchStrings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -93,12 +95,14 @@ class FullScheduleTileService : TileService() {
         val fontScale = deviceConfig.fontScale.takeIf { it > 0f } ?: 1.0f
 
         val useCompact = shouldUseCompactFourRowLayout(widthDp, heightDp, fontScale)
+        val strings = WatchLocale.forLang(state.preferences.appLanguage)
         val root = buildTileLayout(
             snapshot = snapshot,
             now = now,
             widthDp = widthDp,
             heightDp = heightDp,
-            useCompactFourRow = useCompact
+            useCompactFourRow = useCompact,
+            strings = strings
         )
 
         val freshnessMs = NextPrayerTileService.computeFreshnessIntervalMillis(
@@ -128,7 +132,8 @@ class FullScheduleTileService : TileService() {
         now: Instant,
         widthDp: Int,
         heightDp: Int,
-        useCompactFourRow: Boolean
+        useCompactFourRow: Boolean,
+        strings: WatchStrings
     ): LayoutElementBuilders.LayoutElement {
         val launchMain = ActionBuilders.LaunchAction.Builder()
             .setAndroidActivity(
@@ -148,9 +153,9 @@ class FullScheduleTileService : TileService() {
         val verticalPaddingDp = (heightDp * 0.08f).coerceAtLeast(14f)
 
         val description = if (snapshot != null) {
-            "Today's schedule for ${snapshot.displayArea}. Next: ${snapshot.next.label} at ${snapshot.next.displayTime}"
+            "${strings.todaySchedule} · ${snapshot.displayArea}. ${snapshot.next.label} ${snapshot.next.displayTime}"
         } else {
-            getString(R.string.sync_from_phone_prompt)
+            strings.expiredPrompt
         }
 
         val rootModifiers = ModifiersBuilders.Modifiers.Builder()
@@ -176,9 +181,9 @@ class FullScheduleTileService : TileService() {
             .build()
 
         val content = if (snapshot != null) {
-            buildScheduleColumn(snapshot, now, useCompactFourRow)
+            buildScheduleColumn(snapshot, now, useCompactFourRow, strings)
         } else {
-            buildSyncPromptColumn()
+            buildSyncPromptColumn(strings)
         }
 
         return LayoutElementBuilders.Box.Builder()
@@ -194,7 +199,8 @@ class FullScheduleTileService : TileService() {
     private fun buildScheduleColumn(
         snapshot: PrayerSnapshot,
         now: Instant,
-        useCompactFourRow: Boolean
+        useCompactFourRow: Boolean,
+        strings: WatchStrings
     ): LayoutElementBuilders.LayoutElement {
         val rowsToShow = if (useCompactFourRow) {
             PrayerScheduleResolver.selectFourRowWindow(snapshot.todayRows, snapshot.nextIndexInToday)
@@ -250,7 +256,7 @@ class FullScheduleTileService : TileService() {
             )
             column.addContent(
                 LayoutElementBuilders.Text.Builder()
-                    .setText(getString(R.string.view_all_cue))
+                    .setText(strings.viewAllLabel)
                     .setMaxLines(1)
                     .setFontStyle(
                         LayoutElementBuilders.FontStyle.Builder()
@@ -355,12 +361,12 @@ class FullScheduleTileService : TileService() {
             .build()
     }
 
-    private fun buildSyncPromptColumn(): LayoutElementBuilders.LayoutElement {
+    private fun buildSyncPromptColumn(strings: WatchStrings): LayoutElementBuilders.LayoutElement {
         return LayoutElementBuilders.Column.Builder()
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .addContent(
                 LayoutElementBuilders.Text.Builder()
-                    .setText("ن  NOON")
+                    .setText("ن  ${strings.appName}")
                     .setMaxLines(1)
                     .setFontStyle(
                         LayoutElementBuilders.FontStyle.Builder()
@@ -378,8 +384,8 @@ class FullScheduleTileService : TileService() {
             )
             .addContent(
                 LayoutElementBuilders.Text.Builder()
-                    .setText(getString(R.string.sync_from_phone_prompt))
-                    .setMaxLines(2)
+                    .setText(strings.expiredPrompt)
+                    .setMaxLines(3)
                     .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
                     .setFontStyle(
                         LayoutElementBuilders.FontStyle.Builder()

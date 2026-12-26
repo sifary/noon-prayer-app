@@ -5,33 +5,33 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
-import androidx.wear.watchface.complications.data.CountDownTimeReference
 import androidx.wear.watchface.complications.data.LongTextComplicationData
 import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
-import androidx.wear.watchface.complications.data.TimeDifferenceComplicationText
-import androidx.wear.watchface.complications.data.TimeDifferenceStyle
+import androidx.wear.watchface.complications.datasource.ComplicationDataTimeline
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
-import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import androidx.wear.watchface.complications.datasource.SuspendingTimelineComplicationDataSourceService
+import androidx.wear.watchface.complications.datasource.TimeInterval
+import androidx.wear.watchface.complications.datasource.TimelineEntry
 import com.noon.wear.MainActivity
 import com.noon.wear.R
 import com.noon.wear.data.NoonDataStore
-import com.noon.wear.data.PrayerScheduleResolver
-import com.noon.wear.data.PrayerSnapshot
+import com.noon.wear.i18n.WatchLocale
 import java.time.Instant
-import java.util.concurrent.TimeUnit
 
 /**
- * Noon (نٓ) Complication Provider 2 — **"Noon Timer & Time"** (Edge / Curved-Bar Optimized).
+ * Noon (نٓ) Complication Provider 2 — **"Noon Timer & Time"** (Edge / Curved-Bar Timeline Provider).
  *
- * Designed for curved edge/arc slots (such as Pixel Watch *Active* Edge) and wide complication bars:
- * - `RANGED_VALUE` & `SHORT_TEXT`: Combines live platform countdown **and** exact prayer time
- *   (`41m · 13:11`) with prayer name (`Zohor`), elapsed progress arc (`0..100%`), and monochrome `نٓ`.
- * - `LONG_TEXT`: Displays `Zohor · 13:11 (41m)` with Hijri date title.
+ * Phase 5 (C6, preview `W-Tepi.png`):
+ * - Extends `SuspendingTimelineComplicationDataSourceService` with `UPDATE_PERIOD_SECONDS = 0`.
+ * - Displays prayer name and exact time first (`"Maghrib 19:31"`), never stale countdown text.
+ * - Progress arc advances in the exact same 12 steps (`1..12`) as Noon's inner halo, pre-sent for
+ *   the entire day as a Wear OS timeline.
+ * - Refreshed on sync, zone change, and midnight. Tapping opens Noon (`MainActivity`).
  */
-class NoonEdgeComplicationService : SuspendingComplicationDataSourceService() {
+class NoonEdgeComplicationService : SuspendingTimelineComplicationDataSourceService() {
 
     companion object {
         private const val TAP_REQUEST_CODE = 6811
@@ -41,29 +41,28 @@ class NoonEdgeComplicationService : SuspendingComplicationDataSourceService() {
         val icon = buildMonochromeIcon()
         return when (type) {
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
-                value = 84f,
+                value = 7f,
                 min = 0f,
-                max = 100f,
-                contentDescription = plainText("Zohor in 41 minutes at 13:11")
+                max = WatchComplicationTimelineBuilder.TOTAL_STEPS.toFloat(),
+                contentDescription = plainText("Maghrib 19:31")
             )
-                .setText(plainText("41m · 13:11"))
-                .setTitle(plainText("Zohor"))
+                .setText(plainText("Maghrib 19:31"))
                 .setMonochromaticImage(icon)
                 .build()
 
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
-                text = plainText("41m · 13:11"),
-                contentDescription = plainText("Zohor in 41 minutes at 13:11")
+                text = plainText("19:31"),
+                contentDescription = plainText("Maghrib 19:31")
             )
-                .setTitle(plainText("Zohor"))
+                .setTitle(plainText("Maghrib"))
                 .setMonochromaticImage(icon)
                 .build()
 
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
-                text = plainText("Zohor · 13:11 (41m)"),
-                contentDescription = plainText("Zohor at 13:11 in 41 minutes")
+                text = plainText("Maghrib 19:31"),
+                contentDescription = plainText("Maghrib 19:31 · George Town")
             )
-                .setTitle(plainText("12 Jumadilakhir"))
+                .setTitle(plainText("George Town"))
                 .setMonochromaticImage(icon)
                 .build()
 
@@ -71,120 +70,113 @@ class NoonEdgeComplicationService : SuspendingComplicationDataSourceService() {
         }
     }
 
-    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
         val now = Instant.now()
         val state = NoonDataStore(applicationContext).readState()
-        val snapshot = PrayerScheduleResolver.resolveSnapshot(
+        val strings = WatchLocale.forLang(state.preferences.appLanguage)
+        val tapAction = buildLaunchPendingIntent()
+        val icon = buildMonochromeIcon()
+
+        val steps = WatchComplicationTimelineBuilder.buildSteps(
             schedule = state.schedule,
             prefs = state.preferences,
             now = now
         )
 
-        val tapAction = buildLaunchPendingIntent()
-        val icon = buildMonochromeIcon()
+        val fallbackData = buildExpiredOrUnsyncedData(
+            type = request.complicationType,
+            icon = icon,
+            tapAction = tapAction,
+            prompt = strings.expiredPrompt,
+            shortLabel = strings.syncLabel,
+            appName = strings.appName
+        ) ?: return null
 
-        if (snapshot == null) {
-            return buildUnsyncedData(request.complicationType, icon, tapAction)
+        if (steps.isEmpty()) {
+            return ComplicationDataTimeline(fallbackData, emptyList())
         }
 
-        return buildLiveData(
-            type = request.complicationType,
-            snapshot = snapshot,
-            icon = icon,
-            tapAction = tapAction
-        )
+        val entries = steps.mapNotNull { step ->
+            val data = buildStepData(request.complicationType, step, icon, tapAction) ?: return@mapNotNull null
+            TimelineEntry(
+                validity = TimeInterval(step.start, step.end),
+                complicationData = data
+            )
+        }
+
+        val defaultData = entries.firstOrNull()?.complicationData ?: fallbackData
+        return ComplicationDataTimeline(defaultData, entries)
     }
 
-    private fun buildLiveData(
+    private fun buildStepData(
         type: ComplicationType,
-        snapshot: PrayerSnapshot,
+        step: ComplicationTimelineStep,
         icon: MonochromaticImage,
         tapAction: PendingIntent
     ): ComplicationData? {
-        // Platform-ticked live countdown + exact next prayer time ("41m · 13:11")
-        val timerAndTime = TimeDifferenceComplicationText.Builder(
-            style = TimeDifferenceStyle.SHORT_SINGLE_UNIT,
-            countDownTimeReference = CountDownTimeReference(snapshot.next.instant)
-        )
-            .setMinimumTimeUnit(TimeUnit.MINUTES)
-            .setText("^1 · ${snapshot.next.displayTime}")
-            .build()
-
-        val title = plainText(snapshot.next.shortLabel)
-        val desc = plainText(
-            "${snapshot.next.label} at ${snapshot.next.displayTime}, in ${snapshot.countdownText}"
-        )
+        val labelAndTime = "${step.nextPrayer.label} ${step.nextPrayer.displayTime}"
+        val desc = plainText("$labelAndTime · ${step.displayArea}")
 
         return when (type) {
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
-                value = (snapshot.progress * 100f).coerceIn(0f, 100f),
+                value = step.stepIndex1To12.toFloat(),
                 min = 0f,
-                max = 100f,
+                max = WatchComplicationTimelineBuilder.TOTAL_STEPS.toFloat(),
                 contentDescription = desc
             )
-                .setText(timerAndTime)
-                .setTitle(title)
+                .setText(plainText(labelAndTime))
                 .setMonochromaticImage(icon)
                 .setTapAction(tapAction)
                 .build()
 
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
-                text = timerAndTime,
+                text = plainText(step.nextPrayer.displayTime),
                 contentDescription = desc
             )
-                .setTitle(title)
+                .setTitle(plainText(step.nextPrayer.shortLabel))
                 .setMonochromaticImage(icon)
                 .setTapAction(tapAction)
                 .build()
 
-            ComplicationType.LONG_TEXT -> {
-                val longCountdownText = TimeDifferenceComplicationText.Builder(
-                    style = TimeDifferenceStyle.SHORT_DUAL_UNIT,
-                    countDownTimeReference = CountDownTimeReference(snapshot.next.instant)
-                )
-                    .setMinimumTimeUnit(TimeUnit.MINUTES)
-                    .setText("${snapshot.next.label} · ${snapshot.next.displayTime} (^1)")
-                    .build()
-
-                val titleText = snapshot.hijriDisplay.ifBlank { snapshot.gregorianShort }
-                LongTextComplicationData.Builder(
-                    text = longCountdownText,
-                    contentDescription = desc
-                )
-                    .setTitle(plainText(titleText))
-                    .setMonochromaticImage(icon)
-                    .setTapAction(tapAction)
-                    .build()
-            }
+            ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
+                text = plainText(labelAndTime),
+                contentDescription = desc
+            )
+                .setTitle(plainText(step.displayArea))
+                .setMonochromaticImage(icon)
+                .setTapAction(tapAction)
+                .build()
 
             else -> null
         }
     }
 
-    private fun buildUnsyncedData(
+    private fun buildExpiredOrUnsyncedData(
         type: ComplicationType,
         icon: MonochromaticImage,
-        tapAction: PendingIntent
+        tapAction: PendingIntent,
+        prompt: String,
+        shortLabel: String,
+        appName: String
     ): ComplicationData? {
-        val prompt = getString(R.string.sync_from_phone_prompt)
         return when (type) {
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
                 value = 0f,
                 min = 0f,
-                max = 100f,
+                max = WatchComplicationTimelineBuilder.TOTAL_STEPS.toFloat(),
                 contentDescription = plainText(prompt)
             )
-                .setText(plainText("Sync"))
-                .setTitle(plainText("Noon"))
+                .setText(plainText(shortLabel))
+                .setTitle(plainText(appName))
                 .setMonochromaticImage(icon)
                 .setTapAction(tapAction)
                 .build()
 
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
-                text = plainText("Sync"),
+                text = plainText(shortLabel),
                 contentDescription = plainText(prompt)
             )
-                .setTitle(plainText("Noon"))
+                .setTitle(plainText(appName))
                 .setMonochromaticImage(icon)
                 .setTapAction(tapAction)
                 .build()
@@ -193,7 +185,7 @@ class NoonEdgeComplicationService : SuspendingComplicationDataSourceService() {
                 text = plainText(prompt),
                 contentDescription = plainText(prompt)
             )
-                .setTitle(plainText("Noon"))
+                .setTitle(plainText(appName))
                 .setMonochromaticImage(icon)
                 .setTapAction(tapAction)
                 .build()

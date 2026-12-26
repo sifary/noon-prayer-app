@@ -2,13 +2,18 @@ package com.noon.wear
 
 import com.noon.wear.alarm.PrayerAlarmReceiver
 import com.noon.wear.alarm.PrayerAlarmScheduler
+import com.noon.wear.complication.WatchComplicationTimelineBuilder
 import com.noon.wear.data.CachedPrayerSchedule
 import com.noon.wear.data.DailyPrayerRecord
 import com.noon.wear.data.DailyPrayerTimesMap
+import com.noon.wear.data.NoonDataStore
 import com.noon.wear.data.PrayerKey
 import com.noon.wear.data.PrayerScheduleResolver
 import com.noon.wear.data.WatchUserPreferences
 import com.noon.wear.haptics.PrayerAlertPhase
+import com.noon.wear.i18n.WatchLocale
+import com.noon.wear.location.WatchLocationController
+import com.noon.wear.location.WatchSeasonHelper
 import com.noon.wear.sync.WearSyncListenerService
 import com.noon.wear.tile.FullScheduleTileService
 import com.noon.wear.tile.NextPrayerTileService
@@ -231,5 +236,109 @@ class PrayerScheduleAndTileLogicTest {
             displayArea = null
         )
         assertEquals("Melaka", PrayerScheduleResolver.resolveWatchDisplayArea(legacyMelaka))
+    }
+
+    @Test
+    fun phase5C2WatchOwnershipPreservesMutedWatchAndIndependentStyleAcrossPhoneSync() {
+        val watchMuted = WatchUserPreferences(
+            appLanguage = "ms",
+            masterHapticsEnabled = false,
+            quickPreAlertsEnabled = false,
+            quickPostAlertsEnabled = true,
+            followPhoneHapticProfile = false,
+            phoneHapticProfile = "noon_classic",
+            hapticProfile = "zenith_chime"
+        )
+        val phoneSync = WatchUserPreferences(
+            appLanguage = "en",
+            masterHapticsEnabled = true,
+            quickPreAlertsEnabled = true,
+            quickPostAlertsEnabled = false,
+            followPhoneHapticProfile = true,
+            hapticProfile = "coin_spin"
+        )
+        val merged = NoonDataStore.mergePhonePreferencesPreservingWatchOwnership(watchMuted, phoneSync)
+        assertFalse("Watch mute MUST NOT be undone by phone sync (C2)", merged.masterHapticsEnabled)
+        assertFalse("Watch before-prayer setting MUST stay watch-owned (C2)", merged.quickPreAlertsEnabled)
+        assertTrue("Watch after-prayer setting MUST stay watch-owned (C2)", merged.quickPostAlertsEnabled)
+        assertFalse(merged.followPhoneHapticProfile)
+        assertEquals("coin_spin", merged.phoneHapticProfile)
+        assertEquals("zenith_chime", merged.hapticProfile)
+        assertEquals("zenith_chime", merged.effectiveHapticProfileId())
+        assertEquals("en", merged.appLanguage)
+
+        val watchFollowing = watchMuted.copy(followPhoneHapticProfile = true)
+        val mergedFollow = NoonDataStore.mergePhonePreferencesPreservingWatchOwnership(watchFollowing, phoneSync)
+        assertEquals("coin_spin", mergedFollow.effectiveHapticProfileId())
+    }
+
+    @Test
+    fun phase5C6ComplicationTimelineEmits12StepsPerIntervalWithTimeFirstAndC1RemainingDays() {
+        val schedule = sampleSchedule()
+        val prefs = WatchUserPreferences(namingPreset = "malaysia")
+        val now = ZonedDateTime.of(LocalDate.of(2026, 12, 3), LocalTime.of(12, 30), myZone).toInstant()
+
+        val steps = WatchComplicationTimelineBuilder.buildSteps(schedule, prefs, now)
+        assertTrue("Expected multi-interval 12-step timeline entries", steps.size >= 36)
+        assertTrue("Every step must be in 1..12", steps.all { it.stepIndex1To12 in 1..12 })
+        // First interval covers Syuruk -> Zohor, ending at 13:11
+        val firstNext = steps.first().nextPrayer
+        assertEquals("Zohor", firstNext.label)
+        assertEquals("13:11", firstNext.displayTime)
+        // Next interval (Zohor -> Asar) must contain all 12 steps 1..12
+        val asarSteps = steps.filter { it.nextPrayer.prayer == PrayerKey.ASR && it.nextPrayer.gregorianDate == "2026-12-03" }
+        assertEquals(12, asarSteps.size)
+        assertEquals((1..12).toList(), asarSteps.map { it.stepIndex1To12 })
+
+        // C1 remainingCachedDays check
+        assertEquals(2, PrayerScheduleResolver.remainingCachedDays(schedule, now))
+        val farFuture = ZonedDateTime.of(LocalDate.of(2027, 1, 15), LocalTime.of(12, 0), myZone).toInstant()
+        assertEquals(0, PrayerScheduleResolver.remainingCachedDays(schedule, farFuture))
+    }
+
+    @Test
+    fun phase5C9LocalizationAndWatchLocationRateLimitAndSeasonOverlayWork() {
+        for (lang in listOf("ms", "en", "id", "ar")) {
+            val s = WatchLocale.forLang(lang)
+            assertTrue(s.menuQibla.isNotBlank())
+            assertTrue(s.menuVibration.isNotBlank())
+            assertTrue(s.menuLocation.isNotBlank())
+            assertTrue(s.menuMore.isNotBlank())
+            assertTrue(s.expiredPrompt.isNotBlank())
+            assertTrue(s.followPhoneLabel.isNotBlank())
+            assertTrue(s.differentZoneTitle.isNotBlank())
+        }
+        assertEquals("Jadual tamat. Buka Noon di telefon.", WatchLocale.forLang("ms").expiredPrompt)
+        assertEquals("Ikut telefon", WatchLocale.forLang("ms").followPhoneLabel)
+
+        // Rate limit: 30 minutes ago with same offset -> false; 61 min ago -> true; offset changed -> true
+        val nowMs = 10_000_000L
+        assertFalse(WatchLocationController.shouldRunAutoCheck(nowMs - 30 * 60_000L, nowMs, 28800, 28800))
+        assertTrue(WatchLocationController.shouldRunAutoCheck(nowMs - 61 * 60_000L, nowMs, 28800, 28800))
+        assertTrue(WatchLocationController.shouldRunAutoCheck(nowMs - 60_000L, nowMs, 28800, 25200))
+
+        // Season overlay: 17 days before Ramadan -> Ramadan 17 hari lagi (mint, 30 dashes)
+        val ms = WatchLocale.forLang("ms")
+        val count17 = WatchSeasonHelper.resolveForDates(
+            today = LocalDate.of(2027, 1, 22),
+            ramadanStart = LocalDate.of(2027, 2, 8),
+            syawalStart = LocalDate.of(2027, 3, 10),
+            strings = ms
+        )
+        assertNotNull(count17)
+        assertEquals("Ramadan 17 hari lagi", count17!!.caption)
+        assertEquals(30, count17.dashes)
+        assertEquals(17, count17.left)
+        assertTrue(count17.captionIsMint)
+
+        val raya1 = WatchSeasonHelper.resolveForDates(
+            today = LocalDate.of(2027, 3, 10),
+            ramadanStart = LocalDate.of(2027, 2, 8),
+            syawalStart = LocalDate.of(2027, 3, 10),
+            strings = ms
+        )
+        assertNotNull(raya1)
+        assertTrue(raya1!!.whole)
+        assertEquals("Selamat Hari Raya", raya1.caption)
     }
 }

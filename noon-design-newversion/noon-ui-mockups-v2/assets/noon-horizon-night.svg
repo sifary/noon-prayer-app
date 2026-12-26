@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">Noon night horizon</title>
+  <desc id="desc">Abstract midnight horizon with a pearl crescent and sparse stars.</desc>
+  <rect width="1200" height="500" fill="#090D14"/>
+  <path d="M740 79a47 47 0 1 0 37 72 40 40 0 1 1-37-72Z" fill="#DCE6F5"/>
+  <g fill="#E8C680" opacity=".78"><circle cx="226" cy="86" r="2"/><circle cx="939" cy="133" r="2"/><circle cx="1045" cy="71" r="1.5"/><circle cx="476" cy="113" r="1.5"/></g>
+  <path d="M0 427c154-55 289-25 415-100 101-60 156-160 260-153 92 7 121 112 231 142 96 26 180-23 294-13v197H0Z" fill="#101A1D"/>
+  <path d="M0 466c196-77 342-42 480-124 95-56 141-154 235-147 85 6 116 109 229 149 79 28 156 12 256-5v161H0Z" fill="#15231E"/>
+</svg>

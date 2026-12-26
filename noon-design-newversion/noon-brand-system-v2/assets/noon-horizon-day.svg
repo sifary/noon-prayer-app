@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">Noon day horizon</title>
+  <desc id="desc">Abstract calligraphic mountain horizon with a gold zenith sun.</desc>
+  <rect width="1200" height="500" fill="#F7F5EF"/>
+  <circle cx="716" cy="122" r="38" fill="#C7922A"/>
+  <path d="M0 422C160 384 280 405 408 333c97-54 163-153 264-145 95 7 117 110 228 129 99 17 175-41 300-20v203H0Z" fill="#DCE2D9"/>
+  <path d="M0 451c188-82 355-60 477-146 94-66 145-166 236-159 81 6 115 112 225 150 80 28 158 8 262-10v214H0Z" fill="#15231E"/>
+  <path d="M0 463c187-30 317-15 461-80 119-54 175-151 278-134 81 14 110 105 211 130 80 20 145 1 250-20v141H0Z" fill="#25372F"/>
+</svg>

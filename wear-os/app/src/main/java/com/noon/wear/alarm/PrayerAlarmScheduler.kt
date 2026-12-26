@@ -27,9 +27,11 @@ object PrayerAlarmScheduler {
 
     private const val TAG = "NoonAlarmScheduler"
     const val ACTION_PRAYER_ALARM = "com.noon.wear.ACTION_PRAYER_ALARM"
+    const val ACTION_MIDNIGHT_REFRESH = "com.noon.wear.ACTION_MIDNIGHT_REFRESH"
     const val EXTRA_PRAYER_KEY = "prayer_key"
     const val EXTRA_PHASE = "phase"
     private const val REQUEST_CODE_NEXT_ALERT = 6801
+    private const val REQUEST_CODE_MIDNIGHT_REFRESH = 6802
 
     /**
      * Pure helper that evaluates upcoming days in the 30-day cached schedule,
@@ -137,7 +139,45 @@ object PrayerAlarmScheduler {
         }
 
         Log.i(TAG, "Scheduled next alert: ${next.prayerKey} (${next.phase}) at ${next.triggerEpochMs}")
+        scheduleMidnightRefresh(context, schedule, nowEpochMs)
         return next
+    }
+
+    /**
+     * Phase 5 (C6): Schedules a single daily refresh right after local midnight (`00:01`)
+     * so `UPDATE_PERIOD_SECONDS = 0` timeline complications load the new day's 12-step timeline
+     * without waking the watch 96 times a day.
+     */
+    fun scheduleMidnightRefresh(
+        context: Context,
+        schedule: CachedPrayerSchedule?,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).setAction(ACTION_MIDNIGHT_REFRESH)
+        val pi = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_MIDNIGHT_REFRESH,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.cancel(pi)
+
+        val zoneId = runCatching {
+            ZoneId.of(schedule?.timezone ?: ZoneId.systemDefault().id)
+        }.getOrElse { ZoneId.systemDefault() }
+        val nextMidnightMs = Instant.ofEpochMilli(nowEpochMs)
+            .atZone(zoneId)
+            .toLocalDate()
+            .plusDays(1)
+            .atTime(0, 1)
+            .atZone(zoneId)
+            .toInstant()
+            .toEpochMilli()
+
+        runCatching {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, nextMidnightMs, pi)
+        }
     }
 
     fun cancelExistingAlarm(context: Context, alarmManager: AlarmManager? = null) {

@@ -1,5 +1,8 @@
 package com.noon.wear.qibla
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +50,10 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.noon.design.NoonTokens
 import com.noon.wear.haptics.NoonHapticsEngine
+import com.noon.wear.i18n.WatchLocale
+import com.noon.wear.i18n.WatchStrings
+import com.noon.wear.location.WatchLocationController
+import com.noon.wear.location.WatchScheduleDownloader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -68,11 +74,13 @@ private val WatchErrorColor = Color(0xFFFFB4AB)
 
 /**
  * Pure `#000000` OLED Wear OS Honest Qibla Screen:
- * - Uses passive phone-synced coordinates OR bundled 114-zone offline catalog (`noon_offline_zones.json`)
+ * - Phase 5 (C7): NEVER silently defaults to Penang when unsynced/unlocated. Prompts user to
+ *   allow approximate watch location or pick a zone first.
+ * - Phase 5 (C9): Full 4-language localization (`ms`, `en`, `id`, `ar`).
+ * - Checks watch approximate location at most once per hour on open (`WatchLocationController`).
  * - Honest Sensor Compass with bezel azimuth ring, dynamic Uncertainty Arc, flat-wrist Spirit Ring,
- *   ±3° Emerald lock + double-tick haptic, and live Magnetic Watch-Strap Rescue µT bar
- * - Offline Celestial Sun & Shadow Dial (auto-selected on Tier B compass-less watches)
- * - 1-tap `RemoteActivityHelper` "Phone Map" handoff (`com.noon.prayer://qibla?mode=map`)
+ *   ±3° Emerald lock + double-tick haptic, and live Magnetic Watch-Strap Rescue µT bar.
+ * - Offline Celestial Sun & Shadow Dial (auto-selected on compass-less watches) + 1-tap phone map handoff.
  */
 @Composable
 fun WearQiblaScreen(
@@ -80,36 +88,113 @@ fun WearQiblaScreen(
     syncedLng: Double?,
     syncedZoneCode: String?,
     syncedDisplayArea: String? = null,
+    appLanguage: String = "ms",
     reducedSensory: Boolean,
+    onDetectedDifferentZone: ((WatchScheduleDownloader.DetectedZone) -> Unit)? = null,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val strings = remember(appLanguage) { WatchLocale.forLang(appLanguage) }
     val compassRepo = remember(context) { WearCompassRepository(context.applicationContext) }
     val hasMag = remember(compassRepo) { compassRepo.hasMagnetometer() }
     val offlineZones = remember(context) { QiblaGeodesy.loadOfflineZones(context.applicationContext) }
 
-    val initialZone = remember(syncedZoneCode, offlineZones) {
+    val syncedZoneEntry = remember(syncedZoneCode, offlineZones) {
         QiblaGeodesy.findZoneCoordinates(offlineZones, syncedZoneCode)
-            ?: offlineZones.firstOrNull { it.code == "PNG01" }
-            ?: offlineZones.first()
     }
     var manualZone by remember { mutableStateOf<OfflineZoneEntry?>(null) }
-
-    val activeLat = manualZone?.lat ?: syncedLat ?: initialZone.lat
-    val activeLng = manualZone?.lng ?: syncedLng ?: initialZone.lng
-    val activeZoneCode = manualZone?.code ?: syncedZoneCode ?: initialZone.code
-    val activeAreaLabel = manualZone?.name?.substringBefore(",")?.trim()?.takeIf { it.isNotBlank() }
-        ?: syncedDisplayArea?.takeIf { it.isNotBlank() }
-        ?: initialZone.name.substringBefore(",").trim().takeIf { it.isNotBlank() }
-        ?: activeZoneCode
-
+    var detectedZone by remember { mutableStateOf<WatchScheduleDownloader.DetectedZone?>(null) }
     var viewMode by remember {
         mutableStateOf(if (hasMag) WearQiblaView.COMPASS else WearQiblaView.SUN)
     }
     var shadowMode by remember { mutableStateOf(false) }
     var handoffStatus by remember { mutableStateOf<String?>(null) }
     var liveInstant by remember { mutableStateOf(Instant.now()) }
+    var checkingLocation by remember { mutableStateOf(false) }
+
+    // Hourly foreground approximate location check when Qibla opens (Phase 5)
+    LaunchedEffect(Unit) {
+        if (WatchLocationController.hasCoarseLocationPermission(context)) {
+            when (val res = WatchLocationController.checkLocation(context, force = false)) {
+                is WatchLocationController.CheckResult.DifferentZone -> {
+                    detectedZone = res.detected
+                    onDetectedDifferentZone?.invoke(res.detected)
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    val coarsePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            scope.launch {
+                checkingLocation = true
+                when (val res = WatchLocationController.checkLocation(context, force = true)) {
+                    is WatchLocationController.CheckResult.DifferentZone -> {
+                        detectedZone = res.detected
+                        onDetectedDifferentZone?.invoke(res.detected)
+                    }
+                    else -> Unit
+                }
+                checkingLocation = false
+            }
+        }
+    }
+
+    // Resolve coordinates strictly from manual selection, synced schedule, or fresh watch fix (NEVER fake Penang!)
+    val activeLat: Double? = manualZone?.lat ?: detectedZone?.lat ?: syncedLat ?: syncedZoneEntry?.lat
+    val activeLng: Double? = manualZone?.lng ?: detectedZone?.lng ?: syncedLng ?: syncedZoneEntry?.lng
+    val activeZoneCode: String = manualZone?.code ?: detectedZone?.zone ?: syncedZoneCode ?: syncedZoneEntry?.code ?: ""
+    val activeAreaLabel: String = manualZone?.name?.substringBefore(",")?.trim()?.takeIf { it.isNotBlank() }
+        ?: detectedZone?.district?.takeIf { it.isNotBlank() }
+        ?: syncedDisplayArea?.takeIf { it.isNotBlank() }
+        ?: syncedZoneEntry?.name?.substringBefore(",")?.trim()?.takeIf { it.isNotBlank() }
+        ?: activeZoneCode
+
+    if (viewMode == WearQiblaView.ZONES) {
+        OfflineZonePickerView(
+            zones = offlineZones,
+            selectedCode = activeZoneCode,
+            strings = strings,
+            onSelect = { chosen ->
+                manualZone = chosen
+                viewMode = if (hasMag) WearQiblaView.COMPASS else WearQiblaView.SUN
+            },
+            onCancel = {
+                viewMode = if (hasMag) WearQiblaView.COMPASS else WearQiblaView.SUN
+            }
+        )
+        return
+    }
+
+    // Phase 5 (C7): If watch has NEVER synced or picked a location, ask cleanly instead of pretending Penang!
+    if (activeLat == null || activeLng == null) {
+        MissingLocationQiblaPrompt(
+            strings = strings,
+            checkingLocation = checkingLocation,
+            onRequestLocation = {
+                if (WatchLocationController.hasCoarseLocationPermission(context)) {
+                    scope.launch {
+                        checkingLocation = true
+                        val res = WatchLocationController.checkLocation(context, force = true)
+                        if (res is WatchLocationController.CheckResult.DifferentZone) {
+                            detectedZone = res.detected
+                            onDetectedDifferentZone?.invoke(res.detected)
+                        }
+                        checkingLocation = false
+                    }
+                } else {
+                    coarsePermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                }
+            },
+            onChooseZone = { viewMode = WearQiblaView.ZONES },
+            onClose = onClose
+        )
+        return
+    }
 
     val geodesy = remember(activeLat, activeLng) {
         QiblaGeodesy.computeQiblaGeodesy(activeLat, activeLng)
@@ -126,21 +211,6 @@ fun WearQiblaScreen(
 
     val solar = remember(activeLat, activeLng, liveInstant, geodesy.bearingDeg) {
         QiblaGeodesy.computeSolarPosition(activeLat, activeLng, liveInstant, geodesy.bearingDeg)
-    }
-
-    if (viewMode == WearQiblaView.ZONES) {
-        OfflineZonePickerView(
-            zones = offlineZones,
-            selectedCode = activeZoneCode,
-            onSelect = { chosen ->
-                manualZone = chosen
-                viewMode = if (hasMag) WearQiblaView.COMPASS else WearQiblaView.SUN
-            },
-            onCancel = {
-                viewMode = if (hasMag) WearQiblaView.COMPASS else WearQiblaView.SUN
-            }
-        )
-        return
     }
 
     val telemetryFlow = remember(compassRepo, activeLat, activeLng, viewMode) {
@@ -184,7 +254,6 @@ fun WearQiblaScreen(
             .fillMaxSize()
             .background(NoonTokens.watch)
     ) {
-        // Full-Screen Circular OLED Dial Canvas
         if (viewMode == WearQiblaView.COMPASS) {
             CompassBezelCanvas(
                 relativeQiblaDeg = relativeDeltaDeg,
@@ -200,7 +269,6 @@ fun WearQiblaScreen(
             )
         }
 
-        // Center Telemetry & Controls inside 6% radial safe zone
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -208,7 +276,6 @@ fun WearQiblaScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Status Header
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "$activeAreaLabel · ${geodesy.bearingDeg.roundToInt()}° ${geodesy.cardinal}",
@@ -228,7 +295,6 @@ fun WearQiblaScreen(
                 }
             }
 
-            // Center Guidance / Strap Rescue Readout
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(horizontal = 8.dp)
@@ -237,13 +303,14 @@ fun WearQiblaScreen(
                     when (trust.trust) {
                         WearCompassTrust.STRAP_INTERFERENCE -> {
                             Text(
-                                text = "Magnet / Strap",
+                                text = strings.qiblaMagnetStrap,
                                 color = WatchErrorColor,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "${(telemetryState?.measuredFluxUt ?: 0.0).roundToInt()} µT · Lift wrist",
+                                text = strings.qiblaLiftWrist,
                                 color = NoonTokens.muted,
                                 fontSize = 10.sp,
                                 textAlign = TextAlign.Center
@@ -251,34 +318,36 @@ fun WearQiblaScreen(
                         }
                         WearCompassTrust.TILT_WARN -> {
                             Text(
-                                text = "Hold watch flat",
+                                text = strings.qiblaHoldFlat,
                                 color = NoonTokens.warning,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
                             )
                         }
                         WearCompassTrust.CAUTION -> {
                             Text(
-                                text = "±${trust.effectiveErrorConeDeg.roundToInt()}° · Move away",
+                                text = "±${trust.effectiveErrorConeDeg.roundToInt()}° · ${strings.qiblaLiftWrist}",
                                 color = NoonTokens.warning,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
                             )
                         }
                         else -> {
                             Text(
-                                text = if (isAligned) "QIBLA" else "${abs(relativeDeltaDeg).roundToInt()}°",
+                                text = if (isAligned) strings.menuQibla.uppercase() else "${abs(relativeDeltaDeg).roundToInt()}°",
                                 color = if (isAligned) NoonTokens.emerald else NoonTokens.gold,
-                                fontSize = if (isAligned) 20.sp else 26.sp,
+                                fontSize = if (isAligned) 19.sp else 26.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = if (isAligned) {
-                                    "Aligned"
+                                    strings.qiblaAligned
                                 } else if (relativeDeltaDeg >= 0) {
-                                    "Turn right"
+                                    strings.qiblaTurnRight
                                 } else {
-                                    "Turn left"
+                                    strings.qiblaTurnLeft
                                 },
                                 color = if (isAligned) NoonTokens.emerald else NoonTokens.muted,
                                 fontSize = 11.sp
@@ -287,16 +356,16 @@ fun WearQiblaScreen(
                     }
                 } else {
                     Text(
-                        text = if (shadowMode) "Shadow → Qibla" else "Sun → Qibla",
+                        text = if (shadowMode) strings.qiblaShadowMode else strings.qiblaSunMode,
                         color = NoonTokens.gold,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = when {
-                            solar.isOverheadZenith -> "Sun overhead"
-                            solar.isNightOrLow -> "Night · Use Map"
-                            else -> "Alt ${solar.elevationDeg.roundToInt()}°"
+                            solar.isOverheadZenith -> "${solar.elevationDeg.roundToInt()}°"
+                            solar.isNightOrLow -> strings.qiblaNoSkyUseMap
+                            else -> "${solar.elevationDeg.roundToInt()}°"
                         },
                         color = if (solar.isUsable) NoonTokens.muted else NoonTokens.warning,
                         fontSize = 10.sp,
@@ -316,7 +385,6 @@ fun WearQiblaScreen(
                 }
             }
 
-            // Bottom Compact Action Row
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -337,7 +405,15 @@ fun WearQiblaScreen(
                         },
                         label = {
                             Text(
-                                text = if (viewMode == WearQiblaView.COMPASS) "Sun" else if (hasMag) "Dial" else if (shadowMode) "Sun" else "Shdw",
+                                text = if (viewMode == WearQiblaView.COMPASS) {
+                                    strings.qiblaSunMode
+                                } else if (hasMag) {
+                                    strings.menuQibla
+                                } else if (shadowMode) {
+                                    strings.qiblaSunMode
+                                } else {
+                                    strings.qiblaShadowMode
+                                },
                                 fontSize = 10.sp,
                                 color = NoonTokens.gold
                             )
@@ -354,7 +430,11 @@ fun WearQiblaScreen(
                         },
                         label = {
                             Text(
-                                text = if (viewMode == WearQiblaView.SUN) (if (shadowMode) "Sun" else "Shdw") else "Zone",
+                                text = if (viewMode == WearQiblaView.SUN) {
+                                    if (shadowMode) strings.qiblaSunMode else strings.qiblaShadowMode
+                                } else {
+                                    strings.qiblaZoneBtn
+                                },
                                 fontSize = 10.sp,
                                 color = NoonTokens.text
                             )
@@ -363,17 +443,16 @@ fun WearQiblaScreen(
                     )
                     CompactChip(
                         onClick = {
-                            handoffStatus = "Opening phone..."
                             scope.launch {
                                 val ok = PhoneMapHandoff.openSatelliteMapOnPhone(context.applicationContext)
-                                handoffStatus = if (ok) "Sent to phone" else "Phone offline"
+                                handoffStatus = if (ok) strings.qiblaSentToPhone else strings.qiblaPhoneOffline
                                 delay(2500L)
                                 handoffStatus = null
                             }
                         },
                         label = {
                             Text(
-                                text = "Map",
+                                text = strings.qiblaMapBtn,
                                 fontSize = 10.sp,
                                 color = NoonTokens.emerald
                             )
@@ -386,11 +465,99 @@ fun WearQiblaScreen(
                     onClick = onClose,
                     label = {
                         Text(
-                            text = "Back",
+                            text = strings.backLabel,
                             fontSize = 10.sp,
                             color = NoonTokens.muted
                         )
                     },
+                    colors = ChipDefaults.chipColors(backgroundColor = Color(0xFF0E1212))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MissingLocationQiblaPrompt(
+    strings: WatchStrings,
+    checkingLocation: Boolean,
+    onRequestLocation: () -> Unit,
+    onChooseZone: () -> Unit,
+    onClose: () -> Unit
+) {
+    val listState = rememberScalingLazyListState()
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NoonTokens.watch),
+        timeText = { TimeText() },
+        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
+    ) {
+        ScalingLazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(NoonTokens.watch),
+            state = listState,
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            autoCentering = AutoCenteringParams(itemIndex = 0)
+        ) {
+            item {
+                Text(
+                    text = strings.menuQibla,
+                    color = NoonTokens.gold,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                Text(
+                    text = if (checkingLocation) strings.checkingLocation else strings.chooseLocationForQibla,
+                    color = NoonTokens.text,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                CompactChip(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onRequestLocation,
+                    label = {
+                        Text(
+                            text = strings.allowLocationBtn,
+                            color = NoonTokens.watch,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    colors = ChipDefaults.chipColors(backgroundColor = NoonTokens.gold)
+                )
+            }
+            item {
+                CompactChip(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onChooseZone,
+                    label = {
+                        Text(
+                            text = strings.chooseZoneManually,
+                            color = NoonTokens.text,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    colors = ChipDefaults.chipColors(backgroundColor = WatchCardSurface)
+                )
+            }
+            item {
+                CompactChip(
+                    onClick = onClose,
+                    label = { Text(strings.backLabel, color = NoonTokens.muted, fontSize = 11.sp) },
                     colors = ChipDefaults.chipColors(backgroundColor = Color(0xFF0E1212))
                 )
             }
@@ -411,7 +578,6 @@ private fun CompassBezelCanvas(
         val cy = size.height / 2f
         val outerR = (minOf(size.width, size.height) / 2f) - 8f
 
-        // Subtle OLED bezel track
         drawCircle(
             color = Color(0xFF222B28),
             radius = outerR,
@@ -419,7 +585,6 @@ private fun CompassBezelCanvas(
             style = Stroke(width = 3f)
         )
 
-        // Uncertainty Arc centered on relative Qibla angle (-90° = 12 o'clock)
         val arcColor = when {
             trust == WearCompassTrust.STRAP_INTERFERENCE -> WatchErrorColor.copy(alpha = 0.55f)
             trust == WearCompassTrust.CAUTION -> NoonTokens.warning.copy(alpha = 0.55f)
@@ -438,7 +603,6 @@ private fun CompassBezelCanvas(
             style = Stroke(width = 9f, cap = StrokeCap.Round)
         )
 
-        // Fixed 12-o'clock wrist reference notch
         drawLine(
             color = if (isAligned) NoonTokens.emerald else Color(0xFF74847F),
             start = Offset(cx, cy - outerR - 4f),
@@ -447,7 +611,6 @@ private fun CompassBezelCanvas(
             cap = StrokeCap.Round
         )
 
-        // Qibla Kaaba Diamond Pointer on Bezel
         val rad = ((relativeQiblaDeg - 90.0) * PI / 180.0)
         val px = cx + (cos(rad) * (outerR - 6f)).toFloat()
         val py = cy + (sin(rad) * (outerR - 6f)).toFloat()
@@ -465,7 +628,6 @@ private fun CompassBezelCanvas(
         }
         drawPath(path = diamond, color = pointerColor)
 
-        // Flat-wrist warning inner ring when tilted > 18°
         if (tiltDeg > 18.0) {
             drawCircle(
                 color = NoonTokens.warning.copy(alpha = 0.45f),
@@ -494,14 +656,12 @@ private fun SunDialBezelCanvas(
             style = Stroke(width = 3f)
         )
 
-        // 12 o'clock reference dot (Sun or Shadow)
         drawCircle(
             color = if (shadowMode) NoonTokens.muted else NoonTokens.warning,
             radius = 7f,
             center = Offset(cx, cy - outerR + 4f)
         )
 
-        // Golden Kaaba marker locked at fixed offset from Sun/Shadow
         val rad = ((qiblaOffsetDeg - 90.0) * PI / 180.0)
         val px = cx + (cos(rad) * (outerR - 4f)).toFloat()
         val py = cy + (sin(rad) * (outerR - 4f)).toFloat()
@@ -520,6 +680,7 @@ private fun SunDialBezelCanvas(
 private fun OfflineZonePickerView(
     zones: List<OfflineZoneEntry>,
     selectedCode: String,
+    strings: WatchStrings,
     onSelect: (OfflineZoneEntry) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -542,7 +703,7 @@ private fun OfflineZonePickerView(
         ) {
             item {
                 Text(
-                    text = "Offline Qibla Zone",
+                    text = strings.chooseZoneManually,
                     color = NoonTokens.gold,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -553,7 +714,7 @@ private fun OfflineZonePickerView(
             item {
                 CompactChip(
                     onClick = onCancel,
-                    label = { Text("Back", fontSize = 11.sp, color = NoonTokens.muted) },
+                    label = { Text(strings.backLabel, fontSize = 11.sp, color = NoonTokens.muted) },
                     colors = ChipDefaults.chipColors(backgroundColor = WatchCardSurface)
                 )
             }

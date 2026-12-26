@@ -24,6 +24,7 @@ description: "Apply whenever configuring Android/Wear OS release builds, Play St
 5. **Wear OS Manifest Invariants:**
    - Keep `<uses-feature android:name="android.hardware.type.watch" />` (NEVER set `android:required="false"`).
    - Keep `<meta-data android:name="com.google.android.wearable.standalone" android:value="false" />`.
+   - Wear OS may declare approximate foreground location (`ACCESS_COARSE_LOCATION`) only — checked strictly when the Noon watch app or Qibla opens (at most once per hour) or when the user taps Location. NEVER declare `ACCESS_FINE_LOCATION` or `ACCESS_BACKGROUND_LOCATION` on Wear OS.
 6. **Signing Credentials & Release Asset Hygiene:**
    - NEVER commit `.jks`, `.keystore`, `.p12`, or real `keystore.properties` files to Git (commit `infra/keystore.properties.example` only).
    - Use the **same upload signing certificate** for both Phone and Wear OS `.aab` bundles so Play App Signing and Android Wearable Data Layer pairing trust both apps under `com.noon.prayer`.

@@ -24,6 +24,8 @@ import com.noon.wear.R
 import com.noon.wear.data.NoonDataStore
 import com.noon.wear.data.PrayerScheduleResolver
 import com.noon.wear.data.PrayerSnapshot
+import com.noon.wear.i18n.WatchLocale
+import com.noon.wear.i18n.WatchStrings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -107,11 +109,13 @@ class NextPrayerTileService : TileService() {
         val widthDp = deviceConfig.screenWidthDp.takeIf { it > 0 } ?: 225
         val heightDp = deviceConfig.screenHeightDp.takeIf { it > 0 } ?: 225
         val isCompactScreen = minOf(widthDp, heightDp) <= 205
+        val strings = WatchLocale.forLang(state.preferences.appLanguage)
 
         val root = buildTileLayout(
             snapshot = snapshot,
             insetDp = computeSafeInsetDp(widthDp, heightDp),
-            isCompactScreen = isCompactScreen
+            isCompactScreen = isCompactScreen,
+            strings = strings
         )
 
         val freshnessMs = computeFreshnessIntervalMillis(
@@ -139,7 +143,8 @@ class NextPrayerTileService : TileService() {
     private fun buildTileLayout(
         snapshot: PrayerSnapshot?,
         insetDp: Float,
-        isCompactScreen: Boolean
+        isCompactScreen: Boolean,
+        strings: WatchStrings
     ): LayoutElementBuilders.LayoutElement {
         val launchMain = ActionBuilders.LaunchAction.Builder()
             .setAndroidActivity(
@@ -156,9 +161,9 @@ class NextPrayerTileService : TileService() {
             .build()
 
         val description = if (snapshot != null) {
-            "${snapshot.next.label} at ${snapshot.next.displayTime}, in ${snapshot.countdownText}"
+            "${snapshot.next.label} · ${snapshot.next.displayTime}, ${snapshot.countdownText}"
         } else {
-            getString(R.string.sync_from_phone_prompt)
+            strings.expiredPrompt
         }
 
         val rootModifiers = ModifiersBuilders.Modifiers.Builder()
@@ -219,7 +224,7 @@ class NextPrayerTileService : TileService() {
         val innerContent = if (snapshot != null) {
             buildLiveCenterColumn(snapshot, insetDp, isCompactScreen)
         } else {
-            buildSyncPromptColumn(insetDp)
+            buildSyncPromptColumn(insetDp, strings)
         }
 
         rootBox.addContent(innerContent)
@@ -342,7 +347,7 @@ class NextPrayerTileService : TileService() {
             .build()
     }
 
-    private fun buildSyncPromptColumn(insetDp: Float): LayoutElementBuilders.LayoutElement {
+    private fun buildSyncPromptColumn(insetDp: Float, strings: WatchStrings): LayoutElementBuilders.LayoutElement {
         return LayoutElementBuilders.Column.Builder()
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .setModifiers(
@@ -356,7 +361,7 @@ class NextPrayerTileService : TileService() {
             )
             .addContent(
                 LayoutElementBuilders.Text.Builder()
-                    .setText("ن  NOON")
+                    .setText("ن  ${strings.appName}")
                     .setMaxLines(1)
                     .setFontStyle(
                         LayoutElementBuilders.FontStyle.Builder()
@@ -374,12 +379,12 @@ class NextPrayerTileService : TileService() {
             )
             .addContent(
                 LayoutElementBuilders.Text.Builder()
-                    .setText(getString(R.string.sync_from_phone_prompt))
-                    .setMaxLines(2)
+                    .setText(strings.expiredPrompt)
+                    .setMaxLines(3)
                     .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
                     .setFontStyle(
                         LayoutElementBuilders.FontStyle.Builder()
-                            .setSize(sp(13f))
+                            .setSize(sp(12.5f))
                             .setColor(argb(TEXT_MUTED_ARGB))
                             .build()
                     )

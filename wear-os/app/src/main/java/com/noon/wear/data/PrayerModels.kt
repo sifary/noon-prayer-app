@@ -99,6 +99,7 @@ data class WatchPerPrayerRule(
 
 @Serializable
 data class WatchUserPreferences(
+    val appLanguage: String = "ms",
     val namingPreset: String = "malaysia",
     val customNames: Map<String, String> = emptyMap(),
     val hijriOffsetDays: Int = 0,
@@ -106,6 +107,8 @@ data class WatchUserPreferences(
     val masterHapticsEnabled: Boolean = true,
     val quickPreAlertsEnabled: Boolean = true,
     val quickPostAlertsEnabled: Boolean = true,
+    val followPhoneHapticProfile: Boolean = true,
+    val phoneHapticProfile: String = "noon_classic",
     val hapticProfile: String = "noon_classic",
     val hapticStrength: String = "balanced",
     val reducedSensoryHaptics: Boolean = false,
@@ -117,6 +120,8 @@ data class WatchUserPreferences(
     val globalPostMinutes: Int = 20,
     val perPrayer: Map<String, WatchPerPrayerRule> = defaultPerPrayerRules()
 ) {
+    fun effectiveHapticProfileId(): String =
+        if (followPhoneHapticProfile) phoneHapticProfile else hapticProfile
     fun labelFor(prayer: PrayerKey): String {
         if (namingPreset == "custom") {
             val custom = customNames[prayer.key]?.trim()
@@ -434,5 +439,19 @@ object PrayerScheduleResolver {
         val anchor = if (nextIndexInToday in todayRows.indices) nextIndexInToday else todayRows.lastIndex
         val start = (anchor - 1).coerceIn(0, todayRows.size - 4)
         return todayRows.subList(start, start + 4)
+    }
+
+    /**
+     * Counts cached days from today onward (`<= 4` triggers watch self-refresh in C1).
+     */
+    fun remainingCachedDays(
+        schedule: CachedPrayerSchedule?,
+        now: Instant = Instant.now()
+    ): Int {
+        if (schedule == null || schedule.days.isEmpty()) return 0
+        val zoneId = runCatching { ZoneId.of(schedule.timezone) }
+            .getOrDefault(ZoneId.of("Asia/Kuala_Lumpur"))
+        val todayStr = now.atZone(zoneId).toLocalDate().toString()
+        return schedule.days.count { it.gregorianDate >= todayStr }
     }
 }

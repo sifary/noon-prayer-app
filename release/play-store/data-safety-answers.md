@@ -36,7 +36,7 @@ Leave ALL other data types **UNCHECKED** (Personal info, Financial info, Health 
 ## 2. Location Permissions Declaration
 - **Foreground location (`ACCESS_COARSE_LOCATION` + optional `ACCESS_FINE_LOCATION`):** Declared on Phone (`mobile/app.json`) only. Routine prayer-zone refreshes use `Location.Accuracy.Balanced`; Qibla Satellite Rooftop Map GPS lock requests `Location.Accuracy.High` strictly in the foreground while the user is on the Qibla screen.
 - **Background location (`ACCESS_BACKGROUND_LOCATION`):** **NOT declared** (explicitly blocked in `mobile/app.json`) on Phone or Wear OS.
-- **Wear OS location permissions:** **NONE declared** (`wear-os/app/src/main/AndroidManifest.xml` contains zero location permissions; watch syncs passively from phone over Bluetooth Wearable Data Layer).
+- **Wear OS location permissions:** Foreground approximate location (`ACCESS_COARSE_LOCATION`) ONLY — checked strictly when the Noon watch app or Qibla opens (throttled to at most once per hour) or when the user taps *Lokasi* to resolve the Malaysian zone offline on-device (never `ACCESS_FINE_LOCATION` or `ACCESS_BACKGROUND_LOCATION`). Confirmed zone changes sync between watch and phone over Bluetooth Wearable Data Layer.
 
 ---
 

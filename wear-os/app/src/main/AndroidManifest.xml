@@ -9,13 +9,22 @@
     <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
 
-    <!-- Battery-disciplined permissions: zero watch GPS polling or location permissions -->
+    <!-- Phase 5: Watch stands on its own (approximate foreground location only, direct API refresh <= 4 days, alert banner) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Play Store Exact Alarm policy: explicitly strip USE_EXACT_ALARM if injected by any transitive SDK -->
+    <!-- Strictly forbid fine/background location & USE_EXACT_ALARM on Wear OS -->
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_BACKGROUND_LOCATION"
+        tools:node="remove" />
     <uses-permission
         android:name="android.permission.USE_EXACT_ALARM"
         tools:node="remove" />
@@ -32,7 +41,7 @@
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
 
-        <!-- Full Watch App (280 ms OLED #000000 fade; ScalingLazyColumn schedule + OLED Qibla) -->
+        <!-- Full Watch App (OLED #000000 Home with NoonLight dual halos + 4-item menu + Real Ambient) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -75,7 +84,7 @@
                 android:resource="@drawable/tile_preview_full_schedule" />
         </service>
 
-        <!-- Complication Provider 1 (Circle-optimized): Exact Prayer Time (13:11) + compact <=5 char title + ring -->
+        <!-- Complication Provider 1 (C6): Timeline-driven, UPDATE_PERIOD_SECONDS = 0 (zero 96x/day polling) -->
         <service
             android:name=".complication.NoonComplicationService"
             android:exported="true"
@@ -90,10 +99,10 @@
                 android:value="SHORT_TEXT,RANGED_VALUE,LONG_TEXT" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="900" />
+                android:value="0" />
         </service>
 
-        <!-- Complication Provider 2 (Edge / Bar-optimized): Live Countdown Timer + Next Prayer Time (41m · 13:11) -->
+        <!-- Complication Provider 2 (C6): Edge/Bar Time-First 12-Step Timeline, UPDATE_PERIOD_SECONDS = 0 -->
         <service
             android:name=".complication.NoonEdgeComplicationService"
             android:exported="true"
@@ -108,10 +117,10 @@
                 android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="900" />
+                android:value="0" />
         </service>
 
-        <!-- Passive Phone -> Watch Wearable Data Layer Listener -->
+        <!-- Phone <-> Watch Wearable Data Layer Listener -->
         <service
             android:name=".sync.WearSyncListenerService"
             android:exported="true">
@@ -125,15 +134,17 @@
             </intent-filter>
         </service>
 
-        <!-- Single-Next-Event AlarmManager Receiver, Boot/Timezone Rescheduler & ADB Haptic Hook -->
+        <!-- Single-Next-Event AlarmManager Receiver, Boot/Update/Timezone Rescheduler & Debug-Only Haptic Hook -->
         <receiver
             android:name=".alarm.PrayerAlarmReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.noon.wear.ACTION_PRAYER_ALARM" />
+                <action android:name="com.noon.wear.ACTION_MIDNIGHT_REFRESH" />
                 <action android:name="com.noon.wear.TEST_HAPTIC" />
                 <action android:name="com.noon.wear.DEBUG_SEED_SCHEDULE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />

@@ -276,16 +276,22 @@ if (wearManifest) {
     fail('Wear OS manifest must strip android.permission.USE_EXACT_ALARM with tools:node="remove" and never declare it');
   }
 
-  // Zero watch location permissions & optional compass hardware feature
-  const hasWearLocationPerm = /ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION/.test(wearManifest);
+  // Watch location guard (Phase 5): approximate foreground location (ACCESS_COARSE_LOCATION) allowed;
+  // FINE and BACKGROUND location must NEVER be granted (any tag must carry tools:node="remove");
+  // compass sensor remains optional.
+  const forbiddenLocTags =
+    wearManifest.match(/<uses-permission[\s\S]*?ACCESS_(FINE|BACKGROUND)_LOCATION[\s\S]*?\/>/g) ?? [];
+  const hasGrantedForbiddenWearLocation = forbiddenLocTags.some(
+    (tag) => !tag.includes('tools:node="remove"')
+  );
   const hasOptionalCompass =
     /<uses-feature[^>]*android:name="android\.hardware\.sensor\.compass"[^>]*android:required="false"[^>]*\/>/.test(
       wearManifest
     );
-  if (!hasWearLocationPerm && hasOptionalCompass) {
-    pass('Wear OS manifest declares zero watch location permissions and marks compass sensor android:required="false"');
+  if (!hasGrantedForbiddenWearLocation && hasOptionalCompass) {
+    pass('Wear OS manifest forbids FINE/BACKGROUND location (approximate foreground only) and marks compass sensor android:required="false"');
   } else {
-    fail("Wear OS manifest must declare ZERO watch location permissions and mark android.hardware.sensor.compass android:required=\"false\"");
+    fail("Wear OS manifest must NEVER declare ACCESS_FINE_LOCATION or ACCESS_BACKGROUND_LOCATION and must mark android.hardware.sensor.compass android:required=\"false\"");
   }
 
   // Dedicated circular OLED Tile UI previews (forbid fallback logo-only preview)

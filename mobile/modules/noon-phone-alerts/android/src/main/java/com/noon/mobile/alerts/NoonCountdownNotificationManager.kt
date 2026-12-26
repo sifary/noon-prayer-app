@@ -589,6 +589,15 @@ object NoonCountdownNotificationManager {
         }
 
         val cleanReflection = reflectionLine?.trim()?.takeIf { it.isNotEmpty() }
+        // Phase 5 (C4): Prevent duplicate watch bridging ONLY on prayer alerts when a paired
+        // Wear OS watch has Noon installed and can post its own alerts. If the watch cannot
+        // post its own notifications, leave bridging ON.
+        val suppressWatchBridging = runCatching {
+            val bridgeCls = Class.forName("com.noon.mobile.wearsync.NoonPhoneWearBridge")
+            val m = bridgeCls.getMethod("isWatchHandlingPrayerAlerts", Context::class.java)
+            (m.invoke(null, context.applicationContext) as? Boolean) == true
+        }.getOrDefault(false)
+
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_noon_notification)
             .setColor(0xFFE8C680.toInt())
@@ -599,6 +608,8 @@ object NoonCountdownNotificationManager {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setLocalOnly(suppressWatchBridging)
+            .extend(NotificationCompat.WearableExtender().setBridgeTag("noon_prayer_alert"))
             .apply {
                 if (cleanReflection != null) {
                     setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$cleanReflection"))

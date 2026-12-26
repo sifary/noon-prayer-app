@@ -12,6 +12,7 @@ import com.noon.wear.data.NoonDataStore
 import com.noon.wear.haptics.HapticProfile
 import com.noon.wear.haptics.HapticStrength
 import com.noon.wear.haptics.NoonHapticsEngine
+import com.noon.wear.location.WatchLocationController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -149,7 +150,9 @@ class WearSyncListenerService : WearableListenerService() {
                     schedule = latest.schedule,
                     prefs = latest.preferences
                 )
+                PrayerAlarmScheduler.scheduleMidnightRefresh(applicationContext, latest.schedule)
                 PrayerAlarmScheduler.requestSurfaceUpdates(applicationContext)
+                WatchLocationController.publishWatchStatusToPhone(applicationContext)
             }
         }
     }
@@ -182,7 +185,7 @@ class WearSyncListenerService : WearableListenerService() {
         } else {
             serviceScope.launch {
                 val stored = NoonDataStore(applicationContext).readState()
-                val profile = HapticProfile.fromId(profileRaw ?: stored.preferences.hapticProfile)
+                val profile = HapticProfile.fromId(profileRaw ?: stored.preferences.effectiveHapticProfileId())
                 val strength = HapticStrength.fromId(strengthRaw ?: stored.preferences.hapticStrength)
                 val reduced = reducedSensoryRaw ?: stored.preferences.reducedSensoryHaptics
                 Log.i(TAG, "Phone haptic preview triggered: phase=$phase profile=${profile.id} strength=${strength.id}")

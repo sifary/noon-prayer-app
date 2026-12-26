@@ -53,12 +53,14 @@ enum class HapticProfile(
     val id: String,
     val label: String
 ) {
+    // Phase 5 (C5): Exact same 7 IDs, names & order as the phone!
     NOON_CLASSIC("noon_classic", "Noon Classic"),
+    ZENITH_CHIME("zenith_chime", "Zenith Chime"),
+    SILK_BREATH("silk_breath", "Silk Breath"),
     HEARTBEAT_NUDGE("heartbeat_nudge", "Calm Pulse"),
-    DEWDROP_TAP("dewdrop_tap", "Dewdrop Tap"),
-    MIZAN("mizan", "Mizan · ميزان"),
-    SAKINAH("sakinah", "Sakinah · سكينة"),
-    FALAK("falak", "Falak · فلك");
+    NOOR("noor", "Noor · نور"),
+    COIN_SPIN("coin_spin", "Coin Spin"),
+    DEWDROP_TAP("dewdrop_tap", "Dewdrop Tap");
 
     fun next(): HapticProfile {
         val list = entries
@@ -68,11 +70,12 @@ enum class HapticProfile(
     companion object {
         fun fromId(raw: String?): HapticProfile = when (raw?.trim()?.lowercase(Locale.ROOT)) {
             "noon_classic" -> NOON_CLASSIC
+            "zenith_chime" -> ZENITH_CHIME
+            "silk_breath", "sakinah" -> SILK_BREATH
             "heartbeat_nudge" -> HEARTBEAT_NUDGE
+            "noor", "mizan" -> NOOR
+            "coin_spin", "falak", "safar" -> COIN_SPIN
             "dewdrop_tap" -> DEWDROP_TAP
-            "mizan", "noor", "zenith_chime" -> MIZAN
-            "sakinah", "silk_breath" -> SAKINAH
-            "falak", "coin_spin", "safar" -> FALAK
             else -> NOON_CLASSIC
         }
     }
@@ -224,16 +227,58 @@ object NoonHapticsEngine {
     }
 
     /**
-     * Wrist-native transcriptions for all 5 non-Classic profiles after P0 grammar & ergonomics repairs:
-     * - All Pre-reminders ascend in amplitude/tempo; all Post-reminders descend and widen cleanly.
-     * - Flanking taps stay <= 0.68f below the 0.84f summit so the Waktu centre always pops >= 23%.
-     * - All inter-onset intervals stay >= 80 ms and all Waktu phrases stay <= 900 ms.
+     * Phase 5 (C5): Wrist-native transcriptions for all 7 phone-matched profiles.
+     * Distinct rhythms, event counts, & wide silences tuned for Pixel Watch / Wear OS wrist motors:
+     * - Zenith Chime: 2-strike / 3-strike sparse cathedral bell with generous 260-320 ms silence!
+     * - Noor: 4-step / 6-step progressively rising staircase (distinct from Zenith Chime!).
+     * - Silk Breath: soft legato swells (longer cushioned pulses, THUD-led exhale on Post).
+     * - Calm Pulse: organic paired lub-dub heartbeat groups.
+     * - Coin Spin: accelerating spin ticks -> central summit catch -> decelerating flat settle.
+     * - Dewdrop Tap: crisp staccato droplet bursts with fading ripple.
      */
     private fun watchTapsFor(profile: HapticProfile, phase: PrayerAlertPhase): List<WatchTap> {
         return when (profile) {
             HapticProfile.NOON_CLASSIC -> emptyList()
 
-            // Calm Pulse: restored 4-tap (2-pair) lub-dub on Pre & Post + 6-tap (3-pair) Waktu
+            // 2. Zenith Chime: SPARSE bell strikes with extra-wide 260-320 ms silence (unmistakable vs Noor!)
+            HapticProfile.ZENITH_CHIME -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.50f, 0.88f),
+                    WatchTap(310, 0.84f, 0.92f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.56f, 0.88f),
+                    WatchTap(290, 0.84f, 0.94f),
+                    WatchTap(610, 0.44f, 0.82f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.78f, 0.88f),
+                    WatchTap(340, 0.34f, 0.74f)
+                )
+            }
+
+            // 3. Silk Breath: soft flowing legato waves with cushioned attack & THUD-led exhale on Post
+            HapticProfile.SILK_BREATH -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.34f, 0.24f),
+                    WatchTap(210, 0.56f, 0.30f),
+                    WatchTap(390, 0.76f, 0.34f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.34f, 0.24f),
+                    WatchTap(185, 0.58f, 0.30f),
+                    WatchTap(365, 0.84f, 0.36f, isThud = true),
+                    WatchTap(565, 0.54f, 0.28f),
+                    WatchTap(760, 0.32f, 0.22f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.68f, 0.34f, isThud = true),
+                    WatchTap(195, 0.46f, 0.26f),
+                    WatchTap(445, 0.28f, 0.22f)
+                )
+            }
+
+            // 4. Calm Pulse: warm lub-dub heartbeat pairs (2-pair Pre/Post, 3-pair Waktu)
             HapticProfile.HEARTBEAT_NUDGE -> when (phase) {
                 PrayerAlertPhase.PRE_PRAYER -> listOf(
                     WatchTap(0, 0.46f, 0.52f),
@@ -257,73 +302,32 @@ object NoonHapticsEngine {
                 )
             }
 
-            // Dewdrop Tap: quiet wrist specialist — repaired ascending Pre vs monotonic descending Post
-            HapticProfile.DEWDROP_TAP -> when (phase) {
+            // 5. Noor (نور): steady 4-step climbing staircase (Pre) -> luminous 6-step crest (Waktu) -> 4-step descent (Post)
+            HapticProfile.NOOR -> when (phase) {
                 PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    WatchTap(0, 0.36f, 0.52f),
-                    WatchTap(135, 0.54f, 0.76f),
-                    WatchTap(230, 0.74f, 0.86f)
+                    WatchTap(0, 0.32f, 0.46f),
+                    WatchTap(120, 0.48f, 0.58f),
+                    WatchTap(240, 0.66f, 0.72f),
+                    WatchTap(360, 0.84f, 0.84f)
                 )
                 PrayerAlertPhase.WAKTU -> listOf(
-                    WatchTap(0, 0.54f, 0.76f),
-                    WatchTap(85, 0.64f, 0.82f),
-                    WatchTap(215, 0.82f, 0.86f),
-                    WatchTap(350, 0.60f, 0.76f),
-                    WatchTap(445, 0.40f, 0.64f)
+                    WatchTap(0, 0.36f, 0.50f),
+                    WatchTap(115, 0.52f, 0.62f),
+                    WatchTap(230, 0.68f, 0.74f),
+                    WatchTap(410, 0.84f, 0.86f),
+                    WatchTap(590, 0.60f, 0.66f),
+                    WatchTap(725, 0.38f, 0.48f)
                 )
                 PrayerAlertPhase.POST_PRAYER -> listOf(
-                    WatchTap(0, 0.64f, 0.82f),
-                    WatchTap(105, 0.46f, 0.56f),
-                    WatchTap(260, 0.30f, 0.36f)
+                    WatchTap(0, 0.80f, 0.80f),
+                    WatchTap(130, 0.60f, 0.64f),
+                    WatchTap(275, 0.44f, 0.50f),
+                    WatchTap(440, 0.30f, 0.36f, isThud = true)
                 )
             }
 
-            // Mizan (ميزان): absorbs Noor & Zenith Chime — accelerando TICK->CLICK Pre, framed Waktu, THUD Post
-            HapticProfile.MIZAN -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    WatchTap(0, 0.44f, 0.54f),
-                    WatchTap(145, 0.64f, 0.74f),
-                    WatchTap(260, 0.84f, 0.84f)
-                )
-                PrayerAlertPhase.WAKTU -> listOf(
-                    WatchTap(0, 0.42f, 0.58f),
-                    WatchTap(120, 0.56f, 0.68f),
-                    WatchTap(245, 0.68f, 0.76f),
-                    WatchTap(415, 0.84f, 0.86f),
-                    WatchTap(615, 0.64f, 0.74f),
-                    WatchTap(745, 0.50f, 0.62f),
-                    WatchTap(865, 0.36f, 0.50f)
-                )
-                PrayerAlertPhase.POST_PRAYER -> listOf(
-                    WatchTap(0, 0.78f, 0.80f),
-                    WatchTap(140, 0.54f, 0.60f),
-                    WatchTap(320, 0.36f, 0.38f, isThud = true)
-                )
-            }
-
-            // Sakinah (سكينة): absorbs Silk Breath — compact 5-pulse ~795 ms Waktu & THUD-led Post exhale
-            HapticProfile.SAKINAH -> when (phase) {
-                PrayerAlertPhase.PRE_PRAYER -> listOf(
-                    WatchTap(0, 0.34f, 0.26f),
-                    WatchTap(210, 0.54f, 0.34f),
-                    WatchTap(375, 0.74f, 0.38f)
-                )
-                PrayerAlertPhase.WAKTU -> listOf(
-                    WatchTap(0, 0.34f, 0.26f),
-                    WatchTap(180, 0.56f, 0.34f),
-                    WatchTap(350, 0.84f, 0.40f, isThud = true),
-                    WatchTap(545, 0.54f, 0.32f),
-                    WatchTap(740, 0.32f, 0.24f)
-                )
-                PrayerAlertPhase.POST_PRAYER -> listOf(
-                    WatchTap(0, 0.66f, 0.38f, isThud = true),
-                    WatchTap(175, 0.46f, 0.30f),
-                    WatchTap(430, 0.30f, 0.24f)
-                )
-            }
-
-            // Falak (فلك): absorbs Coin Spin settle physics — 5-tap accelerando Pre, 7-tap ~820 ms Waktu, 5-tap ritardando Post
-            HapticProfile.FALAK -> when (phase) {
+            // 6. Coin Spin: accelerating spin -> crisp centre catch -> decelerating flat settle
+            HapticProfile.COIN_SPIN -> when (phase) {
                 PrayerAlertPhase.PRE_PRAYER -> listOf(
                     WatchTap(0, 0.34f, 0.52f),
                     WatchTap(175, 0.48f, 0.62f),
@@ -346,6 +350,27 @@ object NoonHapticsEngine {
                     WatchTap(195, 0.50f, 0.58f),
                     WatchTap(340, 0.38f, 0.46f),
                     WatchTap(520, 0.30f, 0.36f, isThud = true)
+                )
+            }
+
+            // 7. Dewdrop Tap: crisp staccato droplet burst with splash rebound & fading ripple
+            HapticProfile.DEWDROP_TAP -> when (phase) {
+                PrayerAlertPhase.PRE_PRAYER -> listOf(
+                    WatchTap(0, 0.36f, 0.52f),
+                    WatchTap(135, 0.54f, 0.76f),
+                    WatchTap(230, 0.74f, 0.86f)
+                )
+                PrayerAlertPhase.WAKTU -> listOf(
+                    WatchTap(0, 0.54f, 0.76f),
+                    WatchTap(85, 0.64f, 0.82f),
+                    WatchTap(215, 0.82f, 0.86f),
+                    WatchTap(350, 0.60f, 0.76f),
+                    WatchTap(445, 0.40f, 0.64f)
+                )
+                PrayerAlertPhase.POST_PRAYER -> listOf(
+                    WatchTap(0, 0.64f, 0.82f),
+                    WatchTap(105, 0.46f, 0.56f),
+                    WatchTap(260, 0.30f, 0.36f)
                 )
             }
         }
@@ -387,7 +412,7 @@ object NoonHapticsEngine {
             return HapticWaveformData(phase.timingsMs, phase.amplitudes)
         }
 
-        val isLegato = profile == HapticProfile.SAKINAH
+        val isLegato = profile == HapticProfile.SILK_BREATH
         val timings = mutableListOf<Long>()
         val amps = mutableListOf<Int>()
         var cursorMs = 0L

@@ -43,6 +43,7 @@ export interface WatchCachedSchedulePayload {
 }
 
 export interface WatchPreferencesPayload {
+  appLanguage: string;
   namingPreset: string;
   customNames: Record<string, string>;
   hijriOffsetDays: number;
@@ -50,6 +51,7 @@ export interface WatchPreferencesPayload {
   masterHapticsEnabled: boolean;
   quickPreAlertsEnabled: boolean;
   quickPostAlertsEnabled: boolean;
+  followPhoneHapticProfile: boolean;
   hapticProfile: HapticProfileId;
   hapticStrength: HapticStrengthPreset;
   reducedSensoryHaptics: boolean;
@@ -126,6 +128,7 @@ export function toWatchPreferencesPayload(
   }
 
   return {
+    appLanguage: prefs.appLanguage ?? "ms",
     namingPreset: prefs.namingPreset,
     customNames: cleanedCustom,
     hijriOffsetDays: prefs.hijriOffsetDays,
@@ -133,6 +136,8 @@ export function toWatchPreferencesPayload(
     masterHapticsEnabled: prefs.watchAlertsEnabled !== false,
     quickPreAlertsEnabled: prefs.globalPreEnabled,
     quickPostAlertsEnabled: prefs.globalPostEnabled,
+    followPhoneHapticProfile:
+      !prefs.watchHapticProfile || prefs.watchHapticProfile === "match_phone",
     hapticProfile: resolveEffectiveWatchHapticProfile(prefs),
     hapticStrength: prefs.hapticStrength ?? "balanced",
     reducedSensoryHaptics: Boolean(prefs.reducedSensoryHaptics),

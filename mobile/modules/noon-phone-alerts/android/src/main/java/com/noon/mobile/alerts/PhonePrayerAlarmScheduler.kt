@@ -280,6 +280,28 @@ object PhonePrayerAlarmScheduler {
         return null
     }
 
+    /**
+     * Phase 5: Adopts a watch-confirmed location (`/noon/location`) when the watch timestamp
+     * is newer than the phone's last confirmed location check ("latest confirmed place wins").
+     * Refreshes the phone's own 30-day timetable and live timer immediately in the background.
+     */
+    fun adoptWatchConfirmedLocation(context: Context, locationJson: String, confirmedAtMs: Long): Boolean {
+        val current = readStoredLocation(context)
+        if (current != null && current.lastLocationCheckEpochMs >= confirmedAtMs) {
+            Log.i(TAG, "Ignoring older watch location (watch=$confirmedAtMs <= phone=${current.lastLocationCheckEpochMs})")
+            return false
+        }
+        val incoming = runCatching { JSONObject(locationJson) }.getOrNull() ?: return false
+        incoming.put("lastLocationCheckEpochMs", confirmedAtMs)
+        incoming.put("refreshedAtIso", Instant.ofEpochMilli(confirmedAtMs).toString())
+        saveNativeSyncedLocation(context, incoming.toString())
+        val updatedLoc = readStoredLocation(context) ?: return false
+        val fetched = runCatching { NoonScheduleSyncJobService.fetchAndPersistSchedule(context, updatedLoc) }.getOrDefault(false)
+        syncAlarmsAndCountdown(context)
+        Log.i(TAG, "Adopted watch-confirmed location zone=${updatedLoc.zone} (scheduleRefreshed=$fetched)")
+        return true
+    }
+
     fun muteTravelSignal(context: Context, signalKey: String) {
         val trimmed = signalKey.trim()
         if (trimmed.isNotEmpty()) {

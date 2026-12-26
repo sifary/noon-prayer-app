@@ -49,7 +49,7 @@ LIVE COUNTDOWN TIMER NOTIFICATION
 BUILT NATIVE FOR WEAR OS — TILES & COMPLICATIONS
 • Wear OS Tiles — Next Prayer Arc Tile & Full Schedule Tile: Pure #000000 OLED layouts with curved bezel progress ring, live countdown, automatic 4-row compact layout, and authentic circular UI previews.
 • Dual Watch Face Complications: "Noon Prayer Time" for circular slots (exact time + compact label) and "Noon Timer & Time" for edge slots (countdown + exact time), featuring the monochrome Noon (نٓ) mark.
-• Zero Watch GPS Polling: 30-day offline schedules, Qibla anchor, and your chosen haptic style sync passively from your phone over Bluetooth.
+• Standalone-Ready Watch Location & Offline Sync: 30-day offline schedules and your vibration style sync from your phone, and the watch checks approximate location only when you open Noon or tap Location — zero background tracking.
 
 OFFICIAL REGIONAL AUTHORITIES & 30-DAY OFFLINE CACHE
 • Malaysia: Official JAKIM e-Solat timetables across all 60 zones (with automatic upstream failover).
@@ -107,7 +107,7 @@ PEMBERITAHUAN PEMASA KIRAAN DETIK LANGSUNG
 DIREKA KHAS UNTUK WEAR OS — TILES & KOMPLIKASI
 • Jubin (Tiles) Waktu Seterusnya & Jadual Penuh: Latar OLED #000000 tulen dengan lengkok kemajuan melengkung, susun atur 4 baris automatik dan pratonton UI bulat sebenar.
 • Dua Komplikasi Muka Jam (Watch Face Complications): "Noon Prayer Time" untuk slot bulatan dan "Noon Timer & Time" untuk slot sisi dengan ikon monokrom Noon (نٓ).
-• Tanpa GPS di Jam Tangan: Jadual luar talian 30 hari, titik Kiblat dan gaya getaran disegerakkan secara pasif dari telefon.
+• Lokasi Jam Anggaran Sahaja: Jadual luar talian 30 hari dan gaya getaran disegerakkan dari telefon, dan jam hanya menyemak lokasi anggaran apabila anda membuka Noon atau mengetik Lokasi — tanpa penjejakan latar belakang.
 
 SUMBER RASMI & SIMPANAN LUAR TALIAN 30 HARI
 • Malaysia: Jadual rasmi JAKIM e-Solat bagi kesemua 60 zon.
@@ -165,7 +165,7 @@ NOTIFIKASI TIMER HITUNG MUNDUR LANGSUNG
 DIRANCANG ASLI UNTUK WEAR OS — TILES & KOMPLIKASI
 • Wear OS Tiles — Tile Waktu Berikutnya & Jadwal Lengkap: Latar OLED #000000 murni dengan busur progres melengkung, tata letak 4 baris otomatis dan pratinjau UI bulat asli.
 • Dua Komplikasi Tampilan Jam (Watch Face Complications): "Noon Prayer Time" untuk slot lingkaran dan "Noon Timer & Time" untuk slot tepi dengan ikon monokrom Noon (نٓ).
-• Tanpa GPS di Jam Tangan: Jadwal offline 30 hari, titik Kiblat dan gaya getaran disinkronkan pasif dari ponsel lewat Bluetooth.
+• Lokasi Jam Perkiraan Saja: Jadwal offline 30 hari dan gaya getaran disinkronkan dari ponsel, dan jam hanya memeriksa lokasi perkiraan saat Anda membuka Noon atau mengetuk Lokasi — tanpa pelacakan latar belakang.
 
 OTORITAS RESMI & CACHE OFFLINE 30 HARI
 • Indonesia: Jadwal resmi Kemenag RI per kota dan kabupaten.
@@ -223,7 +223,7 @@ Noon (نٓ) — وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.
 مصمّم أصلياً لساعات WEAR OS — البطاقات (Tiles) والإضافات (Complications)
 • بطاقات Wear OS (Tiles): خلفية OLED سوداء نقية (#000000) لبطاقتي الصلاة القادمة والجدول الكامل مع معاينات واجهة حقيقية.
 • إضافتان لواجهة الساعة (Watch Face Complications): «Noon Prayer Time» للدائرة و«Noon Timer & Time» للحافة برمز نون (نٓ) أحادي اللون.
-• دون تشغيل GPS على الساعة: مزامنة سلبية لجدول 30 يوماً ونقطة القبلة ونمط الاهتزاز عبر البلوتوث.
+• موقع تقريبي عند فتح الساعة فقط: تتم مزامنة جدول 30 يوماً ونمط الاهتزاز مع الهاتف، وتتحقق الساعة من الموقع التقريبي فقط عند فتح نون أو النقر على الموقع — دون تتبّع في الخلفية.
 
 مصادر رسمية وتخزين محلي لـ 30 يوماً دون إنترنت
 • ماليزيا (JAKIM e-Solat 60 منطقة)، إندونيسيا (Kemenag RI)، سنغافورة والعالم، مع حساب فلكي احتياطي شفاف.

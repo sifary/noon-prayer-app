@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Noon brand and product design system 2.0">
+  <title>Noon — Brand System 2.0</title>
+  <style>
+    :root{
+      color-scheme:dark;--canvas:#0d1010;--surface:#151a1a;--raised:#1d2423;--ink:#f4f1e9;
+      --muted:#b3bdb7;--subtle:#8d9b95;--line:#384340;--gold:#e8c680;--on-gold:#241c0d;
+      --emerald:#10b981;--track:#293531;--paper:#f7f5ef;--forest:#15231e;--error:#ffb4ab;
+      --display:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+      --ui:"Roboto Flex",Roboto,Aptos,"Segoe UI",sans-serif;--arabic:"Noto Naskh Arabic",Amiri,"Geeza Pro",serif;
+      --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+      --radius:20px;--shadow:0 32px 100px rgba(0,0,0,.28);--nav:rgba(13,16,16,.82)
+    }
+    html[data-theme=light]{color-scheme:light;--canvas:#f7f5ef;--surface:#fff;--raised:#eaede7;--ink:#15231e;
+      --muted:#45574f;--subtle:#51645b;--line:#cfd6cd;--gold:#795714;--on-gold:#fff;--emerald:#006b4f;
+      --track:#dfe5dc;--error:#a92528;--shadow:0 32px 100px rgba(21,35,30,.13);--nav:rgba(247,245,239,.86)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:96px}body{margin:0;background:var(--canvas);color:var(--ink);font:400 16px/1.6 var(--ui);overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;z-index:20;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.26'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+    a{color:inherit}.skip{position:fixed;left:16px;top:-80px;z-index:100;background:var(--gold);color:var(--on-gold);padding:12px 16px;border-radius:10px}.skip:focus{top:16px}
+    button{font:inherit}.topbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:20px;padding:14px clamp(18px,4vw,64px);background:var(--nav);border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent);backdrop-filter:blur(18px)}
+    .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--display);font-size:22px}.brand svg{width:36px;height:36px;color:var(--gold)}
+    .nav{margin-left:auto;display:flex;gap:4px}.nav a{padding:10px 12px;color:var(--muted);font-size:13px;text-decoration:none;border-radius:999px}.nav a:hover,.nav a:focus-visible{color:var(--ink);background:var(--raised)}
+    .theme{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.theme:hover{border-color:var(--gold)}
+    :focus-visible{outline:2px solid var(--gold);outline-offset:3px}.shell{width:min(1240px,calc(100% - 36px));margin:auto}.section{padding:clamp(72px,10vw,144px) 0;border-top:1px solid var(--line)}
+    .eyebrow{display:flex;align-items:center;gap:12px;margin:0 0 18px;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.eyebrow:before{content:"";width:32px;height:1px;background:currentColor}
+    h1,h2,h3,p{margin-top:0}h1,h2,.display{font-family:var(--display);font-weight:400;letter-spacing:-.035em}h1{font-size:clamp(62px,11vw,154px);line-height:.84;max-width:1000px;margin-bottom:32px}h2{font-size:clamp(46px,7vw,96px);line-height:.95;margin-bottom:28px}h3{font-size:18px;line-height:1.25}.lede{max-width:700px;color:var(--muted);font-size:clamp(18px,2vw,24px);line-height:1.5}.meta{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--subtle)}
+    .hero{min-height:100svh;display:grid;align-items:end;padding:150px 0 72px;position:relative}.hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:48px;align-items:end}.hero h1 em{color:var(--gold);font-weight:400}.hero-mark{position:relative;aspect-ratio:1;display:grid;place-items:center;max-width:470px;justify-self:end}.hero-mark:before{content:"";position:absolute;width:74%;height:74%;border:1px solid var(--line);border-radius:50%;box-shadow:0 0 0 28px color-mix(in srgb,var(--line) 24%,transparent),0 0 0 84px color-mix(in srgb,var(--line) 10%,transparent)}.hero-mark svg{width:62%;color:var(--gold);filter:drop-shadow(0 20px 50px rgba(232,198,128,.12))}.hero-note{display:flex;gap:28px;align-items:center;margin-top:52px}.hero-note .rule{height:1px;flex:1;background:var(--line)}
+    .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,3vw,32px)}.card p:last-child{margin-bottom:0}.card-number{color:var(--gold);font-family:var(--display);font-size:42px;line-height:1;margin-bottom:26px}
+    .quote{padding:clamp(34px,6vw,86px);background:var(--gold);color:var(--on-gold);border-radius:32px;font-family:var(--display);font-size:clamp(32px,5vw,72px);line-height:1.02;letter-spacing:-.04em}.quote small{display:block;margin-top:28px;font:600 11px/1.4 var(--ui);letter-spacing:.18em;text-transform:uppercase}
+    .split-head{display:grid;grid-template-columns:minmax(0,.8fr) minmax(280px,.45fr);gap:48px;align-items:end;margin-bottom:56px}.split-head p{margin-bottom:0;color:var(--muted)}
+    .logo-stage{min-height:460px;display:grid;place-items:center;background:radial-gradient(circle at 50% 31%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 24%),#080a0a;border-radius:30px;overflow:hidden;position:relative}.logo-stage svg{width:min(42%,340px);color:#e8c680}.logo-stage:after{content:"1× DOT CLEAR SPACE";position:absolute;bottom:22px;color:#8d9b95;font-size:10px;letter-spacing:.18em}
+    .rule-list{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden}.rule-row{display:grid;grid-template-columns:128px 1fr;gap:20px;padding:18px 20px;background:var(--surface)}.rule-row strong{color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+    .swatch{min-height:200px;border-radius:20px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid color-mix(in srgb,currentColor 15%,transparent)}.swatch strong{font-family:var(--display);font-size:26px;font-weight:400}.swatch span{font:600 11px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase}
+    .type-spec{padding:30px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:160px 1fr;gap:30px;align-items:baseline}.type-spec .sample{font-family:var(--display);font-size:clamp(40px,6vw,86px);line-height:1}.type-spec .ui-sample{font-family:var(--ui);font-size:clamp(28px,4vw,54px);font-weight:550}.type-spec .ar-sample{font-family:var(--arabic);font-size:clamp(42px,6vw,80px);direction:rtl;text-align:left}
+    .horizon{width:100%;border-radius:28px;border:1px solid var(--line);display:block}.icon-grid{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--line);border-radius:24px;overflow:hidden}.icon-item{min-height:116px;display:grid;place-items:center;gap:8px;padding:16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font-size:11px}.icon-item svg{width:28px;height:28px;color:var(--ink)}
+    .phone-wrap{display:grid;grid-template-columns:minmax(280px,.7fr) minmax(0,1fr);gap:clamp(40px,8vw,110px);align-items:center}.phone{width:min(360px,100%);margin:auto;padding:12px;border-radius:48px;background:#050606;box-shadow:var(--shadow);border:1px solid #384340}.phone-screen{background:#0d1010;color:#f4f1e9;border-radius:38px;overflow:hidden;padding:26px 22px 18px;min-height:660px}.phone-top{display:flex;align-items:center;justify-content:space-between}.mini-mark{width:42px;height:42px;color:#e8c680}.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #384340;border-radius:999px;color:#b3bdb7;font-size:11px}.next-card{position:relative;margin:24px 0 18px;padding:24px;border:1px solid #384340;border-radius:26px;background:linear-gradient(145deg,#1d2423,#111716);overflow:hidden}.next-card:after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:#e8c680;filter:blur(80px);opacity:.09;right:-40px;top:-60px}.count{font-family:var(--display);font-size:64px;line-height:1;letter-spacing:-.05em;color:#e8c680}.progress{height:5px;background:#293531;border-radius:99px;overflow:hidden;margin-top:22px}.progress span{display:block;width:72%;height:100%;background:#10b981}.prayer{display:grid;grid-template-columns:1fr auto;align-items:center;padding:11px 12px;border-radius:12px;color:#b3bdb7}.prayer.active{background:#1d2423;color:#e8c680;box-shadow:inset 3px 0 #e8c680}.prayer time{font-variant-numeric:tabular-nums}.bottom-nav{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;border-top:1px solid #293531;padding-top:13px}.bottom-nav span{text-align:center;color:#8d9b95;font-size:10px}.bottom-nav span:first-child{color:#e8c680}
+    .component-stack{display:grid;gap:16px}.component{padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}.buttons{display:flex;flex-wrap:wrap;gap:12px}.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid transparent;background:var(--gold);color:var(--on-gold);font-weight:700}.btn.secondary{background:var(--raised);color:var(--ink);border-color:var(--line)}.btn.ghost{background:transparent;color:var(--gold)}.status{display:flex;align-items:center;gap:10px}.status:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--emerald);box-shadow:0 0 0 4px color-mix(in srgb,var(--emerald) 15%,transparent)}
+    .motion-line{height:86px;display:flex;align-items:center;gap:2px}.motion-line i{display:block;height:22px;background:var(--gold);border-radius:4px;transform-origin:center}.motion-line.play i{animation:pulse 970ms ease both}.motion-line i:nth-child(1){width:44%}.motion-line i:nth-child(2),.motion-line i:nth-child(4){width:13%;opacity:.2}.motion-line i:nth-child(3),.motion-line i:nth-child(5){width:12%}.motion-line i:nth-child(6){width:12%}.play-motion{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+    @keyframes pulse{0%{opacity:.28;transform:scaleY(.45)}35%{opacity:1;transform:scaleY(1.7)}100%{opacity:.65;transform:scaleY(1)}}
+    .do-dont{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.do,.dont{padding:26px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}.do h3{color:var(--emerald)}.dont h3{color:var(--error)}.checklist{counter-reset:item;display:grid;gap:0}.check{counter-increment:item;display:grid;grid-template-columns:54px 1fr;gap:16px;padding:22px 0;border-top:1px solid var(--line)}.check:before{content:counter(item,decimal-leading-zero);font-family:var(--display);font-size:26px;color:var(--gold)}
+    footer{padding:60px 0 90px;border-top:1px solid var(--line)}footer .foot{display:flex;justify-content:space-between;align-items:end;gap:24px}.foot-mark{width:68px;color:var(--gold)}
+    @media(max-width:900px){.nav{display:none}.hero-grid,.split-head,.phone-wrap{grid-template-columns:1fr}.hero-mark{justify-self:center;width:min(84vw,420px);order:-1}.grid-3{grid-template-columns:1fr}.grid-4{grid-template-columns:repeat(2,1fr)}.icon-grid{grid-template-columns:repeat(4,1fr)}.hero{align-items:center}.type-spec{grid-template-columns:1fr;gap:8px}}
+    @media(max-width:600px){.shell{width:min(100% - 24px,1240px)}.grid-2,.do-dont{grid-template-columns:1fr}.grid-4{grid-template-columns:1fr}.icon-grid{grid-template-columns:repeat(3,1fr)}.rule-row{grid-template-columns:1fr;gap:4px}.hero-note{align-items:flex-start}.section{padding:76px 0}.topbar{padding:10px 14px}h1{font-size:62px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Noon brand system home">
+      <svg aria-hidden="true" viewBox="0 0 104 104"><path fill="currentColor" d="M12 45C19 61 32 75 51 75c21 0 37-18 41-44-5 16-19 29-40 31-17 2-30-5-40-17Z"/><circle fill="currentColor" cx="53" cy="24" r="7"/></svg>
+      <span>Noon <small class="meta">2.0</small></span>
+    </a>
+    <nav class="nav" aria-label="Guide sections"><a href="#identity">Identity</a><a href="#color">Colour</a><a href="#type">Type</a><a href="#system">System</a><a href="#access">Standards</a></nav>
+    <button class="theme" id="theme" type="button" aria-label="Switch to light theme" title="Toggle theme">◐</button>
+  </header>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="shell hero-grid">
+        <div>
+          <p class="eyebrow">Brand system · 2026</p>
+          <h1>Time, felt.<br><em>Faith, remembered.</em></h1>
+          <p class="lede">A calm instrument for sacred time—precise enough to trust, restrained enough to disappear.</p>
+          <div class="hero-note"><span class="meta">Prayer, quietly present</span><span class="rule"></span><span class="meta">Android · Wear OS</span></div>
+        </div>
+        <div class="hero-mark" aria-hidden="true"><svg viewBox="0 0 104 104"><path fill="currentColor" d="M12 45C19 61 32 75 51 75c21 0 37-18 41-44-5 16-19 29-40 31-17 2-30-5-40-17Z"/><circle fill="currentColor" cx="53" cy="24" r="7"/></svg></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">01 · Foundation</p><h2>Quiet precision,<br>sacred restraint.</h2></div><p>Noon borrows the composure of a fine timepiece and the warmth of a printed almanac—never the urgency of a productivity dashboard.</p></div>
+        <div class="grid-3">
+          <article class="card"><div class="card-number">01</div><h3>Quiet precision</h3><p>Time, source and freshness are legible at a glance. Precision earns trust; ornament never competes with it.</p></article>
+          <article class="card"><div class="card-number">02</div><h3>Tactile presence</h3><p>Distinct wrist rhythms communicate before, at and after prayer without demanding the screen.</p></article>
+          <article class="card"><div class="card-number">03</div><h3>Atmospheric duality</h3><p>Warm paper by day, obsidian by night. Function stays familiar while ambience follows the sky.</p></article>
+        </div>
+        <div style="height:18px"></div>
+        <div class="quote">“A prayer companion should feel present, not persistent.”<small>Voice principle · concise, factual, non-judgmental</small></div>
+      </div>
+    </section>
+
+    <section class="section" id="identity">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">02 · Identity</p><h2>A horizon held<br>inside one letter.</h2></div><p>The nūn bowl becomes a rising landscape; the dot becomes the zenith. The geometry is ownable, scalable and independent of fonts.</p></div>
+        <div class="grid-2">
+          <div class="logo-stage"><svg role="img" aria-label="Noon mark" viewBox="0 0 104 104"><path fill="currentColor" d="M12 45C19 61 32 75 51 75c21 0 37-18 41-44-5 16-19 29-40 31-17 2-30-5-40-17Z"/><circle fill="currentColor" cx="53" cy="24" r="7"/></svg></div>
+          <div>
+            <div class="rule-list">
+              <div class="rule-row"><strong>Clear space</strong><span>One dot diameter on every side.</span></div>
+              <div class="rule-row"><strong>Minimum</strong><span>24dp mark · 100dp lockup.</span></div>
+              <div class="rule-row"><strong>Dark use</strong><span>Zenith Gold on Obsidian or OLED Black.</span></div>
+              <div class="rule-row"><strong>Light use</strong><span>Forest Ink on Warm Paper.</span></div>
+              <div class="rule-row"><strong>RTL</strong><span>Never mirror the mark, ridge or celestial path.</span></div>
+            </div>
+            <p class="meta" style="margin-top:22px">Qualified calligraphic and trademark review required before release.</p>
+          </div>
+        </div>
+        <div style="height:64px"></div>
+        <div class="do-dont">
+          <article class="do"><h3>Do</h3><p>Use one colour, generous space and calm surfaces. Preserve exact proportions and keep the dot intact.</p></article>
+          <article class="dont"><h3>Don’t</h3><p>Mirror, outline, bevel, stretch, shadow, gradient-fill or place the mark over detailed photography.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="color">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">03 · Colour</p><h2>Gold for attention.<br>Emerald for trust.</h2></div><p>Colour has a job. Gold identifies brand, next event and primary action. Emerald identifies verified status or progress—always with text or an icon.</p></div>
+        <div class="grid-4">
+          <div class="swatch" style="background:#0d1010;color:#f4f1e9"><strong>Obsidian</strong><span>#0D1010 · Canvas</span></div>
+          <div class="swatch" style="background:#e8c680;color:#241c0d"><strong>Zenith Gold</strong><span>#E8C680 · Primary</span></div>
+          <div class="swatch" style="background:#10b981;color:#06271c"><strong>Emerald</strong><span>#10B981 · Verified</span></div>
+          <div class="swatch" style="background:#f7f5ef;color:#15231e"><strong>Warm Paper</strong><span>#F7F5EF · Light</span></div>
+        </div>
+        <div style="height:14px"></div>
+        <div class="grid-4">
+          <div class="swatch" style="background:#151a1a;color:#f4f1e9"><strong>Deep Surface</strong><span>#151A1A</span></div>
+          <div class="swatch" style="background:#25372f;color:#f4f1e9"><strong>Horizon Moss</strong><span>#25372F</span></div>
+          <div class="swatch" style="background:#0a0f1f;color:#dce6f5"><strong>Twilight</strong><span>#0A0F1F</span></div>
+          <div class="swatch" style="background:#dce6f5;color:#15231e"><strong>Pearl Night</strong><span>#DCE6F5</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="type">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">04 · Typography</p><h2>Editorial warmth.<br>Instrument clarity.</h2></div><p>Serif brings reflection to brand moments. Native sans-serif keeps the product dependable. Arabic uses its own considered families, never a forced Latin analogy.</p></div>
+        <div class="type-spec"><span class="meta">Display · Native serif</span><div class="sample">The hour approaches.</div></div>
+        <div class="type-spec"><span class="meta">Interface · Native sans</span><div class="ui-sample">Zohor in 41 minutes</div></div>
+        <div class="type-spec"><span class="meta">Arabic · Naskh</span><div class="ar-sample" lang="ar">الصلاة حاضرة بهدوء</div></div>
+        <div class="type-spec"><span class="meta">Numerals · Tabular</span><div class="ui-sample" style="font-variant-numeric:tabular-nums">05:58 · 13:11 · 19:42</div></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">05 · Atmosphere</p><h2>The sky changes.<br>The system doesn’t.</h2></div><p>Day and night shift illustration and launch ambience, not control semantics. Gold remains the functional accent across both.</p></div>
+        <div class="grid-2"><img class="horizon" src="assets/noon-horizon-day.svg" alt="Abstract day horizon with a gold sun"><img class="horizon" src="assets/noon-horizon-night.svg" alt="Abstract night horizon with a pearl crescent"></div>
+        <div class="do-dont" style="margin-top:18px"><article class="do"><h3>Art direction</h3><p>Topographic silhouettes, celestial restraint, ink-like curves and material light.</p></article><article class="dont"><h3>Avoid</h3><p>Literal mosque clip-art, ornamental overload, repeating sacred text and generic geometric wallpaper.</p></article></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">06 · Iconography</p><h2>One line weight.<br>One visual voice.</h2></div><p>Every icon uses a 24×24 grid, rounded 1.75 strokes and currentColor. Small display does not mean small touch target.</p></div>
+        <div class="icon-grid" aria-label="Icon sample">
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#fajr"/></svg><span>Fajr</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#dhuhr"/></svg><span>Dhuhr</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#maghrib"/></svg><span>Maghrib</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#isha"/></svg><span>Isha</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#haptics"/></svg><span>Haptics</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#watch"/></svg><span>Watch</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#location"/></svg><span>Location</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#sync"/></svg><span>Sync</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#verified"/></svg><span>Verified</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#calendar"/></svg><span>Calendar</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#tiles"/></svg><span>Tiles</span></div>
+          <div class="icon-item"><svg aria-hidden="true"><use href="assets/noon-icons.svg#complication"/></svg><span>Complication</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="system">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">07 · Product language</p><h2>Designed for<br>the next glance.</h2></div><p>The product hierarchy is deliberately singular: what is next, when it begins, how long remains and why the schedule can be trusted.</p></div>
+        <div class="phone-wrap">
+          <div class="phone" aria-label="Noon schedule screen concept">
+            <div class="phone-screen">
+              <div class="phone-top"><svg class="mini-mark" aria-hidden="true" viewBox="0 0 104 104"><path fill="currentColor" d="M12 45C19 61 32 75 51 75c21 0 37-18 41-44-5 16-19 29-40 31-17 2-30-5-40-17Z"/><circle fill="currentColor" cx="53" cy="24" r="7"/></svg><span class="chip"><span style="color:#10b981">●</span> PNG01 · JAKIM</span></div>
+              <p style="margin:18px 0 0;color:#b3bdb7;font-size:12px">12 Jumadilakhir 1448</p><p style="margin:0;color:#8d9b95;font-size:11px">Thursday, 3 December</p>
+              <div class="next-card"><p class="meta" style="color:#b3bdb7">Next · Zohor</p><div class="count">41 min</div><p style="margin:8px 0 0">13:11</p><div class="progress"><span></span></div></div>
+              <div class="prayer"><span>Subuh</span><time>05:58</time></div><div class="prayer"><span>Syuruk</span><time>07:12</time></div><div class="prayer active"><span>Zohor <small style="display:block;color:#b3bdb7">Next prayer</small></span><time>13:11</time></div><div class="prayer"><span>Asar</span><time>16:35</time></div><div class="prayer"><span>Maghrib</span><time>19:08</time></div><div class="prayer"><span>Isyak</span><time>20:21</time></div>
+              <div class="bottom-nav"><span>Schedule</span><span>Alerts</span><span>Settings</span></div>
+            </div>
+          </div>
+          <div class="component-stack">
+            <article class="component"><p class="meta">Action hierarchy</p><div class="buttons"><button class="btn">Use my location</button><button class="btn secondary">Choose zone</button><button class="btn ghost">Not now</button></div></article>
+            <article class="component"><p class="meta">Trust status</p><p class="status"><strong>Official · JAKIM</strong></p><p style="color:var(--muted);margin:0">Cached and valid through 31 December</p></article>
+            <article class="component"><p class="meta">State model</p><p style="margin-bottom:8px"><strong>Source and freshness are independent.</strong></p><p style="color:var(--muted);margin:0">Never inherit an official badge onto calculated fallback times; never present expired data as verified.</p></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">08 · Motion & haptics</p><h2>Movement with<br>a reason.</h2></div><p>Motion clarifies entry, exit and state change. Haptics communicate prayer stages with three distinct 970ms rhythms.</p></div>
+        <div class="grid-3">
+          <article class="card"><p class="meta">Pre-prayer · 970ms</p><div class="motion-line" data-wave><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="play-motion" type="button">Play visual rhythm</button></article>
+          <article class="card"><p class="meta">Waktu · 970ms</p><div class="motion-line" data-wave><i style="width:12%"></i><i></i><i style="width:44%"></i><i></i><i style="width:12%"></i><i></i></div><button class="play-motion" type="button">Play visual rhythm</button></article>
+          <article class="card"><p class="meta">Post-prayer · 970ms</p><div class="motion-line" data-wave><i style="width:12%"></i><i></i><i style="width:12%"></i><i></i><i style="width:44%"></i><i></i></div><button class="play-motion" type="button">Play visual rhythm</button></article>
+        </div>
+        <p class="meta" style="margin-top:22px">Browser preview is visual only · real waveforms require physical Wear OS testing.</p>
+      </div>
+    </section>
+
+    <section class="section" id="access">
+      <div class="shell">
+        <div class="split-head"><div><p class="eyebrow">09 · Standards</p><h2>Calm must still<br>be accessible.</h2></div><p>Restraint is not an excuse for low contrast, tiny controls or hidden status. Noon remains clear across themes, motion preferences, RTL and round watch sizes.</p></div>
+        <div class="checklist">
+          <div class="check"><div><h3>Contrast</h3><p>Meet WCAG AA for text and 3:1 for controls/focus against adjacent colours.</p></div></div>
+          <div class="check"><div><h3>Touch & focus</h3><p>Minimum 48dp targets; visible keyboard focus; native modal focus management.</p></div></div>
+          <div class="check"><div><h3>Semantics</h3><p>Read prayer rows as a unit and pair every status colour with explicit text or icon.</p></div></div>
+          <div class="check"><div><h3>RTL & localization</h3><p>Use start/end properties, isolate numeric times and never mirror the mark or celestial semantics.</p></div></div>
+          <div class="check"><div><h3>Wear OS</h3><p>Test 192, 225 and 240dp round faces, font scaling, ambient mode, burn-in and hardware haptics.</p></div></div>
+          <div class="check"><div><h3>Sacred content</h3><p>Never use Qur’anic text as wallpaper or decoration. Obtain qualified content and calligraphic review.</p></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="shell foot"><div><p class="eyebrow">Noon Brand System 2.0</p><p class="lede" style="margin:0">Prayer, quietly present.</p></div><svg class="foot-mark" aria-hidden="true" viewBox="0 0 104 104"><path fill="currentColor" d="M12 45C19 61 32 75 51 75c21 0 37-18 41-44-5 16-19 29-40 31-17 2-30-5-40-17Z"/><circle fill="currentColor" cx="53" cy="24" r="7"/></svg></div></footer>
+  <script>
+    const root=document.documentElement,theme=document.getElementById('theme');
+    theme.addEventListener('click',()=>{const next=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=next;theme.setAttribute('aria-label',`Switch to ${next==='dark'?'light':'dark'} theme`)});
+    document.querySelectorAll('.play-motion').forEach(button=>button.addEventListener('click',()=>{const wave=button.previousElementSibling;wave.classList.remove('play');void wave.offsetWidth;wave.classList.add('play')}));
+  </script>
+</body>
+</html>

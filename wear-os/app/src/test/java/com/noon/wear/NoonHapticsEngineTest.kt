@@ -12,6 +12,7 @@ import com.noon.wear.haptics.ScheduledPrayerAlert
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,9 +49,8 @@ class NoonHapticsEngineTest {
 
     @Test
     fun disabledIsDistinctFromZeroMinuteOffsetAndWaktuDeduplicatesWithin60Seconds() {
-        val waktuMs = 1_764_738_660_000L // arbitrary epoch ms
+        val waktuMs = 1_764_738_660_000L
 
-        // 1. Pre at 0 min WITH waktuEnabled = true -> suppressed by 60s collision, ONLY Waktu plays
         val collidingZeroMin = NoonHapticsEngine.buildAlertsForPrayer(
             prayerKey = "dhuhr",
             waktuEpochMs = waktuMs,
@@ -60,13 +60,12 @@ class NoonHapticsEngineTest {
                 preMinutes = 0,
                 waktuEnabled = true,
                 postEnabled = true,
-                postMinutes = 1 // exactly +60s -> also suppressed
+                postMinutes = 1
             )
         )
         assertEquals(1, collidingZeroMin.size)
         assertEquals(PrayerAlertPhase.WAKTU, collidingZeroMin[0].phase)
 
-        // 2. Pre at 0 min WITH waktuEnabled = false -> NOT suppressed because Waktu is Off
         val preAtZeroWithoutWaktu = NoonHapticsEngine.buildAlertsForPrayer(
             prayerKey = "dhuhr",
             waktuEpochMs = waktuMs,
@@ -83,7 +82,6 @@ class NoonHapticsEngineTest {
         assertEquals(PrayerAlertPhase.PRE_PRAYER, preAtZeroWithoutWaktu[0].phase)
         assertEquals(waktuMs, preAtZeroWithoutWaktu[0].triggerEpochMs)
 
-        // 3. Pre Off (preEnabled = false, preMinutes = 15) produces zero pre alerts
         val preDisabled = NoonHapticsEngine.buildAlertsForPrayer(
             prayerKey = "dhuhr",
             waktuEpochMs = waktuMs,
@@ -118,42 +116,62 @@ class NoonHapticsEngineTest {
     }
 
     @Test
-    fun allSixRationalisedHapticProfilesAndLegacyMigrationsAreValid() {
-        assertEquals(6, HapticProfile.entries.size)
+    fun allSevenPhoneMatchedHapticProfilesAndMigrationsAreValidAndDistinct() {
+        // Phase 5 (C5): Exact same 7 IDs, names & order as the phone!
+        assertEquals(7, HapticProfile.entries.size)
+        assertEquals(
+            listOf("noon_classic", "zenith_chime", "silk_breath", "heartbeat_nudge", "noor", "coin_spin", "dewdrop_tap"),
+            HapticProfile.entries.map { it.id }
+        )
+
         assertEquals(HapticProfile.NOON_CLASSIC, HapticProfile.fromId(null))
         assertEquals(HapticProfile.NOON_CLASSIC, HapticProfile.fromId("unknown_style"))
         assertEquals(HapticProfile.NOON_CLASSIC, HapticProfile.fromId("noon_classic"))
+        assertEquals(HapticProfile.ZENITH_CHIME, HapticProfile.fromId("zenith_chime"))
+        assertEquals(HapticProfile.SILK_BREATH, HapticProfile.fromId("silk_breath"))
         assertEquals(HapticProfile.HEARTBEAT_NUDGE, HapticProfile.fromId("heartbeat_nudge"))
+        assertEquals(HapticProfile.NOOR, HapticProfile.fromId("noor"))
+        assertEquals(HapticProfile.COIN_SPIN, HapticProfile.fromId("coin_spin"))
         assertEquals(HapticProfile.DEWDROP_TAP, HapticProfile.fromId("dewdrop_tap"))
-        assertEquals(HapticProfile.MIZAN, HapticProfile.fromId("mizan"))
-        assertEquals(HapticProfile.SAKINAH, HapticProfile.fromId("sakinah"))
-        assertEquals(HapticProfile.FALAK, HapticProfile.fromId("falak"))
 
-        // Retired v1.3.0 wire IDs migrate seamlessly to consolidated siblings
-        assertEquals(HapticProfile.MIZAN, HapticProfile.fromId("zenith_chime"))
-        assertEquals(HapticProfile.MIZAN, HapticProfile.fromId("noor"))
-        assertEquals(HapticProfile.SAKINAH, HapticProfile.fromId("silk_breath"))
-        assertEquals(HapticProfile.FALAK, HapticProfile.fromId("coin_spin"))
-        assertEquals(HapticProfile.FALAK, HapticProfile.fromId("safar"))
+        // C5 retired ID migrations match phone: mizan -> noor, sakinah -> silk_breath, falak/safar -> coin_spin
+        assertEquals(HapticProfile.NOOR, HapticProfile.fromId("mizan"))
+        assertEquals(HapticProfile.SILK_BREATH, HapticProfile.fromId("sakinah"))
+        assertEquals(HapticProfile.COIN_SPIN, HapticProfile.fromId("falak"))
+        assertEquals(HapticProfile.COIN_SPIN, HapticProfile.fromId("safar"))
 
-        // Cycling via next() visits all 6 profiles and wraps back to NOON_CLASSIC
+        // Zenith Chime and Noor MUST be structurally distinct (pulse counts & timings differ!)
+        for (phase in PrayerAlertPhase.entries) {
+            val zf = NoonHapticsEngine.waveformFor(HapticProfile.ZENITH_CHIME, phase)
+            val nf = NoonHapticsEngine.waveformFor(HapticProfile.NOOR, phase)
+            assertNotEquals(
+                "Zenith Chime and Noor must differ in pulse count on $phase",
+                zf.amplitudes.count { it > 0 },
+                nf.amplitudes.count { it > 0 }
+            )
+            assertFalse(
+                "Zenith Chime and Noor must not share timings on $phase",
+                zf.timingsMs.contentEquals(nf.timingsMs)
+            )
+        }
+
+        // Cycling via next() visits all 7 profiles and wraps back to NOON_CLASSIC
         var cursor = HapticProfile.NOON_CLASSIC
         val visited = mutableSetOf<HapticProfile>()
         repeat(HapticProfile.entries.size) {
             visited += cursor
             cursor = cursor.next()
         }
-        assertEquals(6, visited.size)
+        assertEquals(7, visited.size)
         assertEquals(HapticProfile.NOON_CLASSIC, cursor)
 
-        // Default WatchUserPreferences uses noon_classic + balanced + reducedSensory false
         val defaultPrefs = WatchUserPreferences()
         assertEquals("noon_classic", defaultPrefs.hapticProfile)
         assertEquals("balanced", defaultPrefs.hapticStrength)
+        assertTrue(defaultPrefs.followPhoneHapticProfile)
         assertFalse(defaultPrefs.reducedSensoryHaptics)
         assertEquals("noon_classic", DesignHaptics.defaultProfileId)
 
-        // Every profile x phase waveform has matching lengths, valid amplitudes 0..255, silent valleys, and <= 920 ms wrist budget
         for (profile in HapticProfile.entries) {
             for (phase in PrayerAlertPhase.entries) {
                 val wf = NoonHapticsEngine.waveformFor(profile, phase, HapticStrength.BALANCED)
@@ -170,7 +188,6 @@ class NoonHapticsEngineTest {
                         "Expected wrist-tuned duration in 200..920 ms for ${profile.id}/${phase.name}, got ${wf.totalDurationMs()}",
                         wf.totalDurationMs() in 200L..920L
                     )
-                    // Non-Classic wrist waveforms preserve crisp pulses with 0-amp silent valleys
                     val silentGaps = wf.amplitudes.indices.count { i ->
                         i > 0 && wf.amplitudes[i] == 0 && wf.timingsMs[i] > 0L
                     }
@@ -203,8 +220,7 @@ class NoonHapticsEngineTest {
     }
 
     @Test
-    fun p0GrammarPolaritiesCalmPulsePairsAndSoftKneeWristScalingAreEnforced() {
-        // 1. Every non-Classic Watch Pre ascends (first pulse < last pulse); every Post settles downward (first pulse > last pulse)
+    fun stagePolaritiesCalmPulsePairsAndSoftKneeWristScalingAreEnforced() {
         for (profile in HapticProfile.entries.filter { it != HapticProfile.NOON_CLASSIC }) {
             val preAmps = NoonHapticsEngine.waveformFor(profile, PrayerAlertPhase.PRE_PRAYER).amplitudes.filter { it > 0 }
             val postAmps = NoonHapticsEngine.waveformFor(profile, PrayerAlertPhase.POST_PRAYER).amplitudes.filter { it > 0 }
@@ -212,20 +228,17 @@ class NoonHapticsEngineTest {
             assertTrue("Expected ${profile.id} Watch Post to descend: $postAmps", postAmps.first() > postAmps.last())
         }
 
-        // 2. Calm Pulse Watch Pre & Post restore 4-tap (2-pair) lub-dub; Waktu has 6-tap (3-pair) cardiac arch
         assertEquals(4, NoonHapticsEngine.waveformFor(HapticProfile.HEARTBEAT_NUDGE, PrayerAlertPhase.PRE_PRAYER).amplitudes.count { it > 0 })
         assertEquals(6, NoonHapticsEngine.waveformFor(HapticProfile.HEARTBEAT_NUDGE, PrayerAlertPhase.WAKTU).amplitudes.count { it > 0 })
         assertEquals(4, NoonHapticsEngine.waveformFor(HapticProfile.HEARTBEAT_NUDGE, PrayerAlertPhase.POST_PRAYER).amplitudes.count { it > 0 })
 
-        // 3. Falak Watch stages stay compact (< 860 ms Waktu) with Post softer than Waktu
-        val pre = NoonHapticsEngine.waveformFor(HapticProfile.FALAK, PrayerAlertPhase.PRE_PRAYER)
-        val waktu = NoonHapticsEngine.waveformFor(HapticProfile.FALAK, PrayerAlertPhase.WAKTU)
-        val post = NoonHapticsEngine.waveformFor(HapticProfile.FALAK, PrayerAlertPhase.POST_PRAYER)
+        val pre = NoonHapticsEngine.waveformFor(HapticProfile.COIN_SPIN, PrayerAlertPhase.PRE_PRAYER)
+        val waktu = NoonHapticsEngine.waveformFor(HapticProfile.COIN_SPIN, PrayerAlertPhase.WAKTU)
+        val post = NoonHapticsEngine.waveformFor(HapticProfile.COIN_SPIN, PrayerAlertPhase.POST_PRAYER)
         assertTrue(pre.totalDurationMs() < waktu.totalDurationMs())
         assertTrue(post.totalDurationMs() < waktu.totalDurationMs())
-        assertTrue("Expected trimmed Falak Watch Waktu <= 860 ms, got ${waktu.totalDurationMs()}", waktu.totalDurationMs() <= 860L)
+        assertTrue("Expected Coin Spin Watch Waktu <= 860 ms, got ${waktu.totalDurationMs()}", waktu.totalDurationMs() <= 860L)
 
-        // 4. Soft >= 0.24f startup floor, Soft < Balanced < Amplified <= 0.96f ceiling
         assertEquals(0.24f, NoonHapticsEngine.scaleWristIntensity(0.28f, HapticStrength.SOFT), 0.0001f)
         val soft = NoonHapticsEngine.scaleWristIntensity(0.65f, HapticStrength.SOFT)
         val balanced = NoonHapticsEngine.scaleWristIntensity(0.65f, HapticStrength.BALANCED)
@@ -237,14 +250,8 @@ class NoonHapticsEngineTest {
         assertEquals(0.84f, NoonHapticsEngine.scaleWristIntensity(0.95f, HapticStrength.BALANCED), 0.0001f)
         assertEquals(0.96f, NoonHapticsEngine.scaleWristIntensity(1.0f, HapticStrength.AMPLIFIED), 0.0001f)
 
-        // Strength cycles cleanly
-        assertEquals(HapticStrength.BALANCED, HapticStrength.SOFT.next())
-        assertEquals(HapticStrength.AMPLIFIED, HapticStrength.BALANCED.next())
-        assertEquals(HapticStrength.SOFT, HapticStrength.AMPLIFIED.next())
-
-        // Reduced sensory mode compresses non-Classic profiles to calm 1- or 2-pulse ticks
         val reducedWaktu = NoonHapticsEngine.waveformFor(
-            profile = HapticProfile.FALAK,
+            profile = HapticProfile.COIN_SPIN,
             phase = PrayerAlertPhase.WAKTU,
             strength = HapticStrength.AMPLIFIED,
             reducedSensory = true

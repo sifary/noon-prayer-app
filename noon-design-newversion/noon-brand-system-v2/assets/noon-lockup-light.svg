@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" role="img" aria-labelledby="title desc">
+  <title id="title">Noon light lockup</title>
+  <desc id="desc">Forest ink Noon mark and wordmark on warm paper.</desc>
+  <rect width="420" height="120" rx="24" fill="#F7F5EF"/>
+  <g fill="#15231E" transform="translate(22 8)">
+    <path d="M12 45C19 61 32 75 51 75c21 0 37-18 41-44-5 16-19 29-40 31-17 2-30-5-40-17Z"/>
+    <circle cx="53" cy="24" r="7"/>
+  </g>
+  <text x="132" y="60" fill="#15231E" font-family="Iowan Old Style, Palatino Linotype, Georgia, serif" font-size="40" letter-spacing="1">Noon</text>
+  <text x="134" y="84" fill="#45574F" font-family="Aptos, Segoe UI, sans-serif" font-size="12" letter-spacing="2.3">PRAYER, QUIETLY PRESENT</text>
+</svg>

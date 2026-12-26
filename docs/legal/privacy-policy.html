@@ -219,9 +219,11 @@
           advertisers or third-party trackers.
         </li>
         <li>
-          <strong>Zero Watch GPS Polling:</strong> The Noon Wear OS app does not request location permissions and never
-          polls GPS on your watch. It receives cached 30-day prayer schedules passively from your paired phone over
-          Bluetooth using Android's Wearable Data Layer API.
+          <strong>Foreground-Only Approximate Watch Location:</strong> The Noon Wear OS app requests only approximate
+          foreground location (<code>ACCESS_COARSE_LOCATION</code>) and checks it strictly when you open the Noon watch
+          app or Qibla (at most once per hour) or tap <em>Location</em> — never in the background and never precise GPS.
+          Malaysian zones resolve offline on the watch using the bundled district map. If your watch has 4 days or fewer
+          of cached timetables left, it can fetch the updated zone schedule directly over HTTPS.
         </li>
         <li>
           <strong>On-Device Preferences:</strong> Prayer naming presets, Hijri rollover/offset preferences, and per-prayer
@@ -254,10 +256,11 @@
     <section>
       <h2>4. Permissions Explained</h2>
       <ul>
-        <li><code>ACCESS_COARSE_LOCATION</code> (Phone, optional): Detect your official prayer zone when requested.</li>
+        <li><code>ACCESS_COARSE_LOCATION</code> (Phone &amp; Watch, optional): Detect your official prayer zone strictly in the foreground when you open Noon or tap Location (zero background location).</li>
+        <li><code>INTERNET</code> (Phone &amp; Watch): Download 30-day prayer timetables from Noon's API by zone code when cached days run low.</li>
         <li><code>VIBRATE</code> (Phone &amp; Watch): Play Noon's curated tactile prayer vibration rhythms directly on your device motor without relying on loud adhan audio.</li>
         <li><code>SCHEDULE_EXACT_ALARM</code> (Phone &amp; Watch): Trigger timely prayer nudges when granted by you. If denied, Noon continues functioning using battery-friendly inexact reminders.</li>
-        <li><code>POST_NOTIFICATIONS</code> (Phone, optional): Display the quiet live countdown timer notification and visual prayer nudges on Android 13+.</li>
+        <li><code>POST_NOTIFICATIONS</code> (Phone &amp; Watch, optional): Display the quiet live countdown timer notification on phone and brief prayer alert banners on phone and watch.</li>
         <li><code>RECEIVE_BOOT_COMPLETED</code> &amp; <code>WAKE_LOCK</code> (Phone &amp; Watch): Re-chain the single next scheduled prayer nudge and restore the live countdown timer after a reboot, and allow brief custom waveforms to finish cleanly while the screen is locked.</li>
       </ul>
     </section>
