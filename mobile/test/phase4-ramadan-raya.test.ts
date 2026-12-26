@@ -201,12 +201,12 @@ describe("Phase 4: Ramadan & Raya Lifecycle, Tarikh Raya, 30 Reflections & Easte
     assert.equal(raya9Mar.syawalDay, 1);
   });
 
-  it("ships 30 original Malay reflections all flagged needsReview: true with zero verse/hadith/Lailatul Qadar claims and synced Android JSON", () => {
+  it("ships all 30 author-approved 4-language reflections with needsReview: false, zero verse/hadith/specific-night claims, and 1:1 synced Android JSON", () => {
     assert.equal(RAMADAN_REFLECTIONS_1448.length, 30);
     assert.equal(
       findUnreviewedRamadanReflections().length,
-      30,
-      "All 30 reflections must stay marked needsReview: true until human approval"
+      0,
+      "All 30 approved reflections must have needsReview: false"
     );
 
     // Day 30 is used on day 29 in a 29-day Ramadan
@@ -214,12 +214,29 @@ describe("Phase 4: Ramadan & Raya Lifecycle, Tarikh Raya, 30 Reflections & Easte
     assert.equal(d29Short?.day, 30);
     assert.equal(d29Short?.surahRef, "Ali 'Imran 3:8");
 
+    // Verify approved Day 24 (Al-Qadr 97:5) and Day 27 (Ali 'Imran 3:133) mapping from Excel
+    assert.equal(resolveRamadanReflectionEntry(24)?.surahRef, "Al-Qadr 97:5");
+    assert.equal(resolveRamadanReflectionEntry(27)?.surahRef, "Ali 'Imran 3:133");
+
     for (const r of RAMADAN_REFLECTIONS_1448) {
-      assert.ok(r.subuhMs.startsWith("Renungan · "), `Day ${r.day} Subuh must be labelled Renungan`);
-      assert.ok(r.maghribMs.startsWith("Renungan · "), `Day ${r.day} Maghrib must be labelled Renungan`);
-      assert.equal(r.subuhEn, null, "Non-Malay translations must wait for human approval of Malay copy");
-      assert.doesNotMatch(r.subuhMs + " " + r.maghribMs, /lailatul qadar/i);
-      assert.doesNotMatch(r.subuhMs + " " + r.maghribMs, /[\u0600-\u06FF]/, "Zero Arabic verse quotes");
+      assert.equal(r.needsReview, false, `Day ${r.day} should be approved`);
+      assert.ok(r.subuhMs.startsWith(`Renungan · ${r.surahRef} — `), `Day ${r.day} Subuh ms label`);
+      assert.ok(r.maghribMs.startsWith(`Renungan · ${r.surahRef} — `), `Day ${r.day} Maghrib ms label`);
+      assert.ok(r.subuhId.startsWith(`Renungan · ${r.surahRefId} — `), `Day ${r.day} Subuh id label`);
+      assert.ok(r.maghribId.startsWith(`Renungan · ${r.surahRefId} — `), `Day ${r.day} Maghrib id label`);
+      assert.ok(r.subuhEn.startsWith(`Reflection · ${r.surahRefEn} — `), `Day ${r.day} Subuh en label`);
+      assert.ok(r.maghribEn.startsWith(`Reflection · ${r.surahRefEn} — `), `Day ${r.day} Maghrib en label`);
+      assert.ok(r.subuhAr.startsWith(`تأمل · ${r.surahRefAr} — `), `Day ${r.day} Subuh ar label`);
+      assert.ok(r.maghribAr.startsWith(`تأمل · ${r.surahRefAr} — `), `Day ${r.day} Maghrib ar label`);
+
+      const allNonAr = [r.subuhMs, r.maghribMs, r.subuhId, r.maghribId, r.subuhEn, r.maghribEn].join(" ");
+      assert.doesNotMatch(allNonAr, /[\u0600-\u06FF]/, "Zero Arabic verse quotes inside non-Arabic reflections");
+      const allText = `${allNonAr} ${r.subuhAr} ${r.maghribAr}`;
+      assert.doesNotMatch(
+        allText,
+        /malam ini lailatul|tonight is laylat|الليلة ليلة القدر|malam ke-27/i,
+        "Never claim which specific night is Lailatul Qadar"
+      );
     }
 
     // Verify synced Android JSON asset matches TS 1:1
@@ -230,8 +247,9 @@ describe("Phase 4: Ramadan & Raya Lifecycle, Tarikh Raya, 30 Reflections & Easte
       ),
       "utf8"
     );
-    const parsed = JSON.parse(assetRaw) as { entries: unknown[] };
+    const parsed = JSON.parse(assetRaw) as { entries: typeof RAMADAN_REFLECTIONS_1448 };
     assert.equal(parsed.entries.length, 30);
+    assert.deepEqual(parsed.entries, RAMADAN_REFLECTIONS_1448);
   });
 
   it("wires broadcast-only moon & pelita easter eggs (>= 48dp) and static /v1/season-config.json override", () => {

@@ -177,11 +177,13 @@ object NoonRamadanReflections {
             prayerKey == "maghrib" && phase == PhoneHapticPhase.PRE -> "maghrib"
             else -> return null
         }
+        val is29DayMonth = season.ramadanDay == 29 && season.daysToRaya == 1
         return resolveLineForDay(
             context = context,
             ramadanDay = season.ramadanDay,
             slot = slot,
-            lang = lc
+            lang = lc,
+            is29DayMonth = is29DayMonth
         )
     }
 
@@ -201,8 +203,9 @@ object NoonRamadanReflections {
         if (season.isRamadan && season.ramadanDay != null &&
             userReflectionsEnabled && areReflectionsRemotelyEnabled(context)
         ) {
-            val line = resolveLineForDay(context, season.ramadanDay, "maghrib", lc)
-                ?: resolveLineForDay(context, season.ramadanDay, "subuh", lc)
+            val is29DayMonth = season.ramadanDay == 29 && season.daysToRaya == 1
+            val line = resolveLineForDay(context, season.ramadanDay, "maghrib", lc, is29DayMonth)
+                ?: resolveLineForDay(context, season.ramadanDay, "subuh", lc, is29DayMonth)
             if (!line.isNullOrBlank()) return line
         }
         val roundedDays = moonAgeDays.roundToInt().coerceIn(0, 30)

@@ -56,7 +56,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="Solat seterusnya"
                 android:textColor="#C8D1CE"
                 android:textSize="11.5sp" />
