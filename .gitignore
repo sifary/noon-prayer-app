@@ -24,6 +24,11 @@ keystore.properties
 infra/keystore.properties
 local.properties
 
+# Local design handoff packs (not tracked in Git)
+design/noon-2/
+noon-2-handoff.zip
+noon-server-fix.patch
+
 # OS & IDE files
 .DS_Store
 Thumbs.db
