@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From Subuh to Syuruk. No sun yet. Expanded panel, anchored to the end edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="480dp"
+    android:height="116dp"
+    android:viewportWidth="480"
+    android:viewportHeight="116"
+    android:autoMirrored="true">
+    <group>
+        <clip-path android:pathData="M0,0 L480,0 L480,116 L0,116 Z"/>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="168" android:startY="0" android:endX="168" android:endY="116">
+                    <item android:offset="0" android:color="#16203F"/>
+                    <item android:offset="1" android:color="#3A4468"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="400" android:centerY="96" android:gradientRadius="150">
+                    <item android:offset="0" android:color="#B8F0C9A0"/>
+                    <item android:offset="0.42" android:color="#4CF0C9A0"/>
+                    <item android:offset="1" android:color="#00F0C9A0"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M0,89 C67.2,85 117.6,88 168,86 C208,74 252,78 286,70 C314,63 328,52 346,55 C364,60 374,82 400,83 C426,82 434,52 454,48 C466,46 474,54 480,60 L480,116 L0,116 Z" android:fillColor="#2C3760"/>
+        <path android:pathData="M0,103 C67.2,99 117.6,102 168,100 C204,92 246,94 280,88 C310,82 324,68 342,69 C362,72 372,97 401,98 C430,97 438,70 458,65 C468,63 475,69 480,74 L480,116 L0,116 Z" android:fillColor="#0D1329"/>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="168" android:startY="0" android:endX="480" android:endY="0">
+                    <item android:offset="0" android:color="#EB16203F"/>
+                    <item android:offset="0.38" android:color="#B216203F"/>
+                    <item android:offset="0.6" android:color="#0016203F"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

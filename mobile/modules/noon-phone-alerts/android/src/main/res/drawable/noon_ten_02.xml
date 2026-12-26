@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last ten nights: 2 stars. Night 20+2 of Ramadan. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="312dp"
+    android:height="116dp"
+    android:viewportWidth="312"
+    android:viewportHeight="116"
+    android:autoMirrored="true">
+    <group>
+        <path android:pathData="M164,18 L165,21 L168,22 L165,23 L164,26 L163,23 L160,22 L163,21 Z" android:fillColor="#F8FBFF"/>
+        <path android:pathData="M186,36.6 L186.9,39.1 L189.4,40 L186.9,40.9 L186,43.4 L185.1,40.9 L182.6,40 L185.1,39.1 Z" android:fillColor="#F8FBFF"/>
+    </group>
+</vector>

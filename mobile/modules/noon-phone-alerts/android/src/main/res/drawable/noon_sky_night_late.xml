@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last 90 minutes before Imsak or Subuh. Still fully dark. Expanded panel, anchored to the end edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="480dp"
+    android:height="116dp"
+    android:viewportWidth="480"
+    android:viewportHeight="116"
+    android:autoMirrored="true">
+    <group>
+        <clip-path android:pathData="M0,0 L480,0 L480,116 L0,116 Z"/>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="168" android:startY="0" android:endX="168" android:endY="116">
+                    <item android:offset="0" android:color="#070B16"/>
+                    <item android:offset="1" android:color="#111930"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="400" android:centerY="96" android:gradientRadius="150">
+                    <item android:offset="0" android:color="#59253459"/>
+                    <item android:offset="0.42" android:color="#26253459"/>
+                    <item android:offset="1" android:color="#00253459"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M337.2,20 C337.2,20.66 336.66,21.2 336,21.2 C335.34,21.2 334.8,20.66 334.8,20 C334.8,19.34 335.34,18.8 336,18.8 C336.66,18.8 337.2,19.34 337.2,20 Z" android:fillColor="#7ADCE6F5"/>
+        <path android:pathData="M360.9,40 C360.9,40.5 360.5,40.9 360,40.9 C359.5,40.9 359.1,40.5 359.1,40 C359.1,39.5 359.5,39.1 360,39.1 C360.5,39.1 360.9,39.5 360.9,40 Z" android:fillColor="#A3DCE6F5"/>
+        <path android:pathData="M381.3,16 C381.3,16.72 380.72,17.3 380,17.3 C379.28,17.3 378.7,16.72 378.7,16 C378.7,15.28 379.28,14.7 380,14.7 C380.72,14.7 381.3,15.28 381.3,16 Z" android:fillColor="#CCDCE6F5"/>
+        <path android:pathData="M435,27 C435,27.55 434.55,28 434,28 C433.45,28 433,27.55 433,27 C433,26.45 433.45,26 434,26 C434.55,26 435,26.45 435,27 Z" android:fillColor="#8FDCE6F5"/>
+        <path android:pathData="M427.1,14 C427.1,14.61 426.61,15.1 426,15.1 C425.39,15.1 424.9,14.61 424.9,14 C424.9,13.39 425.39,12.9 426,12.9 C426.61,12.9 427.1,13.39 427.1,14 Z" android:fillColor="#B8DCE6F5"/>
+        <path android:pathData="M451.3,34 C451.3,34.72 450.72,35.3 450,35.3 C449.28,35.3 448.7,34.72 448.7,34 C448.7,33.28 449.28,32.7 450,32.7 C450.72,32.7 451.3,33.28 451.3,34 Z" android:fillColor="#7ADCE6F5"/>
+        <path android:pathData="M466.9,18 C466.9,18.5 466.5,18.9 466,18.9 C465.5,18.9 465.1,18.5 465.1,18 C465.1,17.5 465.5,17.1 466,17.1 C466.5,17.1 466.9,17.5 466.9,18 Z" android:fillColor="#A3DCE6F5"/>
+        <path android:pathData="M318.9,36 C318.9,36.5 318.5,36.9 318,36.9 C317.5,36.9 317.1,36.5 317.1,36 C317.1,35.5 317.5,35.1 318,35.1 C318.5,35.1 318.9,35.5 318.9,36 Z" android:fillColor="#CCDCE6F5"/>
+        <path android:pathData="M0,89 C67.2,85 117.6,88 168,86 C208,74 252,78 286,70 C314,63 328,52 346,55 C364,60 374,82 400,83 C426,82 434,52 454,48 C466,46 474,54 480,60 L480,116 L0,116 Z" android:fillColor="#18213F"/>
+        <path android:pathData="M0,103 C67.2,99 117.6,102 168,100 C204,92 246,94 280,88 C310,82 324,68 342,69 C362,72 372,97 401,98 C430,97 438,70 458,65 C468,63 475,69 480,74 L480,116 L0,116 Z" android:fillColor="#0A0F1F"/>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="168" android:startY="0" android:endX="480" android:endY="0">
+                    <item android:offset="0" android:color="#EB070B16"/>
+                    <item android:offset="0.38" android:color="#B2070B16"/>
+                    <item android:offset="0.6" android:color="#00070B16"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

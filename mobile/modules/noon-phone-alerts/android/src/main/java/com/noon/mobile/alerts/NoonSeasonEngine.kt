@@ -1,0 +1,653 @@
+package com.noon.mobile.alerts
+
+import android.content.Context
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToLong
+
+/**
+ * Native Android sky, halo/arc dash, and Ramadan–Raya season engine (1:1 mirror of
+ * `shared/src/timer-season.ts`). Works completely offline without opening the app:
+ * reads bundled `assets/islamic-dates-1448.json`, falls back to the schedule's Hijri
+ * dates + user's `hijriOffsetDays` + `hijriTransition`, and handles missing Hijri dates cleanly.
+ */
+object NoonSeasonEngine {
+
+    private const val ASSET_ISLAMIC_DATES = "islamic-dates-1448.json"
+    private const val TEN_MIN_MS = 10L * 60_000L
+    private const val TWENTY_MIN_MS = 20L * 60_000L
+    private const val FORTY_MIN_MS = 40L * 60_000L
+    private const val SIXTY_MIN_MS = 60L * 60_000L
+    private const val NINETY_MIN_MS = 90L * 60_000L
+
+    enum class SkyId(val centerYDp: Float, val showSun: Boolean, val showMoonOrStar: Boolean, val isAfterglow: Boolean) {
+        SYURUK(62f, false, false, false),
+        ZOHOR(43f, true, false, false),
+        ASAR(43f, true, false, false),
+        MAGHRIB_60(47f, true, false, false),
+        MAGHRIB_30(56f, true, false, false),
+        MAGHRIB_10(67f, true, false, false),
+        AFTERGLOW(67f, false, false, true),
+        DUSK(44f, false, true, false),
+        ISYAK(44f, false, true, false),
+        NIGHT(44f, false, true, false),
+        NIGHT_LATE(44f, false, true, false)
+    }
+
+    enum class SeasonPhase {
+        EVERYDAY,
+        PRE_RAMADAN,
+        PRE_RAMADAN_EVE,
+        RAMADAN,
+        RAMADAN_LAST_EVE,
+        RAYA
+    }
+
+    data class DayScheduleEpochs(
+        val gregorianDate: LocalDate,
+        val hijriDate: String,
+        val imsakMs: Long,
+        val fajrMs: Long,
+        val sunriseMs: Long,
+        val dhuhrMs: Long,
+        val asrMs: Long,
+        val maghribMs: Long,
+        val ishaMs: Long,
+        val nextImsakMs: Long,
+        val nextFajrMs: Long
+    )
+
+    data class InnerHaloState(
+        val left: Int,
+        val whole: Boolean,
+        val nextDashEpochMs: Long?
+    )
+
+    data class SeasonState(
+        val phase: SeasonPhase,
+        val showOuterHalo: Boolean,
+        val outerLeft: Int,
+        val outerWhole: Boolean,
+        val outerIsGold: Boolean,
+        val lastUnconfirmed: Boolean,
+        val isRamadan: Boolean,
+        val isSahurWindow: Boolean,
+        val ramadanDay: Int?,
+        val syawalDay: Int?,
+        val daysToRamadan: Int?,
+        val daysToRaya: Int?,
+        val expandedCincinLine: String,
+        val expandedSehariLine: String,
+        val collapsedTag: String
+    )
+
+    private data class CountryDates(
+        val ramadanStart: LocalDate?,
+        val syawalStart: LocalDate?
+    )
+
+    @Volatile
+    private var cachedCountryDates: Map<String, CountryDates>? = null
+
+    private fun loadBundledDates(context: Context): Map<String, CountryDates> {
+        cachedCountryDates?.let { return it }
+        synchronized(this) {
+            cachedCountryDates?.let { return it }
+            val parsed = runCatching {
+                val raw = context.assets.open(ASSET_ISLAMIC_DATES).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val root = JSONObject(raw)
+                val map = mutableMapOf<String, CountryDates>()
+                for (cc in listOf("MY", "SG", "ID", "BN")) {
+                    val obj = root.optJSONObject(cc) ?: continue
+                    val ramStr = obj.optString("ramadanStart", "").trim()
+                    val sywStr = obj.optString("syawalStart", "").trim()
+                    val ram = if (ramStr.isNotEmpty() && ramStr != "null") runCatching { LocalDate.parse(ramStr) }.getOrNull() else null
+                    val syw = if (sywStr.isNotEmpty() && sywStr != "null") runCatching { LocalDate.parse(sywStr) }.getOrNull() else null
+                    map[cc] = CountryDates(ram, syw)
+                }
+                map
+            }.getOrDefault(emptyMap())
+            cachedCountryDates = parsed
+            return parsed
+        }
+    }
+
+    /**
+     * Strict wall-clock sky selection — NEVER runs ahead of the clock.
+     */
+    fun resolveSky(nowMs: Long, day: DayScheduleEpochs, isRamadan: Boolean): SkyId {
+        if (nowMs < day.fajrMs) {
+            val dawnTarget = if (isRamadan) day.imsakMs else day.fajrMs
+            return if (nowMs >= dawnTarget - NINETY_MIN_MS) SkyId.NIGHT_LATE else SkyId.NIGHT
+        }
+        if (nowMs < day.sunriseMs) return SkyId.SYURUK
+        if (nowMs < day.dhuhrMs) return SkyId.ZOHOR
+        if (nowMs < day.asrMs) return SkyId.ASAR
+        if (nowMs < day.maghribMs) {
+            val toMaghrib = day.maghribMs - nowMs
+            return when {
+                toMaghrib > SIXTY_MIN_MS -> SkyId.MAGHRIB_60
+                toMaghrib > TWENTY_MIN_MS -> SkyId.MAGHRIB_30
+                else -> SkyId.MAGHRIB_10
+            }
+        }
+        if (nowMs < day.maghribMs + TEN_MIN_MS) return SkyId.AFTERGLOW
+        if (nowMs < min(day.maghribMs + FORTY_MIN_MS, day.ishaMs)) return SkyId.DUSK
+        if (nowMs < day.ishaMs) return SkyId.ISYAK
+        val nextDawnTarget = if (isRamadan) day.nextImsakMs else day.nextFajrMs
+        return if (nowMs >= nextDawnTarget - NINETY_MIN_MS) SkyId.NIGHT_LATE else SkyId.NIGHT
+    }
+
+    /**
+     * Computes inner 12-dash prayer halo state + next dash boundary.
+     * Holds `whole = true` for the first 10 minutes after Maghrib, then restarts from dash 1.
+     */
+    fun resolveInnerHalo(
+        nowMs: Long,
+        prevEventMs: Long,
+        nextEventMs: Long,
+        maghribMs: Long?
+    ): InnerHaloState {
+        if (maghribMs != null && prevEventMs == maghribMs && nowMs >= maghribMs && nowMs < maghribMs + TEN_MIN_MS) {
+            return InnerHaloState(
+                left = 0,
+                whole = true,
+                nextDashEpochMs = min(maghribMs + TEN_MIN_MS, nextEventMs)
+            )
+        }
+        val effectiveStart = if (
+            maghribMs != null &&
+            prevEventMs == maghribMs &&
+            nowMs >= maghribMs + TEN_MIN_MS &&
+            maghribMs + TEN_MIN_MS < nextEventMs
+        ) {
+            maghribMs + TEN_MIN_MS
+        } else {
+            prevEventMs
+        }
+        val span = max(1L, nextEventMs - effectiveStart)
+        val progress = ((nowMs - effectiveStart).toDouble() / span.toDouble()).coerceIn(0.0, 0.999999)
+        val passed = floor(progress * 12.0).toInt().coerceIn(0, 11)
+        val left = 12 - passed
+        val nextBoundary = effectiveStart + ceil(((passed + 1) * span.toDouble()) / 12.0).toLong()
+        return InnerHaloState(
+            left = left,
+            whole = false,
+            nextDashEpochMs = if (nextBoundary < nextEventMs) nextBoundary else null
+        )
+    }
+
+    /**
+     * Traditional Islamic last third of the night (`1/3 akhir`):
+     * `Maghrib + 2/3 × (next Subuh − Maghrib)` (verified against `S-Sahur.png`: `02:46`).
+     */
+    fun computeLastThirdOfNightMs(maghribMs: Long, nextFajrMs: Long): Long {
+        val span = max(60_000L, nextFajrMs - maghribMs)
+        return maghribMs + ((span.toDouble() * 2.0) / 3.0).roundToLong()
+    }
+
+    /**
+     * Computes the earliest future sky or dash redraw boundary (always strictly > `nowMs`)
+     * for scheduling ONE inexact non-wakeup `AlarmManager.RTC` art update.
+     */
+    fun computeNextArtBoundaryMs(
+        nowMs: Long,
+        day: DayScheduleEpochs,
+        innerHalo: InnerHaloState,
+        nextPrayerEpochMs: Long,
+        isRamadan: Boolean,
+        isSehari: Boolean,
+        sehariNextDashMs: Long?
+    ): Long {
+        val candidates = mutableListOf<Long>()
+        innerHalo.nextDashEpochMs?.let { if (it > nowMs + 1_000L) candidates += it }
+        if (isSehari && sehariNextDashMs != null && sehariNextDashMs > nowMs + 1_000L) {
+            candidates += sehariNextDashMs
+        }
+        val dawnTargetToday = if (isRamadan) day.imsakMs else day.fajrMs
+        val dawnTargetNext = if (isRamadan) day.nextImsakMs else day.nextFajrMs
+        val skyBoundaries = longArrayOf(
+            dawnTargetToday - NINETY_MIN_MS,
+            day.fajrMs,
+            day.sunriseMs,
+            day.dhuhrMs,
+            day.asrMs,
+            day.maghribMs - SIXTY_MIN_MS,
+            day.maghribMs - TWENTY_MIN_MS,
+            day.maghribMs,
+            day.maghribMs + TEN_MIN_MS,
+            day.maghribMs + FORTY_MIN_MS,
+            day.ishaMs,
+            computeLastThirdOfNightMs(day.maghribMs, day.nextFajrMs),
+            dawnTargetNext - NINETY_MIN_MS,
+            nextPrayerEpochMs
+        )
+        for (b in skyBoundaries) {
+            if (b > nowMs + 1_000L) candidates += b
+        }
+        return candidates.minOrNull() ?: nextPrayerEpochMs
+    }
+
+    fun resolveSeason(
+        context: Context,
+        gregorianDate: LocalDate,
+        hijriDateIso: String,
+        countryCode: String,
+        isAtOrAfterMaghrib: Boolean,
+        isSahurWindow: Boolean,
+        hijriOffsetDays: Int,
+        hijriTransition: String,
+        seasonalHaloEnabled: Boolean,
+        lang: String
+    ): SeasonState {
+        val lc = lang.lowercase(Locale.ROOT)
+        fun everyday() = SeasonState(
+            phase = SeasonPhase.EVERYDAY,
+            showOuterHalo = false,
+            outerLeft = 0,
+            outerWhole = false,
+            outerIsGold = false,
+            lastUnconfirmed = false,
+            isRamadan = false,
+            isSahurWindow = false,
+            ramadanDay = null,
+            syawalDay = null,
+            daysToRamadan = null,
+            daysToRaya = null,
+            expandedCincinLine = copyEverydayOverline(lc),
+            expandedSehariLine = "",
+            collapsedTag = ""
+        )
+
+        val offset = hijriOffsetDays.coerceIn(-2, 2)
+        val cc = countryCode.trim().uppercase(Locale.ROOT)
+        val bundled = loadBundledDates(context)[cc]
+
+        var phase = SeasonPhase.EVERYDAY
+        var daysToRamadan: Int? = null
+        var ramadanDay: Int? = null
+        var syawalDay: Int? = null
+        var resolvedFromBundled = false
+
+        if (bundled?.ramadanStart != null && bundled.syawalStart != null) {
+            val effRamStart = bundled.ramadanStart.minusDays(offset.toLong())
+            val effSyawalStart = bundled.syawalStart.minusDays(offset.toLong())
+            val diffToRam = ChronoUnit.DAYS.between(gregorianDate, effRamStart).toInt()
+            val diffToSyawal = ChronoUnit.DAYS.between(gregorianDate, effSyawalStart).toInt()
+
+            if (diffToRam <= 40 && diffToSyawal >= -10) {
+                resolvedFromBundled = true
+                when {
+                    diffToRam in 1..30 -> {
+                        if (diffToRam == 1 && isAtOrAfterMaghrib) {
+                            phase = SeasonPhase.PRE_RAMADAN_EVE
+                            daysToRamadan = 1
+                        } else {
+                            phase = SeasonPhase.PRE_RAMADAN
+                            daysToRamadan = diffToRam
+                        }
+                    }
+                    diffToRam <= 0 && diffToSyawal >= 1 -> {
+                        val rDay = (ChronoUnit.DAYS.between(effRamStart, gregorianDate).toInt() + 1).coerceIn(1, 30)
+                        if (diffToSyawal == 1 && isAtOrAfterMaghrib) {
+                            phase = SeasonPhase.RAMADAN_LAST_EVE
+                            ramadanDay = rDay
+                        } else {
+                            phase = SeasonPhase.RAMADAN
+                            ramadanDay = rDay
+                        }
+                    }
+                    diffToSyawal in -2..0 -> {
+                        phase = SeasonPhase.RAYA
+                        syawalDay = 1 - diffToSyawal
+                    }
+                }
+            }
+        }
+
+        if (!resolvedFromBundled) {
+            val parsed = parseHijriIso(hijriDateIso)
+            if (parsed != null) {
+                val maghribShift = if (hijriTransition == "maghrib" && isAtOrAfterMaghrib) 1 else 0
+                val daytime = shiftHijri(parsed, offset)
+                val eff = shiftHijri(parsed, offset + maghribShift)
+                when {
+                    daytime.month == 8 && daytime.day >= 29 && isAtOrAfterMaghrib -> {
+                        phase = SeasonPhase.PRE_RAMADAN_EVE
+                        daysToRamadan = 1
+                    }
+                    eff.month == 8 -> {
+                        val len = hijriMonthDays(eff.year, 8)
+                        phase = SeasonPhase.PRE_RAMADAN
+                        daysToRamadan = (len - eff.day + 1).coerceIn(1, 30)
+                    }
+                    eff.month == 7 && eff.day == 30 -> {
+                        phase = SeasonPhase.PRE_RAMADAN
+                        daysToRamadan = 30
+                    }
+                    daytime.month == 9 && daytime.day == 29 && isAtOrAfterMaghrib -> {
+                        phase = SeasonPhase.RAMADAN_LAST_EVE
+                        ramadanDay = 29
+                    }
+                    eff.month == 9 -> {
+                        phase = SeasonPhase.RAMADAN
+                        ramadanDay = eff.day.coerceIn(1, 30)
+                    }
+                    eff.month == 10 && eff.day in 1..3 -> {
+                        phase = SeasonPhase.RAYA
+                        syawalDay = eff.day
+                    }
+                }
+            }
+        }
+
+        if (phase == SeasonPhase.EVERYDAY) return everyday()
+
+        val showOuter = seasonalHaloEnabled
+        return when (phase) {
+            SeasonPhase.PRE_RAMADAN -> {
+                val d = (daysToRamadan ?: 1).coerceIn(1, 30)
+                SeasonState(
+                    phase = phase,
+                    showOuterHalo = showOuter,
+                    outerLeft = d,
+                    outerWhole = false,
+                    outerIsGold = false,
+                    lastUnconfirmed = false,
+                    isRamadan = false,
+                    isSahurWindow = false,
+                    ramadanDay = null,
+                    syawalDay = null,
+                    daysToRamadan = d,
+                    daysToRaya = null,
+                    expandedCincinLine = if (showOuter) copyPreRamadanExpanded(lc, d) else copyEverydayOverline(lc),
+                    expandedSehariLine = if (showOuter) copyPreRamadanSehari(lc, d) else "",
+                    collapsedTag = if (showOuter) copyPreRamadanCollapsed(lc, d) else ""
+                )
+            }
+            SeasonPhase.PRE_RAMADAN_EVE -> SeasonState(
+                phase = phase,
+                showOuterHalo = showOuter,
+                outerLeft = 1,
+                outerWhole = false,
+                outerIsGold = false,
+                lastUnconfirmed = false,
+                isRamadan = false,
+                isSahurWindow = false,
+                ramadanDay = null,
+                syawalDay = null,
+                daysToRamadan = 1,
+                daysToRaya = null,
+                expandedCincinLine = if (showOuter) copyWaitingAnnouncement(lc) else copyEverydayOverline(lc),
+                expandedSehariLine = if (showOuter) copyWaitingAnnouncement(lc) else "",
+                collapsedTag = if (showOuter) copyWaitingCollapsed(lc) else ""
+            )
+            SeasonPhase.RAMADAN_LAST_EVE -> {
+                val rDay = (ramadanDay ?: 29).coerceIn(1, 30)
+                SeasonState(
+                    phase = phase,
+                    showOuterHalo = showOuter,
+                    outerLeft = 1,
+                    outerWhole = false,
+                    outerIsGold = false,
+                    lastUnconfirmed = true,
+                    isRamadan = true,
+                    isSahurWindow = false,
+                    ramadanDay = rDay,
+                    syawalDay = null,
+                    daysToRamadan = null,
+                    daysToRaya = 1,
+                    expandedCincinLine = if (showOuter) copyWaitingAnnouncement(lc) else copyEverydayOverline(lc),
+                    expandedSehariLine = if (showOuter) copyWaitingAnnouncement(lc) else "",
+                    collapsedTag = if (showOuter) copyWaitingCollapsed(lc) else ""
+                )
+            }
+            SeasonPhase.RAMADAN -> {
+                val rDay = (ramadanDay ?: 1).coerceIn(1, 30)
+                val left = (31 - rDay).coerceIn(1, 30)
+                val sahur = isSahurWindow
+                SeasonState(
+                    phase = phase,
+                    showOuterHalo = showOuter,
+                    outerLeft = left,
+                    outerWhole = false,
+                    outerIsGold = false,
+                    lastUnconfirmed = true,
+                    isRamadan = true,
+                    isSahurWindow = sahur,
+                    ramadanDay = rDay,
+                    syawalDay = null,
+                    daysToRamadan = null,
+                    daysToRaya = left,
+                    expandedCincinLine = if (showOuter) {
+                        if (sahur) copyRamadanSahur(lc, rDay) else copyRamadanExpanded(lc, rDay, left)
+                    } else copyEverydayOverline(lc),
+                    expandedSehariLine = if (showOuter) {
+                        if (sahur) copyRamadanSahur(lc, rDay) else copyRamadanDayOnly(lc, rDay)
+                    } else "",
+                    collapsedTag = if (showOuter) copyRamadanDayOnly(lc, rDay) else ""
+                )
+            }
+            SeasonPhase.RAYA -> {
+                val sDay = (syawalDay ?: 1).coerceIn(1, 3)
+                SeasonState(
+                    phase = phase,
+                    showOuterHalo = showOuter,
+                    outerLeft = 0,
+                    outerWhole = true,
+                    outerIsGold = true,
+                    lastUnconfirmed = false,
+                    isRamadan = false,
+                    isSahurWindow = false,
+                    ramadanDay = null,
+                    syawalDay = sDay,
+                    daysToRamadan = null,
+                    daysToRaya = null,
+                    expandedCincinLine = if (showOuter) copyRayaCincin(lc) else copyEverydayOverline(lc),
+                    expandedSehariLine = if (showOuter) copyRayaSehari(lc) else "",
+                    collapsedTag = if (showOuter) copyRayaCollapsed(lc, sDay) else ""
+                )
+            }
+            SeasonPhase.EVERYDAY -> everyday()
+        }
+    }
+
+    fun localizeBerbuka(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms", "id" -> "Berbuka"
+        "ar" -> "الإفطار"
+        else -> "Iftar"
+    }
+
+    fun localizeLastThirdLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
+        "ms", "id" -> "1/3 akhir"
+        "ar" -> "الثلث الأخير"
+        else -> "Last third"
+    }
+
+    fun buildTalkBackSummary(
+        prayerLabel: String,
+        prayerDisplayTime: String,
+        remainingMs: Long,
+        season: SeasonState,
+        place: String,
+        lang: String
+    ): String {
+        val lc = lang.lowercase(Locale.ROOT)
+        val totalMin = max(1L, (remainingMs + 30_000L) / 60_000L)
+        val hrs = totalMin / 60L
+        val mins = totalMin % 60L
+
+        val duration = when (lc) {
+            "ms" -> when {
+                hrs > 0 && mins > 0 -> "$hrs jam $mins minit lagi"
+                hrs > 0 -> "$hrs jam lagi"
+                else -> "$mins minit lagi"
+            }
+            "id" -> when {
+                hrs > 0 && mins > 0 -> "$hrs jam $mins menit lagi"
+                hrs > 0 -> "$hrs jam lagi"
+                else -> "$mins menit lagi"
+            }
+            "ar" -> when {
+                hrs > 0 && mins > 0 -> "بعد $hrs ساعة و$mins دقيقة"
+                hrs > 0 -> "بعد $hrs ساعة"
+                else -> "بعد $mins دقيقة"
+            }
+            else -> {
+                val hWord = if (hrs == 1L) "hour" else "hours"
+                val mWord = if (mins == 1L) "minute" else "minutes"
+                when {
+                    hrs > 0 && mins > 0 -> "$hrs $hWord $mins $mWord left"
+                    hrs > 0 -> "$hrs $hWord left"
+                    else -> "$mins $mWord left"
+                }
+            }
+        }
+        val sb = StringBuilder("$prayerLabel $prayerDisplayTime, $duration.")
+        if (season.showOuterHalo && season.expandedCincinLine.isNotBlank()) {
+            sb.append(" ").append(season.expandedCincinLine).append(".")
+        }
+        if (place.isNotBlank()) {
+            sb.append(" ").append(place.trim())
+        }
+        return sb.toString()
+    }
+
+    fun formatLocalHhmm(epochMs: Long, zoneId: ZoneId): String {
+        val zdt = Instant.ofEpochMilli(epochMs).atZone(zoneId)
+        return String.format(Locale.US, "%02d:%02d", zdt.hour, zdt.minute)
+    }
+
+    private data class HijriTriple(val year: Int, val month: Int, val day: Int)
+
+    private fun parseHijriIso(raw: String?): HijriTriple? {
+        if (raw.isNullOrBlank()) return null
+        val parts = raw.trim().split("-")
+        if (parts.size != 3) return null
+        val y = parts[0].toIntOrNull() ?: return null
+        val m = parts[1].toIntOrNull() ?: return null
+        val d = parts[2].toIntOrNull() ?: return null
+        if (m !in 1..12 || d !in 1..30) return null
+        return HijriTriple(y, m, d)
+    }
+
+    private fun hijriMonthDays(year: Int, month: Int): Int {
+        if (month % 2 == 1) return 30
+        if (month == 12) {
+            val rem = ((year % 30) + 30) % 30
+            return if (rem in setOf(2, 5, 7, 10, 13, 16, 18, 21, 24, 26, 29)) 30 else 29
+        }
+        return 29
+    }
+
+    private fun shiftHijri(h: HijriTriple, delta: Int): HijriTriple {
+        var y = h.year
+        var m = h.month
+        var d = h.day
+        var rem = delta
+        while (rem > 0) {
+            val maxD = hijriMonthDays(y, m)
+            if (d < maxD) d++ else {
+                d = 1
+                if (m == 12) { m = 1; y++ } else m++
+            }
+            rem--
+        }
+        while (rem < 0) {
+            if (d > 1) d-- else {
+                if (m == 1) { m = 12; y-- } else m--
+                d = hijriMonthDays(y, m)
+            }
+            rem++
+        }
+        return HijriTriple(y, m, d)
+    }
+
+    private fun copyEverydayOverline(lc: String): String = when (lc) {
+        "ms" -> "Solat seterusnya"
+        "id" -> "Salat berikutnya"
+        "ar" -> "الصلاة القادمة"
+        else -> "Next prayer"
+    }
+
+    private fun copyPreRamadanExpanded(lc: String, days: Int): String = when (lc) {
+        "ms" -> "Ramadan dijangka $days hari lagi"
+        "id" -> "Ramadan diperkirakan $days hari lagi"
+        "ar" -> "رمضان متوقع بعد $days يوماً"
+        else -> "Ramadan expected in $days ${if (days == 1) "day" else "days"}"
+    }
+
+    private fun copyPreRamadanSehari(lc: String, days: Int): String = when (lc) {
+        "ms" -> "Ramadan dijangka $days hari"
+        "id" -> "Ramadan perkiraan $days hari"
+        "ar" -> "رمضان متوقع $days ي"
+        else -> "Ramadan expected ${days}d"
+    }
+
+    private fun copyPreRamadanCollapsed(lc: String, days: Int): String = when (lc) {
+        "ms" -> "$days hari lagi"
+        "id" -> "$days hari lagi"
+        "ar" -> "بعد $days ي"
+        else -> "${days}d left"
+    }
+
+    private fun copyWaitingAnnouncement(lc: String): String = when (lc) {
+        "ms" -> "Menunggu pengumuman"
+        "id" -> "Menunggu pengumuman"
+        "ar" -> "بانتظار الإعلان"
+        else -> "Awaiting announcement"
+    }
+
+    private fun copyWaitingCollapsed(lc: String): String = when (lc) {
+        "ms" -> "Menunggu"
+        "id" -> "Menunggu"
+        "ar" -> "بانتظار"
+        else -> "Awaiting"
+    }
+
+    private fun copyRamadanExpanded(lc: String, day: Int, daysToRaya: Int): String = when (lc) {
+        "ms" -> "$day Ramadan · $daysToRaya hari ke Raya"
+        "id" -> "$day Ramadan · $daysToRaya hari ke Lebaran"
+        "ar" -> "$day رمضان · $daysToRaya يوماً للعيد"
+        else -> "$day Ramadan · $daysToRaya ${if (daysToRaya == 1) "day" else "days"} to Eid"
+    }
+
+    private fun copyRamadanSahur(lc: String, day: Int): String = when (lc) {
+        "ms" -> "$day Ramadan · Sahur"
+        "id" -> "$day Ramadan · Sahur"
+        "ar" -> "$day رمضان · السحور"
+        else -> "$day Ramadan · Suhoor"
+    }
+
+    private fun copyRamadanDayOnly(lc: String, day: Int): String =
+        if (lc == "ar") "$day رمضان" else "$day Ramadan"
+
+    private fun copyRayaCincin(lc: String): String = when (lc) {
+        "ms" -> "Selamat Hari Raya Aidilfitri"
+        "id" -> "Selamat Hari Raya Idulfitri"
+        "ar" -> "عيد فطر مبارك"
+        else -> "Eid Mubarak"
+    }
+
+    private fun copyRayaSehari(lc: String): String = when (lc) {
+        "ms" -> "Selamat Hari Raya"
+        "id" -> "Selamat Hari Raya"
+        "ar" -> "عيد مبارك"
+        else -> "Happy Eid"
+    }
+
+    private fun copyRayaCollapsed(lc: String, syawalDay: Int): String = when (lc) {
+        "ms" -> "$syawalDay Syawal"
+        "id" -> "$syawalDay Syawal"
+        "ar" -> "$syawalDay شوال"
+        else -> "$syawalDay Shawwal"
+    }
+}

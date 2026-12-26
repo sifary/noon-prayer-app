@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Background stars for dark skies. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="312dp"
+    android:height="116dp"
+    android:viewportWidth="312"
+    android:viewportHeight="116"
+    android:autoMirrored="true">
+    <group>
+        <path android:pathData="M169.2,20 C169.2,20.66 168.66,21.2 168,21.2 C167.34,21.2 166.8,20.66 166.8,20 C166.8,19.34 167.34,18.8 168,18.8 C168.66,18.8 169.2,19.34 169.2,20 Z" android:fillColor="#7ADCE6F5"/>
+        <path android:pathData="M192.9,40 C192.9,40.5 192.5,40.9 192,40.9 C191.5,40.9 191.1,40.5 191.1,40 C191.1,39.5 191.5,39.1 192,39.1 C192.5,39.1 192.9,39.5 192.9,40 Z" android:fillColor="#A3DCE6F5"/>
+        <path android:pathData="M213.3,16 C213.3,16.72 212.72,17.3 212,17.3 C211.28,17.3 210.7,16.72 210.7,16 C210.7,15.28 211.28,14.7 212,14.7 C212.72,14.7 213.3,15.28 213.3,16 Z" android:fillColor="#CCDCE6F5"/>
+        <path android:pathData="M267,27 C267,27.55 266.55,28 266,28 C265.45,28 265,27.55 265,27 C265,26.45 265.45,26 266,26 C266.55,26 267,26.45 267,27 Z" android:fillColor="#8FDCE6F5"/>
+        <path android:pathData="M259.1,14 C259.1,14.61 258.61,15.1 258,15.1 C257.39,15.1 256.9,14.61 256.9,14 C256.9,13.39 257.39,12.9 258,12.9 C258.61,12.9 259.1,13.39 259.1,14 Z" android:fillColor="#B8DCE6F5"/>
+        <path android:pathData="M283.3,34 C283.3,34.72 282.72,35.3 282,35.3 C281.28,35.3 280.7,34.72 280.7,34 C280.7,33.28 281.28,32.7 282,32.7 C282.72,32.7 283.3,33.28 283.3,34 Z" android:fillColor="#7ADCE6F5"/>
+        <path android:pathData="M298.9,18 C298.9,18.5 298.5,18.9 298,18.9 C297.5,18.9 297.1,18.5 297.1,18 C297.1,17.5 297.5,17.1 298,17.1 C298.5,17.1 298.9,17.5 298.9,18 Z" android:fillColor="#A3DCE6F5"/>
+        <path android:pathData="M150.9,36 C150.9,36.5 150.5,36.9 150,36.9 C149.5,36.9 149.1,36.5 149.1,36 C149.1,35.5 149.5,35.1 150,35.1 C150.5,35.1 150.9,35.5 150.9,36 Z" android:fillColor="#CCDCE6F5"/>
+        <path android:pathData="M180.8,58 C180.8,58.44 180.44,58.8 180,58.8 C179.56,58.8 179.2,58.44 179.2,58 C179.2,57.56 179.56,57.2 180,57.2 C180.44,57.2 180.8,57.56 180.8,58 Z" android:fillColor="#8FDCE6F5"/>
+    </group>
+</vector>

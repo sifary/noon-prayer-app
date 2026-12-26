@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last ten nights: 7 stars. Night 20+7 of Ramadan. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="312dp"
+    android:height="116dp"
+    android:viewportWidth="312"
+    android:viewportHeight="116"
+    android:autoMirrored="true">
+    <group>
+        <path android:pathData="M164,18 L165,21 L168,22 L165,23 L164,26 L163,23 L160,22 L163,21 Z" android:fillColor="#F8FBFF"/>
+        <path android:pathData="M186,36.6 L186.9,39.1 L189.4,40 L186.9,40.9 L186,43.4 L185.1,40.9 L182.6,40 L185.1,39.1 Z" android:fillColor="#F8FBFF"/>
+        <path android:pathData="M200,9.2 L201,12 L203.8,13 L201,14 L200,16.8 L199,14 L196.2,13 L199,12 Z" android:fillColor="#F8FBFF"/>
+        <path android:pathData="M262,7.8 L263.1,10.9 L266.2,12 L263.1,13.1 L262,16.2 L260.9,13.1 L257.8,12 L260.9,10.9 Z" android:fillColor="#F8FBFF"/>
+        <path android:pathData="M280,26.4 L280.9,29.1 L283.6,30 L280.9,30.9 L280,33.6 L279.1,30.9 L276.4,30 L279.1,29.1 Z" android:fillColor="#F8FBFF"/>
+        <path android:pathData="M299,9.6 L300.1,12.9 L303.4,14 L300.1,15.1 L299,18.4 L297.9,15.1 L294.6,14 L297.9,12.9 Z" android:fillColor="#F8FBFF"/>
+        <path android:pathData="M172,43 L172.8,45.2 L175,46 L172.8,46.8 L172,49 L171.2,46.8 L169,46 L171.2,45.2 Z" android:fillColor="#F8FBFF"/>
+    </group>
+</vector>

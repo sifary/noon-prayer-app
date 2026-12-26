@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From Zohor to Asar. Expanded panel, anchored to the end edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="480dp"
+    android:height="116dp"
+    android:viewportWidth="480"
+    android:viewportHeight="116"
+    android:autoMirrored="true">
+    <group>
+        <clip-path android:pathData="M0,0 L480,0 L480,116 L0,116 Z"/>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="168" android:startY="0" android:endX="168" android:endY="116">
+                    <item android:offset="0" android:color="#1B303A"/>
+                    <item android:offset="1" android:color="#38484A"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="400" android:centerY="46" android:gradientRadius="118">
+                    <item android:offset="0" android:color="#BDEED08F"/>
+                    <item android:offset="0.42" android:color="#4FEED08F"/>
+                    <item android:offset="1" android:color="#00EED08F"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M434,43 C434,61.78 418.78,77 400,77 C381.22,77 366,61.78 366,43 C366,24.22 381.22,9 400,9 C418.78,9 434,24.22 434,43 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="400" android:centerY="43" android:gradientRadius="34">
+                    <item android:offset="0" android:color="#BFFFF1CC"/>
+                    <item android:offset="1" android:color="#00E8C680"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M413,43 C413,50.18 407.18,56 400,56 C392.82,56 387,50.18 387,43 C387,35.82 392.82,30 400,30 C407.18,30 413,35.82 413,43 Z" android:fillColor="#F9E6B8"/>
+        <path android:pathData="M0,89 C67.2,85 117.6,88 168,86 C208,74 252,78 286,70 C314,63 328,52 346,55 C364,60 374,82 400,83 C426,82 434,52 454,48 C466,46 474,54 480,60 L480,116 L0,116 Z" android:fillColor="#3A4B4D"/>
+        <path android:pathData="M0,103 C67.2,99 117.6,102 168,100 C204,92 246,94 280,88 C310,82 324,68 342,69 C362,72 372,97 401,98 C430,97 438,70 458,65 C468,63 475,69 480,74 L480,116 L0,116 Z" android:fillColor="#12191B"/>
+        <path android:pathData="M0,0 L480,0 L480,116 L0,116 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="168" android:startY="0" android:endX="480" android:endY="0">
+                    <item android:offset="0" android:color="#EB1B303A"/>
+                    <item android:offset="0.38" android:color="#B21B303A"/>
+                    <item android:offset="0.6" android:color="#001B303A"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

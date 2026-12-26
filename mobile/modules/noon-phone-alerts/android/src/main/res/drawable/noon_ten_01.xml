@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last ten nights: 1 star. Night 20+1 of Ramadan. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="312dp"
+    android:height="116dp"
+    android:viewportWidth="312"
+    android:viewportHeight="116"
+    android:autoMirrored="true">
+    <group>
+        <path android:pathData="M164,18 L165,21 L168,22 L165,23 L164,26 L163,23 L160,22 L163,21 Z" android:fillColor="#F8FBFF"/>
+    </group>
+</vector>

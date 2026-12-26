@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sun, sits under the ring. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group>
+        <path android:pathData="M45,32 C45,39.18 39.18,45 32,45 C24.82,45 19,39.18 19,32 C19,24.82 24.82,19 32,19 C39.18,19 45,24.82 45,32 Z" android:fillColor="#F9E6B8"/>
+    </group>
+</vector>

@@ -1,0 +1,37 @@
+{
+  "note": "Expected dates only. Never show them as certain. The refreshed schedule or the correction file wins. Checked on 26 December 2026.",
+  "MY": {
+    "ramadanStart": "2027-02-08",
+    "syawalStart": "2027-03-10",
+    "aidiladha": "2027-05-17",
+    "status": "expected",
+    "source": "https://ecentral.my/cuti-2027/ (public holiday list, subject to confirmation)"
+  },
+  "SG": {
+    "ramadanStart": "2027-02-08",
+    "syawalStart": "2027-03-10",
+    "aidiladha": "2027-05-17",
+    "status": "syawalStart and aidiladha gazetted by MOM; ramadanStart is inferred, confirm with MUIS",
+    "source": "https://mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027"
+  },
+  "ID": {
+    "ramadanStart": "2027-02-08",
+    "syawalStart": "2027-03-10",
+    "status": "Kemenag calendar estimate; decided at the sidang isbat",
+    "source": "https://www.bloombergtechnoz.com/detail-news/130056/kapan-bulan-puasa-2027-cek-perkiraan-1-ramadan-1448-h/2",
+    "alsoFollowed": {
+      "Muhammadiyah": {
+        "ramadanStart": "2027-02-08",
+        "syawalStart": "2027-03-09",
+        "source": "https://www.detik.com/kalimantan/berita/d-8807151/kapan-lebaran-2027-ini-jadwal-cuti-bersama-idul-fitri-dan-libur-panjang"
+      }
+    }
+  },
+  "BN": {
+    "ramadanStart": null,
+    "syawalStart": "2027-03-10",
+    "status": "Sources disagree on Ramadan (8 or 9 February). Confirm with the Brunei authority before bundling",
+    "source": null
+  },
+  "other": "Use the Hijri dates that come with the schedule. If there are none, show no countdown."
+}
