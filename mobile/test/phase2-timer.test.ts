@@ -269,14 +269,20 @@ describe("Phase 2 — Lunar Position, Sky Clock Honesty, Two Halos, Season & B4 
     const r18 = check("2027-02-25", { isSahurWindow: true });
     assert.equal(r18.expandedCincinLine, "18 Ramadan · Sahur");
 
-    // 29 Ramadan (2027-03-08) & 30 Ramadan eve (2027-03-09 after Maghrib)
+    // 29 Ramadan (2027-03-08): daytime shows split unconfirmed dash; after Maghrib waits for announcement.
+    // 30 Ramadan after Maghrib (2027-03-09, B17): lunar month never has 31 days -> always Malam Raya!
     const r29 = check("2027-03-08");
     assert.equal(r29.ramadanDay, 29);
     assert.equal(r29.outerLeft, 2);
     assert.equal(r29.lastUnconfirmed, true);
-    const rLastEve = check("2027-03-09", { isAtOrAfterMaghrib: true });
-    assert.equal(rLastEve.phase, "ramadan_last_eve");
-    assert.equal(rLastEve.expandedCincinLine, "Menunggu pengumuman");
+    const r29Eve = check("2027-03-08", { isAtOrAfterMaghrib: true });
+    assert.equal(r29Eve.phase, "ramadan_last_eve");
+    assert.equal(r29Eve.expandedCincinLine, "Menunggu pengumuman");
+    const r30MalamRaya = check("2027-03-09", { isAtOrAfterMaghrib: true });
+    assert.equal(r30MalamRaya.phase, "malam_raya");
+    assert.equal(r30MalamRaya.outerWhole, true);
+    assert.equal(r30MalamRaya.outerIsGold, true);
+    assert.equal(r30MalamRaya.expandedCincinLine, "Selamat Hari Raya Aidilfitri");
 
     // 1 Syawal (2027-03-10) -> Raya, outer halo whole in gold
     const sy1 = check("2027-03-10");

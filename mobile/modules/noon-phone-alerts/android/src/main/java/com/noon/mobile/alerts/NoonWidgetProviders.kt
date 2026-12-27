@@ -88,8 +88,8 @@ object NoonWidgetUpdater {
         val collapsedPlace: String,
         val shortPlace: String,
         val season: NoonSeasonEngine.SeasonState,
-        val wideBitmap: Bitmap,
-        val smallBitmap: Bitmap,
+        val wideInput: NoonTimerRenderer.SehariRenderInput,
+        val smallInput: NoonTimerRenderer.CincinRenderInput,
         val appLanguage: String
     )
 
@@ -107,6 +107,27 @@ object NoonWidgetUpdater {
     fun hasActiveWidgets(context: Context): Boolean {
         val (wide, small) = getWidgetIds(context)
         return wide.isNotEmpty() || small.isNotEmpty()
+    }
+
+    /**
+     * B19: Reads each individual widget instance's actual launcher cell aspect ratio
+     * (`OPTION_APPWIDGET_MIN_WIDTH` x `OPTION_APPWIDGET_MAX_HEIGHT`) so every resized
+     * Small (2x2, 3x2, 5x2) and Wide (3x2, 4x2, 5x2) widget renders strictly circular halos/sun.
+     */
+    private fun getWidgetCellDp(
+        mgr: AppWidgetManager,
+        widgetId: Int,
+        defaultW: Float,
+        baseH: Float,
+        minW: Float,
+        maxW: Float
+    ): Pair<Float, Float> {
+        val opts = runCatching { mgr.getAppWidgetOptions(widgetId) }.getOrNull()
+        val w = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+        val h = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+        if (w <= 0 || h <= 0) return defaultW to baseH
+        val aspect = (w.toFloat() / h.toFloat()).coerceIn(0.60f, 3.00f)
+        return (baseH * aspect).coerceIn(minW, maxW) to baseH
     }
 
     fun isPinSupported(context: Context): Boolean {
@@ -198,41 +219,45 @@ object NoonWidgetUpdater {
         }
 
         if (wideIds.isNotEmpty()) {
-            val rv = RemoteViews(context.packageName, R.layout.noon_widget_wide).apply {
-                setViewVisibility(R.id.noon_widget_active, View.VISIBLE)
-                setViewVisibility(R.id.noon_widget_empty, View.GONE)
-                setImageViewBitmap(R.id.noon_widget_art, data.wideBitmap)
-                setTextViewText(R.id.noon_widget_title, title)
-                setChronometer(R.id.noon_widget_chronometer, chronoBase, null, true)
-                setChronometerCountDown(R.id.noon_widget_chronometer, true)
-                setTextViewText(R.id.noon_widget_place, data.collapsedPlace)
-                val seasonText = data.season.collapsedTag.ifBlank { data.season.expandedSehariLine }
-                if (seasonText.isNotBlank()) {
-                    setViewVisibility(R.id.noon_widget_season, View.VISIBLE)
-                    setTextViewText(R.id.noon_widget_season, seasonText)
-                    setTextColor(R.id.noon_widget_season, seasonColor)
-                } else {
-                    setViewVisibility(R.id.noon_widget_season, View.GONE)
-                }
-                if (pi != null) setOnClickPendingIntent(R.id.noon_widget_root, pi)
-            }
+            val seasonText = data.season.collapsedTag.ifBlank { data.season.expandedSehariLine }
             for (id in wideIds) {
+                val (wDp, hDp) = getWidgetCellDp(mgr, id, defaultW = 336f, baseH = 168f, minW = 190f, maxW = 440f)
+                val wideBmp = NoonTimerRenderer.renderWidgetWide(context, data.wideInput, widthDp = wDp, heightDp = hDp)
+                val rv = RemoteViews(context.packageName, R.layout.noon_widget_wide).apply {
+                    setViewVisibility(R.id.noon_widget_active, View.VISIBLE)
+                    setViewVisibility(R.id.noon_widget_empty, View.GONE)
+                    setImageViewBitmap(R.id.noon_widget_art, wideBmp)
+                    setTextViewText(R.id.noon_widget_title, title)
+                    setChronometer(R.id.noon_widget_chronometer, chronoBase, null, true)
+                    setChronometerCountDown(R.id.noon_widget_chronometer, true)
+                    setTextViewText(R.id.noon_widget_place, data.collapsedPlace)
+                    if (seasonText.isNotBlank()) {
+                        setViewVisibility(R.id.noon_widget_season, View.VISIBLE)
+                        setTextViewText(R.id.noon_widget_season, seasonText)
+                        setTextColor(R.id.noon_widget_season, seasonColor)
+                    } else {
+                        setViewVisibility(R.id.noon_widget_season, View.GONE)
+                    }
+                    if (pi != null) setOnClickPendingIntent(R.id.noon_widget_root, pi)
+                }
                 runCatching { mgr.updateAppWidget(id, rv) }
             }
         }
 
         if (smallIds.isNotEmpty()) {
-            val rv = RemoteViews(context.packageName, R.layout.noon_widget_small).apply {
-                setViewVisibility(R.id.noon_widget_active, View.VISIBLE)
-                setViewVisibility(R.id.noon_widget_empty, View.GONE)
-                setImageViewBitmap(R.id.noon_widget_art, data.smallBitmap)
-                setTextViewText(R.id.noon_widget_title, "${data.prayerLabel} · ${data.prayerDisplayTime}")
-                setChronometer(R.id.noon_widget_chronometer, chronoBase, null, true)
-                setChronometerCountDown(R.id.noon_widget_chronometer, true)
-                setTextViewText(R.id.noon_widget_place, data.shortPlace)
-                if (pi != null) setOnClickPendingIntent(R.id.noon_widget_root, pi)
-            }
             for (id in smallIds) {
+                val (wDp, hDp) = getWidgetCellDp(mgr, id, defaultW = 168f, baseH = 168f, minW = 112f, maxW = 440f)
+                val smallBmp = NoonTimerRenderer.renderWidgetSmall(context, data.smallInput, widthDp = wDp, heightDp = hDp)
+                val rv = RemoteViews(context.packageName, R.layout.noon_widget_small).apply {
+                    setViewVisibility(R.id.noon_widget_active, View.VISIBLE)
+                    setViewVisibility(R.id.noon_widget_empty, View.GONE)
+                    setImageViewBitmap(R.id.noon_widget_art, smallBmp)
+                    setTextViewText(R.id.noon_widget_title, "${data.prayerLabel} · ${data.prayerDisplayTime}")
+                    setChronometer(R.id.noon_widget_chronometer, chronoBase, null, true)
+                    setChronometerCountDown(R.id.noon_widget_chronometer, true)
+                    setTextViewText(R.id.noon_widget_place, data.shortPlace)
+                    if (pi != null) setOnClickPendingIntent(R.id.noon_widget_root, pi)
+                }
                 runCatching { mgr.updateAppWidget(id, rv) }
             }
         }

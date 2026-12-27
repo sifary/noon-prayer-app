@@ -654,11 +654,16 @@ object NoonTimerRenderer {
      * Sehari sky + season arc + day/night arc + 5 prayer times + radiating sun/moon, leaving
      * top band for title/chronometer and bottom band for place/season text.
      */
-    fun renderWidgetWide(context: Context, input: SehariRenderInput): Bitmap {
+    fun renderWidgetWide(
+        context: Context,
+        input: SehariRenderInput,
+        widthDp: Float = 336f,
+        heightDp: Float = 168f
+    ): Bitmap {
         val dp = scaleFor(context)
-        val wDp = 336f
-        val hDp = 168f
-        val bmp = Bitmap.createBitmap((wDp * dp).toInt(), (hDp * dp).toInt(), Bitmap.Config.ARGB_8888)
+        val wDp = widthDp.coerceIn(190f, 440f)
+        val hDp = heightDp.coerceIn(140f, 220f)
+        val bmp = Bitmap.createBitmap((wDp * dp).toInt().coerceAtLeast(1), (hDp * dp).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         clipRoundedPanel(canvas, wDp * dp, hDp * dp, 22f * dp)
 
@@ -672,9 +677,9 @@ object NoonTimerRenderer {
 
         if (input.season.showOuterHalo) {
             val seasonCurve = NoonLight.curve(
-                44f * dp, 96f * dp,
-                168f * dp, 28f * dp,
-                292f * dp, 96f * dp
+                (wDp * 0.13f) * dp, 96f * dp,
+                (wDp * 0.50f) * dp, 28f * dp,
+                (wDp * 0.87f) * dp, 96f * dp
             )
             NoonLight.draw(
                 canvas = canvas,
@@ -695,9 +700,9 @@ object NoonTimerRenderer {
         val totalDashes = intervals * 6
         val (dayLeft, nowT) = computeSehariProgress(stops, input.nowMs, totalDashes)
         val dayCurve = NoonLight.curve(
-            28f * dp, 112f * dp,
-            168f * dp, 48f * dp,
-            308f * dp, 112f * dp
+            (wDp * 0.083f) * dp, 112f * dp,
+            (wDp * 0.50f) * dp, 48f * dp,
+            (wDp * 0.917f) * dp, 112f * dp
         )
         NoonLight.draw(
             canvas = canvas,
@@ -769,13 +774,19 @@ object NoonTimerRenderer {
      * Cincin sky + dark obsidian ridges + centered sun/moon & inner/outer NoonLight halos on top half,
      * leaving the clean obsidian base for title, live Chronometer, and short place name.
      */
-    fun renderWidgetSmall(context: Context, input: CincinRenderInput): Bitmap {
+    fun renderWidgetSmall(
+        context: Context,
+        input: CincinRenderInput,
+        widthDp: Float = 168f,
+        heightDp: Float = 168f
+    ): Bitmap {
         val dp = scaleFor(context)
-        val sizeDp = 168f
-        val sizePx = sizeDp * dp
-        val bmp = Bitmap.createBitmap(sizePx.toInt(), sizePx.toInt(), Bitmap.Config.ARGB_8888)
+        val wPx = widthDp.coerceIn(112f, 440f) * dp
+        val hPx = heightDp.coerceIn(112f, 260f) * dp
+        val unit = minOf(wPx, hPx) / 168f
+        val bmp = Bitmap.createBitmap(wPx.toInt().coerceAtLeast(1), hPx.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        clipRoundedPanel(canvas, sizePx, sizePx, 22f * dp)
+        clipRoundedPanel(canvas, wPx, hPx, 22f * dp)
 
         // Upper atmospheric sky wash
         val (topCol, midCol) = when {
@@ -788,25 +799,25 @@ object NoonTimerRenderer {
         }
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
-                0f, 0f, 0f, sizePx * 0.68f,
+                0f, 0f, 0f, hPx * 0.68f,
                 intArrayOf(topCol, midCol, 0xFF0B0E14.toInt()),
                 floatArrayOf(0f, 0.56f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRect(0f, 0f, sizePx, sizePx, bg)
+        canvas.drawRect(0f, 0f, wPx, hPx, bg)
 
         if (input.sky.showMoonOrStar) {
-            drawCenteredVector(context, canvas, R.drawable.noon_stars, 0f, 0f, sizePx, sizePx * 0.62f, false)
+            drawCenteredVector(context, canvas, R.drawable.noon_stars, 0f, 0f, wPx, hPx * 0.62f, false)
         }
 
         // Layered calm ridges behind bottom text area (matching G-Everyday / G-Season Small)
         val ridgeBack = Path().apply {
-            moveTo(0f, sizePx * 0.54f)
-            quadTo(sizePx * 0.28f, sizePx * 0.44f, sizePx * 0.56f, sizePx * 0.56f)
-            quadTo(sizePx * 0.80f, sizePx * 0.64f, sizePx, sizePx * 0.46f)
-            lineTo(sizePx, sizePx)
-            lineTo(0f, sizePx)
+            moveTo(0f, hPx * 0.54f)
+            quadTo(wPx * 0.28f, hPx * 0.44f, wPx * 0.56f, hPx * 0.56f)
+            quadTo(wPx * 0.80f, hPx * 0.64f, wPx, hPx * 0.46f)
+            lineTo(wPx, hPx)
+            lineTo(0f, hPx)
             close()
         }
         canvas.drawPath(
@@ -817,11 +828,11 @@ object NoonTimerRenderer {
         )
 
         val ridgeFront = Path().apply {
-            moveTo(0f, sizePx * 0.64f)
-            quadTo(sizePx * 0.25f, sizePx * 0.54f, sizePx * 0.52f, sizePx * 0.65f)
-            quadTo(sizePx * 0.78f, sizePx * 0.74f, sizePx, sizePx * 0.58f)
-            lineTo(sizePx, sizePx)
-            lineTo(0f, sizePx)
+            moveTo(0f, hPx * 0.64f)
+            quadTo(wPx * 0.25f, hPx * 0.54f, wPx * 0.52f, hPx * 0.65f)
+            quadTo(wPx * 0.78f, hPx * 0.74f, wPx, hPx * 0.58f)
+            lineTo(wPx, hPx)
+            lineTo(0f, hPx)
             close()
         }
         canvas.drawPath(
@@ -829,12 +840,12 @@ object NoonTimerRenderer {
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0C1016.toInt() }
         )
 
-        val cx = sizePx * 0.50f
-        val cy = sizePx * 0.35f
+        val cx = wPx * 0.50f
+        val cy = hPx * 0.34f
 
-        NoonLight.track(canvas, cx, cy, 27f * dp, 6.8f * dp, 0.36f)
+        NoonLight.track(canvas, cx, cy, 27f * unit, 6.8f * unit, 0.36f)
         if (input.season.showOuterHalo) {
-            NoonLight.track(canvas, cx, cy, 38f * dp, 5.0f * dp, 0.30f)
+            NoonLight.track(canvas, cx, cy, 38f * unit, 5.0f * unit, 0.30f)
         }
 
         drawCelestialBody(
@@ -844,17 +855,17 @@ object NoonTimerRenderer {
             moon = input.moon,
             cx = cx,
             cy = cy,
-            sunRadiusPx = 15f * dp,
-            moonDiameterPx = 34f * dp,
-            starDiameterPx = 22f * dp
+            sunRadiusPx = 15f * unit,
+            moonDiameterPx = 34f * unit,
+            starDiameterPx = 22f * unit
         )
 
         NoonLight.draw(
             canvas = canvas,
-            at = NoonLight.circle(cx, cy, 27f * dp),
+            at = NoonLight.circle(cx, cy, 27f * unit),
             dashes = 12,
             left = input.innerHalo.left,
-            width = 2.5f * dp,
+            width = 2.5f * unit,
             style = NoonLight.GOLD,
             whole = input.innerHalo.whole,
             lastUnconfirmed = false,
@@ -865,10 +876,10 @@ object NoonTimerRenderer {
         if (input.season.showOuterHalo) {
             NoonLight.draw(
                 canvas = canvas,
-                at = NoonLight.circle(cx, cy, 38f * dp),
+                at = NoonLight.circle(cx, cy, 38f * unit),
                 dashes = 30,
                 left = input.season.outerLeft,
-                width = 2.0f * dp,
+                width = 2.0f * unit,
                 style = if (input.season.outerIsGold) NoonLight.GOLD else NoonLight.MINT,
                 whole = input.season.outerWhole,
                 lastUnconfirmed = input.season.lastUnconfirmed,

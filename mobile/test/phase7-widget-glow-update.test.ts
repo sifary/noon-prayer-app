@@ -48,6 +48,9 @@ test('Phase 7: Wide (Sehari) & Small (Cincin) Home Screen Widgets meet always-fr
   );
   assert.match(providersSrc, /requestPinAppWidget/);
   assert.match(providersSrc, /updateWidgetsAsExpired/);
+  // B19 regression: Small widget reads live launcher cell dimensions so Cincin halos stay circular
+  assert.match(providersSrc, /OPTION_APPWIDGET_MIN_WIDTH/);
+  assert.match(providersSrc, /OPTION_APPWIDGET_MAX_HEIGHT/);
 
   const schedulerSrc = readRepo(
     'mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/PhonePrayerAlarmScheduler.kt',

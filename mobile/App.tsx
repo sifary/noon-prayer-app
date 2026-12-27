@@ -281,6 +281,7 @@ function NoonMobileShell() {
   const pendingOnboardingRef = useRef(false);
   const hydratedRef = useRef(false);
   const pendingSetupResumeDeepLinkRef = useRef(false);
+  const pendingRefreshDeepLinkRef = useRef(false);
   const onboardingVisibleRef = useRef(onboardingVisible);
   onboardingVisibleRef.current = onboardingVisible;
   const sheetPrayerKeyRef = useRef(sheetPrayerKey);
@@ -905,12 +906,17 @@ function NoonMobileShell() {
         suppressSplashForDeepLinkRef.current = true;
         setLaunchVisible(false);
         setActiveTab("schedule");
-        const curCopy = getNoonCopy(prefsRef.current.appLanguage);
-        setTravelBanner(curCopy.feedback.updatingLocationNow);
-        void handleDetectGpsLocation({
-          precision: "balanced",
-          forceScheduleRefresh: true,
-        });
+        if (hydratedRef.current) {
+          const curCopy = getNoonCopy(prefsRef.current.appLanguage);
+          setTravelBanner(curCopy.feedback.updatingLocationNow);
+          void handleDetectGpsLocation({
+            precision: "balanced",
+            forceScheduleRefresh: true,
+          });
+        } else {
+          // B16: Wait for bootstrap() to hydrate saved appLanguage before localizing banner
+          pendingRefreshDeepLinkRef.current = true;
+        }
       }
     },
     [handleDetectGpsLocation]
@@ -1046,6 +1052,15 @@ function NoonMobileShell() {
         setLaunchVisible(false);
         setOnboardingVisible(true);
       } else {
+        if (pendingRefreshDeepLinkRef.current) {
+          pendingRefreshDeepLinkRef.current = false;
+          const hydratedCopy = getNoonCopy(effectivePrefs.appLanguage);
+          setTravelBanner(hydratedCopy.feedback.updatingLocationNow);
+          void handleDetectGpsLocation({
+            precision: "balanced",
+            forceScheduleRefresh: true,
+          });
+        }
         const shouldPrompt = shouldShowOnboardingReadiness({
           currentAppVersion: CURRENT_NOON_APP_VERSION,
           isFirstInstall: hydrated.isFirstInstall,

@@ -268,5 +268,39 @@ describe("Phase 4: Ramadan & Raya Lifecycle, Tarikh Raya, 30 Reflections & Easte
       "utf8"
     );
     assert.ok(serverSrc.includes("/v1/season-config.json"));
+
+    // B17 regression: 30 Ramadan evening (e.g. 2027-03-09 after Maghrib) MUST ALWAYS be Malam Raya
+    // even with Tarikh Raya = Rasmi (0) and zero remote confirmation, because a lunar month never has 31 days.
+    const day30MalamRaya = resolveSeasonState({
+      gregorianDate: "2027-03-09",
+      countryCode: "MY",
+      isAtOrAfterMaghrib: true,
+      isSahurWindow: false,
+      hijriOffsetDays: 0,
+      hijriTransition: "maghrib",
+      seasonalHaloEnabled: true,
+      lang: "ms",
+      rayaDateOffset: 0,
+      isRayaConfirmedTomorrow: false,
+    });
+    assert.equal(day30MalamRaya.phase, "malam_raya");
+    assert.equal(day30MalamRaya.isMalamRaya, true);
+    assert.equal(day30MalamRaya.outerWhole, true);
+    assert.equal(day30MalamRaya.outerIsGold, true);
+    assert.equal(day30MalamRaya.showPelita, true);
+    assert.equal(day30MalamRaya.collapsedTag, "1 Syawal");
+
+    // B18 regression: ACTION_TAP_PELITA must NEVER hold BroadcastReceiver.goAsync() for 60s (10s ANR limit)
+    const receiverSrc = fs.readFileSync(
+      path.join(
+        REPO_ROOT,
+        "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/PhonePrayerAlarmReceiver.kt"
+      ),
+      "utf8"
+    );
+    const pelitaBlockStart = receiverSrc.indexOf("ACTION_TAP_PELITA");
+    const pelitaBlock = receiverSrc.slice(pelitaBlockStart, pelitaBlockStart + 500);
+    assert.doesNotMatch(pelitaBlock, /goAsync\s*\(/, "ACTION_TAP_PELITA must not hold goAsync()");
+    assert.doesNotMatch(pelitaBlock, /60_000L/, "ACTION_TAP_PELITA must not postDelayed 60s inside BroadcastReceiver");
   });
 });

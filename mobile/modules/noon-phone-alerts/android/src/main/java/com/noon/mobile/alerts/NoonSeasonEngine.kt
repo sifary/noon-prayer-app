@@ -332,7 +332,9 @@ object NoonSeasonEngine {
                         val rDay = (ChronoUnit.DAYS.between(effRamStart, gregorianDate).toInt() + 1).coerceIn(1, 30)
                         when {
                             diffToSyawal == 1 && isAtOrAfterMaghrib -> {
-                                phase = if (rayaConfirmed) SeasonPhase.MALAM_RAYA else SeasonPhase.RAMADAN_LAST_EVE
+                                // B17: A lunar month never has 31 days — Day 30 after Maghrib is ALWAYS Malam Raya.
+                                // Only Day 29 after Maghrib waits for official announcement unless confirmed.
+                                phase = if (rayaConfirmed || rDay >= 30) SeasonPhase.MALAM_RAYA else SeasonPhase.RAMADAN_LAST_EVE
                                 ramadanDay = rDay
                             }
                             rDay == 29 && isAtOrAfterMaghrib && !rayaConfirmed -> {
@@ -380,7 +382,7 @@ object NoonSeasonEngine {
                                 ramadanDay = 29
                             }
                             rDay == 30 && isAtOrAfterMaghrib -> {
-                                phase = if (rayaConfirmed) SeasonPhase.MALAM_RAYA else SeasonPhase.RAMADAN_LAST_EVE
+                                phase = SeasonPhase.MALAM_RAYA
                                 ramadanDay = 30
                             }
                             else -> {

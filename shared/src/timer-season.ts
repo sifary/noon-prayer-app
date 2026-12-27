@@ -507,7 +507,9 @@ export function resolveSeasonState(params: {
             Math.max(1, Math.round((todayUtcMs - effRamStart) / DAY_MS) + 1)
           );
           if (diffToSyawal === 1 && isAtOrAfterMaghrib) {
-            phase = rayaConfirmed ? "malam_raya" : "ramadan_last_eve";
+            // B17: A lunar month never has 31 days — Day 30 after Maghrib is ALWAYS Malam Raya.
+            // Only Day 29 after Maghrib waits for official announcement unless confirmed.
+            phase = rayaConfirmed || rDay >= 30 ? "malam_raya" : "ramadan_last_eve";
             ramadanDay = rDay;
           } else if (rDay === 29 && isAtOrAfterMaghrib && !rayaConfirmed) {
             // 29 Ramadan after Maghrib: always wait for official announcement unless confirmed
@@ -549,7 +551,7 @@ export function resolveSeasonState(params: {
           phase = rayaConfirmed && rayaShift < 0 ? "malam_raya" : "ramadan_last_eve";
           ramadanDay = 29;
         } else if (rDay === 30 && isAtOrAfterMaghrib) {
-          phase = rayaConfirmed ? "malam_raya" : "ramadan_last_eve";
+          phase = "malam_raya";
           ramadanDay = 30;
         } else {
           phase = "ramadan";

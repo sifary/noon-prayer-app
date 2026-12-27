@@ -152,19 +152,9 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                 PhonePrayerAlarmScheduler.handleMoonTapped(appContext)
             }
 
-            // Phase 4 Easter Egg 2: Light the 7 pelita (broadcast-only, 1 short tick, 1-min greeting on 7th)
+            // Phase 4 Easter Egg 2: Light the 7 pelita (broadcast-only, 1 short tick, 1-min greeting via RTC alarm — zero goAsync ANR!)
             PhonePrayerAlarmScheduler.ACTION_TAP_PELITA -> {
-                val showOneMinuteGreeting = PhonePrayerAlarmScheduler.handlePelitaTapped(appContext)
-                if (showOneMinuteGreeting) {
-                    val pendingResult = goAsync()
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        try {
-                            PhonePrayerAlarmScheduler.handleArtTick(appContext)
-                        } finally {
-                            pendingResult.finish()
-                        }
-                    }, 60_000L)
-                }
+                PhonePrayerAlarmScheduler.handlePelitaTapped(appContext)
             }
 
             PhonePrayerAlarmScheduler.ACTION_DISMISS_TRAVEL_STILL_HERE -> {

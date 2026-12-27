@@ -743,6 +743,11 @@ object PhonePrayerAlarmScheduler {
             showLetStayHiddenAction = false,
             forceShow = false
         )
+        // B18: Never hold BroadcastReceiver.goAsync() for 60s (10s ANR limit).
+        // Schedule a single lightweight inexact non-wakeup RTC tick to clear the 1-min closing greeting.
+        if (hitSeven) {
+            scheduleInexactNonWakeupArtTick(context, System.currentTimeMillis() + 61_000L)
+        }
         return hitSeven
     }
 
@@ -787,10 +792,24 @@ object PhonePrayerAlarmScheduler {
             cancelArtTickAlarm(context)
             return
         }
-        val previewMs = getTesterPreviewEpochMs(context)
-        if (previewMs != null) return // Don't clobber active tester preview
-
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val previewMs = getTesterPreviewEpochMs(context)
+        if (previewMs != null) {
+            // B18: Allow the 1-minute pelita closing greeting tick to redraw even during Tester Preview
+            val greetingUntil = sp.getLong(KEY_PELITA_GREETING_UNTIL_MS, 0L)
+            if (greetingUntil in 1L..nowEpochMs) {
+                sp.edit().remove(KEY_PELITA_GREETING_UNTIL_MS).apply()
+                renderAndPostCountdown(
+                    context = context,
+                    effectiveNowMs = previewMs,
+                    isPreviewMode = true,
+                    showLetStayHiddenAction = false,
+                    forceShow = false,
+                    postTimerNotification = prefs.liveCountdownEnabled
+                )
+            }
+            return
+        }
         val dismissedUntil = sp.getLong(KEY_DISMISSED_UNTIL_MS, 0L)
         val timerDismissed = !prefs.liveCountdownEnabled || (!prefs.liveCountdownPinned && dismissedUntil > nowEpochMs)
         if (timerDismissed && !hasWidgets) {
@@ -1212,31 +1231,26 @@ object PhonePrayerAlarmScheduler {
         }
 
         // Phase 7: Redraw Home Screen Widgets (Wide Sehari + Small Cincin) in lockstep with the timer
+        // B19: Pass render inputs so NoonWidgetUpdater renders each widgetId at its exact launcher cell ratio
         if (hasWidgets) {
-            val wideBmp = NoonTimerRenderer.renderWidgetWide(
-                context,
-                NoonTimerRenderer.SehariRenderInput(
-                    sky = sky,
-                    season = season,
-                    moon = moon,
-                    stops = sehariStops,
-                    nowMs = effectiveNowMs,
-                    isNightLine = isNightLine,
-                    isRtl = isRtl,
-                    lang = prefs.appLanguage
-                )
+            val wideInput = NoonTimerRenderer.SehariRenderInput(
+                sky = sky,
+                season = season,
+                moon = moon,
+                stops = sehariStops,
+                nowMs = effectiveNowMs,
+                isNightLine = isNightLine,
+                isRtl = isRtl,
+                lang = prefs.appLanguage
             )
-            val smallBmp = NoonTimerRenderer.renderWidgetSmall(
-                context,
-                NoonTimerRenderer.CincinRenderInput(
-                    sky = sky,
-                    innerHalo = innerHalo,
-                    season = season,
-                    moon = moon,
-                    isRtl = isRtl,
-                    lang = prefs.appLanguage,
-                    litPelitaCount = effectivePelitaCount
-                )
+            val smallInput = NoonTimerRenderer.CincinRenderInput(
+                sky = sky,
+                innerHalo = innerHalo,
+                season = season,
+                moon = moon,
+                isRtl = isRtl,
+                lang = prefs.appLanguage,
+                litPelitaCount = effectivePelitaCount
             )
             NoonWidgetUpdater.updateWidgetsWithData(
                 context,
@@ -1248,8 +1262,8 @@ object PhonePrayerAlarmScheduler {
                     collapsedPlace = collapsedFormatted.place,
                     shortPlace = expandedFormatted.shortPlace,
                     season = season,
-                    wideBitmap = wideBmp,
-                    smallBitmap = smallBmp,
+                    wideInput = wideInput,
+                    smallInput = smallInput,
                     appLanguage = prefs.appLanguage
                 )
             )
