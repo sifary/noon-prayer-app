@@ -66,6 +66,7 @@ object PhonePrayerAlarmScheduler {
     const val EXTRA_PLACE_LABEL = "place_label"
     const val EXTRA_REFLECTION_LINE = "reflection_line"
     const val EXTRA_TRAVEL_SIGNAL = "travel_signal"
+    const val EXTRA_IS_SAHUR = "extra_is_sahur"
 
     private const val REQUEST_CODE_NEXT_ALERT = 6810
     private const val REQUEST_CODE_COUNTDOWN_ROLLOVER = 6811
@@ -155,7 +156,8 @@ object PhonePrayerAlarmScheduler {
         val prayerDisplayTime: String,
         val phase: PhoneHapticPhase,
         val offsetMinutes: Int,
-        val triggerEpochMs: Long
+        val triggerEpochMs: Long,
+        val isSahur: Boolean = false
     )
 
     private data class PrayerInstant(
@@ -1500,7 +1502,13 @@ object PhonePrayerAlarmScheduler {
                         else -> "Sahur"
                     }
                     candidates += CandidateAlert(
-                        "imsak", sahurLabel, inst.displayTime, PhoneHapticPhase.PRE, 30, sahurTrigger
+                        "imsak",
+                        sahurLabel,
+                        inst.displayTime,
+                        PhoneHapticPhase.PRE,
+                        30,
+                        sahurTrigger,
+                        isSahur = true
                     )
                 }
             }
@@ -1569,6 +1577,7 @@ object PhonePrayerAlarmScheduler {
             putExtra(EXTRA_PHASE, alert.phase.wireId)
             putExtra(EXTRA_OFFSET_MINUTES, alert.offsetMinutes)
             putExtra(EXTRA_PLACE_LABEL, placeLabel)
+            putExtra(EXTRA_IS_SAHUR, alert.isSahur)
             if (!reflectionLine.isNullOrBlank()) {
                 putExtra(EXTRA_REFLECTION_LINE, reflectionLine)
             }

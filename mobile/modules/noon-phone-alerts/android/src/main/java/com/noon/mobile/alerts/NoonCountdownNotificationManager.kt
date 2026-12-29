@@ -621,13 +621,21 @@ object NoonCountdownNotificationManager {
         placeLabel: String,
         allowChannelFallbackVibrate: Boolean,
         appLanguage: String = "en",
-        reflectionLine: String? = null
+        reflectionLine: String? = null,
+        isSahur: Boolean = false
     ): Notification {
         ensureChannels(context, appLanguage)
         val lang = appLanguage.lowercase(Locale.ROOT)
         val suffix = if (placeLabel.isNotBlank()) " · $placeLabel" else ""
 
-        val (title, body) = when (phase) {
+        val (title, body) = if (isSahur) {
+            when (lang) {
+                "ms" -> "Sahur · 30 minit lagi ke Imsak" to "Imsak pukul $prayerDisplayTime$suffix"
+                "id" -> "Sahur · 30 menit lagi ke Imsak" to "Imsak pukul $prayerDisplayTime$suffix"
+                "ar" -> "السحور · 30 دقيقة حتى الإمساك" to "الإمساك الساعة $prayerDisplayTime$suffix"
+                else -> "Suhoor · 30 min left until Imsak" to "Imsak is at $prayerDisplayTime$suffix"
+            }
+        } else when (phase) {
             PhoneHapticPhase.PRE -> when (lang) {
                 "ms" -> {
                     val mins = if (offsetMinutes > 0) "$offsetMinutes minit lagi" else "tidak lama lagi"
@@ -730,7 +738,8 @@ object NoonCountdownNotificationManager {
         offsetMinutes: Int,
         placeLabel: String,
         appLanguage: String = "en",
-        reflectionLine: String? = null
+        reflectionLine: String? = null,
+        isSahur: Boolean = false
     ) {
         if (!hasNotificationPermission(context)) return
         val notification = buildPrayerStageNudgeNotification(
@@ -743,7 +752,8 @@ object NoonCountdownNotificationManager {
             placeLabel = placeLabel,
             allowChannelFallbackVibrate = false,
             appLanguage = appLanguage,
-            reflectionLine = reflectionLine
+            reflectionLine = reflectionLine,
+            isSahur = isSahur
         )
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_NUDGE, notification)
@@ -758,7 +768,8 @@ object NoonCountdownNotificationManager {
         offsetMinutes: Int,
         placeLabel: String,
         appLanguage: String = "en",
-        reflectionLine: String? = null
+        reflectionLine: String? = null,
+        isSahur: Boolean = false
     ) {
         if (!hasNotificationPermission(context)) return
         val fallbackChannelId = when (phase) {
@@ -776,7 +787,8 @@ object NoonCountdownNotificationManager {
             placeLabel = placeLabel,
             allowChannelFallbackVibrate = true,
             appLanguage = appLanguage,
-            reflectionLine = reflectionLine
+            reflectionLine = reflectionLine,
+            isSahur = isSahur
         )
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_NUDGE, notification)

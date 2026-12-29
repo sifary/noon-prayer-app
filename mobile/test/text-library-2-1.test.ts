@@ -363,4 +363,41 @@ describe("Text Library 2.1.0 — Reviewed Copy Parity & Rule 6 Synchronization",
       "يغيّر هذا إعداد هذه الصلاة فقط. تبقى الصلوات الأخرى كما هي."
     );
   });
+
+  it("Fix B: Sahur alert uses its own dedicated title and Imsak body instead of prayer alert wording across all 4 languages", () => {
+    const scheduler = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/PhonePrayerAlarmScheduler.kt"
+    );
+    const receiver = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/PhonePrayerAlarmReceiver.kt"
+    );
+    const fgs = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/PhonePrayerAlertForegroundService.kt"
+    );
+    const notifMgr = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/NoonCountdownNotificationManager.kt"
+    );
+
+    assert.match(scheduler, /const val EXTRA_IS_SAHUR = "extra_is_sahur"/);
+    assert.match(scheduler, /isSahur\s*=\s*true/);
+    assert.match(scheduler, /putExtra\(EXTRA_IS_SAHUR,\s*alert\.isSahur\)/);
+    assert.match(receiver, /EXTRA_IS_SAHUR/);
+    assert.match(fgs, /EXTRA_IS_SAHUR/);
+
+    // Notifications R34 (title) & R35 (body) in all 4 languages
+    for (const literal of [
+      "Sahur · 30 minit lagi ke Imsak",
+      "Suhoor · 30 min left until Imsak",
+      "Sahur · 30 menit lagi ke Imsak",
+      "السحور · 30 دقيقة حتى الإمساك",
+      "Imsak pukul $prayerDisplayTime$suffix",
+      "Imsak is at $prayerDisplayTime$suffix",
+      "الإمساك الساعة $prayerDisplayTime$suffix",
+    ]) {
+      assert.ok(
+        notifMgr.includes(literal),
+        `Expected Sahur alert literal in NoonCountdownNotificationManager.kt: ${literal}`
+      );
+    }
+  });
 });

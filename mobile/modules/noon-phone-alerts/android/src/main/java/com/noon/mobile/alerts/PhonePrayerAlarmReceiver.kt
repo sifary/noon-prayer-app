@@ -50,6 +50,7 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                         ?: PhonePrayerAlarmScheduler.getCurrentPlaceLabel(appContext)
                     val reflectionLine = intent.getStringExtra(PhonePrayerAlarmScheduler.EXTRA_REFLECTION_LINE)
                         ?.takeIf { it.isNotBlank() }
+                    val isSahur = intent.getBooleanExtra(PhonePrayerAlarmScheduler.EXTRA_IS_SAHUR, false)
 
                     if (prefs.phoneAlertsEnabled) {
                         val serviceIntent = Intent(appContext, PhonePrayerAlertForegroundService::class.java).apply {
@@ -58,6 +59,7 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_PHASE, phase.wireId)
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, offsetMin)
                             putExtra(PhonePrayerAlarmScheduler.EXTRA_PLACE_LABEL, placeLabel)
+                            putExtra(PhonePrayerAlarmScheduler.EXTRA_IS_SAHUR, isSahur)
                             if (reflectionLine != null) {
                                 putExtra(PhonePrayerAlarmScheduler.EXTRA_REFLECTION_LINE, reflectionLine)
                             }
@@ -91,7 +93,8 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     offsetMinutes = offsetMin,
                                     placeLabel = placeLabel,
                                     appLanguage = prefs.appLanguage,
-                                    reflectionLine = reflectionLine
+                                    reflectionLine = reflectionLine,
+                                    isSahur = isSahur
                                 )
                             } else {
                                 NoonCountdownNotificationManager.showPrayerStageNudge(
@@ -102,7 +105,8 @@ class PhonePrayerAlarmReceiver : BroadcastReceiver() {
                                     offsetMinutes = offsetMin,
                                     placeLabel = placeLabel,
                                     appLanguage = prefs.appLanguage,
-                                    reflectionLine = reflectionLine
+                                    reflectionLine = reflectionLine,
+                                    isSahur = isSahur
                                 )
                             }
                         }
