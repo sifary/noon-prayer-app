@@ -302,7 +302,7 @@ object NoonUpdateManager {
 
         val kicker = when (lang) {
             "ms" -> "Kemas kini baharu"
-            "id" -> "Pembaruan baru"
+            "id" -> "Pembaruan tersedia"
             "ar" -> "تحديث جديد"
             else -> "New update"
         }
@@ -402,7 +402,7 @@ object NoonUpdateManager {
         }
         val body = when (lang) {
             "ms" -> "Lihat apa yang baharu dalam 20 saat."
-            "id" -> "Lihat hal baru dalam 20 detik."
+            "id" -> "Lihat yang terbaru dalam 20 detik."
             "ar" -> "اطّلع على الجديد في 20 ثانية."
             else -> "See what's new in 20 seconds."
         }

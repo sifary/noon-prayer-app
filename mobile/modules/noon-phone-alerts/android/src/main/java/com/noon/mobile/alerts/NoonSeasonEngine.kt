@@ -730,17 +730,17 @@ object NoonSeasonEngine {
     }
 
     private fun copyPreRamadanSehari(lc: String, days: Int): String = when (lc) {
-        "ms" -> "Ramadan dijangka $days hari"
-        "id" -> "Ramadan perkiraan $days hari"
-        "ar" -> "رمضان متوقع $days ي"
-        else -> "Ramadan expected ${days}d"
+        "ms" -> "Ramadan ± $days hari lagi"
+        "id" -> "Ramadan ± $days hari lagi"
+        "ar" -> "رمضان بعد ± $days يوماً"
+        else -> "Ramadan in about ${days}d"
     }
 
     private fun copyPreRamadanCollapsed(lc: String, days: Int): String = when (lc) {
-        "ms" -> "$days hari lagi"
-        "id" -> "$days hari lagi"
-        "ar" -> "بعد $days ي"
-        else -> "${days}d left"
+        "ms" -> "$days hari ke Ramadan"
+        "id" -> "$days hari ke Ramadan"
+        "ar" -> "رمضان بعد $days ي"
+        else -> "${days}d to Ramadan"
     }
 
     private fun copyWaitingAnnouncement(lc: String): String = when (lc) {
@@ -760,7 +760,7 @@ object NoonSeasonEngine {
     private fun copyRamadanExpanded(lc: String, day: Int, daysToRaya: Int): String = when (lc) {
         "ms" -> "$day Ramadan · $daysToRaya hari ke Raya"
         "id" -> "$day Ramadan · $daysToRaya hari ke Lebaran"
-        "ar" -> "$day رمضان · $daysToRaya يوماً للعيد"
+        "ar" -> "$day رمضان · $daysToRaya يوماً إلى العيد"
         else -> "$day Ramadan · $daysToRaya ${if (daysToRaya == 1) "day" else "days"} to Eid"
     }
 
@@ -786,8 +786,11 @@ object NoonSeasonEngine {
         else -> "Peaceful iftar"
     }
 
-    private fun copyNuzulExpanded(lc: String, day: Int): String =
-        if (lc == "ar") "$day رمضان · نزول القرآن" else "$day Ramadan · Nuzul Al-Quran"
+    private fun copyNuzulExpanded(lc: String, day: Int): String = when (lc) {
+        "id" -> "$day Ramadan · Nuzulul Qur'an"
+        "ar" -> "$day رمضان · نزول القرآن"
+        else -> "$day Ramadan · Nuzul Al-Quran"
+    }
 
     private fun copyNuzulCollapsed(lc: String): String = when (lc) {
         "id" -> "Nuzulul Qur'an"
@@ -795,8 +798,11 @@ object NoonSeasonEngine {
         else -> "Nuzul Al-Quran"
     }
 
-    private fun copyNuzulSehari(lc: String, day: Int): String =
-        if (lc == "ar") "نزول القرآن" else "$day Ram · Nuzul Al-Quran"
+    private fun copyNuzulSehari(lc: String, day: Int): String = when (lc) {
+        "id" -> "$day Ram · Nuzulul Qur'an"
+        "ar" -> "نزول القرآن"
+        else -> "$day Ram · Nuzul Al-Quran"
+    }
 
     private fun copyEidPrayerMorning(lc: String): String = when (lc) {
         "ms" -> "Solat Aidilfitri pagi ini"

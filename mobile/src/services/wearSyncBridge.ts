@@ -202,12 +202,12 @@ export async function pushScheduleToWatch(
     connectedNodes: 0,
     detail:
       lang === "ms"
-        ? `Jadual sedia (${watchArea}) · Sambung jam Wear OS`
+        ? `Jadual untuk ${watchArea} sudah sedia. Sambungkan jam anda.`
         : lang === "id"
-          ? `Jadwal siap (${watchArea}) · Hubungkan jam Wear OS`
+          ? `Jadwal untuk ${watchArea} sudah siap. Hubungkan jam Anda.`
           : lang === "ar"
-            ? `الجدول جاهز (${watchArea}) · وصّل ساعة Wear OS`
-            : `Schedule ready (${watchArea}) · Connect a Wear OS watch`,
+            ? `جدول ${watchArea} جاهز. وصّل ساعتك.`
+            : `Schedule for ${watchArea} is ready. Connect your watch.`,
   };
 }
 
@@ -366,12 +366,12 @@ export async function sendWatchHapticPreview(
         detail:
           nodes > 0
             ? lang === "ms"
-              ? `Pratonton ${stageLabel} dihantar ke jam`
+              ? `Getaran ujian dihantar ke jam (${stageLabel})`
               : lang === "id"
-                ? `Pratinjau ${stageLabel} dikirim ke jam`
+                ? `Getaran uji dikirim ke jam (${stageLabel})`
                 : lang === "ar"
-                  ? `تم إرسال تجربة ${stageLabel} إلى الساعة`
-                  : `Sent ${stageLabel} preview to connected watch`
+                  ? `أُرسل اهتزاز تجريبي إلى الساعة (${stageLabel})`
+                  : `Test vibration sent to your watch (${stageLabel})`
             : lang === "ms"
               ? "Tiada jam yang bersambung sekarang"
               : lang === "id"

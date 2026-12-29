@@ -243,7 +243,7 @@ describe("Phase 2 — Lunar Position, Sky Clock Honesty, Two Halos, Season & B4 
     const d17 = check("2027-01-22");
     assert.equal(d17.outerLeft, 17);
     assert.equal(d17.expandedCincinLine, "Ramadan dijangka 17 hari lagi");
-    assert.equal(d17.collapsedTag, "17 hari lagi");
+    assert.equal(d17.collapsedTag, "17 hari ke Ramadan");
 
     // 1 day before Ramadan evening (2027-02-07 after Maghrib) -> Menunggu pengumuman
     const d1Eve = check("2027-02-07", { isAtOrAfterMaghrib: true });

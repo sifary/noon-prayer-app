@@ -467,4 +467,58 @@ describe("Text Library 2.1.0 — Reviewed Copy Parity & Rule 6 Synchronization",
     assert.match(watchMain, /refreshMsg\s*=\s*strings\.scheduleUpdated/);
     assert.doesNotMatch(watchMain, /refreshMsg\s*=\s*strings\.locationUpToDate/);
   });
+
+  it("verifies remaining 129 unticked text library updates & Timer/Season Rule 6 sync", () => {
+    const ms = getNoonCopy("ms");
+    const en = getNoonCopy("en");
+    const id = getNoonCopy("id");
+    const ar = getNoonCopy("ar");
+
+    assert.equal(ms.schedule.tapAnyRow, "Sentuh waktu untuk tetapkan isyarat");
+    assert.equal(en.schedule.tapAnyRow, "Tap any prayer to set alerts");
+    assert.equal(en.alerts.prePrayerTitle, "Before prayer");
+    assert.equal(en.alerts.waktuTitle, "At prayer time");
+    assert.equal(en.alerts.postPrayerTitle, "After prayer");
+    assert.equal(ms.isyarat.obligatoryGroup, "Solat fardu");
+    assert.equal(en.tetapan.themeSystemShort, "Follow phone");
+    assert.equal(en.tetapan.hijriAdjustedValue(1), "+1 day");
+    assert.equal(en.tetapan.hijriAdjustedValue(2), "+2 days");
+    assert.equal(en.tetapan.hijriAdjustedValue(-2), "-2 days");
+    assert.equal(ar.setup.step4Title, "هل شعرت به؟");
+    assert.equal(getPhase7Copy("en").gentleGlowSub, "The light around the sun or moon breathes softly when the timer opens. Never before Fajr.");
+
+    // Rule 6 sync for Timer R4, R5, R8, R24, R25
+    const seasonKt = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/NoonSeasonEngine.kt"
+    );
+    const enPre = resolveSeasonState({
+      gregorianDate: "2027-01-22",
+      countryCode: "MY",
+      isAtOrAfterMaghrib: false,
+      isSahurWindow: false,
+      hijriOffsetDays: 0,
+      hijriTransition: "maghrib",
+      seasonalHaloEnabled: true,
+      lang: "en",
+    });
+    assert.equal(enPre.expandedSehariLine, "Ramadan in about 17d");
+    assert.equal(enPre.collapsedTag, "17d to Ramadan");
+    assert.ok(seasonKt.includes("Ramadan in about ${days}d"));
+    assert.ok(seasonKt.includes("${days}d to Ramadan"));
+
+    const idNuzul = resolveSeasonState({
+      gregorianDate: "2027-02-24",
+      countryCode: "ID",
+      isAtOrAfterMaghrib: false,
+      isSahurWindow: false,
+      hijriOffsetDays: 0,
+      hijriTransition: "maghrib",
+      seasonalHaloEnabled: true,
+      lang: "id",
+    });
+    assert.equal(idNuzul.expandedCincinLine, "17 Ramadan · Nuzulul Qur'an");
+    assert.equal(idNuzul.expandedSehariLine, "17 Ram · Nuzulul Qur'an");
+    assert.ok(seasonKt.includes("$day Ramadan · Nuzulul Qur'an"));
+    assert.ok(seasonKt.includes("$day Ram · Nuzulul Qur'an"));
+  });
 });

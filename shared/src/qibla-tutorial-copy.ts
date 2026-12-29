@@ -53,7 +53,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
       title: "Pilihan A · Menghadap Matahari",
       steps: [
         "Pegang telefon mendatar di bawah cahaya matahari atau dekat tingkap yang bercahaya.",
-        "Pusingkan badan sehingga penanda Matahari di pukul 12 menghala ke matahari sebenar. Jangan renung matahari.",
+        "Pusingkan badan anda sehingga penanda Matahari pada pukul 12 menghala ke matahari sebenar. Jangan tenung matahari.",
         "Jangan pusing telefon lagi. Garis emas menunjukkan arah Kiblat.",
       ],
       status: ["Pegang mendatar", "Pukul 12 → matahari", "Garis emas = Kiblat"],
@@ -77,7 +77,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
       title: "Pilihan C · Menghadap Bulan",
       steps: [
         "Keluar dan cari bulan. Paling mudah bila ia tinggi, tetapi bukan tepat di atas kepala.",
-        "Pegang telefon secara mendatar. Pusingkan badan sehingga penanda Bulan di pukul 12 menghala ke bulan sebenar.",
+        "Pegang telefon mendatar. Pusingkan badan anda sehingga penanda Bulan pada pukul 12 menghala ke bulan sebenar.",
         "Jangan pusing telefon lagi. Garis emas menunjukkan arah Kiblat.",
       ],
       status: ["Cari bulan", "Pukul 12 → bulan", "Garis emas = Kiblat"],
@@ -94,8 +94,8 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
     you: "Telefon",
     qibla: "KIBLAT",
     moonMode: "Bulan",
-    moonAzimuthLabel: "Azimut bulan",
-    moonAltitudeLabel: "Altitud",
+    moonAzimuthLabel: "Arah bulan",
+    moonAltitudeLabel: "Tinggi bulan",
     moonInstruction:
       "Halakan penanda Bulan ke bulan sebenar. Garis emas menunjukkan Kiblat.",
     moonBelow: "Bulan belum terbit. Ia terbit pukul {time}.",
@@ -120,7 +120,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
       title: "Option A · Face the Sun",
       steps: [
         "Hold your phone flat in direct sunlight, or by a sunny window.",
-        "Turn yourself until the Sun marker at 12 o'clock points toward the real sun. Don't stare at the sun.",
+        "Turn until the Sun marker at 12 o'clock points at the real sun. Don't stare at the sun.",
         "Keep the phone still. The gold line points toward Qibla.",
       ],
       status: ["Hold flat", "12 o'clock → sun", "Gold line = Qibla"],
@@ -144,7 +144,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
       title: "Option C · Face the Moon",
       steps: [
         "Go outside and find the moon. It works best when the moon is high, but not right overhead.",
-        "Hold your phone flat. Turn yourself until the Moon marker at 12 o'clock points toward the real moon.",
+        "Hold your phone flat. Turn until the Moon marker at 12 o'clock points at the real moon.",
         "Keep the phone still. The gold line points toward Qibla.",
       ],
       status: ["Find the moon", "12 o'clock → moon", "Gold line = Qibla"],
@@ -161,8 +161,8 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
     you: "Phone",
     qibla: "QIBLA",
     moonMode: "Moon",
-    moonAzimuthLabel: "Moon azimuth",
-    moonAltitudeLabel: "Altitude",
+    moonAzimuthLabel: "Moon direction",
+    moonAltitudeLabel: "Moon height",
     moonInstruction:
       "Point the Moon marker at the real moon. The gold line shows Qibla.",
     moonBelow: "The moon isn't up yet. It rises at {time}.",
@@ -228,8 +228,8 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
     you: "Ponsel",
     qibla: "KIBLAT",
     moonMode: "Bulan",
-    moonAzimuthLabel: "Azimut bulan",
-    moonAltitudeLabel: "Altitud",
+    moonAzimuthLabel: "Arah bulan",
+    moonAltitudeLabel: "Tinggi bulan",
     moonInstruction:
       "Arahkan penanda Bulan ke bulan asli. Garis emas menunjukkan Kiblat.",
     moonBelow: "Bulan belum terbit. Bulan terbit pukul {time}.",
@@ -295,8 +295,8 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
     you: "الهاتف",
     qibla: "القبلة",
     moonMode: "القمر",
-    moonAzimuthLabel: "سمت القمر",
-    moonAltitudeLabel: "الارتفاع",
+    moonAzimuthLabel: "اتجاه القمر",
+    moonAltitudeLabel: "ارتفاع القمر",
     moonInstruction:
       "وجّه رمز القمر إلى القمر الحقيقي. الخط الذهبي يشير إلى القبلة.",
     moonBelow: "لم يطلع القمر بعد. يطلع الساعة {time}.",
@@ -307,7 +307,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
     moonThin: "القمر رفيع جداً ولا يُرى الليلة.",
     useOther: "استخدم البوصلة أو خريطة الأقمار الصناعية",
     useCompassBtn: "استخدم البوصلة",
-    useMapBtn: "خريطة الأقمار",
+    useMapBtn: "خريطة الأقمار الصناعية",
     istiwaAzamNotice:
       "تكون الشمس فوق الكعبة تماماً الساعة {time} بتوقيتك. عندها يكون ظل الجسم العمودي على خط القبلة: القبلة من طرف الظل نحو قاعدة الجسم.",
   },

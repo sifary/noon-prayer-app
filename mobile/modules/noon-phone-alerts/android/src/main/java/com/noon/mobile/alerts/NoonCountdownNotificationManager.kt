@@ -910,10 +910,10 @@ object NoonCountdownNotificationManager {
                 else -> "Your prayer schedule has run out" to "Your saved schedule ($detail) needs updating. Tap to refresh prayer times."
             }
             else -> when (lang) {
-                "ms" -> "Jadual 30 hari hampir tamat" to "Jadual tersimpan ($detail) akan tamat tidak lama lagi. Sentuh untuk muat turun 30 hari seterusnya."
-                "id" -> "Jadwal 30 hari hampir habis" to "Jadwal tersimpan ($detail) hampir habis. Ketuk untuk perbarui 30 hari berikutnya."
-                "ar" -> "اقترب انتهاء الجدول المحفوظ" to "جدول ($detail) سينتهي قريباً. اضغط لتحديث جدول 30 يوماً القادمة."
-                else -> "Prayer schedule running out soon" to "Cached timetable ($detail) is running low. Tap to refresh the next 30 days."
+                "ms" -> "Jadual 30 hari hampir tamat" to "Jadual yang disimpan ($detail) hampir tamat. Sentuh untuk dapatkan jadual 30 hari seterusnya."
+                "id" -> "Jadwal 30 hari hampir habis" to "Jadwal tersimpan ($detail) hampir habis. Ketuk untuk mengambil jadwal 30 hari berikutnya."
+                "ar" -> "اقترب انتهاء الجدول المحفوظ" to "جدولك المحفوظ ($detail) على وشك الانتهاء. اضغط لتحديث جدول الأيام الثلاثين القادمة."
+                else -> "Prayer schedule running out soon" to "Your saved schedule ($detail) is running low. Tap to get the next 30 days."
             }
         }
 

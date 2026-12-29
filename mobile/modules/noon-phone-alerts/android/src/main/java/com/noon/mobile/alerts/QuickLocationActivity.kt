@@ -622,10 +622,10 @@ class QuickLocationActivity : Activity() {
     }
 
     private fun copyFindingBody(): String = when (lc()) {
-        "ms" -> "Mengesan daerah anda (had 8 saat)…"
-        "id" -> "Mendeteksi wilayah Anda (batas 8 detik)…"
+        "ms" -> "Mencari daerah anda (sehingga 8 saat)…"
+        "id" -> "Mencari wilayah Anda (hingga 8 detik)…"
         "ar" -> "جارٍ تحديد منطقتك (بحد أقصى 8 ثوانٍ)…"
-        else -> "Finding your district (8-second limit)…"
+        else -> "Finding your area (up to 8 seconds)…"
     }
 
     private fun copyUpdatedTitle(): String = when (lc()) {
@@ -643,7 +643,7 @@ class QuickLocationActivity : Activity() {
     }
 
     private fun copyNoPermissionBody(): String = when (lc()) {
-        "ms" -> "Kebenaran lokasi belum dibenarkan. Anda boleh pilih kawasan sendiri."
+        "ms" -> "Noon belum dibenarkan guna lokasi. Anda boleh pilih kawasan sendiri."
         "id" -> "Izin lokasi belum diberikan. Anda bisa memilih wilayah sendiri."
         "ar" -> "لم يتم منح إذن الموقع بعد. يمكنك اختيار موقعك يدوياً."
         else -> "Location permission is off. You can choose your area manually."
@@ -678,17 +678,17 @@ class QuickLocationActivity : Activity() {
     }
 
     private fun copyTimeoutTitle(): String = when (lc()) {
-        "ms" -> "Tidak dapat kesan lokasi"
-        "id" -> "Tidak dapat mendeteksi lokasi"
+        "ms" -> "Lokasi tidak dapat dicari"
+        "id" -> "Lokasi tidak ditemukan"
         "ar" -> "تعذر تحديد الموقع"
-        else -> "Could not get location"
+        else -> "Couldn't find your location"
     }
 
     private fun copyTimeoutBody(): String = when (lc()) {
-        "ms" -> "Tiada isyarat GPS dalam 8 saat. Cuba lagi di ruang terbuka atau pilih sendiri."
-        "id" -> "Tidak ada sinyal GPS dalam 8 detik. Coba lagi di ruang terbuka atau pilih sendiri."
-        "ar" -> "لا توجد إشارة GPS خلال 8 ثوانٍ. حاول مرة أخرى أو اختر يدوياً."
-        else -> "No GPS fix within 8 seconds. Try again or choose your area manually."
+        "ms" -> "Cuba lagi di tempat terbuka, atau pilih kawasan sendiri."
+        "id" -> "Coba lagi di tempat terbuka, atau pilih wilayah sendiri."
+        "ar" -> "حاول مرة أخرى في مكان مفتوح، أو اختر منطقتك يدوياً."
+        else -> "Try again somewhere open, or choose your area manually."
     }
 
     private fun copyOfflineOutsideTitle(): String = when (lc()) {

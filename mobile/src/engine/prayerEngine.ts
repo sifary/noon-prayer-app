@@ -212,13 +212,20 @@ export function summarizeAlertRule(
 ): string {
   const silentWord =
     lang === "ms"
-      ? "Senyap"
+      ? "Mati"
       : lang === "id"
-        ? "Hening"
+        ? "Mati"
         : lang === "ar"
-          ? "صامت"
-          : "Silent";
-  const waktuWord = lang === "ar" ? "الوقت" : "Waktu";
+          ? "متوقف"
+          : "Off";
+  const waktuWord =
+    lang === "ms"
+      ? "Masuk waktu"
+      : lang === "id"
+        ? "Masuk waktu"
+        : lang === "ar"
+          ? "عند دخول الوقت"
+          : "At prayer time";
 
   if (!rule.enabled) return silentWord;
   const collision = analyzeWaktuCollision(rule);

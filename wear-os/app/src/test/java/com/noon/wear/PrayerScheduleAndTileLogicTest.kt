@@ -317,7 +317,7 @@ class PrayerScheduleAndTileLogicTest {
         assertTrue(WatchLocationController.shouldRunAutoCheck(nowMs - 61 * 60_000L, nowMs, 28800, 28800))
         assertTrue(WatchLocationController.shouldRunAutoCheck(nowMs - 60_000L, nowMs, 28800, 25200))
 
-        // Season overlay: 17 days before Ramadan -> Ramadan 17 hari lagi (mint, 30 dashes)
+        // Season overlay: 17 days before Ramadan -> Ramadan ± 17 hari lagi (mint, 30 dashes)
         val ms = WatchLocale.forLang("ms")
         val count17 = WatchSeasonHelper.resolveForDates(
             today = LocalDate.of(2027, 1, 22),
@@ -326,7 +326,7 @@ class PrayerScheduleAndTileLogicTest {
             strings = ms
         )
         assertNotNull(count17)
-        assertEquals("Ramadan 17 hari lagi", count17!!.caption)
+        assertEquals("Ramadan ± 17 hari lagi", count17!!.caption)
         assertEquals(30, count17.dashes)
         assertEquals(17, count17.left)
         assertTrue(count17.captionIsMint)

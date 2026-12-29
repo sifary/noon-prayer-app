@@ -73,7 +73,7 @@ export const PHASE7_COPY: Record<AppLanguageId, Phase7Copy> = {
         caption: "Tambah terus dari Tetapan → Widget Skrin Utama",
       },
       {
-        title: "Jam berdiri sendiri & Kiblat langit",
+        title: "Jam boleh berfungsi sendiri & Kiblat langit",
         body: "Jam mengemas kini waktu solat sendiri, berkongsi 7 gaya getaran yang sama, dan Kiblat kini boleh disahkan dengan matahari, bayang, atau bulan.",
         caption: "Cuba tab Kiblat → Langit pada bila-bila masa",
       },
@@ -101,7 +101,7 @@ export const PHASE7_COPY: Record<AppLanguageId, Phase7Copy> = {
     semakWidgetAddSmallBtn: "Add Small",
     gentleGlowTitle: "Gentle glow",
     gentleGlowSub:
-      "The light around the sun or moon breathes softly when the timer opens. Never before Subuh.",
+      "The light around the sun or moon breathes softly when the timer opens. Never before Fajr.",
     whatsNewRowTitle: "See what's new",
     whatsNewModalTitle: "What's new in Noon",
     whatsNewModalSub: "Three calm updates in 20 seconds.",
@@ -110,7 +110,7 @@ export const PHASE7_COPY: Record<AppLanguageId, Phase7Copy> = {
     whatsNewSlides: [
       {
         title: "Two halos & Sehari timer",
-        body: "The live timer pairs glowing prayer intervals with an outer Ramadan and Eid halo that follows the real sky and moon.",
+        body: "The timer now fills a glowing ring as the next prayer gets closer. An outer ring counts the days of Ramadan and to Eid.",
         caption: "Choose Cincin or Sehari in Settings → Timer",
       },
       {
@@ -120,7 +120,7 @@ export const PHASE7_COPY: Record<AppLanguageId, Phase7Copy> = {
       },
       {
         title: "Independent watch & Sky Qibla",
-        body: "Your watch refreshes its own timetable, shares the same 7 vibration styles, and Qibla now works with the sun, shadows, or moon.",
+        body: "Your watch updates its own schedule and has the same 7 vibration styles. Qibla now works with the sun, shadows, or the moon.",
         caption: "Try Qibla → Sky any time",
       },
     ],
@@ -178,15 +178,15 @@ export const PHASE7_COPY: Record<AppLanguageId, Phase7Copy> = {
     widgetRowActiveValue: (n) => `${n} مفعّل`,
     widgetIntro:
       "اعرض أوقات الصلاة مباشرة على الشاشة الرئيسية. يتحدّث الودجت تلقائياً عند كل صلاة وتغيير منطقة حتى لو كان إشعار المؤقت متوقفاً.",
-    widgetWideTitle: "ودجت عريض · سهاري",
+    widgetWideTitle: "ودجت عريض · Sehari",
     widgetWideSub: "الصلوات الخمس مع قوس اليوم وموقعك الحالي.",
-    widgetSmallTitle: "ودجت صغير · حلقة",
+    widgetSmallTitle: "ودجت صغير · Cincin",
     widgetSmallSub: "هالتا النور والعدّ التنازلي واسم المكان.",
     widgetAddBtn: "إضافة إلى الشاشة الرئيسية",
     widgetAddedCount: (n) => `${n} على الشاشة الرئيسية`,
     widgetPinnedHint: "أكّد من نافذة النظام لتثبيت الودجت.",
     widgetManualHint:
-      "اضغط مطولاً على الشاشة الرئيسية ← الأدوات ← اختر نون لإضافته يدوياً.",
+      "اضغط مطولاً على الشاشة الرئيسية ← التطبيقات المصغّرة ← اختر نون لإضافته يدوياً.",
     semakWidgetTitle: "ودجت الشاشة الرئيسية",
     semakWidgetSub: "طالع مواقيت الصلاة من الشاشة الرئيسية مباشرة.",
     semakWidgetAddWideBtn: "إضافة عريض",
@@ -198,12 +198,12 @@ export const PHASE7_COPY: Record<AppLanguageId, Phase7Copy> = {
     whatsNewModalTitle: "الجديد في نون",
     whatsNewModalSub: "ثلاث إضافات هادئة في 20 ثانية.",
     whatsNewNextBtn: "التالي",
-    whatsNewDoneBtn: "حسناً",
+    whatsNewDoneBtn: "فهمت",
     whatsNewSlides: [
       {
-        title: "هالتان وتصميم سهاري",
+        title: "هالتان وتصميم Sehari",
         body: "يعرض المؤقت قوس الصلاة المضيء مع هالة رمضان والعيد حسب التاريخ الفعلي والقمر.",
-        caption: "اختر حلقة أو سهاري من الإعدادات ← المؤقت",
+        caption: "اختر Cincin أو Sehari من الإعدادات ← المؤقت",
       },
       {
         title: "ودجت دقيق دائماً",

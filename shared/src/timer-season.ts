@@ -939,26 +939,26 @@ function copyPreRamadanExpanded(lang: AppLanguageId, days: number): string {
 function copyPreRamadanSehari(lang: AppLanguageId, days: number): string {
   switch (lang) {
     case "ms":
-      return `Ramadan dijangka ${days} hari`;
+      return `Ramadan ± ${days} hari lagi`;
     case "id":
-      return `Ramadan perkiraan ${days} hari`;
+      return `Ramadan ± ${days} hari lagi`;
     case "ar":
-      return `رمضان متوقع ${days} ي`;
+      return `رمضان بعد ± ${days} يوماً`;
     default:
-      return `Ramadan expected ${days}d`;
+      return `Ramadan in about ${days}d`;
   }
 }
 
 function copyPreRamadanCollapsed(lang: AppLanguageId, days: number): string {
   switch (lang) {
     case "ms":
-      return `${days} hari lagi`;
+      return `${days} hari ke Ramadan`;
     case "id":
-      return `${days} hari lagi`;
+      return `${days} hari ke Ramadan`;
     case "ar":
-      return `بعد ${days} ي`;
+      return `رمضان بعد ${days} ي`;
     default:
-      return `${days}d left`;
+      return `${days}d to Ramadan`;
   }
 }
 
@@ -999,7 +999,7 @@ function copyRamadanExpanded(
     case "id":
       return `${day} Ramadan · ${daysToRaya} hari ke Lebaran`;
     case "ar":
-      return `${day} رمضان · ${daysToRaya} يوماً للعيد`;
+      return `${day} رمضان · ${daysToRaya} يوماً إلى العيد`;
     default:
       return `${day} Ramadan · ${daysToRaya} ${daysToRaya === 1 ? "day" : "days"} to Eid`;
   }
@@ -1037,6 +1037,8 @@ function copySelamatBerbuka(lang: AppLanguageId): string {
 
 function copyNuzulExpanded(lang: AppLanguageId, day: number): string {
   switch (lang) {
+    case "id":
+      return `${day} Ramadan · Nuzulul Qur'an`;
     case "ar":
       return `${day} رمضان · نزول القرآن`;
     default:
@@ -1046,6 +1048,8 @@ function copyNuzulExpanded(lang: AppLanguageId, day: number): string {
 
 function copyNuzulSehari(lang: AppLanguageId, day: number): string {
   switch (lang) {
+    case "id":
+      return `${day} Ram · Nuzulul Qur'an`;
     case "ar":
       return "نزول القرآن";
     default:

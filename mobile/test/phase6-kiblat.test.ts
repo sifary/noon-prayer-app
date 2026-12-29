@@ -185,7 +185,7 @@ test('Phase 6: Sun and shadow math unchanged, 4-language tutorial copy & eye-saf
     assert.equal(c.moon.steps.length, 3);
     assert.ok(c.moon.tip.length > 10);
   }
-  assert.match(getSkyTutorialCopy('ms').sun.steps[1], /Jangan renung matahari/i);
+  assert.match(getSkyTutorialCopy('ms').sun.steps[1], /Jangan tenung matahari/i);
   assert.match(getSkyTutorialCopy('en').sun.steps[1], /Don't stare at the sun/i);
   assert.match(getSkyTutorialCopy('id').sun.steps[1], /Jangan menatap matahari/i);
   assert.match(getSkyTutorialCopy('ar').sun.steps[1], /لا تحدّق في الشمس/);

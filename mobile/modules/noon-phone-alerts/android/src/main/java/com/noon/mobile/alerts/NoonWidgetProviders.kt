@@ -157,7 +157,7 @@ object NoonWidgetUpdater {
         "ms" -> "Kemas kini jadual"
         "id" -> "Perbarui jadwal"
         "ar" -> "حدّث المواقيت"
-        else -> "Refresh timetable"
+        else -> "Update schedule"
     }
 
     private fun buildLaunchPendingIntent(context: Context): PendingIntent? {
