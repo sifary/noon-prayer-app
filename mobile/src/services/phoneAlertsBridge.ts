@@ -244,6 +244,9 @@ export async function syncPhoneAlertsAndCountdown(
   if (!mod) return false;
   if (!schedule || !location) {
     try {
+      if (typeof mod.updateChannelLanguage === "function") {
+        await mod.updateChannelLanguage(preferences.appLanguage);
+      }
       if (typeof mod.clearLocationAndAlerts === "function") {
         await mod.clearLocationAndAlerts();
       } else {

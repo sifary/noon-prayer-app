@@ -48,6 +48,12 @@ class NoonPhoneAlertsModule : Module() {
             true
         }
 
+        AsyncFunction("updateChannelLanguage") { appLanguage: String ->
+            val context = appContext.reactContext ?: return@AsyncFunction false
+            NoonCountdownNotificationManager.ensureChannels(context, appLanguage)
+            true
+        }
+
         AsyncFunction("findMalaysiaZoneOffline") { lat: Double, lng: Double ->
             val context = appContext.reactContext ?: return@AsyncFunction null
             MalaysiaZoneLookup.findMalaysiaOnly(context, lat, lng)?.toJsonString()

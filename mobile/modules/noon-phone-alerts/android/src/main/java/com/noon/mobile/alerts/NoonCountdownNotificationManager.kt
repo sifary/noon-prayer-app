@@ -94,13 +94,65 @@ object NoonCountdownNotificationManager {
         }.getOrDefault(false)
     }
 
-    fun ensureChannels(context: Context) {
+    fun ensureChannels(context: Context, appLanguage: String? = null) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val lang = (appLanguage?.takeIf { it.isNotBlank() }
+            ?: PhonePrayerAlarmScheduler.readStoredPrefs(context).appLanguage)
+            .lowercase(Locale.ROOT)
+
+        val countdownName = when (lang) {
+            "ms" -> "Timer waktu solat"
+            "id" -> "Timer waktu salat"
+            "ar" -> "مؤقت الصلاة"
+            else -> "Prayer countdown timer"
+        }
+        val alertsName = when (lang) {
+            "ms" -> "Isyarat solat"
+            "id" -> "Pengingat salat"
+            "ar" -> "تنبيهات الصلاة"
+            else -> "Prayer alerts"
+        }
+        val alertsDesc = when (lang) {
+            "ms" -> "Noon guna getarannya sendiri. Anda tidak perlu hidupkan getaran notifikasi Android."
+            "id" -> "Noon memakai getarannya sendiri. Anda tidak perlu menyalakan getaran notifikasi Android."
+            "ar" -> "يستخدم نون اهتزازه الخاص. لا تحتاج إلى تشغيل اهتزاز إشعارات أندرويد."
+            else -> "Noon uses its own vibration. You do not need to turn on Android notification vibration."
+        }
+        val backupPreName = when (lang) {
+            "ms" -> "Getaran sandaran sebelum solat"
+            "id" -> "Getaran cadangan sebelum salat"
+            "ar" -> "اهتزاز احتياطي قبل الصلاة"
+            else -> "Backup vibration before prayer"
+        }
+        val backupWaktuName = when (lang) {
+            "ms" -> "Getaran sandaran masuk waktu"
+            "id" -> "Getaran cadangan masuk waktu"
+            "ar" -> "اهتزاز احتياطي عند دخول الوقت"
+            else -> "Backup vibration at prayer time"
+        }
+        val backupPostName = when (lang) {
+            "ms" -> "Getaran sandaran selepas solat"
+            "id" -> "Getaran cadangan setelah salat"
+            "ar" -> "اهتزاز احتياطي بعد الصلاة"
+            else -> "Backup vibration after prayer"
+        }
+        val backupDesc = when (lang) {
+            "ms" -> "Digunakan hanya jika Android menghalang getaran Noon."
+            "id" -> "Hanya dipakai jika Android menghalangi getaran Noon."
+            "ar" -> "يُستخدم فقط إذا منع أندرويد اهتزاز نون."
+            else -> "Used only when Android stops Noon's own vibration."
+        }
+        val updatesName = when (lang) {
+            "ms" -> "Jadual dan perjalanan"
+            "id" -> "Jadwal dan perjalanan"
+            "ar" -> "الجدول والسفر"
+            else -> "Schedule and travel updates"
+        }
 
         val countdownChannel = NotificationChannel(
             CHANNEL_LIVE_COUNTDOWN,
-            "Live prayer countdown timer",
+            countdownName,
             NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = "Quiet live ticking countdown to the next prayer time"
@@ -112,10 +164,10 @@ object NoonCountdownNotificationManager {
 
         val nudgeChannel = NotificationChannel(
             CHANNEL_PRAYER_NUDGES,
-            "Prayer reminders",
+            alertsName,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Noon uses its own vibration. You do not need to turn on Android notification vibration."
+            description = alertsDesc
             enableVibration(false)
             setSound(null, null)
             setShowBadge(true)
@@ -124,10 +176,10 @@ object NoonCountdownNotificationManager {
 
         val fallbackPreChannel = NotificationChannel(
             CHANNEL_PRAYER_NUDGES_FALLBACK_PRE,
-            "Pre-prayer backup vibration",
+            backupPreName,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Silent-sound pre-prayer backup vibration used only if exact alarm foreground execution is restricted"
+            description = backupDesc
             enableVibration(true)
             vibrationPattern = NoonHapticCatalog.CLASSIC_PRE.timings
             setSound(null, null)
@@ -137,10 +189,10 @@ object NoonCountdownNotificationManager {
 
         val fallbackWaktuChannel = NotificationChannel(
             CHANNEL_PRAYER_NUDGES_FALLBACK_WAKTU,
-            "Prayer time backup vibration",
+            backupWaktuName,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Silent-sound prayer-time backup vibration used only if exact alarm foreground execution is restricted"
+            description = backupDesc
             enableVibration(true)
             vibrationPattern = NoonHapticCatalog.CLASSIC_WAKTU.timings
             setSound(null, null)
@@ -150,10 +202,10 @@ object NoonCountdownNotificationManager {
 
         val fallbackPostChannel = NotificationChannel(
             CHANNEL_PRAYER_NUDGES_FALLBACK_POST,
-            "Post-prayer backup vibration",
+            backupPostName,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Silent-sound post-prayer backup vibration used only if exact alarm foreground execution is restricted"
+            description = backupDesc
             enableVibration(true)
             vibrationPattern = NoonHapticCatalog.CLASSIC_POST.timings
             setSound(null, null)
@@ -163,7 +215,7 @@ object NoonCountdownNotificationManager {
 
         val updatesChannel = NotificationChannel(
             CHANNEL_SCHEDULE_UPDATES,
-            "Schedule & travel updates",
+            updatesName,
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = "Quiet reminders when your 30-day offline prayer schedule is expiring or your travel timezone/country changes"
@@ -278,7 +330,7 @@ object NoonCountdownNotificationManager {
 
     fun showLiveCountdownV2(context: Context, payload: LiveCountdownV2Payload) {
         if (!isCountdownChannelEnabled(context)) return
-        ensureChannels(context)
+        ensureChannels(context, payload.appLanguage)
 
         val remainingMs = payload.remainingMs.coerceAtLeast(1_000L)
         val chronoBase = SystemClock.elapsedRealtime() + remainingMs
@@ -571,7 +623,7 @@ object NoonCountdownNotificationManager {
         appLanguage: String = "en",
         reflectionLine: String? = null
     ): Notification {
-        ensureChannels(context)
+        ensureChannels(context, appLanguage)
         val lang = appLanguage.lowercase(Locale.ROOT)
         val suffix = if (placeLabel.isNotBlank()) " · $placeLabel" else ""
 
@@ -741,7 +793,7 @@ object NoonCountdownNotificationManager {
         appLanguage: String = "ms"
     ) {
         if (!hasNotificationPermission(context)) return
-        ensureChannels(context)
+        ensureChannels(context, appLanguage)
         val lang = appLanguage.lowercase(Locale.ROOT)
         val placeName = currentPlace.ifBlank { "Noon" }
         val stateName = currentStateOrRegion.ifBlank { placeName }
@@ -823,7 +875,7 @@ object NoonCountdownNotificationManager {
         appLanguage: String = "en"
     ) {
         if (!hasNotificationPermission(context)) return
-        ensureChannels(context)
+        ensureChannels(context, appLanguage)
         val lang = appLanguage.lowercase(Locale.ROOT)
 
         val (title, body) = when (reason) {
@@ -882,7 +934,7 @@ object NoonCountdownNotificationManager {
         appLanguage: String = "en"
     ) {
         if (!hasNotificationPermission(context)) return
-        ensureChannels(context)
+        ensureChannels(context, appLanguage)
         val lang = appLanguage.lowercase(Locale.ROOT)
         val count = pendingCount.coerceAtLeast(1)
 

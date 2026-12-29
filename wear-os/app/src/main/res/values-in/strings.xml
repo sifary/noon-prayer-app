@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_next_prayer_label">Salat berikutnya</string>
+    <string name="tile_next_prayer_description">Waktu salat berikutnya, sisa waktu, dan tanggal Hijriah.</string>
+    <string name="tile_full_schedule_label">Jadwal hari ini</string>
+    <string name="tile_full_schedule_description">Semua waktu salat hari ini.</string>
+    <string name="complication_label">Noon: waktu salat</string>
+    <string name="complication_edge_label">Noon: timer dan waktu</string>
+</resources>

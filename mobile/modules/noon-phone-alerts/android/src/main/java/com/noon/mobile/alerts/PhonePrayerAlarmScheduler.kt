@@ -187,6 +187,7 @@ object PhonePrayerAlarmScheduler {
             editor.putString(KEY_LOCATION_JSON, locationJson)
         }
         editor.apply()
+        NoonCountdownNotificationManager.ensureChannels(context, readStoredPrefs(context).appLanguage)
     }
 
     fun clearLocationAndAlerts(context: Context) {

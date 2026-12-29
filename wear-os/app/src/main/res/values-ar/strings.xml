@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_next_prayer_label">الصلاة القادمة</string>
+    <string name="tile_next_prayer_description">وقت الصلاة القادمة والوقت المتبقي والتاريخ الهجري.</string>
+    <string name="tile_full_schedule_label">مواقيت اليوم</string>
+    <string name="tile_full_schedule_description">جميع مواقيت الصلاة اليوم.</string>
+    <string name="complication_label">نون: وقت الصلاة</string>
+    <string name="complication_edge_label">نون: المؤقت والوقت</string>
+</resources>

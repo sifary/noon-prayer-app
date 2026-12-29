@@ -37,6 +37,7 @@ export interface NoonPhoneAlertsNativeModule {
     locationJson?: string | null
   ): Promise<boolean>;
   clearLocationAndAlerts?(): Promise<boolean>;
+  updateChannelLanguage?(appLanguage: string): Promise<boolean>;
   consumeNativeSyncedSchedule?(): Promise<string | null>;
   consumeNativeSyncedLocation?(): Promise<string | null>;
   findMalaysiaZoneOffline?(lat: number, lng: number): Promise<string | null>;

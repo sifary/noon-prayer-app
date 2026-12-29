@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_next_prayer_label">Solat seterusnya</string>
+    <string name="tile_next_prayer_description">Waktu solat seterusnya, baki masa dan tarikh Hijrah.</string>
+    <string name="tile_full_schedule_label">Jadual hari ini</string>
+    <string name="tile_full_schedule_description">Semua waktu solat hari ini.</string>
+    <string name="complication_label">Noon: waktu solat</string>
+    <string name="complication_edge_label">Noon: timer dan waktu</string>
+</resources>
