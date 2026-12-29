@@ -85,17 +85,67 @@ describe("Text Library 2.1.0 — Task E: Android notification channels & Watch X
       );
     }
 
-    // Unticked R23 & R33 descriptions MUST remain unchanged
-    assert.ok(
-      notifMgr.includes("Quiet live ticking countdown to the next prayer time"),
-      "Unticked R23 timer channel description must remain unchanged"
+    // R23 & R33 localized descriptions across ms, en, id, ar
+    for (const literal of [
+      // R23: timer description
+      "Kiraan masa senyap ke waktu solat seterusnya.",
+      "A quiet, live countdown to the next prayer",
+      "Hitung mundur hening ke waktu salat berikutnya.",
+      "عدّ تنازلي صامت حتى الصلاة القادمة.",
+      // R33: schedule & travel description
+      "Peringatan senyap apabila jadual hampir tamat, atau apabila negara atau zon masa anda berubah.",
+      "Quiet reminders when your saved prayer schedule is running out, or your country or time zone changes.",
+      "Pengingat hening saat jadwal hampir habis, atau saat negara atau zona waktu Anda berubah.",
+      "تذكير هادئ عند قرب انتهاء الجدول أو تغيّر بلدك أو منطقتك الزمنية.",
+    ]) {
+      assert.ok(
+        notifMgr.includes(literal),
+        `Expected localized R23/R33 channel description in NoonCountdownNotificationManager.kt: ${literal}`
+      );
+    }
+
+    // Watch notification channels R37-R40 (same exact IDs, localized in all 4 languages, recreated on language change)
+    const watchNotif = readRepo(
+      "wear-os/app/src/main/java/com/noon/wear/alarm/WatchNotificationHelper.kt"
     );
-    assert.ok(
-      notifMgr.includes(
-        "Quiet reminders when your 30-day offline prayer schedule is expiring or your travel timezone/country changes"
-      ),
-      "Unticked R33 schedule channel description must remain unchanged"
+    assert.match(watchNotif, /CHANNEL_WATCH_ALERTS = "noon_watch_prayer_alerts_v1"/);
+    assert.match(watchNotif, /CHANNEL_WATCH_UPDATES = "noon_watch_updates_v1"/);
+    assert.match(watchNotif, /fun ensureChannels\(context: Context,\s*appLanguage: String = "ms"\)/);
+    for (const literal of [
+      // R37: Watch alerts name
+      "Isyarat solat",
+      "Prayer alerts",
+      "Pengingat salat",
+      "تنبيهات الصلاة",
+      // R38: Watch alerts description
+      "Notis waktu solat yang muncul bersama getaran Noon di jam.",
+      "Prayer notices that appear with Noon's vibration on your watch.",
+      "Notifikasi waktu salat yang muncul bersama getaran Noon di jam.",
+      "إشعار بوقت الصلاة يظهر مع اهتزاز نون على الساعة.",
+      // R39: Watch location name
+      "Lokasi",
+      "Location updates",
+      "الموقع",
+      // R40: Watch location description
+      "Bertanya apabila zon masa jam berubah.",
+      "Quiet check when your watch time zone changes",
+      "Bertanya saat zona waktu jam berubah.",
+      "يسأل عند تغيّر المنطقة الزمنية للساعة.",
+    ]) {
+      assert.ok(
+        watchNotif.includes(literal),
+        `Expected localized Watch channel literal in WatchNotificationHelper.kt: ${literal}`
+      );
+    }
+
+    const wearSync = readRepo(
+      "wear-os/app/src/main/java/com/noon/wear/sync/WearSyncListenerService.kt"
     );
+    assert.match(wearSync, /WatchNotificationHelper\.ensureChannels\(applicationContext,\s*latest\.preferences\.appLanguage\)/);
+    const wearMain = readRepo(
+      "wear-os/app/src/main/java/com/noon/wear/MainActivity.kt"
+    );
+    assert.match(wearMain, /WatchNotificationHelper\.ensureChannels\(context\.applicationContext,\s*state\.preferences\.appLanguage\)/);
 
     // Language change must recreate channels with same IDs (both with schedule and before location is set)
     const scheduler = readRepo(

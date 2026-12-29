@@ -349,4 +349,31 @@ class PrayerScheduleAndTileLogicTest {
         assertEquals("Jadwal sudah diperbarui", WatchLocale.forLang("id").scheduleUpdated)
         assertEquals("تم تحديث الجدول", WatchLocale.forLang("ar").scheduleUpdated)
     }
+
+    @Test
+    fun fixEWatchNotificationChannelsLocalizeInAllFourLanguages() {
+        val ms = com.noon.wear.alarm.WatchNotificationHelper.channelCopyForLanguage("ms")
+        assertEquals("Isyarat solat", ms.alertsName)
+        assertEquals("Notis waktu solat yang muncul bersama getaran Noon di jam.", ms.alertsDescription)
+        assertEquals("Lokasi", ms.updatesName)
+        assertEquals("Bertanya apabila zon masa jam berubah.", ms.updatesDescription)
+
+        val en = com.noon.wear.alarm.WatchNotificationHelper.channelCopyForLanguage("en")
+        assertEquals("Prayer alerts", en.alertsName)
+        assertEquals("Prayer notices that appear with Noon's vibration on your watch.", en.alertsDescription)
+        assertEquals("Location updates", en.updatesName)
+        assertEquals("Quiet check when your watch time zone changes", en.updatesDescription)
+
+        val id = com.noon.wear.alarm.WatchNotificationHelper.channelCopyForLanguage("id")
+        assertEquals("Pengingat salat", id.alertsName)
+        assertEquals("Notifikasi waktu salat yang muncul bersama getaran Noon di jam.", id.alertsDescription)
+        assertEquals("Lokasi", id.updatesName)
+        assertEquals("Bertanya saat zona waktu jam berubah.", id.updatesDescription)
+
+        val ar = com.noon.wear.alarm.WatchNotificationHelper.channelCopyForLanguage("ar")
+        assertEquals("تنبيهات الصلاة", ar.alertsName)
+        assertEquals("إشعار بوقت الصلاة يظهر مع اهتزاز نون على الساعة.", ar.alertsDescription)
+        assertEquals("الموقع", ar.updatesName)
+        assertEquals("يسأل عند تغيّر المنطقة الزمنية للساعة.", ar.updatesDescription)
+    }
 }

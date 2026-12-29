@@ -107,6 +107,12 @@ object NoonCountdownNotificationManager {
             "ar" -> "مؤقت الصلاة"
             else -> "Prayer countdown timer"
         }
+        val countdownDesc = when (lang) {
+            "ms" -> "Kiraan masa senyap ke waktu solat seterusnya."
+            "id" -> "Hitung mundur hening ke waktu salat berikutnya."
+            "ar" -> "عدّ تنازلي صامت حتى الصلاة القادمة."
+            else -> "A quiet, live countdown to the next prayer"
+        }
         val alertsName = when (lang) {
             "ms" -> "Isyarat solat"
             "id" -> "Pengingat salat"
@@ -149,13 +155,19 @@ object NoonCountdownNotificationManager {
             "ar" -> "الجدول والسفر"
             else -> "Schedule and travel updates"
         }
+        val updatesDesc = when (lang) {
+            "ms" -> "Peringatan senyap apabila jadual hampir tamat, atau apabila negara atau zon masa anda berubah."
+            "id" -> "Pengingat hening saat jadwal hampir habis, atau saat negara atau zona waktu Anda berubah."
+            "ar" -> "تذكير هادئ عند قرب انتهاء الجدول أو تغيّر بلدك أو منطقتك الزمنية."
+            else -> "Quiet reminders when your saved prayer schedule is running out, or your country or time zone changes."
+        }
 
         val countdownChannel = NotificationChannel(
             CHANNEL_LIVE_COUNTDOWN,
             countdownName,
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Quiet live ticking countdown to the next prayer time"
+            description = countdownDesc
             enableVibration(false)
             setSound(null, null)
             setShowBadge(false)
@@ -218,7 +230,7 @@ object NoonCountdownNotificationManager {
             updatesName,
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Quiet reminders when your 30-day offline prayer schedule is expiring or your travel timezone/country changes"
+            description = updatesDesc
             enableVibration(false)
             setSound(null, null)
             setShowBadge(false)

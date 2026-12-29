@@ -198,6 +198,9 @@ private fun NoonWearRoot(
     val strings = remember(state.preferences.appLanguage) {
         WatchLocale.forLang(state.preferences.appLanguage)
     }
+    LaunchedEffect(state.preferences.appLanguage) {
+        WatchNotificationHelper.ensureChannels(context.applicationContext, state.preferences.appLanguage)
+    }
     val hasCompass = remember(context) {
         WearCompassRepository(context.applicationContext).hasMagnetometer()
     }

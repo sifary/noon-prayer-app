@@ -8,6 +8,7 @@ import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
 import com.noon.wear.alarm.PrayerAlarmReceiver
 import com.noon.wear.alarm.PrayerAlarmScheduler
+import com.noon.wear.alarm.WatchNotificationHelper
 import com.noon.wear.data.NoonDataStore
 import com.noon.wear.haptics.HapticProfile
 import com.noon.wear.haptics.HapticStrength
@@ -145,6 +146,7 @@ class WearSyncListenerService : WearableListenerService() {
 
             if (mutated) {
                 val latest = store.readState()
+                WatchNotificationHelper.ensureChannels(applicationContext, latest.preferences.appLanguage)
                 PrayerAlarmScheduler.scheduleNextAlarm(
                     context = applicationContext,
                     schedule = latest.schedule,

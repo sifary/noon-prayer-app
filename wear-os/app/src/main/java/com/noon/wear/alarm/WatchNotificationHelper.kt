@@ -15,6 +15,7 @@ import com.noon.wear.MainActivity
 import com.noon.wear.R
 import com.noon.wear.haptics.PrayerAlertPhase
 import com.noon.wear.i18n.WatchLocale
+import java.util.Locale
 
 /**
  * Phase 5 (C3): Posts a short, calm banner on the watch alongside Noon's custom vibration:
@@ -42,25 +43,62 @@ object WatchNotificationHelper {
         }
     }
 
-    fun ensureChannels(context: Context) {
+    data class WatchChannelCopy(
+        val alertsName: String,
+        val alertsDescription: String,
+        val updatesName: String,
+        val updatesDescription: String
+    )
+
+    fun channelCopyForLanguage(appLanguage: String?): WatchChannelCopy {
+        return when (appLanguage?.trim()?.lowercase(Locale.ROOT)) {
+            "en" -> WatchChannelCopy(
+                alertsName = "Prayer alerts",
+                alertsDescription = "Prayer notices that appear with Noon's vibration on your watch.",
+                updatesName = "Location updates",
+                updatesDescription = "Quiet check when your watch time zone changes"
+            )
+            "id" -> WatchChannelCopy(
+                alertsName = "Pengingat salat",
+                alertsDescription = "Notifikasi waktu salat yang muncul bersama getaran Noon di jam.",
+                updatesName = "Lokasi",
+                updatesDescription = "Bertanya saat zona waktu jam berubah."
+            )
+            "ar" -> WatchChannelCopy(
+                alertsName = "تنبيهات الصلاة",
+                alertsDescription = "إشعار بوقت الصلاة يظهر مع اهتزاز نون على الساعة.",
+                updatesName = "الموقع",
+                updatesDescription = "يسأل عند تغيّر المنطقة الزمنية للساعة."
+            )
+            else -> WatchChannelCopy(
+                alertsName = "Isyarat solat",
+                alertsDescription = "Notis waktu solat yang muncul bersama getaran Noon di jam.",
+                updatesName = "Lokasi",
+                updatesDescription = "Bertanya apabila zon masa jam berubah."
+            )
+        }
+    }
+
+    fun ensureChannels(context: Context, appLanguage: String = "ms") {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val copy = channelCopyForLanguage(appLanguage)
 
         val alerts = NotificationChannel(
             CHANNEL_WATCH_ALERTS,
-            "Prayer alerts",
+            copy.alertsName,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Quiet prayer time banners paired with Noon wrist vibrations"
+            description = copy.alertsDescription
             enableVibration(false)
             setSound(null, null)
         }
         val updates = NotificationChannel(
             CHANNEL_WATCH_UPDATES,
-            "Location updates",
+            copy.updatesName,
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Quiet check when your watch time zone changes"
+            description = copy.updatesDescription
             enableVibration(false)
             setSound(null, null)
         }
@@ -77,7 +115,7 @@ object WatchNotificationHelper {
         appLanguage: String
     ): Boolean {
         if (!canPostNotifications(context)) return false
-        ensureChannels(context)
+        ensureChannels(context, appLanguage)
         val strings = WatchLocale.forLang(appLanguage)
         val baseTitle = when (phase) {
             PrayerAlertPhase.PRE_PRAYER -> strings.alertBeforeTitle(prayerLabel, prayerTime)
@@ -115,7 +153,7 @@ object WatchNotificationHelper {
 
     fun showClockChangedPromptIfAllowed(context: Context, appLanguage: String) {
         if (!canPostNotifications(context)) return
-        ensureChannels(context)
+        ensureChannels(context, appLanguage)
         val strings = WatchLocale.forLang(appLanguage)
         val launch = Intent(context, MainActivity::class.java).apply {
             putExtra("open_location_check", true)
