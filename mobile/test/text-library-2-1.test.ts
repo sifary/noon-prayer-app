@@ -400,4 +400,21 @@ describe("Text Library 2.1.0 — Reviewed Copy Parity & Rule 6 Synchronization",
       );
     }
   });
+
+  it("Fix C: Watch schedule refresh uses dedicated scheduleUpdated copy instead of locationUpToDate across all 4 languages", () => {
+    const watchLocale = readRepo(
+      "wear-os/app/src/main/java/com/noon/wear/i18n/WatchLocale.kt"
+    );
+    const watchMain = readRepo(
+      "wear-os/app/src/main/java/com/noon/wear/MainActivity.kt"
+    );
+
+    assert.match(watchLocale, /val scheduleUpdated: String/);
+    assert.ok(watchLocale.includes(`scheduleUpdated = "Jadual sudah dikemas kini"`));
+    assert.ok(watchLocale.includes(`scheduleUpdated = "Schedule updated"`));
+    assert.ok(watchLocale.includes(`scheduleUpdated = "Jadwal sudah diperbarui"`));
+    assert.ok(watchLocale.includes(`scheduleUpdated = "تم تحديث الجدول"`));
+    assert.match(watchMain, /refreshMsg\s*=\s*strings\.scheduleUpdated/);
+    assert.doesNotMatch(watchMain, /refreshMsg\s*=\s*strings\.locationUpToDate/);
+  });
 });

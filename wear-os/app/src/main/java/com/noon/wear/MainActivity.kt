@@ -1485,7 +1485,7 @@ private fun WatchMoreScreen(
                                             latest.schedule
                                         )
                                         PrayerAlarmScheduler.requestSurfaceUpdates(context.applicationContext)
-                                        refreshMsg = strings.locationUpToDate
+                                        refreshMsg = strings.scheduleUpdated
                                     } else {
                                         refreshMsg = strings.offlineKeepOldTimes
                                     }

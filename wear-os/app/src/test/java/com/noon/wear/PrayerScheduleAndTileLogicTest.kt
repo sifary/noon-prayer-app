@@ -341,4 +341,12 @@ class PrayerScheduleAndTileLogicTest {
         assertTrue(raya1!!.whole)
         assertEquals("Selamat Hari Raya", raya1.caption)
     }
+
+    @Test
+    fun fixCScheduleUpdatedUsesDedicatedCopyInAllFourLanguages() {
+        assertEquals("Jadual sudah dikemas kini", WatchLocale.forLang("ms").scheduleUpdated)
+        assertEquals("Schedule updated", WatchLocale.forLang("en").scheduleUpdated)
+        assertEquals("Jadwal sudah diperbarui", WatchLocale.forLang("id").scheduleUpdated)
+        assertEquals("تم تحديث الجدول", WatchLocale.forLang("ar").scheduleUpdated)
+    }
 }
