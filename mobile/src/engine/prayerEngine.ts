@@ -447,6 +447,7 @@ export function resolveMobileScheduleSnapshot(
     hijriTransition: prefs.hijriTransition,
     hijriOffsetDays: prefs.hijriOffsetDays,
     namingPreset: prefs.namingPreset,
+    appLanguage: prefs.appLanguage,
   });
 
   const todayRows: ResolvedPrayerRow[] = ORDERED_PRAYER_KEYS.map((key) => {

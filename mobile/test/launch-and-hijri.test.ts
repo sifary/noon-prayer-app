@@ -554,4 +554,46 @@ describe("Hijri Maghrib Rollover & Manual Offset Engine", () => {
     assert.equal(adjusted.isManualOffsetApplied, true);
     assert.match(adjusted.display, /22 Jumada al-Akhirah 1448 AH/);
   });
+
+  it("uses Indonesian Hijri month names for Indonesia preset and Dhu al-Qi'dah for English month 11", () => {
+    const idChecks: readonly [string, string][] = [
+      ["1448-01-01", "1 Muharam 1448 H"],
+      ["1448-05-10", "10 Jumadilawal 1448 H"],
+      ["1448-06-10", "10 Jumadilakhir 1448 H"],
+      ["1448-07-10", "10 Rajab 1448 H"],
+      ["1448-08-10", "10 Syakban 1448 H"],
+      ["1448-11-10", "10 Zulkaidah 1448 H"],
+      ["1448-12-10", "10 Zulhijah 1448 H"],
+    ];
+    for (const [iso, expected] of idChecks) {
+      const res = formatEffectiveHijriDate({
+        hijriDateIso: iso,
+        isAtOrAfterMaghrib: false,
+        hijriTransition: "midnight",
+        hijriOffsetDays: 0,
+        namingPreset: "indonesia",
+      });
+      assert.equal(res.display, expected);
+    }
+
+    // Malay keeps Malaysian spelling
+    const msMonth11 = formatEffectiveHijriDate({
+      hijriDateIso: "1448-11-10",
+      isAtOrAfterMaghrib: false,
+      hijriTransition: "midnight",
+      hijriOffsetDays: 0,
+      namingPreset: "malaysia",
+    });
+    assert.equal(msMonth11.display, "10 Zulkaedah 1448 H");
+
+    // English month 11 uses Dhu al-Qi'dah
+    const enMonth11 = formatEffectiveHijriDate({
+      hijriDateIso: "1448-11-10",
+      isAtOrAfterMaghrib: false,
+      hijriTransition: "midnight",
+      hijriOffsetDays: 0,
+      namingPreset: "english",
+    });
+    assert.equal(enMonth11.display, "10 Dhu al-Qi'dah 1448 AH");
+  });
 });

@@ -1,4 +1,4 @@
-import type { NamingPresetId } from "@shared/src/prayer-types";
+import type { AppLanguageId, NamingPresetId } from "@shared/src/prayer-types";
 
 const HIJRI_MONTHS_MALAY: readonly string[] = [
   "Muharam",
@@ -15,6 +15,21 @@ const HIJRI_MONTHS_MALAY: readonly string[] = [
   "Zulhijjah",
 ];
 
+const HIJRI_MONTHS_INDONESIAN: readonly string[] = [
+  "Muharam",
+  "Safar",
+  "Rabiulawal",
+  "Rabiulakhir",
+  "Jumadilawal",
+  "Jumadilakhir",
+  "Rajab",
+  "Syakban",
+  "Ramadan",
+  "Syawal",
+  "Zulkaidah",
+  "Zulhijah",
+];
+
 const HIJRI_MONTHS_ENGLISH: readonly string[] = [
   "Muharram",
   "Safar",
@@ -26,7 +41,7 @@ const HIJRI_MONTHS_ENGLISH: readonly string[] = [
   "Sha'ban",
   "Ramadan",
   "Shawwal",
-  "Dhu al-Qadah",
+  "Dhu al-Qi'dah",
   "Dhu al-Hijjah",
 ];
 
@@ -133,6 +148,7 @@ export function formatEffectiveHijriDate(params: {
   hijriTransition: "maghrib" | "midnight";
   hijriOffsetDays: -2 | -1 | 0 | 1 | 2;
   namingPreset: NamingPresetId;
+  appLanguage?: AppLanguageId;
 }): FormattedHijriResult {
   const parsed = parseHijriIso(params.hijriDateIso);
   const maghribAdvance =
@@ -155,12 +171,24 @@ export function formatEffectiveHijriDate(params: {
 
   let monthName: string;
   let suffix: string;
-  if (params.namingPreset === "arabic") {
+  if (
+    params.namingPreset === "arabic" ||
+    (params.namingPreset === "custom" && params.appLanguage === "ar")
+  ) {
     monthName = HIJRI_MONTHS_ARABIC[shifted.month - 1] ?? "";
     suffix = "هـ";
-  } else if (params.namingPreset === "english") {
+  } else if (
+    params.namingPreset === "english" ||
+    (params.namingPreset === "custom" && params.appLanguage === "en")
+  ) {
     monthName = HIJRI_MONTHS_ENGLISH[shifted.month - 1] ?? "";
     suffix = "AH";
+  } else if (
+    params.namingPreset === "indonesia" ||
+    (params.namingPreset === "custom" && params.appLanguage === "id")
+  ) {
+    monthName = HIJRI_MONTHS_INDONESIAN[shifted.month - 1] ?? "";
+    suffix = "H";
   } else {
     monthName = HIJRI_MONTHS_MALAY[shifted.month - 1] ?? "";
     suffix = "H";
