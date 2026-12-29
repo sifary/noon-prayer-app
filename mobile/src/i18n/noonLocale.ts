@@ -645,7 +645,7 @@ const COPY_BY_LANG: Record<
     quickSheet: {
       closeA11y: "Close alert settings",
       globalSwitchNote:
-        "Editing this prayer switches offsets from All prayers to Per prayer.",
+        "This changes only this prayer. The others stay the same.",
       tactileAlertsFor: "Vibration for",
       activeOnPhoneWatch: "On for phone and watch",
       displayOnlySilent: "Shown in the schedule only, no vibration",
@@ -1087,7 +1087,7 @@ const COPY_BY_LANG: Record<
     quickSheet: {
       closeA11y: "Tutup tetapan isyarat",
       globalSwitchNote:
-        "Mengubah solat ini akan menukar tetapan daripada Semua solat kepada Setiap solat.",
+        "Perubahan ini hanya untuk solat ini. Solat lain kekal sama.",
       tactileAlertsFor: "Getaran untuk",
       activeOnPhoneWatch: "Aktif di telefon dan jam",
       displayOnlySilent: "Dalam jadual sahaja, tiada getaran",
@@ -1529,7 +1529,7 @@ const COPY_BY_LANG: Record<
     quickSheet: {
       closeA11y: "Tutup pengaturan pengingat",
       globalSwitchNote:
-        "Mengubah salat ini mengalihkan pengaturan dari Semua salat ke Per salat.",
+        "Perubahan ini hanya untuk salat ini. Salat lain tetap sama.",
       tactileAlertsFor: "Getaran untuk",
       activeOnPhoneWatch: "Aktif di ponsel dan jam",
       displayOnlySilent: "Hanya di jadwal, tanpa getaran",
@@ -1971,7 +1971,7 @@ const COPY_BY_LANG: Record<
     quickSheet: {
       closeA11y: "إغلاق إعدادات التنبيه",
       globalSwitchNote:
-        "تعديل هذه الصلاة يحوّل التوقيت من «جميع الصلوات» إلى «لكل صلاة».",
+        "يغيّر هذا إعداد هذه الصلاة فقط. تبقى الصلوات الأخرى كما هي.",
       tactileAlertsFor: "الاهتزاز لصلاة",
       activeOnPhoneWatch: "مفعّل على الهاتف والساعة",
       displayOnlySilent: "يظهر في الجدول فقط، دون اهتزاز",

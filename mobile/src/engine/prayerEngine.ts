@@ -151,6 +151,40 @@ export function getEffectiveRuleForPrayer(
 }
 
 /**
+ * Fix A: When editing a single prayer while `useGlobalOffsets` is enabled, materialize the
+ * shared settings into every prayer first (preserving each prayer's own `enabled` on/off flag)
+ * so switching to per-prayer mode never reverts the other prayers back to older minutes.
+ */
+export function applySinglePrayerEdit(
+  prev: NoonUserPreferences,
+  prayer: PrayerKey,
+  updated: PerPrayerReminderConfig
+): NoonUserPreferences {
+  const nextPerPrayer: Record<PrayerKey, PerPrayerReminderConfig> = {
+    ...prev.perPrayer,
+  };
+  if (prev.useGlobalOffsets) {
+    for (const key of ORDERED_PRAYER_KEYS) {
+      const existing = prev.perPrayer[key] ?? DEFAULT_PER_PRAYER_REMINDERS[key];
+      nextPerPrayer[key] = {
+        enabled: existing.enabled,
+        preEnabled: prev.globalPreEnabled,
+        preMinutes: prev.globalPreMinutes,
+        waktuEnabled: prev.globalWaktuEnabled,
+        postEnabled: prev.globalPostEnabled,
+        postMinutes: prev.globalPostMinutes,
+      };
+    }
+  }
+  nextPerPrayer[prayer] = updated;
+  return {
+    ...prev,
+    useGlobalOffsets: false,
+    perPrayer: nextPerPrayer,
+  };
+}
+
+/**
  * Evaluates the locked 60-second Waktu collision rule:
  * - Turning pre/post Off (`enabled = false`) is distinct from `0 min`.
  * - If pre or post is enabled and lands within 60 seconds (`<= 1 min`) of an active Waktu,

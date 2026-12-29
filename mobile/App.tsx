@@ -37,6 +37,7 @@ import {
 import {
   createDefaultUserPreferences,
   getEffectiveRuleForPrayer,
+  applySinglePrayerEdit,
   resolveMobileScheduleSnapshot,
   resolvePrayerLabel,
   type ResolvedPrayerRow,
@@ -1425,14 +1426,9 @@ function NoonMobileShell() {
 
   const handleEditSinglePrayer = useCallback(
     (prayer: PrayerKey, updated: PerPrayerReminderConfig) => {
-      handleUpdatePreferences((prev) => ({
-        ...prev,
-        useGlobalOffsets: false,
-        perPrayer: {
-          ...prev.perPrayer,
-          [prayer]: updated,
-        },
-      }));
+      handleUpdatePreferences((prev) =>
+        applySinglePrayerEdit(prev, prayer, updated)
+      );
     },
     [handleUpdatePreferences]
   );

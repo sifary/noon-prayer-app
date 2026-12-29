@@ -4,6 +4,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { getNoonCopy } from "../src/i18n/noonLocale";
 import { getPhase7Copy } from "../src/i18n/phase7Locale";
+import {
+  applySinglePrayerEdit,
+  createDefaultUserPreferences,
+} from "../src/engine/prayerEngine";
 import { formatRelativeRefreshAge } from "@shared/src/location-format";
 import { getSkyTutorialCopy } from "@shared/src/qibla-tutorial-copy";
 import { resolveSeasonState } from "@shared/src/timer-season";
@@ -272,16 +276,91 @@ describe("Text Library 2.1.0 — Reviewed Copy Parity & Rule 6 Synchronization",
     assert.ok(!tileKt.includes(`append(" · Cached")`), "Hardcoded Cached must be replaced");
     assert.ok(tileKt.includes(`append(" · \${strings.tileOldTag}")`));
 
-    // Skipped unticked items MUST remain untouched (Rule 1)
-    assert.equal(
-      en.quickSheet.globalSwitchNote,
-      "Editing this prayer switches offsets from All prayers to Per prayer."
-    );
     const updateKt = readRepo(
       "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/NoonUpdateManager.kt"
     );
     assert.ok(updateKt.includes(`"Versi baharu Noon tersedia"`));
     assert.ok(updateKt.includes(`"A new version of Noon is available"`));
     assert.ok(updateKt.includes(`"Versi baru Noon tersedia"`));
+  });
+
+  it("Fix A: editing one prayer while useGlobalOffsets is true copies shared settings into every prayer first and preserves each prayer's own enabled toggle", () => {
+    const base = createDefaultUserPreferences();
+    const withShared = {
+      ...base,
+      useGlobalOffsets: true,
+      globalPreEnabled: true,
+      globalPreMinutes: 25,
+      globalWaktuEnabled: true,
+      globalPostEnabled: true,
+      globalPostMinutes: 35,
+      perPrayer: {
+        ...base.perPrayer,
+        imsak: { ...base.perPrayer.imsak, enabled: false, preMinutes: 5, postMinutes: 5 },
+        fajr: { ...base.perPrayer.fajr, enabled: true, preMinutes: 10, postMinutes: 10 },
+        sunrise: { ...base.perPrayer.sunrise, enabled: false, preMinutes: 5, postMinutes: 5 },
+        dhuhr: { ...base.perPrayer.dhuhr, enabled: true, preMinutes: 7, postMinutes: 12 },
+        asr: { ...base.perPrayer.asr, enabled: false, preMinutes: 8, postMinutes: 9 },
+        maghrib: { ...base.perPrayer.maghrib, enabled: true, preMinutes: 11, postMinutes: 14 },
+        isha: { ...base.perPrayer.isha, enabled: true, preMinutes: 12, postMinutes: 16 },
+      },
+    };
+
+    const edited = applySinglePrayerEdit(withShared, "fajr", {
+      enabled: true,
+      preEnabled: true,
+      preMinutes: 5,
+      waktuEnabled: true,
+      postEnabled: false,
+      postMinutes: 0,
+    });
+
+    assert.equal(edited.useGlobalOffsets, false);
+    // Edited prayer receives exact new settings
+    assert.equal(edited.perPrayer.fajr.preMinutes, 5);
+    assert.equal(edited.perPrayer.fajr.postEnabled, false);
+    // Other prayers receive the shared settings (25 / 35), NOT their stale older per-prayer minutes!
+    assert.equal(edited.perPrayer.dhuhr.preMinutes, 25);
+    assert.equal(edited.perPrayer.dhuhr.postMinutes, 35);
+    assert.equal(edited.perPrayer.maghrib.preMinutes, 25);
+    assert.equal(edited.perPrayer.maghrib.postMinutes, 35);
+    assert.equal(edited.perPrayer.isha.preMinutes, 25);
+    assert.equal(edited.perPrayer.isha.postMinutes, 35);
+    // Each prayer keeps its own enabled on/off flag
+    assert.equal(edited.perPrayer.imsak.enabled, false);
+    assert.equal(edited.perPrayer.sunrise.enabled, false);
+    assert.equal(edited.perPrayer.asr.enabled, false);
+    assert.equal(edited.perPrayer.dhuhr.enabled, true);
+
+    // Editing a second time when already per-prayer must leave other prayers untouched
+    const editedAgain = applySinglePrayerEdit(edited, "dhuhr", {
+      ...edited.perPrayer.dhuhr,
+      preMinutes: 40,
+    });
+    assert.equal(editedAgain.perPrayer.fajr.preMinutes, 5);
+    assert.equal(editedAgain.perPrayer.dhuhr.preMinutes, 40);
+    assert.equal(editedAgain.perPrayer.maghrib.preMinutes, 25);
+
+    // App.tsx must delegate handleEditSinglePrayer to applySinglePrayerEdit
+    const appTsx = readRepo("mobile/App.tsx");
+    assert.match(appTsx, /handleEditSinglePrayer[\s\S]*?applySinglePrayerEdit\(prev,\s*prayer,\s*updated\)/);
+
+    // Alert sheet R5 note now truthfully matches Fix A across all 4 languages
+    assert.equal(
+      getNoonCopy("ms").quickSheet.globalSwitchNote,
+      "Perubahan ini hanya untuk solat ini. Solat lain kekal sama."
+    );
+    assert.equal(
+      getNoonCopy("en").quickSheet.globalSwitchNote,
+      "This changes only this prayer. The others stay the same."
+    );
+    assert.equal(
+      getNoonCopy("id").quickSheet.globalSwitchNote,
+      "Perubahan ini hanya untuk salat ini. Salat lain tetap sama."
+    );
+    assert.equal(
+      getNoonCopy("ar").quickSheet.globalSwitchNote,
+      "يغيّر هذا إعداد هذه الصلاة فقط. تبقى الصلوات الأخرى كما هي."
+    );
   });
 });
