@@ -492,7 +492,7 @@ export function formatRelativeRefreshAge(
       case "id":
         return "Baru diperbarui";
       case "ar":
-        return "تم التحديث الآن";
+        return "حُدّث الآن";
       default:
         return "Just now";
     }
@@ -500,21 +500,21 @@ export function formatRelativeRefreshAge(
   if (diffMin < 60) {
     switch (lang) {
       case "ms":
-        return `${diffMin}m lalu`;
+        return `${diffMin} minit lalu`;
       case "id":
-        return `${diffMin}m lalu`;
+        return `${diffMin} menit lalu`;
       case "ar":
         return `منذ ${diffMin} د`;
       default:
-        return `${diffMin}m ago`;
+        return `${diffMin} min ago`;
     }
   }
   if (diffHours < 24) {
     switch (lang) {
       case "ms":
-        return `${diffHours}j lalu`;
+        return `${diffHours} jam lalu`;
       case "id":
-        return `${diffHours}j lalu`;
+        return `${diffHours} jam lalu`;
       case "ar":
         return `منذ ${diffHours} س`;
       default:
@@ -523,9 +523,9 @@ export function formatRelativeRefreshAge(
   }
   switch (lang) {
     case "ms":
-      return `${diffDays}h lalu`;
+      return `${diffDays} hari lalu`;
     case "id":
-      return `${diffDays}h lalu`;
+      return `${diffDays} hari lalu`;
     case "ar":
       return `منذ ${diffDays} ي`;
     default:

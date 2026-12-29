@@ -249,10 +249,10 @@ object NoonCountdownNotificationManager {
         }
 
     private fun letStayHiddenActionLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
-        "ms" -> "Biar hilang"
-        "id" -> "Biarkan hilang"
-        "ar" -> "دعه يختفي"
-        else -> "Let it stay hidden"
+        "ms" -> "Tutup timer"
+        "id" -> "Matikan timer"
+        "ar" -> "إيقاف المؤقت"
+        else -> "Turn timer off"
     }
 
     private fun tarikhRayaActionLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
@@ -631,43 +631,43 @@ object NoonCountdownNotificationManager {
             PhoneHapticPhase.PRE -> when (lang) {
                 "ms" -> {
                     val mins = if (offsetMinutes > 0) "$offsetMinutes minit lagi" else "tidak lama lagi"
-                    "Pra-solat · $prayerLabel ($mins)" to "Waktu $prayerLabel masuk jam $prayerDisplayTime$suffix"
+                    "$prayerLabel · $mins" to "Waktu $prayerLabel masuk pukul $prayerDisplayTime$suffix"
                 }
                 "id" -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes menit lagi" else "segera"
-                    "Pra-salat · $prayerLabel ($mins)" to "Waktu $prayerLabel masuk pukul $prayerDisplayTime$suffix"
+                    val mins = if (offsetMinutes > 0) "$offsetMinutes menit lagi" else "sebentar lagi"
+                    "$prayerLabel · $mins" to "Waktu $prayerLabel masuk pukul $prayerDisplayTime$suffix"
                 }
                 "ar" -> {
                     val mins = if (offsetMinutes > 0) "بعد $offsetMinutes دقيقة" else "قريباً"
-                    "قبل الصلاة · $prayerLabel ($mins)" to "يدخل وقت $prayerLabel الساعة $prayerDisplayTime$suffix"
+                    "$prayerLabel · $mins" to "يدخل وقت $prayerLabel الساعة $prayerDisplayTime$suffix"
                 }
                 else -> {
-                    val mins = if (offsetMinutes > 0) "in $offsetMinutes min" else "soon"
-                    "Pre-prayer · $prayerLabel $mins" to "$prayerLabel enters at $prayerDisplayTime$suffix"
+                    val preTitle = if (offsetMinutes > 0) "$prayerLabel in $offsetMinutes min" else "$prayerLabel is coming up"
+                    preTitle to "$prayerLabel is at $prayerDisplayTime$suffix"
                 }
             }
             PhoneHapticPhase.WAKTU -> when (lang) {
-                "ms" -> "$prayerLabel · $prayerDisplayTime" to "Telah masuk waktu $prayerLabel$suffix"
-                "id" -> "$prayerLabel · $prayerDisplayTime" to "Telah masuk waktu $prayerLabel$suffix"
+                "ms" -> "$prayerLabel · $prayerDisplayTime" to "Sudah masuk waktu $prayerLabel$suffix"
+                "id" -> "$prayerLabel · $prayerDisplayTime" to "Sudah masuk waktu $prayerLabel$suffix"
                 "ar" -> "$prayerLabel · $prayerDisplayTime" to "دخل وقت $prayerLabel الآن$suffix"
-                else -> "$prayerLabel · $prayerDisplayTime" to "Prayer time has entered$suffix"
+                else -> "$prayerLabel · $prayerDisplayTime" to "It's time for $prayerLabel$suffix"
             }
             PhoneHapticPhase.POST -> when (lang) {
                 "ms" -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes minit selepas" else "susulan"
-                    "Peringatan pasca-solat · $prayerLabel" to "Ingatan tenang ($mins $prayerDisplayTime)$suffix"
+                    val mins = if (offsetMinutes > 0) "$offsetMinutes minit selepas" else "sedikit selepas"
+                    "Selepas $prayerLabel" to "Peringatan lembut ($mins $prayerDisplayTime)$suffix"
                 }
                 "id" -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes menit setelah" else "lanjutan"
-                    "Pengingat pasca-salat · $prayerLabel" to "Pengingat tenang ($mins $prayerDisplayTime)$suffix"
+                    val mins = if (offsetMinutes > 0) "$offsetMinutes menit setelah" else "tak lama setelah"
+                    "Setelah $prayerLabel" to "Pengingat lembut ($mins $prayerDisplayTime)$suffix"
                 }
                 "ar" -> {
-                    val mins = if (offsetMinutes > 0) "بعد $offsetMinutes دقيقة من" else "متابعة"
-                    "تذكير بعد الصلاة · $prayerLabel" to "تذكير هادئ ($mins $prayerDisplayTime)$suffix"
+                    val mins = if (offsetMinutes > 0) "بعد $offsetMinutes دقيقة من" else "بعد قليل من"
+                    "بعد صلاة $prayerLabel" to "تذكير لطيف ($mins $prayerDisplayTime)$suffix"
                 }
                 else -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes min after" else "follow-up"
-                    "Post-prayer reminder · $prayerLabel" to "Quiet check-in ($mins $prayerDisplayTime)$suffix"
+                    val mins = if (offsetMinutes > 0) "$offsetMinutes min after" else "a little after"
+                    "After $prayerLabel" to "Gentle reminder ($mins $prayerDisplayTime)$suffix"
                 }
             }
         }
@@ -880,16 +880,16 @@ object NoonCountdownNotificationManager {
 
         val (title, body) = when (reason) {
             "expired" -> when (lang) {
-                "ms" -> "Jadual solat luar talian telah tamat" to "Jadual 30 hari ($detail) perlu dikemas kini. Sentuh untuk muat turun jadual terkini."
-                "id" -> "Jadwal salat luring kedaluwarsa" to "Jadwal 30 hari ($detail) perlu diperbarui. Ketuk untuk memuat jadwal terbaru."
-                "ar" -> "انتهت صلاحية جدول المواقيت المحفوظ" to "يحتاج جدول 30 يوماً ($detail) إلى تحديث. اضغط لتحديث المواقيت."
-                else -> "Offline prayer schedule outdated" to "Your 30-day cache ($detail) needs refreshing. Tap to update prayer times."
+                "ms" -> "Jadual solat sudah tamat" to "Jadual 30 hari ($detail) perlu dikemas kini. Sentuh untuk dapatkan jadual terkini."
+                "id" -> "Jadwal salat sudah habis" to "Jadwal 30 hari ($detail) perlu diperbarui. Ketuk untuk memuat jadwal terbaru."
+                "ar" -> "انتهت صلاحية جدول المواقيت المحفوظ" to "يحتاج الجدول المحفوظ ($detail) إلى تحديث. اضغط لتحديث المواقيت."
+                else -> "Your prayer schedule has run out" to "Your saved schedule ($detail) needs updating. Tap to refresh prayer times."
             }
             else -> when (lang) {
                 "ms" -> "Jadual 30 hari hampir tamat" to "Jadual tersimpan ($detail) akan tamat tidak lama lagi. Sentuh untuk muat turun 30 hari seterusnya."
-                "id" -> "Jadwal 30 hari segera berakhir" to "Jadwal tersimpan ($detail) hampir habis. Ketuk untuk perbarui 30 hari berikutnya."
+                "id" -> "Jadwal 30 hari hampir habis" to "Jadwal tersimpan ($detail) hampir habis. Ketuk untuk perbarui 30 hari berikutnya."
                 "ar" -> "اقترب انتهاء الجدول المحفوظ" to "جدول ($detail) سينتهي قريباً. اضغط لتحديث جدول 30 يوماً القادمة."
-                else -> "30-day prayer schedule expiring soon" to "Cached timetable ($detail) is running low. Tap to refresh the next 30 days."
+                else -> "Prayer schedule running out soon" to "Cached timetable ($detail) is running low. Tap to refresh the next 30 days."
             }
         }
 
@@ -939,14 +939,14 @@ object NoonCountdownNotificationManager {
         val count = pendingCount.coerceAtLeast(1)
 
         val (title, body) = when (lang) {
-            "ms" -> "Lengkapkan persediaan Noon" to
-                "Sentuh di sini untuk menghabiskan $count langkah persediaan yang ditangguhkan."
-            "id" -> "Selesaikan persiapan Noon" to
-                "Ketuk di sini untuk menyelesaikan $count langkah persiapan yang ditunda."
+            "ms" -> "Siapkan Noon" to
+                "Sentuh untuk siapkan $count langkah lagi."
+            "id" -> "Siapkan Noon" to
+                "Ketuk untuk menyelesaikan $count langkah lagi."
             "ar" -> "أكمل إعداد تطبيق نون" to
-                "اضغط هنا لإكمال $count من خطوات الإعداد المؤجّلة."
+                "اضغط لإكمال خطوات الإعداد المتبقية ($count)."
             else -> "Finish setting up Noon" to
-                "Tap here to finish $count remaining setup ${if (count == 1) "step" else "steps"}."
+                "Tap to finish the remaining setup ${if (count == 1) "step" else "steps"} ($count)."
         }
 
         val deepLinkIntent = Intent(Intent.ACTION_VIEW, Uri.parse("com.noon.prayer://setup-resume")).apply {

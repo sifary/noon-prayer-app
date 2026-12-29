@@ -74,13 +74,29 @@ function getNativeModule(): NativeNoonWearSyncBridge | null {
 function localizeStage(phase: HapticPhase, lang: AppLanguageId): string {
   switch (lang) {
     case "ms":
-      return phase === "pre" ? "Pra-solat" : phase === "post" ? "Pasca-solat" : "Waktu";
+      return phase === "pre"
+        ? "Sebelum masuk waktu"
+        : phase === "post"
+          ? "Selepas solat"
+          : "Masuk waktu";
     case "id":
-      return phase === "pre" ? "Pra-salat" : phase === "post" ? "Pasca-salat" : "Waktu";
+      return phase === "pre"
+        ? "Sebelum masuk waktu"
+        : phase === "post"
+          ? "Setelah salat"
+          : "Masuk waktu";
     case "ar":
-      return phase === "pre" ? "قبل الصلاة" : phase === "post" ? "بعد الصلاة" : "دخول الوقت";
+      return phase === "pre"
+        ? "قبل الصلاة"
+        : phase === "post"
+          ? "بعد الصلاة"
+          : "دخول الوقت";
     default:
-      return phase === "pre" ? "Pre-prayer" : phase === "post" ? "Post-prayer" : "Waktu";
+      return phase === "pre"
+        ? "Before prayer"
+        : phase === "post"
+          ? "After prayer"
+          : "Prayer time";
   }
 }
 
@@ -144,19 +160,19 @@ export async function pushScheduleToWatch(
       const detail =
         nodes > 0
           ? lang === "ms"
-            ? `${watchArea} (${schedule.days.length} hari) disegerak ke jam`
+            ? `Jadual ${schedule.days.length} hari untuk ${watchArea} sudah ada di jam`
             : lang === "id"
-              ? `${watchArea} (${schedule.days.length} hari) tersinkron ke jam`
+              ? `Jadwal ${schedule.days.length} hari untuk ${watchArea} sudah ada di jam`
               : lang === "ar"
-                ? `تمت مزامنة ${watchArea} (${schedule.days.length} يوماً) مع الساعة`
-                : `Synced ${watchArea} (${schedule.days.length} days) to watch`
+                ? `أصبح جدول ${watchArea} لمدة ${schedule.days.length} يوماً على الساعة`
+                : `${schedule.days.length}-day schedule for ${watchArea} is on your watch`
           : lang === "ms"
-            ? "Sedia dihantar apabila jam bersambung"
+            ? "Akan dihantar apabila jam bersambung"
             : lang === "id"
-              ? "Siap dikirim saat jam terhubung"
+              ? "Akan dikirim saat jam terhubung"
               : lang === "ar"
-                ? "جاهز للإرسال عند اتصال الساعة"
-                : "Ready to send when watch connects";
+                ? "سيُرسَل عند اتصال الساعة"
+                : "Will send when your watch connects";
       return {
         mode: "native_wearable",
         syncedAtIso: nowIso,
@@ -170,12 +186,12 @@ export async function pushScheduleToWatch(
         connectedNodes: 0,
         detail:
           lang === "ms"
-            ? "Tiada jam bersambung pada peranti ini"
+            ? "Telefon ini tidak dapat bersambung dengan jam"
             : lang === "id"
-              ? "Tidak ada jam terhubung di perangkat ini"
+              ? "Ponsel ini tidak dapat terhubung ke jam"
               : lang === "ar"
-                ? "لا توجد ساعة متصلة بهذا الجهاز"
-                : "No watch connected on this device",
+                ? "لا يمكن لهذا الهاتف الاتصال بساعة"
+                : "This phone can't connect to a watch",
       };
     }
   }
@@ -212,19 +228,19 @@ export async function pushPreferencesToWatch(
       const detail =
         nodes > 0
           ? lang === "ms"
-            ? "Tetapan isyarat & gaya getaran disegerak ke jam"
+            ? "Tetapan isyarat dan gaya getaran sudah dihantar ke jam"
             : lang === "id"
-              ? "Aturan pengingat & getaran tersinkron ke jam"
+              ? "Pengaturan pengingat dan gaya getaran sudah dikirim ke jam"
               : lang === "ar"
-                ? "تمت مزامنة التنبيهات والاهتزازات مع الساعة"
-                : "Alert rules & preset synced to watch"
+                ? "تم إرسال إعدادات التنبيه ونمط الاهتزاز إلى الساعة"
+                : "Alert settings and vibration style sent to your watch"
           : lang === "ms"
-            ? "Tetapan sedia dihantar apabila jam bersambung"
+            ? "Tetapan akan dihantar apabila jam bersambung"
             : lang === "id"
-              ? "Pengaturan siap dikirim saat jam terhubung"
+              ? "Pengaturan akan dikirim saat jam terhubung"
               : lang === "ar"
-                ? "الإعدادات جاهزة للإرسال عند اتصال الساعة"
-                : "Preferences ready when watch connects";
+                ? "ستُرسَل الإعدادات عند اتصال الساعة"
+                : "Settings will send when your watch connects";
       return {
         mode: "native_wearable",
         syncedAtIso: nowIso,
@@ -238,12 +254,12 @@ export async function pushPreferencesToWatch(
         connectedNodes: 0,
         detail:
           lang === "ms"
-            ? "Tiada jam bersambung pada peranti ini"
+            ? "Telefon ini tidak dapat bersambung dengan jam"
             : lang === "id"
-              ? "Tidak ada jam terhubung di perangkat ini"
+              ? "Ponsel ini tidak dapat terhubung ke jam"
               : lang === "ar"
-                ? "لا توجد ساعة متصلة بهذا الجهاز"
-                : "No watch connected on this device",
+                ? "لا يمكن لهذا الهاتف الاتصال بساعة"
+                : "This phone can't connect to a watch",
       };
     }
   }
@@ -254,12 +270,12 @@ export async function pushPreferencesToWatch(
     connectedNodes: 0,
     detail:
       lang === "ms"
-        ? "Tetapan disimpan untuk jam Wear OS"
+        ? "Tetapan disimpan untuk jam anda"
         : lang === "id"
-          ? "Pengaturan siap untuk jam Wear OS"
+          ? "Pengaturan tersimpan untuk jam Anda"
           : lang === "ar"
-            ? "التفضيلات جاهزة لساعة Wear OS"
-            : "Preferences ready · Connect a Wear OS watch",
+            ? "تم الحفظ لساعتك"
+            : "Saved for your watch",
   };
 }
 
@@ -330,12 +346,12 @@ export async function sendWatchHapticPreview(
           watchAppInstalled: false,
           detail:
             lang === "ms"
-              ? "Tiada jam Wear OS yang bersambung buat masa ini"
+              ? "Tiada jam yang bersambung sekarang"
               : lang === "id"
-                ? "Tidak ada jam Wear OS terhubung saat ini"
+                ? "Tidak ada jam yang terhubung saat ini"
                 : lang === "ar"
-                  ? "لا توجد ساعة Wear OS متصلة حالياً"
-                  : "No paired Wear OS watch reachable right now",
+                  ? "لا توجد ساعة متصلة حالياً"
+                  : "No watch connected right now",
         };
       }
 
@@ -357,12 +373,12 @@ export async function sendWatchHapticPreview(
                   ? `تم إرسال تجربة ${stageLabel} إلى الساعة`
                   : `Sent ${stageLabel} preview to connected watch`
             : lang === "ms"
-              ? "Tiada jam Wear OS yang bersambung buat masa ini"
+              ? "Tiada jam yang bersambung sekarang"
               : lang === "id"
-                ? "Tidak ada jam Wear OS terhubung saat ini"
+                ? "Tidak ada jam yang terhubung saat ini"
                 : lang === "ar"
-                  ? "لا توجد ساعة Wear OS متصلة حالياً"
-                  : "No paired Wear OS watch reachable right now",
+                  ? "لا توجد ساعة متصلة حالياً"
+                  : "No watch connected right now",
       };
     } catch {
       return {
@@ -372,12 +388,12 @@ export async function sendWatchHapticPreview(
         watchAppInstalled: false,
         detail:
           lang === "ms"
-            ? "Tidak dapat menghubungi jam Wear OS melalui Bluetooth"
+            ? "Tidak dapat menghubungi jam melalui Bluetooth"
             : lang === "id"
-              ? "Tidak dapat menjangkau jam Wear OS lewat Bluetooth"
+              ? "Tidak dapat menjangkau jam lewat Bluetooth"
               : lang === "ar"
-                ? "تعذّر الوصول إلى ساعة Wear OS عبر البلوتوث"
-                : "Could not reach Wear OS watch via Bluetooth",
+                ? "تعذّر الوصول إلى الساعة عبر البلوتوث"
+                : "Couldn't reach your watch over Bluetooth",
       };
     }
   }
@@ -389,11 +405,11 @@ export async function sendWatchHapticPreview(
     watchAppInstalled: false,
     detail:
       lang === "ms"
-        ? `Pratonton jam (${stageLabel}) memerlukan Wear OS berpasangan`
+        ? `Ujian getaran jam (${stageLabel}) memerlukan jam yang bersambung`
         : lang === "id"
-          ? `Pratinjau jam (${stageLabel}) memerlukan Wear OS terhubung`
+          ? `Uji getaran jam (${stageLabel}) memerlukan jam yang terhubung`
           : lang === "ar"
-            ? `تجربة الساعة (${stageLabel}) تتطلب اقتران Wear OS`
-            : `Watch preview (${stageLabel}) requires paired Wear OS`,
+            ? `تجربة الساعة (${stageLabel}) تتطلب ساعة متصلة`
+            : `Watch test (${stageLabel}) needs a connected watch`,
   };
 }

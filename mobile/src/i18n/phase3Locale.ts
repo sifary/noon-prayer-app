@@ -695,7 +695,7 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       themeDarkShort: "Dark",
       themeLightShort: "Light",
       themeSystemShort: "System",
-      themeAppOnlyNote: "For the app only. The timer follows your phone.",
+      themeAppOnlyNote: "For the app only. The timer follows your phone's theme.",
       reduceOpeningAnimTitle: "Open Schedule straight away",
       reduceOpeningAnimSub: "Skip the opening animation when opening Noon",
       watchRow: "Watch",

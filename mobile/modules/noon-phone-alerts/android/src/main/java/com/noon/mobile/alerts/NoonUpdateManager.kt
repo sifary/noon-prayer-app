@@ -307,10 +307,10 @@ object NoonUpdateManager {
             else -> "New update"
         }
         val title = when (lang) {
-            "ms" -> "Noon ada versi baharu"
-            "id" -> "Noon versi baru tersedia"
+            "ms" -> "Versi baharu Noon tersedia"
+            "id" -> "Versi baru Noon tersedia"
             "ar" -> "يتوفر إصدار جديد من نون"
-            else -> "A new version of Noon is ready"
+            else -> "A new version of Noon is available"
         }
         val body = when (lang) {
             "ms" -> "Dua halo, widget, dan Kiblat di jam"

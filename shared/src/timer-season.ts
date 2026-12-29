@@ -930,7 +930,7 @@ function copyPreRamadanExpanded(lang: AppLanguageId, days: number): string {
     case "id":
       return `Ramadan diperkirakan ${days} hari lagi`;
     case "ar":
-      return `رمضان متوقع بعد ${days} يوماً`;
+      return `يُتوقع رمضان بعد ${days} يوماً`;
     default:
       return `Ramadan expected in ${days} ${days === 1 ? "day" : "days"}`;
   }
@@ -971,7 +971,7 @@ function copyWaitingAnnouncement(lang: AppLanguageId): string {
     case "ar":
       return "بانتظار الإعلان";
     default:
-      return "Awaiting announcement";
+      return "Waiting for the announcement";
   }
 }
 
@@ -982,9 +982,9 @@ function copyWaitingCollapsed(lang: AppLanguageId): string {
     case "id":
       return "Menunggu";
     case "ar":
-      return "بانتظار";
+      return "في الانتظار";
     default:
-      return "Awaiting";
+      return "Waiting";
   }
 }
 

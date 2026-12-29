@@ -610,9 +610,10 @@ object NoonSeasonEngine {
     }
 
     fun localizeLastThirdLabel(lang: String): String = when (lang.lowercase(Locale.ROOT)) {
-        "ms", "id" -> "1/3 akhir"
-        "ar" -> "الثلث الأخير"
-        else -> "Last third"
+        "ms" -> "1/3 malam akhir"
+        "id" -> "1/3 malam terakhir"
+        "ar" -> "الثلث الأخير من الليل"
+        else -> "Last third of the night"
     }
 
     fun buildTalkBackSummary(
@@ -724,7 +725,7 @@ object NoonSeasonEngine {
     private fun copyPreRamadanExpanded(lc: String, days: Int): String = when (lc) {
         "ms" -> "Ramadan dijangka $days hari lagi"
         "id" -> "Ramadan diperkirakan $days hari lagi"
-        "ar" -> "رمضان متوقع بعد $days يوماً"
+        "ar" -> "يُتوقع رمضان بعد $days يوماً"
         else -> "Ramadan expected in $days ${if (days == 1) "day" else "days"}"
     }
 
@@ -746,14 +747,14 @@ object NoonSeasonEngine {
         "ms" -> "Menunggu pengumuman"
         "id" -> "Menunggu pengumuman"
         "ar" -> "بانتظار الإعلان"
-        else -> "Awaiting announcement"
+        else -> "Waiting for the announcement"
     }
 
     private fun copyWaitingCollapsed(lc: String): String = when (lc) {
         "ms" -> "Menunggu"
         "id" -> "Menunggu"
-        "ar" -> "بانتظار"
-        else -> "Awaiting"
+        "ar" -> "في الانتظار"
+        else -> "Waiting"
     }
 
     private fun copyRamadanExpanded(lc: String, day: Int, daysToRaya: Int): String = when (lc) {

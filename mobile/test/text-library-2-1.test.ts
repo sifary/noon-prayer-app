@@ -2,6 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { getNoonCopy } from "../src/i18n/noonLocale";
+import { getPhase7Copy } from "../src/i18n/phase7Locale";
+import { formatRelativeRefreshAge } from "@shared/src/location-format";
+import { getSkyTutorialCopy } from "@shared/src/qibla-tutorial-copy";
+import { resolveSeasonState } from "@shared/src/timer-season";
 
 const REPO_ROOT = fs.existsSync(path.resolve(process.cwd(), "mobile", "package.json"))
   ? process.cwd()
@@ -154,5 +159,129 @@ describe("Text Library 2.1.0 — Task E: Android notification channels & Watch X
         );
       }
     }
+  });
+});
+
+describe("Text Library 2.1.0 — Reviewed Copy Parity & Rule 6 Synchronization", () => {
+  it("synchronizes Rule 6 duplicated strings across timer-season.ts / NoonSeasonEngine.kt, istiwaAzamNotice, and stage names", () => {
+    // 1. timer-season.ts <-> NoonSeasonEngine.kt
+    const seasonKt = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/NoonSeasonEngine.kt"
+    );
+    const arPre = resolveSeasonState({
+      gregorianDate: "2027-01-22",
+      countryCode: "MY",
+      isAtOrAfterMaghrib: false,
+      isSahurWindow: false,
+      hijriOffsetDays: 0,
+      hijriTransition: "maghrib",
+      seasonalHaloEnabled: true,
+      lang: "ar",
+    });
+    assert.equal(arPre.expandedCincinLine, "يُتوقع رمضان بعد 17 يوماً");
+    assert.ok(seasonKt.includes("يُتوقع رمضان بعد $days يوماً"));
+
+    const enWait = resolveSeasonState({
+      gregorianDate: "2027-02-07",
+      countryCode: "MY",
+      isAtOrAfterMaghrib: true,
+      isSahurWindow: false,
+      hijriOffsetDays: 0,
+      hijriTransition: "maghrib",
+      seasonalHaloEnabled: true,
+      lang: "en",
+    });
+    assert.equal(enWait.expandedCincinLine, "Waiting for the announcement");
+    assert.equal(enWait.collapsedTag, "Waiting");
+    assert.ok(seasonKt.includes('"Waiting for the announcement"'));
+    assert.ok(seasonKt.includes('"Waiting"'));
+
+    const arWait = resolveSeasonState({
+      gregorianDate: "2027-02-07",
+      countryCode: "MY",
+      isAtOrAfterMaghrib: true,
+      isSahurWindow: false,
+      hijriOffsetDays: 0,
+      hijriTransition: "maghrib",
+      seasonalHaloEnabled: true,
+      lang: "ar",
+    });
+    assert.equal(arWait.collapsedTag, "في الانتظار");
+    assert.ok(seasonKt.includes('"في الانتظار"'));
+
+    // 2. istiwaAzamNotice identical between noonLocale.ts and qibla-tutorial-copy.ts in all 4 languages
+    for (const lang of ["ms", "en", "id", "ar"] as const) {
+      const fromLocale = getNoonCopy(lang).qibla.istiwaAzamNotice("17:18");
+      const fromGuide = getSkyTutorialCopy(lang).istiwaAzamNotice.replace("{time}", "17:18");
+      assert.equal(fromLocale, fromGuide, `istiwaAzamNotice mismatch in ${lang}`);
+    }
+
+    // 3. Stage names identical between noonLocale.ts (feedback.stageName) and wearSyncBridge.ts (localizeStage)
+    const wearBridge = readRepo("mobile/src/services/wearSyncBridge.ts");
+    for (const lang of ["ms", "en", "id", "ar"] as const) {
+      const sn = getNoonCopy(lang).feedback.stageName;
+      assert.ok(wearBridge.includes(sn.pre), `wearSyncBridge missing pre stage ${sn.pre} (${lang})`);
+      assert.ok(wearBridge.includes(sn.waktu), `wearSyncBridge missing waktu stage ${sn.waktu} (${lang})`);
+      assert.ok(wearBridge.includes(sn.post), `wearSyncBridge missing post stage ${sn.post} (${lang})`);
+    }
+  });
+
+  it("verifies key approved copy updates across Schedule, Qibla, Notifications, Timer, Tetapan, Updates & Watch", () => {
+    const ms = getNoonCopy("ms");
+    const en = getNoonCopy("en");
+    const id = getNoonCopy("id");
+    const ar = getNoonCopy("ar");
+
+    assert.equal(en.schedule.daylight, "Day");
+    assert.equal(en.schedule.nightSky, "Night");
+    assert.equal(en.schedule.waktu, "Time");
+    assert.equal(id.schedule.waktu, "Pukul");
+    assert.equal(ms.schedule.elapsedSuffix, "telah berlalu");
+    assert.equal(en.schedule.elapsedSuffix, "passed");
+    assert.equal(id.schedule.elapsedSuffix, "telah berlalu");
+    assert.equal(ar.schedule.elapsedSuffix, "مضى");
+    assert.equal(en.schedule.todaysTimetable, "TODAY'S SCHEDULE");
+    assert.equal(en.schedule.deferredSetupBody(2), "Setup steps left: 2. Continue anytime.");
+    assert.equal(en.tetapan.themeAppOnlyNote, "For the app only. The timer follows your phone's theme.");
+    assert.equal(getPhase7Copy("id").whatsNewRowTitle, "Lihat yang terbaru");
+
+    // Relative refresh age updates
+    const now = Date.parse("2026-12-22T12:05:00Z");
+    assert.equal(formatRelativeRefreshAge("2026-12-22T12:04:40Z", now, "ar"), "حُدّث الآن");
+    assert.equal(formatRelativeRefreshAge("2026-12-22T12:00:00Z", now, "en"), "5 min ago");
+    assert.equal(formatRelativeRefreshAge("2026-12-22T12:00:00Z", now, "ms"), "5 minit lalu");
+    assert.equal(formatRelativeRefreshAge("2026-12-22T12:00:00Z", now, "id"), "5 menit lalu");
+    assert.equal(formatRelativeRefreshAge("2026-12-22T10:00:00Z", now, "ms"), "2 jam lalu");
+    assert.equal(formatRelativeRefreshAge("2026-12-20T10:00:00Z", now, "id"), "2 hari lalu");
+
+    // Notifications R6 explicit Rule 4 exception: English adds {prayer}
+    const notifMgr = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/NoonCountdownNotificationManager.kt"
+    );
+    assert.ok(notifMgr.includes(`"It's time for $prayerLabel$suffix"`));
+    assert.ok(notifMgr.includes(`"Tutup timer"`));
+    assert.ok(notifMgr.includes(`"Turn timer off"`));
+    assert.ok(notifMgr.includes(`"Matikan timer"`));
+    assert.ok(notifMgr.includes(`"إيقاف المؤقت"`));
+    assert.ok(notifMgr.includes(`"Tap to finish the remaining setup \${if (count == 1) "step" else "steps"} ($count)."`));
+
+    // Watch R77 localized Old tag replaces hardcoded "Cached"
+    const tileKt = readRepo(
+      "wear-os/app/src/main/java/com/noon/wear/tile/NextPrayerTileService.kt"
+    );
+    assert.ok(!tileKt.includes(`append(" · Cached")`), "Hardcoded Cached must be replaced");
+    assert.ok(tileKt.includes(`append(" · \${strings.tileOldTag}")`));
+
+    // Skipped unticked items MUST remain untouched (Rule 1)
+    assert.equal(
+      en.quickSheet.globalSwitchNote,
+      "Editing this prayer switches offsets from All prayers to Per prayer."
+    );
+    const updateKt = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/NoonUpdateManager.kt"
+    );
+    assert.ok(updateKt.includes(`"Versi baharu Noon tersedia"`));
+    assert.ok(updateKt.includes(`"A new version of Noon is available"`));
+    assert.ok(updateKt.includes(`"Versi baru Noon tersedia"`));
   });
 });

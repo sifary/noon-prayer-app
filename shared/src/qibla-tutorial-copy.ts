@@ -45,31 +45,31 @@ export interface SkyTutorialCopy {
 const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
   ms: {
     skyTabLabel: "Langit",
-    title: "Sahkan Kiblat dengan langit",
+    title: "Semak Kiblat dengan langit",
     subtitle:
       "Tidak guna kompas, jadi besi dan magnet tidak mengganggu. Pastikan lokasi dan jam telefon betul.",
     sun: {
       short: "Matahari",
       title: "Pilihan A · Menghadap Matahari",
       steps: [
-        "Pegang telefon secara mendatar di bawah cahaya matahari atau dekat tingkap bercahaya.",
+        "Pegang telefon mendatar di bawah cahaya matahari atau dekat tingkap yang bercahaya.",
         "Pusingkan badan sehingga penanda Matahari di pukul 12 menghala ke matahari sebenar. Jangan renung matahari.",
         "Jangan pusing telefon lagi. Garis emas menunjukkan arah Kiblat.",
       ],
       status: ["Pegang mendatar", "Pukul 12 → matahari", "Garis emas = Kiblat"],
-      example: "Contoh: George Town, 14 Februari, 5:00 petang",
+      example: "Contoh: George Town, 14 Februari, 5.00 petang",
       try: "Cuba dengan matahari",
     },
     shadow: {
       short: "Bayang",
       title: "Pilihan B · Guna Bayang-bayang",
       steps: [
-        "Dirikan sebatang pen atau objek lurus di bawah matahari sehingga ada bayang yang jelas.",
-        "Tukar ke Mod Bayang. Selarikan garis putus-putus pukul 12 dengan bayang itu, dari pangkal pen ke hujung bayang.",
+        "Tegakkan sebatang pen atau objek lurus di bawah matahari supaya bayangnya jelas.",
+        "Tukar ke Mod Bayang. Jajarkan garis putus-putus pukul 12 dengan bayang itu, dari pangkal pen ke hujung bayang.",
         "Garis emas kini menunjukkan arah Kiblat.",
       ],
-      status: ["Buat bayang jelas", "Selari dengan bayang", "Garis emas = Kiblat"],
-      example: "Contoh: George Town, 14 Februari, 5:00 petang",
+      status: ["Pastikan bayang jelas", "Selari dengan bayang", "Garis emas = Kiblat"],
+      example: "Contoh: George Town, 14 Februari, 5.00 petang",
       try: "Cuba dengan bayang",
     },
     moon: {
@@ -81,9 +81,9 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
         "Jangan pusing telefon lagi. Garis emas menunjukkan arah Kiblat.",
       ],
       status: ["Cari bulan", "Pukul 12 → bulan", "Garis emas = Kiblat"],
-      example: "Contoh: George Town, 7 Ramadan, 8:30 malam",
+      example: "Contoh: George Town, 7 Ramadan, 8.30 malam",
       try: "Cuba dengan bulan",
-      tip: "Awal bulan Hijri: cari selepas Maghrib. Selepas purnama: cari lewat malam hingga sebelum Subuh.",
+      tip: "Awal bulan Hijrah: cari selepas Maghrib. Selepas purnama: cari lewat malam hingga sebelum Subuh.",
     },
     available: "Sekarang",
     close: "Faham",
@@ -98,28 +98,28 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
     moonAltitudeLabel: "Altitud",
     moonInstruction:
       "Halakan penanda Bulan ke bulan sebenar. Garis emas menunjukkan Kiblat.",
-    moonBelow: "Bulan belum terbit. Ia terbit pada {time}.",
-    moonSet: "Bulan sudah terbenam. Terbit semula {time}.",
-    moonLow: "Bulan masih rendah. Cuba semula sekitar {time}.",
+    moonBelow: "Bulan belum terbit. Ia terbit pukul {time}.",
+    moonSet: "Bulan sudah terbenam. Ia terbit semula pukul {time}.",
+    moonLow: "Bulan masih rendah. Cuba semula sekitar pukul {time}.",
     moonHigh:
-      "Bulan hampir tepat di atas kepala, jadi arahnya sukar dibaca. Cuba semula sekitar {time}.",
+      "Bulan hampir tepat di atas kepala, jadi arahnya sukar dibaca. Cuba semula sekitar pukul {time}.",
     moonThin: "Bulan terlalu nipis untuk dilihat malam ini.",
     useOther: "Guna Kompas atau Peta Satelit",
     useCompassBtn: "Guna Kompas",
     useMapBtn: "Peta Satelit",
     istiwaAzamNotice:
-      "Matahari tepat di atas Kaabah pada {time} waktu anda. Pada saat itu, bayang objek tegak sejajar dengan Kiblat: Kiblat ialah arah dari hujung bayang ke pangkal objek.",
+      "Matahari tepat di atas Kaabah pada pukul {time} waktu anda. Ketika itu, bayang objek yang tegak sejajar dengan Kiblat: Kiblat ialah arah dari hujung bayang ke pangkal objek.",
   },
   en: {
     skyTabLabel: "Sky",
-    title: "Verify Qibla with the sky",
+    title: "Check Qibla using the sky",
     subtitle:
-      "No compass needed, so steel and magnets don't matter. Your location and phone clock must be right.",
+      "No compass needed, so metal and magnets won't interfere. Make sure your location and phone clock are correct.",
     sun: {
       short: "Sun",
       title: "Option A · Face the Sun",
       steps: [
-        "Hold your phone flat in open sunlight, or near a sunlit window.",
+        "Hold your phone flat in direct sunlight, or by a sunny window.",
         "Turn yourself until the Sun marker at 12 o'clock points toward the real sun. Don't stare at the sun.",
         "Keep the phone still. The gold line points toward Qibla.",
       ],
@@ -150,7 +150,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
       status: ["Find the moon", "12 o'clock → moon", "Gold line = Qibla"],
       example: "Example: George Town, 7 Ramadan, 8:30 pm",
       try: "Try with the moon",
-      tip: "Early in the Hijri month, look after Maghrib. After the full moon, look late at night, until just before Subuh.",
+      tip: "Early in the Hijri month, look after Maghrib. After the full moon, look late at night, until just before Fajr.",
     },
     available: "Now",
     close: "Got it",
@@ -175,13 +175,13 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
     useCompassBtn: "Use Compass",
     useMapBtn: "Satellite Map",
     istiwaAzamNotice:
-      "The sun is right above the Kaaba at {time} your time. At that moment an upright object's shadow lines up with Qibla: face from the shadow's tip toward the object's base.",
+      "The sun is directly above the Kaaba at {time} your time. At that moment, the shadow of an upright object lines up with Qibla: face from the shadow's tip toward the object's base.",
   },
   id: {
     skyTabLabel: "Langit",
-    title: "Verifikasi Kiblat dengan langit",
+    title: "Periksa Kiblat dengan langit",
     subtitle:
-      "Tanpa kompas, jadi baja dan magnet tidak mengganggu. Pastikan lokasi dan jam ponsel benar.",
+      "Tanpa kompas, jadi besi dan magnet tidak berpengaruh. Pastikan lokasi dan jam ponsel Anda benar.",
     sun: {
       short: "Matahari",
       title: "Pilihan A · Arahkan ke Matahari",
@@ -202,7 +202,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
         "Beralih ke Mode Bayangan. Sejajarkan garis putus-putus jam 12 dengan bayangan, dari pangkal pena ke ujung bayangan.",
         "Garis emas kini menunjukkan arah Kiblat.",
       ],
-      status: ["Buat bayangan jelas", "Sejajar dengan bayangan", "Garis emas = Kiblat"],
+      status: ["Pastikan bayangan jelas", "Sejajar dengan bayangan", "Garis emas = Kiblat"],
       example: "Contoh: George Town, 14 Februari, pukul 17.00",
       try: "Coba dengan bayangan",
     },
@@ -217,7 +217,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
       status: ["Cari bulan", "Jam 12 → bulan", "Garis emas = Kiblat"],
       example: "Contoh: George Town, 7 Ramadan, pukul 20.30",
       try: "Coba dengan bulan",
-      tip: "Awal bulan Hijriah: cari setelah Magrib. Setelah purnama: cari larut malam hingga menjelang Subuh.",
+      tip: "Awal bulan Hijriah: cari setelah Maghrib. Setelah purnama: cari larut malam hingga menjelang Subuh.",
     },
     available: "Sekarang",
     close: "Mengerti",
@@ -246,7 +246,7 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
   },
   ar: {
     skyTabLabel: "السماء",
-    title: "التحقق من القبلة بالسماء",
+    title: "التحقق من القبلة عبر السماء",
     subtitle:
       "من دون بوصلة، فلا يؤثر الحديد أو المغناطيس. تأكد من صحة الموقع وساعة الهاتف.",
     sun: {
@@ -287,9 +287,9 @@ const QIBLAT_TUTORIAL_COPY: Record<AppLanguageId, SkyTutorialCopy> = {
       tip: "في أول الشهر الهجري ابحث بعد المغرب. وبعد اكتمال القمر ابحث في آخر الليل قبل الفجر.",
     },
     available: "الآن",
-    close: "حسناً",
+    close: "فهمت",
     play: "تشغيل",
-    pause: "إيقاف",
+    pause: "إيقاف مؤقت",
     replay: "إعادة",
     stepOf: "الخطوة {n} / 3",
     you: "الهاتف",

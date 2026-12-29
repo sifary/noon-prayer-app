@@ -187,7 +187,7 @@ describe("Unified Noon 2.0 Place & Source Formatter (B6)", () => {
     );
     assert.equal(
       formatRelativeRefreshAge("2026-12-22T12:00:00Z", now, "ms"),
-      "5m lalu"
+      "5 minit lalu"
     );
     assert.equal(
       formatRelativeRefreshAge("2026-12-22T10:00:00Z", now, "ar"),

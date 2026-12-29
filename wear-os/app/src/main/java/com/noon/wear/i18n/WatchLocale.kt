@@ -86,7 +86,8 @@ data class WatchStrings(
     val qiblaFromNorthText: (Int) -> String,
     val qiblaAccuracyPlusMinus: (Int) -> String,
     val qiblaOldLocationHint: String,
-    val aboutNoonLabel: String
+    val aboutNoonLabel: String,
+    val tileOldTag: String
 )
 
 object WatchLocale {
@@ -123,7 +124,7 @@ object WatchLocale {
         strengthMedium = "Sederhana",
         strengthStrong = "Kuat",
         gentleTapToggle = "Getaran lembut",
-        differentZoneTitle = "Anda di zon lain?",
+        differentZoneTitle = "Anda di lokasi lain?",
         nowPrefix = "Sekarang",
         usePlaceBtn = { place -> "Guna $place" },
         keepBtn = "Kekal",
@@ -132,7 +133,7 @@ object WatchLocale {
         offlineKeepOldTimes = "Tiada internet. Guna jadual lama.",
         allowLocationBtn = "Izinkan lokasi",
         chooseZoneManually = "Pilih zon sendiri",
-        exactAlarmWarn = "Izin tepat masa diperlukan",
+        exactAlarmWarn = "Isyarat mungkin lewat",
         exactAlarmAllowBtn = "Izinkan",
         allowNotificationsBtn = "Izinkan notifikasi",
         downloadScheduleBtn = "Kemas kini jadual",
@@ -179,7 +180,8 @@ object WatchLocale {
         qiblaFromNorthText = { deg -> "Kiblat ${deg}° dari utara" },
         qiblaAccuracyPlusMinus = { deg -> "tepat ±${deg}°" },
         qiblaOldLocationHint = "Lokasi > 24j · Kemas kini",
-        aboutNoonLabel = "Tentang Noon"
+        aboutNoonLabel = "Tentang Noon",
+        tileOldTag = "Lama"
     )
 
     private val EN = WatchStrings(
@@ -206,7 +208,7 @@ object WatchLocale {
         strengthMedium = "Medium",
         strengthStrong = "Strong",
         gentleTapToggle = "Gentle tap",
-        differentZoneTitle = "In another zone?",
+        differentZoneTitle = "Are you somewhere else?",
         nowPrefix = "Now",
         usePlaceBtn = { place -> "Use $place" },
         keepBtn = "Keep",
@@ -215,7 +217,7 @@ object WatchLocale {
         offlineKeepOldTimes = "No internet. Keeping saved times.",
         allowLocationBtn = "Allow location",
         chooseZoneManually = "Choose zone",
-        exactAlarmWarn = "Exact timing permission needed",
+        exactAlarmWarn = "Alerts may be late",
         exactAlarmAllowBtn = "Allow",
         allowNotificationsBtn = "Allow notifications",
         downloadScheduleBtn = "Refresh timetable",
@@ -262,7 +264,8 @@ object WatchLocale {
         qiblaFromNorthText = { deg -> "Qibla ${deg}° from north" },
         qiblaAccuracyPlusMinus = { deg -> "within ±${deg}°" },
         qiblaOldLocationHint = "Location > 24h · Update",
-        aboutNoonLabel = "About Noon"
+        aboutNoonLabel = "About Noon",
+        tileOldTag = "Old"
     )
 
     private val ID = WatchStrings(
@@ -289,7 +292,7 @@ object WatchLocale {
         strengthMedium = "Sedang",
         strengthStrong = "Kuat",
         gentleTapToggle = "Getaran lembut",
-        differentZoneTitle = "Di zona lain?",
+        differentZoneTitle = "Anda di lokasi lain?",
         nowPrefix = "Sekarang",
         usePlaceBtn = { place -> "Pakai $place" },
         keepBtn = "Tetap",
@@ -298,7 +301,7 @@ object WatchLocale {
         offlineKeepOldTimes = "Tanpa internet. Pakai jadwal lama.",
         allowLocationBtn = "Izinkan lokasi",
         chooseZoneManually = "Pilih zona",
-        exactAlarmWarn = "Izin tepat waktu diperlukan",
+        exactAlarmWarn = "Pengingat mungkin terlambat",
         exactAlarmAllowBtn = "Izinkan",
         allowNotificationsBtn = "Izinkan notifikasi",
         downloadScheduleBtn = "Perbarui jadwal",
@@ -345,7 +348,8 @@ object WatchLocale {
         qiblaFromNorthText = { deg -> "Kiblat ${deg}° dari utara" },
         qiblaAccuracyPlusMinus = { deg -> "tepat ±${deg}°" },
         qiblaOldLocationHint = "Lokasi > 24j · Perbarui",
-        aboutNoonLabel = "Tentang Noon"
+        aboutNoonLabel = "Tentang Noon",
+        tileOldTag = "Lama"
     )
 
     private val AR = WatchStrings(
@@ -372,7 +376,7 @@ object WatchLocale {
         strengthMedium = "متوسط",
         strengthStrong = "قوي",
         gentleTapToggle = "نقرة لطيفة",
-        differentZoneTitle = "في منطقة أخرى؟",
+        differentZoneTitle = "هل أنت في موقع آخر؟",
         nowPrefix = "الحالي",
         usePlaceBtn = { place -> "استخدام $place" },
         keepBtn = "إبقاء",
@@ -381,7 +385,7 @@ object WatchLocale {
         offlineKeepOldTimes = "لا يوجد إنترنت. استمرار بالجدول السابق.",
         allowLocationBtn = "السماح بالموقع",
         chooseZoneManually = "اختيار المنطقة",
-        exactAlarmWarn = "يلزم إذن دقة التوقيت",
+        exactAlarmWarn = "قد تتأخر التنبيهات",
         exactAlarmAllowBtn = "سماح",
         allowNotificationsBtn = "السماح بالإشعارات",
         downloadScheduleBtn = "تحديث الجدول",
@@ -428,6 +432,7 @@ object WatchLocale {
         qiblaFromNorthText = { deg -> "القبلة ${deg}° من الشمال" },
         qiblaAccuracyPlusMinus = { deg -> "بدقة ±${deg}°" },
         qiblaOldLocationHint = "الموقع > 24 ساعة · تحديث",
-        aboutNoonLabel = "عن نون"
+        aboutNoonLabel = "عن نون",
+        tileOldTag = "قديم"
     )
 }

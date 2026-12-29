@@ -148,7 +148,7 @@ export const PHASE7_COPY: Record<AppLanguageId, Phase7Copy> = {
     gentleGlowTitle: "Cahaya lembut",
     gentleGlowSub:
       "Cahaya matahari atau bulan bernapas lembut saat timer dibuka. Tidak menyala sebelum Subuh.",
-    whatsNewRowTitle: "Lihat yang baru",
+    whatsNewRowTitle: "Lihat yang terbaru",
     whatsNewModalTitle: "Yang baru di Noon",
     whatsNewModalSub: "Tiga pembaruan tenang dalam 20 detik.",
     whatsNewNextBtn: "Lanjut",

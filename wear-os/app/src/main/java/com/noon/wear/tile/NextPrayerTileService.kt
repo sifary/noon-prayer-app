@@ -222,7 +222,7 @@ class NextPrayerTileService : TileService() {
         }
 
         val innerContent = if (snapshot != null) {
-            buildLiveCenterColumn(snapshot, insetDp, isCompactScreen)
+            buildLiveCenterColumn(snapshot, insetDp, isCompactScreen, strings)
         } else {
             buildSyncPromptColumn(insetDp, strings)
         }
@@ -234,7 +234,8 @@ class NextPrayerTileService : TileService() {
     private fun buildLiveCenterColumn(
         snapshot: PrayerSnapshot,
         insetDp: Float,
-        isCompactScreen: Boolean
+        isCompactScreen: Boolean,
+        strings: WatchStrings
     ): LayoutElementBuilders.LayoutElement {
         val countdownSp = if (isCompactScreen) 30f else NoonTokens.watchCountdownSize.value
         val titleSp = if (isCompactScreen) 16f else NoonTokens.watchTitleSize.value
@@ -252,7 +253,7 @@ class NextPrayerTileService : TileService() {
         val metaLine2 = buildString {
             append(snapshot.hijriDisplay.ifBlank { snapshot.displayArea })
             if (snapshot.freshness == "expired") {
-                append(" · Cached")
+                append(" · ${strings.tileOldTag}")
             }
         }
 
