@@ -88,6 +88,37 @@ function memoryStore(initial: Record<string, string>): CacheStore & {
 }
 
 describe("a schedule must be for the month that was asked for", () => {
+  it("A16: requests the exact month from official JAKIM e-Solat via POST period=duration (succeeds even if waktusolat returns 404)", async () => {
+    let seenUrl = "";
+    let seenMethod = "";
+    let seenBody = "";
+    const result = await fetchJakimMonthly("SGR01", 2027, 2, {
+      fetchImpl: (async (input, init) => {
+        const url = String(input);
+        if (url.includes("e-solat.gov.my")) {
+          seenUrl = url;
+          seenMethod = String(init?.method ?? "GET").toUpperCase();
+          seenBody = String(init?.body ?? "");
+          return json({
+            status: "OK!",
+            zone: "SGR01",
+            prayerTime: [
+              esolatDay("01-Feb-2027"),
+              esolatDay("28-Feb-2027"),
+            ],
+          });
+        }
+        return new Response("Not found", { status: 404 });
+      }) as typeof fetch,
+    });
+    assert.match(seenUrl, /period=duration/);
+    assert.equal(seenMethod, "POST");
+    assert.match(seenBody, /datestart=2027-02-01/);
+    assert.match(seenBody, /dateend=2027-02-28/);
+    assert.equal(result.upstreamProvider, "e-solat");
+    assert.equal(result.days[0].gregorianDate, "2027-02-01");
+  });
+
   it("skips e-Solat when it answers with the current month and uses the backup", async () => {
     const result = await fetchJakimMonthly("PNG01", 2027, 1, {
       fetchImpl: (async (input) =>

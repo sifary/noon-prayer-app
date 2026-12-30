@@ -157,12 +157,15 @@ async function fetchJsonStrict(
   fetchImpl: typeof fetch,
   url: string,
   timeoutMs: number,
-  label: string
+  label: string,
+  init: RequestInit = {}
 ): Promise<unknown> {
   const res = await fetchImpl(url, {
+    ...init,
     headers: {
       "User-Agent": "NoonPrayerApp/1.0",
       Accept: "application/json",
+      ...(init.headers as Record<string, string> | undefined),
     },
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -300,7 +303,15 @@ export async function fetchJakimMonthly(
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const primaryUrl = `https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&period=month&zone=${encodeURIComponent(cleanZone)}`;
+  // A16: Query official JAKIM e-Solat with POST period=duration (exact requested calendar month)
+  // so future months (e.g. Jan-Mar 2027) resolve directly from JAKIM even if waktusolat.app lacks them.
+  const mm = String(month).padStart(2, "0");
+  const lastDay = String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, "0");
+  const durationBody = new URLSearchParams({
+    datestart: `${year}-${mm}-01`,
+    dateend: `${year}-${mm}-${lastDay}`,
+  }).toString();
+  const primaryUrl = `https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&period=duration&zone=${encodeURIComponent(cleanZone)}`;
 
   let primaryErrorMsg = "";
   try {
@@ -308,7 +319,12 @@ export async function fetchJakimMonthly(
       fetchImpl,
       primaryUrl,
       timeoutMs,
-      "JAKIM e-Solat"
+      "JAKIM e-Solat",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: durationBody,
+      }
     );
     return requireRequestedMonth(
       normalizeJakimStringPayload(json, cleanZone, year, month, "e-solat"),
