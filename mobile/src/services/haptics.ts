@@ -255,7 +255,7 @@ export async function playChoreographyCue(
 
 /**
  * Subtle UI micro-tick feedback for switches, minute chips, profile taps,
- * and triggering the Schedule logo-to-Quranic-verse morph.
+ * and triggering the Schedule emblem calligraphic reveal.
  */
 export async function playUiMicroTick(): Promise<void> {
   if (Platform.OS === "android") {

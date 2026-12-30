@@ -86,12 +86,13 @@ class PhonePrayerAlertForegroundService : Service() {
             false
         }
 
+        var played = false
         if (prefs.phoneAlertsEnabled) {
             Log.i(
                 TAG,
                 "Playing foreground prayer haptic: prayer=$prayerLabel phase=${phase.wireId} profile=${prefs.phoneHapticProfile.wireId} strength=${prefs.hapticStrength.wireId} repeatTwice=${prefs.hapticRepeatTwice} usage=${prefs.vibrationUsage}"
             )
-            val played = NoonPhoneHapticsEngine.vibrate(
+            played = NoonPhoneHapticsEngine.vibrate(
                 context = appContext,
                 profile = prefs.phoneHapticProfile,
                 phase = phase,
@@ -101,7 +102,13 @@ class PhonePrayerAlertForegroundService : Service() {
                 sourcePath = "fgs_alarm",
                 repeatTwice = prefs.hapticRepeatTwice
             )
-            if (!played && !promoted) {
+        }
+
+        // #10: If startForeground() could not promote, ALWAYS post the notification cleanly
+        // (using channel fallback vibrate if hardware vibrate failed) and stopSelf immediately
+        // instead of holding up to 5.8s without foreground status.
+        if (!promoted) {
+            if (!played && prefs.phoneAlertsEnabled) {
                 NoonCountdownNotificationManager.showPrayerStageNudgeFallback(
                     context = appContext,
                     prayerLabel = prayerLabel,
@@ -113,7 +120,21 @@ class PhonePrayerAlertForegroundService : Service() {
                     reflectionLine = reflectionLine,
                     isSahur = isSahur
                 )
+            } else {
+                NoonCountdownNotificationManager.showPrayerStageNudge(
+                    context = appContext,
+                    prayerLabel = prayerLabel,
+                    prayerDisplayTime = prayerTime,
+                    phase = phase,
+                    offsetMinutes = offsetMin,
+                    placeLabel = placeLabel,
+                    appLanguage = prefs.appLanguage,
+                    reflectionLine = reflectionLine,
+                    isSahur = isSahur
+                )
             }
+            stopSelf(startId)
+            return START_NOT_STICKY
         }
 
         val holdMs = (
@@ -144,7 +165,15 @@ class PhonePrayerAlertForegroundService : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTimeout(startId: Int) {
+        handleShortServiceTimeout(startId)
+    }
+
     override fun onTimeout(startId: Int, fgsType: Int) {
+        handleShortServiceTimeout(startId)
+    }
+
+    private fun handleShortServiceTimeout(startId: Int) {
         Log.w(TAG, "shortService onTimeout reached; stopping cleanly")
         pendingStopRunnable?.let { handler.removeCallbacks(it) }
         runCatching {

@@ -50,6 +50,10 @@ export const MonthlyScheduleResponseSchema = z.object({
   upstreamProvider: z
     .enum(["e-solat", "waktusolat", "myquran", "aladhan"])
     .optional(),
+  providerLabel: z.string().optional(),
+  hijriSource: z.enum(["authority", "calculated"]).optional(),
+  methodName: z.string().optional(),
+  attribution: z.string().optional(),
   staleFallback: z.boolean().optional(),
   days: z.array(DailyRecordSchema).min(1),
 });

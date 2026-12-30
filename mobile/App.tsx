@@ -858,13 +858,13 @@ function NoonMobileShell() {
         setActiveTab("settings");
         return;
       }
-      if (lower.includes("://haptics-lab")) {
+      if (__DEV__ && lower.includes("://haptics-lab")) {
         suppressSplashForDeepLinkRef.current = true;
         setLaunchVisible(false);
         setHapticsLabVisible(true);
         return;
       }
-      if (lower.includes("://timer-preview")) {
+      if (__DEV__ && lower.includes("://timer-preview")) {
         suppressSplashForDeepLinkRef.current = true;
         setLaunchVisible(false);
         setTimerPreviewVisible(true);

@@ -228,10 +228,6 @@ class QuickLocationActivity : Activity() {
             showActionableState(copyNoPermissionTitle(), copyNoPermissionBody(), showManual = true)
             return
         }
-        if (!fineGranted) {
-            showActionableState(copyApproxOnlyTitle(), copyApproxOnlyBody(), showManual = true)
-            return
-        }
 
         val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
         if (lm == null || !LocationManagerCompat.isLocationEnabled(lm)) {
@@ -239,9 +235,9 @@ class QuickLocationActivity : Activity() {
             return
         }
 
-        val providers = buildCandidateProviders(lm)
+        val providers = buildCandidateProviders(lm, fineGranted)
         if (providers.isEmpty()) {
-            val fallback = getBestLastKnownLocation(lm)
+            val fallback = getBestLastKnownLocation(lm, fineGranted)
             if (fallback != null) {
                 onLocationAcquired(fallback)
             } else {
@@ -256,7 +252,7 @@ class QuickLocationActivity : Activity() {
         mainHandler.postDelayed({
             if (fixAccepted.compareAndSet(false, true)) {
                 cancelLocationRequests()
-                val fallback = getBestLastKnownLocation(lm)
+                val fallback = getBestLastKnownLocation(lm, fineGranted)
                 if (fallback != null) {
                     Log.i(TAG, "Fresh GPS fix timed out at 8s; using recent last-known fix")
                     onLocationAcquired(fallback)
@@ -266,7 +262,7 @@ class QuickLocationActivity : Activity() {
             }
         }, LOCATION_TIMEOUT_MS)
 
-        // Query enabled providers in parallel (GPS works in flight mode; Fused/Network speed up indoors)
+        // Query enabled providers in parallel (GPS works in flight mode; Fused/Network speed up indoors & work with coarse permission)
         val remainingProviders = java.util.concurrent.atomic.AtomicInteger(providers.size)
         for (provider in providers) {
             val signal = CancellationSignal()
@@ -287,7 +283,7 @@ class QuickLocationActivity : Activity() {
                     } else if (remainingProviders.decrementAndGet() <= 0) {
                         if (fixAccepted.compareAndSet(false, true)) {
                             mainHandler.removeCallbacksAndMessages(null)
-                            val fallback = getBestLastKnownLocation(lm)
+                            val fallback = getBestLastKnownLocation(lm, fineGranted)
                             if (fallback != null) {
                                 onLocationAcquired(fallback)
                             } else {
@@ -300,7 +296,7 @@ class QuickLocationActivity : Activity() {
                 Log.w(TAG, "Provider $provider failed: ${err.message}")
                 if (remainingProviders.decrementAndGet() <= 0 && fixAccepted.compareAndSet(false, true)) {
                     mainHandler.removeCallbacksAndMessages(null)
-                    val fallback = getBestLastKnownLocation(lm)
+                    val fallback = getBestLastKnownLocation(lm, fineGranted)
                     if (fallback != null) {
                         onLocationAcquired(fallback)
                     } else {
@@ -311,9 +307,9 @@ class QuickLocationActivity : Activity() {
         }
     }
 
-    private fun buildCandidateProviders(lm: LocationManager): List<String> {
+    private fun buildCandidateProviders(lm: LocationManager, fineGranted: Boolean): List<String> {
         val list = mutableListOf<String>()
-        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+        if (fineGranted && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             list += LocationManager.GPS_PROVIDER
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -328,15 +324,16 @@ class QuickLocationActivity : Activity() {
     }
 
     @SuppressLint("MissingPermission")
-    private fun getBestLastKnownLocation(lm: LocationManager): Location? {
-        val providers = mutableListOf(
-            LocationManager.GPS_PROVIDER,
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.PASSIVE_PROVIDER
-        )
+    private fun getBestLastKnownLocation(lm: LocationManager, fineGranted: Boolean): Location? {
+        val providers = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            providers.add(0, LocationManager.FUSED_PROVIDER)
+            providers += LocationManager.FUSED_PROVIDER
         }
+        if (fineGranted) {
+            providers += LocationManager.GPS_PROVIDER
+        }
+        providers += LocationManager.NETWORK_PROVIDER
+        providers += LocationManager.PASSIVE_PROVIDER
         val maxAgeMs = 24L * 3_600_000L
         val nowMs = System.currentTimeMillis()
         var best: Location? = null

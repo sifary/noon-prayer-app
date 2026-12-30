@@ -697,4 +697,49 @@ describe("Phase 1 Repairs — Reproduction & Regression Suite", () => {
     }
     assert.deepEqual(hits, [], `Quranic verse / tafsir text still present in: ${hits.join(", ")}`);
   });
+
+  it("Phase 9 Review (B20, B21, #9, #10, #12): opt-in Imsak year-round, __DEV__ gate on debug deep links, coarse QuickLocation, FGS fallback/onTimeout, and API schema parity", () => {
+    // B20: Alarm scheduler must always include imsak instants (findNextDeduplicatedAlert enforces imsak.enabled)
+    const schedulerKt = fs.readFileSync(
+      path.join(
+        REPO_ROOT,
+        "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/PhonePrayerAlarmScheduler.kt"
+      ),
+      "utf8"
+    );
+    assert.match(schedulerKt, /includeImsak\s*=\s*true/);
+    assert.doesNotMatch(schedulerKt, /includeImsak\s*=\s*isRamadanNow/);
+
+    // B21: External browsable deep links for haptics-lab & timer-preview must be gated behind __DEV__
+    const appTsx = fs.readFileSync(path.join(REPO_ROOT, "mobile/App.tsx"), "utf8");
+    assert.match(appTsx, /__DEV__\s*&&\s*lower\.includes\(":\/\/haptics-lab"\)/);
+    assert.match(appTsx, /__DEV__\s*&&\s*lower\.includes\(":\/\/timer-preview"\)/);
+
+    // #9: QuickLocationActivity allows ACCESS_COARSE_LOCATION instead of rejecting coarse-only users
+    const quickLocKt = fs.readFileSync(
+      path.join(
+        REPO_ROOT,
+        "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/QuickLocationActivity.kt"
+      ),
+      "utf8"
+    );
+    assert.doesNotMatch(quickLocKt, /if\s*\(!fineGranted\)\s*\{\s*showActionableState\(copyApproxOnlyTitle/);
+
+    // #10: PhonePrayerAlertForegroundService handles !promoted cleanly and overrides Android 14 onTimeout(Int)
+    const fgsKt = fs.readFileSync(
+      path.join(
+        REPO_ROOT,
+        "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/PhonePrayerAlertForegroundService.kt"
+      ),
+      "utf8"
+    );
+    assert.match(fgsKt, /override fun onTimeout\(startId: Int\)/);
+    assert.match(fgsKt, /if\s*\(!promoted\)\s*\{/);
+
+    // #12: MonthlyScheduleResponseSchema preserves providerLabel, hijriSource, methodName, attribution
+    const apiClientTs = fs.readFileSync(path.join(REPO_ROOT, "mobile/src/services/apiClient.ts"), "utf8");
+    assert.match(apiClientTs, /providerLabel:\s*z\.string\(\)\.optional\(\)/);
+    assert.match(apiClientTs, /hijriSource:\s*z\.enum/);
+    assert.match(apiClientTs, /attribution:\s*z\.string\(\)\.optional\(\)/);
+  });
 });

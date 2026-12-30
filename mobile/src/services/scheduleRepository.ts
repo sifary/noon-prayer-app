@@ -49,6 +49,7 @@ export interface StoredLocationMeta {
   countryName?: string;
   timezone: string;
   recommendedAladhanMethod?: number;
+  methodName?: string;
   refreshedAtIso?: string;
   locationPrecision?: LocationPrecisionMode;
   lastLocationCheckEpochMs?: number;
@@ -648,6 +649,7 @@ export class ScheduleRepository {
       countryName: options?.countryNameHint,
       timezone: detected.timezone,
       recommendedAladhanMethod: detected.recommendedAladhanMethod,
+      methodName: detected.methodName,
       refreshedAtIso: nowIso,
       lastLocationCheckEpochMs: nowMs,
       unchangedLocationChecks: 0,

@@ -914,12 +914,14 @@ object PhonePrayerAlarmScheduler {
             )
         }
         val isRamadanNow = todaySeason?.isRamadan == true && todaySeason.isMalamRaya != true
+        // B20: Always include imsak instants so users who opt into Imsak alerts outside Ramadan
+        // receive them year-round (imsak defaults to enabled=false; Ramadan Sahur remains gated on isRamadanNow).
         val allInstants = collectPrayerInstants(
             daysArray,
             zoneId,
             prefs,
             isRamadanForLabels = isRamadanNow,
-            includeImsak = isRamadanNow
+            includeImsak = true
         )
         val nextAlert = findNextDeduplicatedAlert(allInstants, prefs, nowEpochMs, isRamadanNow)
         if (nextAlert != null) {
