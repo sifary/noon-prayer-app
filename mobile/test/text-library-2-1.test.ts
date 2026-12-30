@@ -518,7 +518,54 @@ describe("Text Library 2.1.0 — Reviewed Copy Parity & Rule 6 Synchronization",
     });
     assert.equal(idNuzul.expandedCincinLine, "17 Ramadan · Nuzulul Qur'an");
     assert.equal(idNuzul.expandedSehariLine, "17 Ram · Nuzulul Qur'an");
+    assert.equal(idNuzul.collapsedTag, "Nuzulul Qur'an");
     assert.ok(seasonKt.includes("$day Ramadan · Nuzulul Qur'an"));
     assert.ok(seasonKt.includes("$day Ram · Nuzulul Qur'an"));
+
+    // Pre-release UX enhancements:
+    // 1) Natural Pre/Post notification copy across all 4 languages + unconditional BigTextStyle
+    const notifMgr = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/java/com/noon/mobile/alerts/NoonCountdownNotificationManager.kt"
+    );
+    for (const literal of [
+      "$offsetMinutes minit menuju $prayerLabel$suffix",
+      "$offsetMinutes minit sudah berlalu setelah $prayerLabel$suffix",
+      "$offsetMinutes menit menuju $prayerLabel$suffix",
+      "$offsetMinutes menit sudah berlalu sejak $prayerLabel$suffix",
+      "بقيت $offsetMinutes دقيقة على دخول $prayerLabel$suffix",
+      "مضت $offsetMinutes دقيقة منذ دخول $prayerLabel$suffix",
+      "$offsetMinutes $unit to $prayerLabel$suffix",
+      "$offsetMinutes $phrase passed since $prayerLabel$suffix",
+      "NotificationCompat.BigTextStyle().bigText(expandedBody)",
+    ]) {
+      assert.ok(
+        notifMgr.includes(literal),
+        `Expected Pre/Post notification literal in NoonCountdownNotificationManager.kt: ${literal}`
+      );
+    }
+
+    // 2) Collapsed Cincin places Phase 4 tag under chronometer & enlarges chronometer when tag absent
+    const cincinXml = readRepo(
+      "mobile/modules/noon-phone-alerts/android/src/main/res/layout/noon_countdown_cincin_collapsed.xml"
+    );
+    assert.match(cincinXml, /noon_chronometer[\s\S]*?noon_season_tag[\s\S]*?noon_season_tag_raya/);
+    assert.ok(notifMgr.includes("val chronoSp = if (showCollapsedTag) 15.5f else 21f"));
+    const msNuzul = resolveSeasonState({
+      gregorianDate: "2027-02-24",
+      countryCode: "MY",
+      isAtOrAfterMaghrib: false,
+      isSahurWindow: false,
+      hijriOffsetDays: 0,
+      hijriTransition: "maghrib",
+      seasonalHaloEnabled: true,
+      lang: "ms",
+    });
+    assert.equal(msNuzul.collapsedTag, "Nuzul Al-Quran");
+
+    // 3) Alert sheet card off-state labels: Malay "Disenyapkan", Indonesian "Nonaktif"
+    assert.equal(ms.quickSheet.offLabel, "Disenyapkan");
+    assert.equal(id.quickSheet.offLabel, "Nonaktif");
+    assert.equal(en.quickSheet.offLabel, "Off");
+    assert.equal(ar.quickSheet.offLabel, "متوقف");
   });
 });

@@ -330,14 +330,21 @@ object NoonCountdownNotificationManager {
         val gentleGlowMode: String = "none" // "none" | "sun" | "moon" (NEVER before Subuh or Reduce Motion)
     )
 
-    /** The place wins. The tag shows only when both fit. The outer ring still tells the season. */
+    /**
+     * Checks whether the place name and collapsed seasonal tag both fit cleanly without
+     * starving the place name. Calibrated to actual Samsung/Pixel DecoratedCustomViewStyle
+     * usable widths (~276dp left of the 44dp Cincin ring and ~316dp in Sehari on 360dp).
+     */
     private fun tagFits(context: Context, place: String, tag: String, sehari: Boolean): Boolean {
         val cfg = context.resources.configuration
         val density = context.resources.displayMetrics.density
-        val paint = Paint().apply { textSize = 11.5f * cfg.fontScale.coerceAtMost(1.3f) * density }
-        // 144 and 196 are what Android and the rings use up on each side.
-        val room = (cfg.smallestScreenWidthDp - if (sehari) 144 else 196) * density
-        return paint.measureText(place) + paint.measureText(tag) + 20f * density <= room
+        val effectiveScale = cfg.fontScale.coerceAtMost(1.25f)
+        val placePaint = Paint().apply { textSize = (if (sehari) 11f else 11.5f) * effectiveScale * density }
+        val tagPaint = Paint().apply { textSize = (if (sehari) 11f else 10.5f) * effectiveScale * density }
+        val reservedDp = if (sehari) 48 else 92
+        val room = (cfg.smallestScreenWidthDp - reservedDp).coerceAtLeast(120) * density
+        // Pin (14dp) + gap (6dp) = 20dp overhead
+        return placePaint.measureText(place) + tagPaint.measureText(tag) + 20f * density <= room
     }
 
     fun showLiveCountdownV2(context: Context, payload: LiveCountdownV2Payload) {
@@ -370,12 +377,22 @@ object NoonCountdownNotificationManager {
             else -> 0xFFC8D1CE.toInt()
         }
 
-        // Collapsed tag: Estimate wins over season; place always wins over tag via tagFits().
+        // Collapsed tag: Estimate wins over season; place stays legible while Phase 4 tags
+        // sit directly under the chronometer in Cincin (or beside place in Sehari).
         val isSehari = payload.timerStyle == "sehari"
-        val rawCollapsedTag = if (payload.isEstimate) estimateWord else payload.season.collapsedTag
+        val candidateTag = if (payload.isEstimate) estimateWord else payload.season.collapsedTag
         val useGoldCollapsedTag = payload.isEstimate || payload.season.outerIsGold
-        val showCollapsedTag = rawCollapsedTag.isNotBlank() &&
-            tagFits(context, payload.collapsedPlace, rawCollapsedTag, sehari = isSehari)
+        val resolvedCollapsedTag = when {
+            candidateTag.isBlank() -> ""
+            tagFits(context, payload.collapsedPlace, candidateTag, sehari = isSehari) -> candidateTag
+            // If long Raya greeting doesn't fit on narrow <=320dp widths, try shorter Raya label before hiding
+            !payload.isEstimate &&
+                candidateTag == "Selamat Hari Raya Aidilfitri" &&
+                tagFits(context, payload.collapsedPlace, "Selamat Hari Raya", sehari = isSehari) ->
+                "Selamat Hari Raya"
+            else -> ""
+        }
+        val showCollapsedTag = resolvedCollapsedTag.isNotBlank()
 
         val compactLayout = if (isSehari) {
             R.layout.noon_countdown_sehari_collapsed
@@ -389,8 +406,8 @@ object NoonCountdownNotificationManager {
             setChronometer(R.id.noon_chronometer, chronoBase, null, true)
             setChronometerCountDown(R.id.noon_chronometer, true)
             setTextViewText(R.id.noon_place_text, payload.collapsedPlace)
-            setTextViewText(R.id.noon_season_tag, rawCollapsedTag)
-            setTextViewText(R.id.noon_season_tag_raya, rawCollapsedTag)
+            setTextViewText(R.id.noon_season_tag, resolvedCollapsedTag)
+            setTextViewText(R.id.noon_season_tag_raya, resolvedCollapsedTag)
             setViewVisibility(
                 R.id.noon_season_tag,
                 if (showCollapsedTag && !useGoldCollapsedTag) View.VISIBLE else View.GONE
@@ -399,16 +416,30 @@ object NoonCountdownNotificationManager {
                 R.id.noon_season_tag_raya,
                 if (showCollapsedTag && useGoldCollapsedTag) View.VISIBLE else View.GONE
             )
-            // 48dp is Android's limit, so collapsed text stops growing at 1.3. Expanded grows fully.
+            // Cincin collapsed: when no Phase 4/estimate tag is shown below the chronometer,
+            // enlarge the chronometer so it spans both lines vertically, centered in the 48dp slot.
+            if (!isSehari) {
+                val chronoSp = if (showCollapsedTag) 15.5f else 21f
+                if (font > 1.25f) {
+                    val capped = if (showCollapsedTag) 15.5f * 1.25f else 21f * 1.15f
+                    setTextViewTextSize(R.id.noon_chronometer, TypedValue.COMPLEX_UNIT_DIP, capped)
+                } else {
+                    setTextViewTextSize(R.id.noon_chronometer, TypedValue.COMPLEX_UNIT_SP, chronoSp)
+                }
+            }
+            // 48dp is Android's limit, so collapsed text stops growing at 1.25-1.3x. Expanded grows fully.
             if (font > 1.3f) {
-                mapOf(
+                val sizes = mutableMapOf(
                     R.id.noon_notif_title to 14f,
-                    R.id.noon_chronometer to 15.5f,
                     R.id.noon_place_text to 11.5f,
-                    R.id.noon_season_tag to 11.5f,
-                    R.id.noon_season_tag_raya to 11.5f
-                ).forEach { (id, sp) ->
-                    setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, sp * 1.3f)
+                    R.id.noon_season_tag to if (isSehari) 11f else 10.5f,
+                    R.id.noon_season_tag_raya to if (isSehari) 11f else 10.5f
+                )
+                if (isSehari) {
+                    sizes[R.id.noon_chronometer] = 14.5f
+                }
+                sizes.forEach { (id, sp) ->
+                    setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, sp * 1.25f)
                 }
             }
             // Sehari: with larger text the words need the room more than the line does.
@@ -650,20 +681,37 @@ object NoonCountdownNotificationManager {
         } else when (phase) {
             PhoneHapticPhase.PRE -> when (lang) {
                 "ms" -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes minit lagi" else "tidak lama lagi"
-                    "$prayerLabel · $mins" to "Waktu $prayerLabel masuk pukul $prayerDisplayTime$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        "$offsetMinutes minit menuju $prayerLabel$suffix"
+                    } else {
+                        "Tidak lama lagi menuju $prayerLabel$suffix"
+                    }
+                    "$prayerLabel · $prayerDisplayTime" to bodyLine
                 }
                 "id" -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes menit lagi" else "sebentar lagi"
-                    "$prayerLabel · $mins" to "Waktu $prayerLabel masuk pukul $prayerDisplayTime$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        "$offsetMinutes menit menuju $prayerLabel$suffix"
+                    } else {
+                        "Sebentar lagi menuju $prayerLabel$suffix"
+                    }
+                    "$prayerLabel · $prayerDisplayTime" to bodyLine
                 }
                 "ar" -> {
-                    val mins = if (offsetMinutes > 0) "بعد $offsetMinutes دقيقة" else "قريباً"
-                    "$prayerLabel · $mins" to "يدخل وقت $prayerLabel الساعة $prayerDisplayTime$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        "بقيت $offsetMinutes دقيقة على دخول $prayerLabel$suffix"
+                    } else {
+                        "اقترب دخول $prayerLabel$suffix"
+                    }
+                    "$prayerLabel · $prayerDisplayTime" to bodyLine
                 }
                 else -> {
-                    val preTitle = if (offsetMinutes > 0) "$prayerLabel in $offsetMinutes min" else "$prayerLabel is coming up"
-                    preTitle to "$prayerLabel is at $prayerDisplayTime$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        val unit = if (offsetMinutes == 1) "minute" else "minutes"
+                        "$offsetMinutes $unit to $prayerLabel$suffix"
+                    } else {
+                        "$prayerLabel is coming up$suffix"
+                    }
+                    "$prayerLabel · $prayerDisplayTime" to bodyLine
                 }
             }
             PhoneHapticPhase.WAKTU -> when (lang) {
@@ -674,20 +722,37 @@ object NoonCountdownNotificationManager {
             }
             PhoneHapticPhase.POST -> when (lang) {
                 "ms" -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes minit selepas" else "sedikit selepas"
-                    "Selepas $prayerLabel" to "Peringatan lembut ($mins $prayerDisplayTime)$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        "$offsetMinutes minit sudah berlalu setelah $prayerLabel$suffix"
+                    } else {
+                        "Baru berlalu setelah $prayerLabel$suffix"
+                    }
+                    "Selepas $prayerLabel" to bodyLine
                 }
                 "id" -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes menit setelah" else "tak lama setelah"
-                    "Setelah $prayerLabel" to "Pengingat lembut ($mins $prayerDisplayTime)$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        "$offsetMinutes menit sudah berlalu sejak $prayerLabel$suffix"
+                    } else {
+                        "Baru berlalu sejak $prayerLabel$suffix"
+                    }
+                    "Setelah $prayerLabel" to bodyLine
                 }
                 "ar" -> {
-                    val mins = if (offsetMinutes > 0) "بعد $offsetMinutes دقيقة من" else "بعد قليل من"
-                    "بعد صلاة $prayerLabel" to "تذكير لطيف ($mins $prayerDisplayTime)$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        "مضت $offsetMinutes دقيقة منذ دخول $prayerLabel$suffix"
+                    } else {
+                        "مضى وقت قصير منذ دخول $prayerLabel$suffix"
+                    }
+                    "بعد صلاة $prayerLabel" to bodyLine
                 }
                 else -> {
-                    val mins = if (offsetMinutes > 0) "$offsetMinutes min after" else "a little after"
-                    "After $prayerLabel" to "Gentle reminder ($mins $prayerDisplayTime)$suffix"
+                    val bodyLine = if (offsetMinutes > 0) {
+                        val phrase = if (offsetMinutes == 1) "minute has" else "minutes have"
+                        "$offsetMinutes $phrase passed since $prayerLabel$suffix"
+                    } else {
+                        "A little after $prayerLabel$suffix"
+                    }
+                    "After $prayerLabel" to bodyLine
                 }
             }
         }
@@ -725,9 +790,8 @@ object NoonCountdownNotificationManager {
             .setLocalOnly(suppressWatchBridging)
             .extend(NotificationCompat.WearableExtender().setBridgeTag("noon_prayer_alert"))
             .apply {
-                if (cleanReflection != null) {
-                    setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$cleanReflection"))
-                }
+                val expandedBody = if (cleanReflection != null) "$body\n$cleanReflection" else body
+                setStyle(NotificationCompat.BigTextStyle().bigText(expandedBody))
                 if (contentPendingIntent != null) setContentIntent(contentPendingIntent)
             }
 

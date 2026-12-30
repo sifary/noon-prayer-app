@@ -466,7 +466,7 @@ object NoonSeasonEngine {
                 daysToRaya = null,
                 expandedCincinLine = if (showOuter) copyRayaCincin(lc) else copyEverydayOverline(lc),
                 expandedSehariLine = if (showOuter) copyRayaSehari(lc) else "",
-                collapsedTag = if (showOuter) copyRayaCollapsed(lc, 1) else "",
+                collapsedTag = if (showOuter) copyRayaCincin(lc) else "",
                 isMalamRaya = true,
                 showTarikhRayaButton = true,
                 showSahurToggle = false,
@@ -526,7 +526,7 @@ object NoonSeasonEngine {
                     !showOuter -> ""
                     isBerbukaAfterglow -> copySelamatBerbukaCollapsed(lc)
                     isNuzul -> copyNuzulCollapsed(lc)
-                    else -> copyRamadanDayOnly(lc, rDay)
+                    else -> copyRamadanCollapsed(lc, rDay, left)
                 }
                 SeasonState(
                     phase = phase,
@@ -579,7 +579,12 @@ object NoonSeasonEngine {
                         isEidMorning -> copyEidPrayerMorning(lc)
                         else -> copyRayaSehari(lc)
                     },
-                    collapsedTag = if (showOuter) copyRayaCollapsed(lc, sDay) else "",
+                    collapsedTag = when {
+                        !showOuter -> ""
+                        isEidMorning -> copyEidPrayerMorning(lc)
+                        sDay == 1 -> copyRayaCincin(lc)
+                        else -> copyRayaSehari(lc)
+                    },
                     isEidMorningBeforeSyuruk = isEidMorning,
                     showTarikhRayaButton = sDay == 1,
                     showSahurToggle = false,
@@ -774,6 +779,13 @@ object NoonSeasonEngine {
     private fun copyRamadanDayOnly(lc: String, day: Int): String =
         if (lc == "ar") "$day رمضان" else "$day Ramadan"
 
+    private fun copyRamadanCollapsed(lc: String, day: Int, daysToRaya: Int): String = when (lc) {
+        "ms" -> "$day Ram · $daysToRaya hari lagi"
+        "id" -> "$day Ram · $daysToRaya hari lagi"
+        "ar" -> "$day رمضان · باقي $daysToRaya ي"
+        else -> "$day Ram · ${daysToRaya}d left"
+    }
+
     private fun copySelamatBerbuka(lc: String): String = when (lc) {
         "ms", "id" -> "Selamat berbuka"
         "ar" -> "إفطاراً هنيئاً"
@@ -830,12 +842,5 @@ object NoonSeasonEngine {
         "id" -> "Mohon maaf lahir dan batin"
         "ar" -> "كل عام وأنتم بخير"
         else -> "Wishing you peace this Eid"
-    }
-
-    private fun copyRayaCollapsed(lc: String, syawalDay: Int): String = when (lc) {
-        "ms" -> "$syawalDay Syawal"
-        "id" -> "$syawalDay Syawal"
-        "ar" -> "$syawalDay شوال"
-        else -> "$syawalDay Shawwal"
     }
 }

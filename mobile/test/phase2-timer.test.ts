@@ -263,7 +263,7 @@ describe("Phase 2 — Lunar Position, Sky Clock Honesty, Two Halos, Season & B4 
     const r12 = check("2027-02-19");
     assert.equal(r12.outerLeft, 19);
     assert.equal(r12.expandedCincinLine, "12 Ramadan · 19 hari ke Raya");
-    assert.equal(r12.collapsedTag, "12 Ramadan");
+    assert.equal(r12.collapsedTag, "12 Ram · 19 hari lagi");
 
     // 18 Ramadan Sahur (2027-02-25) -> "18 Ramadan · Sahur"
     const r18 = check("2027-02-25", { isSahurWindow: true });
@@ -290,7 +290,11 @@ describe("Phase 2 — Lunar Position, Sky Clock Honesty, Two Halos, Season & B4 
     assert.equal(sy1.outerWhole, true);
     assert.equal(sy1.outerIsGold, true);
     assert.equal(sy1.expandedCincinLine, "Selamat Hari Raya Aidilfitri");
-    assert.equal(sy1.collapsedTag, "1 Syawal");
+    assert.equal(sy1.collapsedTag, "Selamat Hari Raya Aidilfitri");
+
+    // 1 Syawal before Syuruk -> Eid prayer morning greeting in collapsed & expanded
+    const sy1Morning = check("2027-03-10", { isBeforeSyuruk: true });
+    assert.equal(sy1Morning.collapsedTag, "Solat Aidilfitri pagi ini");
 
     // 4 Syawal (2027-03-13) -> back to everyday single halo
     const sy4 = check("2027-03-13");

@@ -297,7 +297,7 @@ describe("Phase 4: Ramadan & Raya Lifecycle, Tarikh Raya, 30 Reflections & Easte
     assert.equal(day30MalamRaya.outerWhole, true);
     assert.equal(day30MalamRaya.outerIsGold, true);
     assert.equal(day30MalamRaya.showPelita, true);
-    assert.equal(day30MalamRaya.collapsedTag, "1 Syawal");
+    assert.equal(day30MalamRaya.collapsedTag, "Selamat Hari Raya Aidilfitri");
 
     // B18 regression: ACTION_TAP_PELITA must NEVER hold BroadcastReceiver.goAsync() for 60s (10s ANR limit)
     const receiverSrc = fs.readFileSync(

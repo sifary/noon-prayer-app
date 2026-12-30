@@ -668,7 +668,7 @@ export function resolveSeasonState(params: {
         ? copyRayaCincin(lang)
         : copyEverydayOverline(lang),
       expandedSehariLine: showOuter ? copyRayaSehari(lang) : "",
-      collapsedTag: showOuter ? copyRayaCollapsed(lang, 1) : "",
+      collapsedTag: showOuter ? copyRayaCincin(lang) : "",
       isMalamRaya: true,
       isBerbukaAfterglow: false,
       isNuzulDay: false,
@@ -758,7 +758,13 @@ export function resolveSeasonState(params: {
       daysToRaya: left,
       expandedCincinLine: cincinLine,
       expandedSehariLine: sehariLine,
-      collapsedTag: showOuter ? copyRamadanDayOnly(lang, ramadanDay) : "",
+      collapsedTag: !showOuter
+        ? ""
+        : berbukaNow
+          ? copySelamatBerbukaCollapsed(lang)
+          : isNuzul
+            ? copyNuzulCollapsed(lang)
+            : copyRamadanCollapsed(lang, ramadanDay, left),
       isMalamRaya: false,
       isBerbukaAfterglow: berbukaNow,
       isNuzulDay: isNuzul,
@@ -802,7 +808,13 @@ export function resolveSeasonState(params: {
     daysToRaya: null,
     expandedCincinLine: cincinRayaLine,
     expandedSehariLine: sehariRayaLine,
-    collapsedTag: showOuter ? copyRayaCollapsed(lang, sDay) : "",
+    collapsedTag: !showOuter
+      ? ""
+      : isEidMorning
+        ? copyEidPrayerMorning(lang)
+        : sDay === 1
+          ? copyRayaCincin(lang)
+          : copyRayaSehari(lang),
     isMalamRaya: false,
     isBerbukaAfterglow: false,
     isNuzulDay: false,
@@ -1022,6 +1034,23 @@ function copyRamadanDayOnly(lang: AppLanguageId, day: number): string {
   return lang === "ar" ? `${day} رمضان` : `${day} Ramadan`;
 }
 
+function copyRamadanCollapsed(
+  lang: AppLanguageId,
+  day: number,
+  daysToRaya: number
+): string {
+  switch (lang) {
+    case "ms":
+      return `${day} Ram · ${daysToRaya} hari lagi`;
+    case "id":
+      return `${day} Ram · ${daysToRaya} hari lagi`;
+    case "ar":
+      return `${day} رمضان · باقي ${daysToRaya} ي`;
+    default:
+      return `${day} Ram · ${daysToRaya}d left`;
+  }
+}
+
 function copySelamatBerbuka(lang: AppLanguageId): string {
   switch (lang) {
     case "ms":
@@ -1032,6 +1061,29 @@ function copySelamatBerbuka(lang: AppLanguageId): string {
       return "إفطاراً هنيئاً";
     default:
       return "Have a peaceful iftar";
+  }
+}
+
+function copySelamatBerbukaCollapsed(lang: AppLanguageId): string {
+  switch (lang) {
+    case "ms":
+    case "id":
+      return "Selamat berbuka";
+    case "ar":
+      return "إفطاراً هنيئاً";
+    default:
+      return "Peaceful iftar";
+  }
+}
+
+function copyNuzulCollapsed(lang: AppLanguageId): string {
+  switch (lang) {
+    case "id":
+      return "Nuzulul Qur'an";
+    case "ar":
+      return "نزول القرآن";
+    default:
+      return "Nuzul Al-Quran";
   }
 }
 
@@ -1106,18 +1158,5 @@ function copyRayaAfterLamps(lang: AppLanguageId): string {
       return "كل عام وأنتم بخير";
     default:
       return "Wishing you peace this Eid";
-  }
-}
-
-function copyRayaCollapsed(lang: AppLanguageId, syawalDay: number): string {
-  switch (lang) {
-    case "ms":
-      return `${syawalDay} Syawal`;
-    case "id":
-      return `${syawalDay} Syawal`;
-    case "ar":
-      return `${syawalDay} شوال`;
-    default:
-      return `${syawalDay} Shawwal`;
   }
 }
