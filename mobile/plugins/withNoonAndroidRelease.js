@@ -32,11 +32,9 @@ function withNoonAndroidRelease(config) {
 
   config = withAppBuildGradle(config, (cfg) => {
     let contents = cfg.modResults.contents;
-    if (contents.includes("NOON_SHARED_RELEASE_SIGNING")) {
-      return cfg;
-    }
 
-    const signingLoader = `
+    if (!contents.includes("NOON_SHARED_RELEASE_SIGNING")) {
+      const signingLoader = `
 // NOON_SHARED_RELEASE_SIGNING
 def noonKeystorePropsFile = rootProject.file("../../infra/keystore.properties")
 def noonKeystoreProps = new Properties()
@@ -46,22 +44,22 @@ if (hasNoonReleaseSigning) {
 }
 `;
 
-    contents = contents.replace(
-      /defaultConfig\s*\{/,
-      `defaultConfig {\n        ndk {\n            abiFilters "arm64-v8a", "x86_64"\n        }`
-    );
+      contents = contents.replace(
+        /defaultConfig\s*\{/,
+        `defaultConfig {\n        ndk {\n            abiFilters "arm64-v8a", "x86_64"\n        }`
+      );
 
-    contents = contents.replace(
-      "android {",
-      `${signingLoader}\nandroid {`
-    );
+      contents = contents.replace(
+        "android {",
+        `${signingLoader}\nandroid {`
+      );
 
-    contents = contents.replace(
-      /signingConfigs\s*\{\s*debug\s*\{[\s\S]*?\}\s*\}/,
-      (match) =>
-        match.replace(
-          /\}\s*$/,
-          `    release {
+      contents = contents.replace(
+        /signingConfigs\s*\{\s*debug\s*\{[\s\S]*?\}\s*\}/,
+        (match) =>
+          match.replace(
+            /\}\s*$/,
+            `    release {
             if (hasNoonReleaseSigning) {
                 storeFile file(noonKeystoreProps.getProperty("storeFile"))
                 storePassword noonKeystoreProps.getProperty("storePassword")
@@ -70,13 +68,14 @@ if (hasNoonReleaseSigning) {
             }
         }
     }`
-        )
-    );
+          )
+      );
 
-    contents = contents.replace(
-      /(buildTypes\s*\{[\s\S]*?\brelease\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
-      "$1signingConfig hasNoonReleaseSigning ? signingConfigs.release : signingConfigs.debug\n            ndk {\n                debugSymbolLevel = 'SYMBOL_TABLE'\n            }"
-    );
+      contents = contents.replace(
+        /(buildTypes\s*\{[\s\S]*?\brelease\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+        "$1signingConfig hasNoonReleaseSigning ? signingConfigs.release : signingConfigs.debug\n            ndk {\n                debugSymbolLevel = 'SYMBOL_TABLE'\n            }"
+      );
+    }
 
     if (!contents.includes("androidx.fragment:fragment:1.8.5")) {
       contents = contents.replace(

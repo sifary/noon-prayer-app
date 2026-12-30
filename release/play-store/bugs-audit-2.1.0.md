@@ -52,6 +52,8 @@ Every bug in `design/noon-2/bugs.md` — including live and real-device bugs fou
 | **B17** | High | **Fixed** | `mobile/.../NoonSeasonEngine.kt`, `shared/src/timer-season.ts` | `mobile/test/phase4-ramadan-raya.test.ts` + Samsung SC-02K Gate 4 re-check (30 Ramadan after Maghrib always transitions to Malam Raya since lunar months never exceed 30 days). |
 | **B18** | High | **Fixed** | `mobile/.../PhonePrayerAlarmReceiver.kt`, `mobile/.../PhonePrayerAlarmScheduler.kt` | `mobile/test/phase4-ramadan-raya.test.ts` + Samsung SC-02K Gate 4 7-tap pelita re-check (replaced 60s `goAsync()` hold with scheduled reset alarm — zero ANR). |
 | **B19** | Medium | **Fixed** | `mobile/.../NoonTimerRenderer.kt`, `mobile/.../NoonWidgetProviders.kt` | `mobile/test/phase7-widget-glow-update.test.ts` + Samsung SC-02K Gate 7 `2×2` Small widget re-check (preserves 1:1 circular aspect ratio via `fitCenter` without vertical stretching). |
+| **B20** | High | **Fixed** | `mobile/.../PhonePrayerAlarmScheduler.kt` | Caught by independent Phase 9 review: changed `includeImsak = isRamadanNow` to `includeImsak = true` so opt-in Imsak alerts fire year-round while defaulting to `enabled = false`. Proved by `mobile/test/phase1-repairs.test.ts`. |
+| **B21** | High | **Fixed** | `mobile/App.tsx` | Caught by independent Phase 9 review: gated external browsable `://haptics-lab` & `://timer-preview` deep links behind `__DEV__` (5-tap *About Noon* tester access preserved). Proved by `mobile/test/phase1-repairs.test.ts`. |
 
 ---
 
@@ -62,7 +64,7 @@ Every bug in `design/noon-2/bugs.md` — including live and real-device bugs fou
 | **C1** | High | **Fixed** | `mobile/.../NoonScheduleSyncJobService.kt`, `mobile/.../NoonPhoneWearBridge.kt`, `wear-os/.../WatchScheduleDownloader.kt` | `mobile/test/phase5-watch-bridge.test.ts` + `wear-os` `PrayerScheduleAndTileLogicTest` (background phone sync pushes to watch AND watch refreshes directly via HTTPS when `<= 4` cached days remain). *(Hardware Pixel Watch test still pending.)* |
 | **C2** | High | **Fixed** | `mobile/src/services/wearSyncPayloads.ts`, `wear-os/.../NoonDataStore.kt` | `mobile/test/phase5-watch-bridge.test.ts` + `wear-os` `PrayerScheduleAndTileLogicTest` (`mergePhonePreferencesPreservingWatchOwnership` preserves watch mute/pre/post ownership across phone syncs). |
 | **C3** | Medium | **Fixed** | `wear-os/.../WatchNotificationHelper.kt`, `wear-os/.../PrayerAlarmReceiver.kt` | `wear-os` `PrayerScheduleAndTileLogicTest` (posts localized prayer banner alongside wrist vibration, localized in all 4 languages). |
-| **C4** | Medium | **Fixed** | `mobile/.../NoonPhoneWearBridge.kt`, `mobile/.../NoonCountdownNotificationManager.kt` | `mobile/test/phase5-watch-bridge.test.ts` (`setLocalOnly(suppressWatchBridging)` + `setBridgeTag("noon_prayer_alert")` prevents double phone+watch buzz when watch handles alerts). |
+| **C4** | Medium | **Fixed** | `mobile/.../NoonPhoneWearBridge.kt`, `mobile/.../NoonCountdownNotificationManager.kt`, `wear-os/.../WatchLocationController.kt` | Independent Phase 9 review caught wire key mismatch (`canPostWatchNotifications` vs `canPostNotifications`) and main-thread `Tasks.await()`. Fixed wire key parity, added `onMessageReceived()`, and replaced `Tasks.await()` with async cached reachability (`91b3308`). Proved by `mobile/test/phase5-watch-bridge.test.ts` + `:noon-wear-sync:compileDebugKotlin`. |
 | **C5** | Medium | **Fixed** | `wear-os/.../NoonHaptics.kt` | `wear-os` `NoonHapticsEngineTest` (all 7 phone haptic profiles mapped distinctly on Wear OS; Zenith Chime and Noor have separate wrist waveforms). |
 | **C6** | Medium | **Fixed** | `wear-os/app/src/main/AndroidManifest.xml`, `wear-os/.../NoonComplicationService.kt`, `wear-os/.../NoonEdgeComplicationService.kt` | `mobile/test/phase5-watch-bridge.test.ts` + `wear-os` `WearQiblaAndComplicationTest` (both complications use `UPDATE_PERIOD_SECONDS = 0` with 12-step timeline entries refreshed at midnight/zone change — zero 96×/day wakeups). |
 | **C7** | Medium | **Fixed** | `wear-os/.../WearQiblaScreen.kt` | `mobile/test/phase5-watch-bridge.test.ts` + `wear-os` `WearQiblaAndComplicationTest` (no silent fallback to `PNG01`; prompts user cleanly when unsynced). |
@@ -71,11 +73,13 @@ Every bug in `design/noon-2/bugs.md` — including live and real-device bugs fou
 | **C10** | Low | **Fixed** | `wear-os/.../MainActivity.kt` | `mobile/test/phase5-watch-bridge.test.ts` (removed fake `"Ambient Preview"` toggle; wired real `Display.STATE_DOZE` Always-On ambient rendering). |
 | **C11** | Medium | **Fixed** | `wear-os/.../WearQiblaScreen.kt`, `wear-os/.../WearLunarPosition.kt` | `wear-os` `WearQiblaAndComplicationTest` (nighttime Moon Qibla works directly on watch alongside Sun, Shadow, Compass, and phone map handoff). |
 | **C12** | Medium | **Fixed** | `wear-os/app/src/main/AndroidManifest.xml` | Discovered during Phase 9 manifest audit (`PrayerAlarmReceiver` was `exported="true"`). Set `android:exported="false"` (commit `a136428`); proved by `mobile/test/phase5-watch-bridge.test.ts` + `audit_play_release.mjs`. |
+| **C13** | High | **Fixed** | `wear-os/.../WatchScheduleDownloader.kt`, `wear-os/.../MainActivity.kt` | Caught by independent Phase 9 review: preserved authoritative backend `timezone` whenever non-blank and mapped all Indonesian WITA/WIT & global offline zones to real IANA timezones (`91b3308`). Proved by `mobile/test/phase5-watch-bridge.test.ts` + `wear-os` unit tests. |
+| **C14** | High | **Fixed** | `wear-os/.../NoonDataStore.kt`, `wear-os/.../PrayerModels.kt`, `wear-os/.../MainActivity.kt`, `mobile/src/services/wearSyncPayloads.ts`, `AlertsScreen.tsx`, `SettingsScreen.tsx` | Caught by independent Phase 9 review: added monotonic `watchAlertsUpdatedAtMs` so explicit Phone Watch Alerts toggles apply while routine syncs continue preserving watch mute (`C2`). Proved by `PrayerScheduleAndTileLogicTest` + `phase5-watch-bridge.test.ts`. |
 
 ---
 
 ## Summary
-- **Total tracked bugs:** **47** (`A1–A16`, `B1–B19`, `C1–C12`)
-- **Fixed & proved in code/tests/live API:** **47 / 47**
+- **Total tracked bugs:** **51** (`A1–A16`, `B1–B21`, `C1–C14`)
+- **Fixed & proved in code/tests/live API:** **51 / 51**
 - **Waiting / deferred:** **0**
-- **Hardware verification note:** Watch fixes (`C1–C12`) are proved via Kotlin unit tests, manifest/audit checks, and Gradle builds; real Pixel Watch hardware verification remains pending until a watch is connected.
+- **Hardware verification note:** Watch fixes (`C1–C14`) are proved via Kotlin unit tests, manifest/audit checks, and Gradle builds; real Pixel Watch hardware verification remains pending until a watch is connected. Also note Medium finding #11 (moving `PhonePrayerAlarmReceiver.syncAlarmsAndCountdown()` off main thread onto `goAsync()` + background executor) is noted for post-2.1.0 follow-up (already verified ANR-free on Samsung SC-02K across Gates 1–8).

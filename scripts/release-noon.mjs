@@ -3,8 +3,8 @@
  * Noon (ن) — One-Command Release Verifier & Signed Bundle Builder
  *
  * Usage:
- *   node scripts/release-noon.mjs              # Full verify + build signed Phone & Wear OS .aab + test .apk
- *   node scripts/release-noon.mjs --check-only # Run every check without running Gradle bundle/apk builds
+ *   node scripts/release-noon.mjs               # Full verify + build signed Phone & Wear OS .aab + test .apk
+ *   node scripts/release-noon.mjs --check-only  # Run every check without running Gradle bundle/apk builds
  *   node scripts/release-noon.mjs --allow-dirty # Allow uncommitted tracked edits during dry-runs
  */
 
@@ -27,11 +27,21 @@ function banner(title) {
 
 function run(cmd, cmdArgs, cwd = ROOT) {
   console.log(`> (${path.relative(ROOT, cwd) || "."}) ${cmd} ${cmdArgs.join(" ")}`);
-  const res = spawnSync(cmd, cmdArgs, {
-    cwd,
-    stdio: "inherit",
-    shell: isWin && (cmd.endsWith(".bat") || cmd === "npm"),
-  });
+  let res;
+  if (isWin && (cmd.endsWith(".bat") || cmd === "npm")) {
+    const exe = cmd === "npm" ? "npm.cmd" : cmd;
+    res = spawnSync("cmd.exe", ["/d", "/s", "/c", exe, ...cmdArgs], {
+      cwd,
+      stdio: "inherit",
+      shell: false,
+    });
+  } else {
+    res = spawnSync(cmd, cmdArgs, {
+      cwd,
+      stdio: "inherit",
+      shell: false,
+    });
+  }
   if (res.error) throw res.error;
   if (res.status !== 0) {
     throw new Error(`Command failed with exit code ${res.status}: ${cmd} ${cmdArgs.join(" ")}`);
@@ -57,7 +67,7 @@ function sha256File(filePath) {
   return hash.digest("hex");
 }
 
-function extractSigningCertSha256(artifactPath) {
+function inspectSigningCert(artifactPath) {
   const keytoolCandidates = [];
   if (process.env.JAVA_HOME) {
     keytoolCandidates.push(path.join(process.env.JAVA_HOME, "bin", isWin ? "keytool.exe" : "keytool"));
@@ -68,6 +78,9 @@ function extractSigningCertSha256(artifactPath) {
   for (const kt of keytoolCandidates) {
     try {
       const out = capture(kt, ["-printcert", "-jarfile", artifactPath]);
+      if (/CN=Android Debug/i.test(out)) {
+        throw new Error(`Artifact is signed with the DEBUG keystore (CN=Android Debug): ${artifactPath}`);
+      }
       const match = out.match(/SHA256:\s*([0-9A-F:]{95})/i);
       if (match) return match[1].toUpperCase();
       throw new Error(`No SHA256 fingerprint found in keytool output for ${artifactPath}`);
@@ -106,9 +119,30 @@ function main() {
   }
   console.log(`Version: ${versionName} (Phone=${phoneCode}, Wear OS=${wearCode})`);
 
-  // 2. Shared upload keystore presence check (never prints secret values)
-  const keystorePropsPath = path.join(ROOT, "infra/keystore.properties");
+  // 2. Verify generated mobile/android/ matches mobile/app.json & shared upload keystore exists for BOTH modules
   if (!checkOnly) {
+    const mobileBuildGradlePath = path.join(ROOT, "mobile/android/app/build.gradle");
+    if (!fs.existsSync(mobileBuildGradlePath)) {
+      throw new Error(
+        `Missing mobile/android/app/build.gradle (clean checkout). Run 'cd mobile && npx expo prebuild --platform android --clean' first.`
+      );
+    }
+    const mobileBuildGradle = fs.readFileSync(mobileBuildGradlePath, "utf8");
+    const gradleVerName = mobileBuildGradle.match(/versionName\s+["']([^"']+)["']/)?.[1];
+    const gradleVerCode = Number(mobileBuildGradle.match(/versionCode\s+(\d+)/)?.[1]);
+    if (gradleVerName !== versionName || gradleVerCode !== phoneCode) {
+      throw new Error(
+        `Stale mobile/android/app/build.gradle detected! Expected ${versionName} (${phoneCode}), got ${gradleVerName} (${gradleVerCode}). Run 'cd mobile && npx expo prebuild --platform android --clean'.`
+      );
+    }
+    if (!mobileBuildGradle.includes("verifyReflectionsReviewedForRelease")) {
+      throw new Error(
+        `mobile/android/app/build.gradle is missing verifyReflectionsReviewedForRelease guard. Run 'cd mobile && npx expo prebuild --platform android --clean'.`
+      );
+    }
+    console.log("Generated mobile/android/: verified synced to " + versionName + " (" + phoneCode + ")");
+
+    const keystorePropsPath = path.join(ROOT, "infra/keystore.properties");
     if (!fs.existsSync(keystorePropsPath)) {
       throw new Error(
         `Missing local signing file infra/keystore.properties. Copy infra/keystore.properties.example and configure your shared upload keystore first.`
@@ -119,13 +153,18 @@ function main() {
     if (!storeFile) {
       throw new Error("infra/keystore.properties is missing storeFile.");
     }
-    const resolvedStore = path.isAbsolute(storeFile)
+    const wearResolvedStore = path.isAbsolute(storeFile)
       ? storeFile
       : path.resolve(path.join(ROOT, "wear-os/app"), storeFile);
-    if (!fs.existsSync(resolvedStore)) {
-      throw new Error(`Upload keystore file not found at: ${resolvedStore}`);
+    const phoneResolvedStore = path.isAbsolute(storeFile)
+      ? storeFile
+      : path.resolve(path.join(ROOT, "mobile/android/app"), storeFile);
+    if (!fs.existsSync(wearResolvedStore) || !fs.existsSync(phoneResolvedStore)) {
+      throw new Error(
+        `Upload keystore must resolve for BOTH wear-os/app and mobile/android/app (use an absolute path in infra/keystore.properties). Checked:\n  Wear:  ${wearResolvedStore}\n  Phone: ${phoneResolvedStore}`
+      );
     }
-    console.log("Upload signing keystore: verified present outside Git");
+    console.log("Upload signing keystore: verified present outside Git for both Phone & Wear OS");
   }
 
   // 3. $0/month GCP guardrails check
@@ -160,7 +199,7 @@ function main() {
   const gradlew = isWin ? ".\\gradlew.bat" : "./gradlew";
   run(gradlew, [":app:testDebugUnitTest", "--no-daemon"], path.join(ROOT, "wear-os"));
 
-  // 6. Play Store 38-check compliance audit (includes reflections needsReview=false, B10 zero-Quran, C12)
+  // 6. Play Store compliance audit (reflections JSON parse, B10 zero-Quran, C12, manifests)
   banner("Step 4/6 — Google Play Compliance Audit");
   run("node", [".agents/skills/prepare-play-release/scripts/audit_play_release.mjs"]);
 
@@ -182,7 +221,7 @@ function main() {
     path.join(ROOT, "wear-os")
   );
 
-  // 8. Stage outputs & verify shared signing certificate parity across both .aab bundles
+  // 8. Stage outputs & verify shared upload signing certificate parity (rejecting Debug certs) across ALL 4 artifacts
   banner("Step 6/6 — Stage Artifacts & Verify Upload Certificate Parity");
   const outDir = path.join(ROOT, "release/bundles");
   fs.mkdirSync(outDir, { recursive: true });
@@ -217,16 +256,18 @@ function main() {
     fs.copyFileSync(item.src, item.dst);
   }
 
-  const phoneCert = extractSigningCertSha256(outputs[0].dst);
-  const wearCert = extractSigningCertSha256(outputs[2].dst);
-  if (phoneCert !== wearCert) {
-    throw new Error(
-      `SIGNING CERTIFICATE MISMATCH between Phone and Wear OS bundles!\n  Phone: ${phoneCert}\n  Wear:  ${wearCert}`
-    );
+  const certs = outputs.map((item) => ({ label: item.label, fp: inspectSigningCert(item.dst) }));
+  const expectedCert = certs[0].fp;
+  for (const c of certs) {
+    if (c.fp !== expectedCert) {
+      throw new Error(
+        `SIGNING CERTIFICATE MISMATCH on ${c.label}!\n  Expected: ${expectedCert}\n  Got:      ${c.fp}`
+      );
+    }
   }
 
   banner(`NOON ${versionName} RELEASE READY (${branch} @ ${commit})`);
-  console.log(`Shared Upload Certificate SHA-256 (Phone == Wear OS):\n  ${phoneCert}\n`);
+  console.log(`Shared Upload Certificate SHA-256 (All 4 Phone & Wear OS artifacts match, non-debug):\n  ${expectedCert}\n`);
   console.log("Built Artifacts:");
   for (const item of outputs) {
     const mb = (fs.statSync(item.dst).size / (1024 * 1024)).toFixed(2);

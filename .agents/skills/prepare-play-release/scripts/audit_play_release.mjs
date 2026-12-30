@@ -337,17 +337,49 @@ if (wearManifest) {
 }
 
 // ---------------------------------------------------------------------------
-// 2b. Religious Content & Ramadan Reflections Review Gate
+// 2b. Phone Alerts Native Manifest, Religious Content & Reflections Review Gate
 // ---------------------------------------------------------------------------
+const phoneAlertsManifest = readText(
+  "mobile/modules/noon-phone-alerts/android/src/main/AndroidManifest.xml"
+);
+if (phoneAlertsManifest) {
+  const phoneReceiverPrivate = /<receiver[\s\S]*?PhonePrayerAlarmReceiver[\s\S]*?android:exported="false"/.test(
+    phoneAlertsManifest
+  );
+  const quickLocPrivate = /<activity[\s\S]*?QuickLocationActivity[\s\S]*?android:exported="false"/.test(
+    phoneAlertsManifest
+  );
+  if (phoneReceiverPrivate && quickLocPrivate) {
+    pass('Phone alerts native manifest locks PhonePrayerAlarmReceiver & QuickLocationActivity (android:exported="false")');
+  } else {
+    fail("Phone alerts native manifest exposes PhonePrayerAlarmReceiver or QuickLocationActivity");
+  }
+}
+
 const reflectionsJson = readText("mobile/modules/noon-phone-alerts/android/src/main/assets/ramadan-reflections.json");
 const reflectionsTs = readText("shared/src/ramadan-reflections.ts");
 if (reflectionsJson && reflectionsTs) {
-  const hasUnreviewedJson = /"needsReview"\s*:\s*true/.test(reflectionsJson);
+  let parsedOk = false;
+  let allApprovedJson = false;
+  let zeroForbiddenInReflections = true;
+  try {
+    const parsed = JSON.parse(reflectionsJson);
+    const entries = Array.isArray(parsed?.entries) ? parsed.entries : [];
+    parsedOk = entries.length === 30;
+    allApprovedJson = parsedOk && entries.every((e) => e && e.needsReview === false);
+    const forbiddenInReflections = new RegExp(
+      ["prayer ending", "68" + ":1", "Al-" + "Qalam", "taf" + "sir", "hadith", "hadis"].join("|"),
+      "i"
+    );
+    zeroForbiddenInReflections = !forbiddenInReflections.test(reflectionsJson);
+  } catch {
+    parsedOk = false;
+  }
   const hasUnreviewedTs = /^\s*needsReview\s*:\s*true\b/m.test(reflectionsTs);
-  if (!hasUnreviewedJson && !hasUnreviewedTs) {
-    pass("All 30 Ramadan reflections verified human-reviewed (needsReview=false in TS and Android JSON)");
+  if (parsedOk && allApprovedJson && !hasUnreviewedTs && zeroForbiddenInReflections) {
+    pass("All 30 Ramadan reflections verified via JSON.parse (30 entries, all needsReview=false, zero forbidden phrases)");
   } else {
-    fail("Unreviewed Ramadan reflection found (needsReview=true) — release blocked");
+    fail("Ramadan reflections gate failed (must parse cleanly with 30 entries, needsReview=false, zero forbidden phrases)");
   }
 }
 
