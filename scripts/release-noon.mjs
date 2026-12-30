@@ -3,9 +3,10 @@
  * Noon (ن) — One-Command Release Verifier & Signed Bundle Builder
  *
  * Usage:
- *   node scripts/release-noon.mjs               # Full verify + build signed Phone & Wear OS .aab + test .apk
- *   node scripts/release-noon.mjs --check-only  # Run every check without running Gradle bundle/apk builds
- *   node scripts/release-noon.mjs --allow-dirty # Allow uncommitted tracked edits during dry-runs
+ *   node scripts/release-noon.mjs                 # Full verify + build signed Phone & Wear OS .aab + test .apk
+ *   node scripts/release-noon.mjs --check-only    # Run every check without running Gradle bundle/apk builds
+ *   node scripts/release-noon.mjs --verify-staged # Run every check + verify already-built staged bundles/APKs
+ *   node scripts/release-noon.mjs --allow-dirty   # Allow uncommitted tracked edits during dry-runs
  */
 
 import { spawnSync } from "node:child_process";
@@ -16,6 +17,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const args = new Set(process.argv.slice(2));
 const checkOnly = args.has("--check-only");
+const verifyStaged = args.has("--verify-staged");
 const allowDirty = args.has("--allow-dirty");
 const isWin = process.platform === "win32";
 
@@ -67,7 +69,53 @@ function sha256File(filePath) {
   return hash.digest("hex");
 }
 
+function findApksigner() {
+  const sdkRoot =
+    process.env.ANDROID_HOME ||
+    process.env.ANDROID_SDK_ROOT ||
+    (isWin && process.env.LOCALAPPDATA
+      ? path.join(process.env.LOCALAPPDATA, "Android", "Sdk")
+      : null);
+  if (sdkRoot) {
+    const btDir = path.join(sdkRoot, "build-tools");
+    if (fs.existsSync(btDir)) {
+      const versions = fs
+        .readdirSync(btDir)
+        .filter((d) => fs.statSync(path.join(btDir, d)).isDirectory())
+        .sort()
+        .reverse();
+      for (const ver of versions) {
+        const candidate = path.join(btDir, ver, isWin ? "apksigner.bat" : "apksigner");
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  return isWin ? "apksigner.bat" : "apksigner";
+}
+
+function normalizeSha256Hex(raw) {
+  const clean = raw.replace(/[^0-9A-F]/gi, "").toUpperCase();
+  if (clean.length !== 64) return null;
+  return clean.match(/.{2}/g).join(":");
+}
+
 function inspectSigningCert(artifactPath) {
+  // Android v2/v3 APKs (minSdk >= 24) do not require JAR v1 signatures, so use apksigner for .apk
+  // and keytool -printcert -jarfile for Play App Bundles (.aab).
+  if (artifactPath.toLowerCase().endsWith(".apk")) {
+    const apksigner = findApksigner();
+    const out = isWin && apksigner.toLowerCase().endsWith(".bat")
+      ? capture("cmd.exe", ["/d", "/s", "/c", apksigner, "verify", "--print-certs", artifactPath])
+      : capture(apksigner, ["verify", "--print-certs", artifactPath]);
+    if (/CN=Android Debug/i.test(out)) {
+      throw new Error(`Artifact is signed with the DEBUG keystore (CN=Android Debug): ${artifactPath}`);
+    }
+    const match = out.match(/SHA-256 digest:\s*([0-9a-f]{64})/i);
+    const norm = match ? normalizeSha256Hex(match[1]) : null;
+    if (norm) return norm;
+    throw new Error(`No SHA-256 digest found in apksigner output for ${artifactPath}`);
+  }
+
   const keytoolCandidates = [];
   if (process.env.JAVA_HOME) {
     keytoolCandidates.push(path.join(process.env.JAVA_HOME, "bin", isWin ? "keytool.exe" : "keytool"));
@@ -82,7 +130,8 @@ function inspectSigningCert(artifactPath) {
         throw new Error(`Artifact is signed with the DEBUG keystore (CN=Android Debug): ${artifactPath}`);
       }
       const match = out.match(/SHA256:\s*([0-9A-F:]{95})/i);
-      if (match) return match[1].toUpperCase();
+      const norm = match ? normalizeSha256Hex(match[1]) : null;
+      if (norm) return norm;
       throw new Error(`No SHA256 fingerprint found in keytool output for ${artifactPath}`);
     } catch (err) {
       lastErr = err;
@@ -209,17 +258,21 @@ function main() {
   }
 
   // 7. Build signed Phone & Wear OS .aab bundles + installable release test .apk builds
-  banner("Step 5/6 — Build Signed Phone & Wear OS Bundles + Test APKs");
-  run(
-    gradlew,
-    [":app:bundleRelease", ":app:assembleRelease", "--no-daemon"],
-    path.join(ROOT, "mobile/android")
-  );
-  run(
-    gradlew,
-    [":app:bundleRelease", ":app:assembleRelease", "--no-daemon"],
-    path.join(ROOT, "wear-os")
-  );
+  if (!verifyStaged) {
+    banner("Step 5/6 — Build Signed Phone & Wear OS Bundles + Test APKs");
+    run(
+      gradlew,
+      [":app:bundleRelease", ":app:assembleRelease", "--no-daemon"],
+      path.join(ROOT, "mobile/android")
+    );
+    run(
+      gradlew,
+      [":app:bundleRelease", ":app:assembleRelease", "--no-daemon"],
+      path.join(ROOT, "wear-os")
+    );
+  } else {
+    banner("Step 5/6 — Reusing Freshly Built Phone & Wear OS Artifacts (--verify-staged)");
+  }
 
   // 8. Stage outputs & verify shared upload signing certificate parity (rejecting Debug certs) across ALL 4 artifacts
   banner("Step 6/6 — Stage Artifacts & Verify Upload Certificate Parity");
