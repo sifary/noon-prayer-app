@@ -1,38 +1,30 @@
 # Google Play Console Release Notes — Noon (نٓ) v2.1.0 (Phone & Wear OS)
 
-Paste the entire multi-language XML block below directly into the **Release notes** field in Google Play Console (all blocks strictly `<= 500` characters).
+Paste the multi-language XML block below directly into the **Release notes** field in Google Play Console (3 everyday lines per language, all strictly `<= 500` characters).
 
 ---
 
 ## 1. Android Phone (`v2.1.0` · `versionCode 102100`)
 ```xml
 <en-US>
-What's new in Noon 2.1.0 (Android Phone):
-• Live countdown timer redesigned with Cincin and Sehari halos, adapting smoothly to your phone's light or dark theme
-• Wide & Small Home Screen widgets that stay accurate at every prayer, midnight, and zone change
-• Calmer menus, Semak Noon self-check, under-a-minute 5-step setup, Ramadan & Eid seasons, and Sun/Shadow/Moon Qibla
-• Independent Wear OS watch sync and quiet Google Play update notices
+• A new notification timer with Cincin and Sehari designs that follows your phone's light or dark theme.
+• Home screen widgets, Ramadan and Eid seasons, and Qibla using the sun, shadows, or the moon.
+• Simpler menus, Semak Noon to check your setup, and a Wear OS watch app that keeps its own schedule up to date.
 </en-US>
 <ms-MY>
-Baharu dalam Noon 2.1.0 (Telefon Android):
-• Timer notifikasi baharu dengan halo Cincin & Sehari yang mengikut tema cerah atau gelap telefon anda
-• Widget Skrin Utama Lebar & Kecil yang sentiasa tepat pada setiap waktu solat dan pertukaran zon
-• Menu lebih tenang, Semak Noon, persediaan pantas 5 langkah, suasana Ramadan & Raya, serta Kiblat Matahari, Bayang & Bulan
-• Segerak jam Wear OS kendiri dan pemberitahuan kemas kini senyap
+• Timer baharu di notifikasi dengan pilihan Cincin dan Sehari, mengikut tema cerah atau gelap telefon anda.
+• Widget skrin utama, suasana Ramadan dan Raya, serta Kiblat menggunakan matahari, bayang dan bulan.
+• Menu lebih ringkas, Semak Noon untuk semak tetapan, dan sokongan jam Wear OS yang boleh mengemas kini jadual sendiri.
 </ms-MY>
 <id>
-Baru di Noon 2.1.0 (Ponsel Android):
-• Timer notifikasi baru dengan halo Cincin & Sehari yang mengikuti tema terang atau gelap ponsel Anda
-• Widget Layar Utama Lebar & Kecil yang selalu tepat di setiap waktu salat dan perubahan zona
-• Menu lebih ringkas, Semak Noon, persiapan 5 langkah cepat, suasana Ramadan & Lebaran, serta Kiblat Matahari, Bayang & Bulan
-• Sinkronisasi jam Wear OS mandiri dan info pembaruan hening
+• Timer baru di notifikasi dengan pilihan Cincin dan Sehari yang mengikuti tema terang atau gelap ponsel Anda.
+• Widget layar utama, suasana Ramadan dan Lebaran, serta Kiblat dengan matahari, bayangan, dan bulan.
+• Menu lebih ringkas, Semak Noon untuk memeriksa pengaturan, dan aplikasi jam Wear OS yang memperbarui jadwal sendiri.
 </id>
 <ar>
-الجديد في نون 2.1.0 (هاتف Android):
-• مؤقت إشعارات جديد بهالات حلقة وسهاري يتبع مظهر الهاتف الفاتح أو الداكن تلقائياً
-• ودجت عريض وصغير للشاشة الرئيسية يتحدث عند كل صلاة وتغيير منطقة
-• قوائم أبسط، فحص نون، إعداد سريع من 5 خطوات، أجواء رمضان والعيد، وقبلة بالشمس والظل والقمر
-• مزامنة مستقلة مع ساعة Wear OS وإشعارات تحديث هادئة
+• مؤقت جديد في الإشعارات بتصميمَي Cincin وSehari، يتبع مظهر هاتفك الفاتح أو الداكن تلقائياً.
+• أدوات للشاشة الرئيسية، وأجواء رمضان والعيد، وتحديد القبلة بالشمس أو الظل أو القمر.
+• قوائم أبسط، وفحص نون للتأكد من الإعدادات، وتطبيق ساعة Wear OS يحدّث جدوله بنفسه.
 </ar>
 ```
 
@@ -41,31 +33,23 @@ Baru di Noon 2.1.0 (Ponsel Android):
 ## 2. Wear OS (`v2.1.0` · `versionCode 202100`)
 ```xml
 <en-US>
-What's new in Noon Wear OS 2.1.0:
-• Watch stands on its own: refreshes timetables when low and detects approximate zone changes on open
-• All 7 vibration styles shared with phone and tuned for the wrist, plus watch-owned alert toggles
-• Timeline complications with zero-wake updates, real Always-On ambient mode, and 4 languages (ms, en, id, ar)
-• Smart Watch Qibla with compass, sun, shadow, moon, magnetic-strap warning, and phone map handoff
+• Your watch now updates its own schedule when days run low and checks your approximate area when you open it.
+• All 7 vibration styles match your phone, now in 4 languages, with a short prayer notice alongside each vibration.
+• Watch Qibla now works with the sun, shadows, and the moon, alongside the compass and a handoff to the phone map.
 </en-US>
 <ms-MY>
-Baharu dalam Noon Wear OS 2.1.0:
-• Jam berdiri sendiri: muat turun jadual sendiri bila hampir tamat dan kesan pertukaran zon secara anggaran
-• Semua 7 gaya getaran sama seperti telefon yang ditala untuk pergelangan tangan, dengan kawalan jam sendiri
-• Komplikasi garis masa jimat bateri, mod sentiasa hidup sebenar, dan sokongan 4 bahasa
-• Kiblat Jam pintar dengan kompas, matahari, bayang, bulan, amaran tali bermagnet dan peta di telefon
+• Jam kini mengemas kini jadual sendiri apabila hampir tamat dan menyemak lokasi anggaran apabila anda membukanya.
+• Semua 7 gaya getaran sama seperti telefon, pilihan 4 bahasa, serta notis ringkas bersama setiap getaran.
+• Kiblat di jam kini menyokong matahari, bayang dan bulan, selain kompas dan pautan ke peta di telefon.
 </ms-MY>
 <id>
-Baru di Noon Wear OS 2.1.0:
-• Jam mandiri: memperbarui jadwal sendiri saat hampir habis dan mendeteksi perubahan zona secara perkiraan
-• Seluruh 7 gaya getaran sama dengan ponsel yang disetel untuk pergelangan tangan, dengan pengaturan jam sendiri
-• Komplikasi lini masa hemat baterai, mode selalu aktif sejati, dan dukungan 4 bahasa
-• Kiblat Jam cerdas dengan kompas, matahari, bayang, bulan, peringatan tali bermagnet dan peta di ponsel
+• Jam kini memperbarui jadwal sendiri saat hampir habis dan memeriksa lokasi perkiraan saat Anda membukanya.
+• Ketujuh gaya getaran sama dengan ponsel, kini dalam 4 bahasa, dengan notifikasi singkat bersama setiap getaran.
+• Kiblat di jam kini mendukung matahari, bayangan, dan bulan, di samping kompas dan peta di ponsel.
 </id>
 <ar>
-الجديد في نون Wear OS 2.1.0:
-• ساعة مستقلة تحدّث جدولها تلقائياً وتكشف تغيير المنطقة التقريبي عند الفتح
-• أنماط الاهتزاز السبعة نفسها المتناغمة للمعصم مع إعدادات تنبيه خاصة بالساعة
-• إضافات واجهة ساعة موفّرة للبطارية، وضع العرض الدائم الحقيقي، ودعم 4 لغات
-• قبلة ذكية بالبوصلة والشمس والظل والقمر مع تنبيه السوار المغناطيسي وخريطة الهاتف
+• تحدّث الساعة جدولها بنفسها عند قرب انتهائه، وتتحقق من موقعك التقريبي عند فتحها.
+• أنماط الاهتزاز السبعة نفسها كما في الهاتف، بـ 4 لغات، مع إشعار قصير يرافق كل اهتزاز.
+• تعمل القبلة على الساعة الآن بالشمس والظل والقمر، إلى جانب البوصلة وفتح الخريطة على الهاتف.
 </ar>
 ```

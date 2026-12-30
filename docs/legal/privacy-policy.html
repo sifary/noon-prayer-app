@@ -174,104 +174,123 @@
           <div class="brand-sub">Time, felt. Faith, remembered.</div>
         </div>
       </div>
-      <div class="badge"><span class="dot"></span>Zero Ads · Zero Trackers</div>
+      <div class="badge"><span class="dot"></span>Zero Ads · Zero Accounts · Zero Trackers</div>
     </header>
 
     <h1>Privacy Policy</h1>
     <div class="meta">
-      Effective Date: December 22, 2026 &nbsp;·&nbsp; Package ID: <code>com.noon.prayer</code> (Android &amp; Wear OS)
+      Effective Date: December 30, 2026 &nbsp;·&nbsp; Version: 2.1.0 &nbsp;·&nbsp; Package ID: <code>com.noon.prayer</code> (Android &amp; Wear OS)
     </div>
 
     <p style="color: #F4F1E9;">
       Noon (ن) is designed to be quiet, offline-first, and respectful of your privacy. We do not display ads,
-      we do not embed third-party analytics or advertising SDKs, and we never sell, rent, or broker your personal data.
+      we do not require accounts or run a user database, we do not embed third-party analytics or advertising SDKs,
+      and we never sell, rent, or broker your personal data.
     </p>
 
     <div class="summary-grid">
       <div class="pill-card">
         <strong>Zero Ads &amp; Trackers</strong>
-        <span>No advertising IDs, no behavioral profiling, and no third-party analytics SDKs.</span>
+        <span>No advertising IDs, no user accounts, no behavioral profiling, and no analytics SDKs.</span>
       </div>
       <div class="pill-card">
         <strong>Foreground-Only Location</strong>
-        <span>Optional foreground location maps your prayer zone and aligns the Qibla rooftop map; never tracked in the background.</span>
+        <span>Malaysian prayer zones resolve offline on-device. Optional foreground location never runs in the background.</span>
       </div>
       <div class="pill-card">
         <strong>Offline-First Storage</strong>
-        <span>30-day timetables and alert rules stay on your phone and Wear OS watch locally.</span>
+        <span>30-day prayer schedules and alert settings stay locally on your phone and Wear OS watch.</span>
       </div>
     </div>
 
     <section>
       <h2>1. Information We Process &amp; Why</h2>
-      <p>Noon processes the absolute minimum information needed to provide accurate prayer schedules:</p>
+      <p>Noon processes the absolute minimum information needed to provide accurate prayer times and Qibla:</p>
       <ul>
         <li>
-          <strong>Approximate &amp; Optional Precise Location (Foreground Only):</strong> When you refresh your prayer zone
-          or tap the live countdown notification, Noon reads your foreground coordinates (<code>ACCESS_COARSE_LOCATION</code>)
-          to map your area to the correct official prayer authority zone (such as Malaysia JAKIM e-Solat, Indonesia Kemenag RI,
-          Singapore MUIS, or global AlAdhan) and display your readable area, state, and country via on-device geocoding.
-          When you open the <em>Qibla Satellite Rooftop Map</em> and tap <em>Lock GPS</em>, Noon may optionally request
-          foreground precise location (<code>ACCESS_FINE_LOCATION</code>) strictly to position the rooftop crosshair on your
-          building. You may choose Android's <em>Approximate</em> option, drag the map crosshair manually, or select your
-          prayer zone manually without granting location permission. Noon never requests background location
-          (<code>ACCESS_BACKGROUND_LOCATION</code>), never builds a location history, and never shares coordinates with
-          advertisers or third-party trackers.
+          <strong>Phone Foreground Location (Optional — Never Background):</strong> When you ask Noon to find your
+          location, Noon reads your foreground position (<code>ACCESS_COARSE_LOCATION</code>). Inside Malaysia, Noon
+          matches your district and official JAKIM zone <strong>offline on your phone</strong> using the bundled
+          district boundary map, so your coordinates do not need to be sent to Noon's server. Outside Malaysia,
+          Noon resolves your prayer zone via Noon's serverless API; global lookups round coordinates to 2 decimal
+          places (~1.1 km) before querying AlAdhan, and Cloud Logging excludes coordinate-bearing request URLs
+          from server logs. When you open the <em>Qibla Satellite Rooftop Map</em> and tap GPS lock, Noon may
+          optionally use foreground precise location (<code>ACCESS_FINE_LOCATION</code>) strictly to place the
+          rooftop crosshair on your building. You can always choose Android's <em>Approximate</em> setting, move
+          the crosshair by hand, or pick your area manually without granting location permission. Noon never
+          requests background location (<code>ACCESS_BACKGROUND_LOCATION</code>) and never stores a location history.
         </li>
         <li>
-          <strong>Foreground-Only Approximate Watch Location:</strong> The Noon Wear OS app requests only approximate
-          foreground location (<code>ACCESS_COARSE_LOCATION</code>) and checks it strictly when you open the Noon watch
-          app or Qibla (at most once per hour) or tap <em>Location</em> — never in the background and never precise GPS.
-          Malaysian zones resolve offline on the watch using the bundled district map. If your watch has 4 days or fewer
-          of cached timetables left, it can fetch the updated zone schedule directly over HTTPS.
+          <strong>Wear OS Approximate Foreground Location &amp; Direct Schedule Refresh:</strong> The Noon Wear OS app
+          requests only approximate foreground location (<code>ACCESS_COARSE_LOCATION</code>) and checks it strictly
+          when you open the Noon watch app or Qibla (at most once per hour) or tap <em>Location</em> — never in the
+          background and never precise GPS. Malaysian zones resolve offline on the watch using the bundled district
+          map. When your watch has 4 days or fewer of saved timetables left, it fetches the updated zone timetable
+          directly over HTTPS (<code>INTERNET</code>) by zone code.
         </li>
         <li>
-          <strong>On-Device Preferences:</strong> Prayer naming presets, Hijri rollover/offset preferences, and per-prayer
-          haptic reminder offsets are saved locally on your phone and watch.
+          <strong>Google Play In-App Update Checks (Phone):</strong> Noon uses the official Google Play In-App
+          Updates library (<code>com.google.android.play:app-update</code>) on Android phones to check roughly once
+          per week whether a newer release is published on Google Play so you can receive a quiet update notice.
+          This check is handled directly with Google Play on your device; Noon does not collect device IDs or
+          version telemetry on its own servers.
+        </li>
+        <li>
+          <strong>On-Device Preferences:</strong> Your chosen area, language, timer style (Cincin or Sehari), Hijri
+          and Raya adjustments, and prayer vibration settings are stored locally on your phone and watch and synced
+          directly between your paired devices over Android's Wearable Data Layer.
         </li>
       </ul>
     </section>
 
     <section>
-      <h2>2. Optional Anonymous Settings Sync</h2>
+      <h2>2. Zero Accounts &amp; Zero User Database</h2>
       <p>
-        Noon works completely without creating an account. If you opt into multi-device backup in a future signed-in
-        session, only your non-identifying app settings (prayer naming preset, Hijri offset, and reminder offsets) are
-        stored under strict owner-only database rules. We never collect contacts, messages, photos, health metrics, or
-        advertising identifiers.
+        Noon has no sign-in, no user accounts, and no cloud database storing personal profiles. We never collect
+        names, email addresses, contacts, messages, photos, health metrics, or advertising identifiers.
       </p>
     </section>
 
     <section>
-      <h2>3. Prayer Data Sources &amp; Network Requests</h2>
+      <h2>3. Prayer Data Sources &amp; Open-Data Attribution</h2>
       <p>
-        To preserve battery and avoid per-launch tracking, Noon caches 30 days of monthly prayer schedules locally and
-        fetches updates from Noon's serverless backend (Google Cloud Run in <code>us-central1</code>), which aggregates
-        publicly available official timetables from JAKIM e-Solat (Malaysia), Kemenag RI via MyQuran (Indonesia), and
-        AlAdhan (Global). Standard transient server access logs (HTTP status and zone code) are used solely for service
-        reliability and never for user profiling.
+        To preserve battery and avoid per-launch network calls, Noon caches 30 days of prayer schedules locally and
+        fetches monthly updates from Noon's serverless backend (Google Cloud Run in <code>us-central1</code>) by
+        zone code. Noon aggregates publicly available timetables from JAKIM e-Solat (Malaysia), Kemenag RI via
+        MyQuran (Indonesia), MUIS via data.gov.sg (Singapore), and AlAdhan (Global). Noon also checks a small
+        static seasonal configuration file (<code>/v1/season-config.json</code>) containing zero user data.
       </p>
+      <ul>
+        <li>District boundaries adapted from open data by the Department of Statistics Malaysia.</li>
+        <li>Indonesian regency coordinates adapted from cahyadsn/wilayah (MIT License).</li>
+        <li>Contains information from Muslim Prayer Timetable accessed from data.gov.sg under the Singapore Open Data Licence.</li>
+      </ul>
     </section>
 
     <section>
       <h2>4. Permissions Explained</h2>
       <ul>
-        <li><code>ACCESS_COARSE_LOCATION</code> (Phone &amp; Watch, optional): Detect your official prayer zone strictly in the foreground when you open Noon or tap Location (zero background location).</li>
-        <li><code>INTERNET</code> (Phone &amp; Watch): Download 30-day prayer timetables from Noon's API by zone code when cached days run low.</li>
-        <li><code>VIBRATE</code> (Phone &amp; Watch): Play Noon's curated tactile prayer vibration rhythms directly on your device motor without relying on loud adhan audio.</li>
-        <li><code>SCHEDULE_EXACT_ALARM</code> (Phone &amp; Watch): Trigger timely prayer nudges when granted by you. If denied, Noon continues functioning using battery-friendly inexact reminders.</li>
-        <li><code>POST_NOTIFICATIONS</code> (Phone &amp; Watch, optional): Display the quiet live countdown timer notification on phone and brief prayer alert banners on phone and watch.</li>
-        <li><code>RECEIVE_BOOT_COMPLETED</code> &amp; <code>WAKE_LOCK</code> (Phone &amp; Watch): Re-chain the single next scheduled prayer nudge and restore the live countdown timer after a reboot, and allow brief custom waveforms to finish cleanly while the screen is locked.</li>
+        <li><code>ACCESS_COARSE_LOCATION</code> (Phone &amp; Watch, optional): Resolve your local prayer zone strictly in the foreground when you open Noon or tap Location (zero background location).</li>
+        <li><code>ACCESS_FINE_LOCATION</code> (Phone only, optional): Align the Qibla Satellite Rooftop Map crosshair to your building while the Qibla screen is open.</li>
+        <li><code>INTERNET</code> (Phone &amp; Watch): Download 30-day prayer schedules by zone code when saved days run low, load map tiles when viewing Qibla Satellite Map, and check Google Play for app updates on phone.</li>
+        <li><code>VIBRATE</code> (Phone &amp; Watch): Play Noon's 7 quiet tactile prayer vibration styles directly on your device motor.</li>
+        <li><code>SCHEDULE_EXACT_ALARM</code> (Phone &amp; Watch, optional): Deliver timely prayer vibrations when granted by you. If denied, Noon continues working using battery-friendly inexact reminders.</li>
+        <li><code>POST_NOTIFICATIONS</code> (Phone &amp; Watch, optional): Display the live countdown timer notification on phone and quiet prayer notices on phone and watch.</li>
+        <li><code>FOREGROUND_SERVICE</code> (Phone, <code>shortService</code>): Briefly run for under 2.4 seconds at a scheduled prayer time so Android plays Noon's custom vibration reliably while the screen is locked, then stop immediately.</li>
+        <li><code>RECEIVE_BOOT_COMPLETED</code> &amp; <code>WAKE_LOCK</code> (Phone &amp; Watch): Restore the live timer, widgets, and single next scheduled prayer alarm after a reboot or app update, and allow brief vibrations to finish cleanly while locked.</li>
       </ul>
+      <p>
+        Noon explicitly blocks and never requests <code>ACCESS_BACKGROUND_LOCATION</code>,
+        <code>USE_EXACT_ALARM</code>, or <code>ACCESS_NOTIFICATION_POLICY</code>.
+      </p>
     </section>
 
     <section>
       <h2>5. Data Retention, Deletion &amp; Your Controls</h2>
       <p>
-        Because Noon stores schedules and alert rules locally on your device, clearing app storage or uninstalling Noon
-        permanently deletes all local data. You may revoke location or alarm permissions at any time in Android Settings.
-        If you use optional anonymous cloud backup, you may request complete deletion of your settings record at any time
-        by emailing us.
+        Because Noon stores all schedules and settings strictly on your own phone and watch, clearing app storage or
+        uninstalling Noon permanently deletes all local data. You can revoke location, notification, or alarm
+        permissions at any time in Android Settings.
       </p>
     </section>
 
@@ -287,7 +306,7 @@
       <h2>7. Changes &amp; Contact</h2>
       <p>
         If we update this policy, we will revise the Effective Date above and publish the updated page at this URL.
-        For privacy questions or deletion requests, contact:
+        For privacy questions or inquiries, contact:
         <a href="mailto:faaiz@outlook.my">faaiz@outlook.my</a>.
       </p>
     </section>

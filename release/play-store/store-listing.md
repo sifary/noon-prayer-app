@@ -1,7 +1,7 @@
-# Google Play Store Listing Copy — Noon (نٓ) v1.4.1 (Phone) / v1.4.0 (Wear OS)
+# Google Play Store Listing Copy — Noon (نٓ) v2.1.0 (Phone & Wear OS)
 
-Ready-to-paste copy for Google Play Console (`com.noon.prayer` — Android Phone + Wear OS).
-Voice guardrails enforced: concise, factual, calm, zero moralizing copy, always **"Post-prayer reminder"** (never "prayer ending"), and zero use of deprecated terminology.
+Ready-to-paste copy for Google Play Console (`com.noon.prayer` — Android Phone `102100` + Wear OS `202100`).
+Guardrails enforced: calm everyday voice, zero moralizing, Wear OS terminology only, zero scripture/verse text, all lengths within Google Play limits (`<= 30` / `<= 80` / `<= 4,000`).
 
 ---
 
@@ -15,51 +15,53 @@ Noon: Prayer Times & Wear OS
 
 ### Short Description
 ```text
-Quiet tactile prayer nudges, Honest Qibla & Wear OS haptics.
+Quiet prayer vibrations, live two-halo timer, Qibla & Wear OS.
 ```
-*(60 / 80 chars)*
+*(62 / 80 chars)*
 
 ### Full Description
 ```text
-Noon (نٓ) — Time, felt. Faith, remembered.
+Noon (نٓ) — Prayer, quietly present.
 
-Unlike prayer apps that interrupt meetings or quiet spaces with loud adhan audio or generic system buzzes, Noon nudges you silently through uniquely pleasant, hardware-crafted vibrations on both your Android phone and Wear OS watch — paired with an Honest Qibla compass and a quiet live countdown timer in your notification shade.
+Noon is a calm, ad-free, offline-first Islamic prayer times app for Android phones and Wear OS watches. Instead of loud adhan audio or generic buzzes, Noon keeps time quietly through a live notification timer, Home Screen widgets, and seven distinct vibration styles you can recognise by feel alone.
 
-SEVEN HARDWARE-VALIDATED TACTILE PROFILES
-Feel the exact prayer stage — Pre-prayer buildup, Prayer time (Waktu), or Post-prayer reminder settle — by touch alone, separated by true silent pauses so every pulse stays crisp without turning into a generic buzz:
-• Noon Classic (970 ms · Default): Canonical long-and-short tactile signature (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) built for deep-pocket and wrist clarity.
-• Zenith Chime: Sparse resonant bell strikes framed by cathedral-wide silence.
-• Silk Breath: Gentle cushioned swells with real still pauses for quiet rooms and masjid stillness.
-• Calm Pulse: Warm, organic lub-dub heartbeat pairs for active pocket and hand carry.
-• Noor (نور): Progressively growing staircase crests climbing into a luminous central arrival.
-• Coin Spin: Accelerating spin ticks, crisp centre catch, and slowing flat settle.
-• Dewdrop Tap: Crisp glassy staccato droplet taps with splash rebound and fading ripple (lighter in thick pockets).
+TWO-HALO LIVE TIMER & HOME SCREEN WIDGETS
+• Choose Cincin (concentric glowing halos) or Sehari (a full-day sky arc) for your notification timer.
+• The collapsed notification sits cleanly on Android's own light or dark card — following your phone's theme automatically — while the expanded card reveals the real sky, sun or moon phase, and glowing prayer progress.
+• Always-show keeps your timer present on the lock screen and shade; Wide (Sehari) and Small (Cincin) Home Screen widgets stay accurate at every prayer, midnight, and location change.
+• Quiet Ramadan & Eid seasons dress the outer halo with a 30-day countdown, daily short reflections, optional Sahur vibration, and calm Eid greetings — with zero streaks or guilt.
 
-Noon drives your phone's vibration actuator directly instead of generic notification buzzes. Independent On/Off toggles stay distinct from 0-minute offsets, and 60-second Waktu deduplication ensures your phone or wrist never double-buzzes.
+SEVEN HARDWARE-VALIDATED VIBRATION STYLES (PHONE & WATCH)
+Tell Before prayer, At prayer time, and After prayer apart by touch alone, separated by true silent pauses so every pulse stays crisp:
+• Noon Classic (970 ms · Default): Original long-and-short signature (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) built for deep-pocket and wrist clarity.
+• Zenith Chime: Sparse bell strikes framed by long silences.
+• Silk Breath: Soft, calm breathing swells with real pauses.
+• Calm Pulse: Measured, calm heartbeat pairs.
+• Noor (نور): Starts softly, grows stronger, then fades.
+• Coin Spin: Accelerating spin, clear centre catch, then slowing settle.
+• Dewdrop Tap: Light, crisp water-drop taps.
 
-HONEST TRIPLE-TRUTH QIBLA (PHONE & WEAR OS)
-• True-North sensor compass with live magnetic interference detection (µT) and tilt guidance.
-• Zero-key North-Up Satellite Rooftop Map to verify Qibla against real building lines.
-• Offline Solar & Shadow azimuth verification when compass sensors are disturbed.
+Independent On/Off switches stay separate from 0-minute offsets, and 60-second deduplication prevents double vibrations.
 
-LIVE COUNTDOWN TIMER NOTIFICATION
-• Glance at your lock screen or notification shade to see a quiet, live-ticking countdown to the next prayer alongside interval progress — powered natively by Android's chronometer.
-• Toggleable anytime, dismissible by default, with an optional Pin switch.
+HONEST QIBLA — COMPASS, SATELLITE MAP, SUN, SHADOW & MOON
+• Compass that tells you plainly when magnetic interference or tilt may throw it off.
+• North-up Satellite Rooftop Map to verify Qibla against your real building lines.
+• Offline Sun, Shadow, and Moon Qibla guidance with step-by-step visuals when compass sensors are disturbed.
 
-BUILT NATIVE FOR WEAR OS — TILES & COMPLICATIONS
-• Wear OS Tiles — Next Prayer Arc Tile & Full Schedule Tile: Pure #000000 OLED layouts with curved bezel progress ring, live countdown, automatic 4-row compact layout, and authentic circular UI previews.
-• Dual Watch Face Complications: "Noon Prayer Time" for circular slots (exact time + compact label) and "Noon Timer & Time" for edge slots (countdown + exact time), featuring the monochrome Noon (نٓ) mark.
-• Standalone-Ready Watch Location & Offline Sync: 30-day offline schedules and your vibration style sync from your phone, and the watch checks approximate location only when you open Noon or tap Location — zero background tracking.
+BUILT NATIVE FOR WEAR OS — STANDS ON ITS OWN
+• Updates its own 30-day schedule over HTTPS when days run low, and checks your approximate area only when you open Noon or tap Location (zero background tracking).
+• Shares all 7 vibration styles tuned for the wrist, keeps watch mute/alert settings owned by the watch, and shows a short prayer notice alongside each vibration.
+• Wear OS Tiles (Next Prayer & Full Schedule), battery-friendly timeline Watch Face Complications ("Noon Prayer Time" & "Noon Timer & Time"), real Always-On ambient mode, and Watch Qibla with compass, sun, shadow, moon, and phone map handoff.
 
-OFFICIAL REGIONAL AUTHORITIES & 30-DAY OFFLINE CACHE
-• Malaysia: Official JAKIM e-Solat timetables across all 60 zones (with automatic upstream failover).
-• Indonesia: Official Kemenag RI city schedules.
-• Singapore & Worldwide: Regional calculation support with transparent source and cache-freshness badges.
+ACCURATE OFFICIAL SCHEDULES & 30-DAY OFFLINE CACHE
+• Malaysia: Official JAKIM e-Solat timetables across all 60 zones, with an offline 162-district Malaysia map on your device.
+• Indonesia: Official Kemenag RI schedules across 518 regencies and cities (WIB, WITA & WIT).
+• Singapore: Official MUIS timetables via data.gov.sg.
+• Worldwide: Global timetables with transparent source and freshness labels, plus offline fallback when beyond 30 days.
 
-THOUGHTFUL DAILY DETAILS
-• Tap any prayer row on Schedule for the Quick Alert Sheet (0–60 min sliders, 5m/10m/15m/30m chips, and live Phone & Watch previews).
-• Tap the Noon (نٓ) emblem on Schedule anytime to replay the calligraphic reed-pen emblem animation.
-• 100% localized in English, Bahasa Melayu, Bahasa Indonesia & Arabic, with Obsidian Dark & Warm Paper Light themes.
+CALM BY DESIGN
+• Under-a-minute 5-step setup, simpler menus, and Semak Noon to verify permissions and watch sync in one glance.
+• Quiet Google Play update notices, full support for English, Bahasa Melayu, Bahasa Indonesia & Arabic, Dark & Light app themes, TalkBack, reduced motion, and zero ads or accounts.
 ```
 
 ---
@@ -74,50 +76,53 @@ Noon: Waktu Solat & Wear OS
 
 ### Short Description
 ```text
-Getaran tenang telefon & Wear OS, Kiblat jujur & jadual JAKIM.
+Getaran solat tenang, timer notifikasi, Kiblat & jam Wear OS.
 ```
-*(62 / 80 chars)*
+*(61 / 80 chars)*
 
 ### Full Description
 ```text
-Noon (نٓ) — Masa dirasai. Iman diingati.
+Noon (نٓ) — Waktu dirasai. Solat diingati.
 
-Berbeza daripada aplikasi waktu solat biasa yang bergantung pada bunyi azan kuat atau getaran sistem biasa, Noon mengingatkan anda secara senyap melalui corak getaran halus khas pada telefon Android dan jam tangan Wear OS — dilengkapi Kiblat jujur serta pemasa kiraan detik langsung di panel pemberitahuan.
+Noon ialah aplikasi waktu solat yang tenang, tanpa iklan dan berfungsi tanpa internet untuk telefon Android dan jam tangan Wear OS. Tanpa bunyi azan yang mengejutkan, Noon mengingatkan waktu melalui timer notifikasi langsung, widget skrin utama, dan tujuh gaya getaran khas yang boleh dikenali melalui sentuhan sahaja.
 
-TUJUH GAYA GETARAN KHAS YANG DISAHKAN PADA PERKAKASAN
-Kenali fasa waktu solat — Peringatan sebelum waktu yang menaik, Masuk waktu (Waktu), atau Peringatan selepas waktu yang tenang — melalui sentuhan sahaja dengan jeda senyap sebenar antara setiap puncak:
-• Noon Classic (970 ms · Lalai): Rentak klasik panjang-pendek yang amat jelas di poket dan pergelangan tangan (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~).
-• Zenith Chime: Dentingan loceng jarang diapit jeda senyap yang luas dan tenang.
-• Silk Breath: Alunan nafas lembut dengan jeda diam sebenar untuk bilik senyap dan masjid.
-• Calm Pulse: Rentak degupan lub-dub berpasangan yang hangat dan mantap di poket.
-• Noor (نور): Puncak bertingkat yang kian membesar menuju ketibaan tengah yang terang.
-• Coin Spin: Putaran semakin laju, hentian tengah tegas, lalu perlahan mendarat.
-• Dewdrop Tap: Ketukan titisan embun ringkas dengan pantulan percikan dan riak pudar (lebih halus di poket tebal).
+TIMER NOTIFIKASI DUA HALO & WIDGET SKRIN UTAMA
+• Pilih Cincin (halo berganda yang menyala) atau Sehari (lengkung langit sepanjang hari) untuk timer notifikasi anda.
+• Paparan ringkas duduk kemas terus pada kad cerah atau gelap telefon anda secara automatik, manakala paparan penuh memaparkan langit sebenar, fasa matahari atau bulan, dan kemajuan waktu solat.
+• Sentiasa papar mengekalkan timer di skrin kunci dan panel notifikasi; Widget Skrin Utama Lebar (Sehari) dan Kecil (Cincin) sentiasa tepat pada setiap waktu solat, tengah malam dan pertukaran lokasi.
+• Suasana Ramadan & Raya menghiasi halo luar dengan kiraan 30 hari, renungan ringkas harian, getaran Sahur pilihan, serta ucapan Raya yang tenang — tanpa markah atau rasa bersalah.
 
-Noon memacu motor getaran telefon anda secara langsung dengan penyahduaan 60 saat supaya telefon atau jam tidak bergetar dua kali.
+TUJUH GAYA GETARAN KHAS (TELEFON & JAM)
+Bezakan Sebelum masuk waktu, Masuk waktu dan Selepas solat melalui sentuhan sahaja dengan jeda senyap sebenar antara setiap puncak:
+• Noon Classic (970 ms · Lalai): Rentak asal panjang-pendek (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) yang amat jelas di poket dan pergelangan tangan.
+• Zenith Chime: Seperti loceng — beberapa dentingan dengan senyap yang panjang.
+• Silk Breath: Seperti nafas perlahan yang lembut dan tenang.
+• Calm Pulse: Seperti degupan jantung yang tenang.
+• Noor (نور): Bermula perlahan, semakin kuat, kemudian reda.
+• Coin Spin: Seperti syiling berputar — laju, kemudian perlahan.
+• Dewdrop Tap: Seperti titisan air — ringan dan pendek.
 
-KIBLAT JUJUR TIGA LAPISAN (TELEFON & WEAR OS)
-• Kompas Utara Sebenar dengan pengesanan gangguan magnet (µT) dan panduan condong.
-• Peta Bumbung Satelit Utara-Atas tanpa kunci API untuk mengesahkan arah Kiblat mengikut dinding bangunan.
-• Pengesahan Matahari & Bayang luar talian apabila penderia magnet terganggu.
+Penyahduaan 60 saat memastikan telefon atau jam anda tidak pernah bergetar dua kali.
 
-PEMBERITAHUAN PEMASA KIRAAN DETIK LANGSUNG
-• Lihat kiraan detik hidup ke waktu solat seterusnya terus di skrin kunci atau panel pemberitahuan tanpa menjejaskan bateri.
+KIBLAT JUJUR — KOMPAS, PETA SATELIT, MATAHARI, BAYANG & BULAN
+• Kompas yang memberitahu dengan jujur apabila gangguan magnet atau kedudukan telefon boleh menjejaskan bacaan.
+• Peta Satelit Utara-Atas untuk menyemak arah Kiblat mengikut bumbung dan dinding bangunan sebenar.
+• Panduan Kiblat Matahari, Bayang dan Bulan luar talian dengan langkah visual yang mudah.
 
-DIREKA KHAS UNTUK WEAR OS — TILES & KOMPLIKASI
-• Jubin (Tiles) Waktu Seterusnya & Jadual Penuh: Latar OLED #000000 tulen dengan lengkok kemajuan melengkung, susun atur 4 baris automatik dan pratonton UI bulat sebenar.
-• Dua Komplikasi Muka Jam (Watch Face Complications): "Noon Prayer Time" untuk slot bulatan dan "Noon Timer & Time" untuk slot sisi dengan ikon monokrom Noon (نٓ).
-• Lokasi Jam Anggaran Sahaja: Jadual luar talian 30 hari dan gaya getaran disegerakkan dari telefon, dan jam hanya menyemak lokasi anggaran apabila anda membuka Noon atau mengetik Lokasi — tanpa penjejakan latar belakang.
+DIREKA KHAS UNTUK WEAR OS — BERDIRI SENDIRI
+• Jam mengemas kini jadual 30 hari sendiri apabila hampir tamat dan hanya menyemak lokasi anggaran apabila anda membuka Noon atau menyentuh Lokasi (tanpa penjejakan latar belakang).
+• Berkongsi semua 7 gaya getaran yang ditala untuk pergelangan tangan, mengekalkan kawalan bisu milik jam sendiri, dan memaparkan notis ringkas bersama setiap getaran.
+• Wear OS Tiles (Waktu Seterusnya & Jadual Penuh), Komplikasi muka jam (Watch Face Complications) jimat bateri ("Noon Prayer Time" & "Noon Timer & Time"), mod sentiasa hidup sebenar, serta Kiblat Jam dengan kompas, matahari, bayang, bulan dan peta di telefon.
 
-SUMBER RASMI & SIMPANAN LUAR TALIAN 30 HARI
-• Malaysia: Jadual rasmi JAKIM e-Solat bagi kesemua 60 zon.
-• Indonesia: Jadual rasmi Kemenag RI mengikut bandar.
-• Singapura & Global: Liputan antarabangsa dengan lencana sumber dan kesegaran data yang telus.
+JADUAL RASMI & SIMPANAN 30 HARI TANPA INTERNET
+• Malaysia: Jadual rasmi JAKIM e-Solat bagi semua 60 zon, dengan peta 162 daerah luar talian terus di dalam peranti.
+• Indonesia: Jadual rasmi Kemenag RI bagi 518 bandar & daerah (WIB, WITA & WIT).
+• Singapura: Jadual rasmi MUIS melalui data.gov.sg.
+• Seluruh dunia: Liputan global dengan lencana sumber yang telus serta anggaran luar talian apabila melangkaui 30 hari.
 
-CIRI HARIAN YANG TENANG
-• Ketik mana-mana baris solat untuk melaras peringatan pantas (0–60 minit, pratonton telefon & jam).
-• Ketik logo Noon (نٓ) di halaman Jadual bila-bila masa untuk melihat semula animasi khat lambang Noon.
-• 100% tersedia dalam Bahasa Melayu, Indonesia, Inggeris & Arab, dengan tema Gelap Obsidian & Cerah Warm Paper.
+TENANG DAN MUDAH DIFAHAMI
+• Persediaan 5 langkah bawah seminit, menu lebih ringkas, dan Semak Noon untuk menyemak kebenaran serta sambungan jam dalam satu paparan.
+• Tersedia lengkap dalam Bahasa Melayu, Inggeris, Indonesia & Arab, tema Gelap & Cerah, TalkBack, kurang gerakan, tanpa iklan dan tanpa akaun.
 ```
 
 ---
@@ -132,50 +137,53 @@ Noon: Jadwal Salat & Wear OS
 
 ### Short Description
 ```text
-Getaran tenang ponsel & Wear OS, Kiblat jujur & jadwal Kemenag.
+Getaran salat tenang, timer notifikasi, Kiblat & jam Wear OS.
 ```
-*(63 / 80 chars)*
+*(61 / 80 chars)*
 
 ### Full Description
 ```text
-Noon (نٓ) — Waktu terasa. Iman terjaga.
+Noon (نٓ) — Waktu terasa. Salat terjaga.
 
-Berbeda dari aplikasi jadwal salat biasa yang mengandalkan suara azan keras atau getaran notifikasi bawaan, Noon mengingatkan Anda secara senyap lewat pola getaran halus khusus di ponsel Android dan jam Wear OS — dilengkapi Kiblat jujur dan notifikasi timer hitung mundur langsung.
+Noon adalah aplikasi jadwal salat yang tenang, bebas iklan, dan bekerja tanpa internet untuk ponsel Android dan jam Wear OS. Tanpa suara azan keras atau getaran biasa, Noon menjaga waktu lewat timer notifikasi langsung, widget layar utama, dan tujuh gaya getaran khas yang dapat dikenali dari sentuhan saja.
 
-TUJUH GAYA GETARAN KHAS TERUJI PADA PERANGKAT
-Kenali fase waktu salat — Pengingat sebelum waktu yang menaik, Masuk waktu (Waktu), atau Pengingat setelah waktu yang mereda — cukup dari sentuhan dengan jeda hening nyata antar puncak:
-• Noon Classic (970 ms · Bawaan): Pola klasik panjang-pendek yang sangat jelas di saku dan pergelangan (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~).
-• Zenith Chime: Dentang lonceng jarang yang dibingkai jeda hening lebar dan tenang.
-• Silk Breath: Alunan napas lembut dengan jeda hening nyata untuk ruang tenang dan masjid.
-• Calm Pulse: Irama detak lub-dub berpasangan yang hangat dan mantap di saku.
-• Noor (نور): Puncak bertingkat yang kian tumbuh menuju puncak tengah yang terang.
-• Coin Spin: Putaran makin cepat, tangkapan tengah tegas, lalu melambat rata.
-• Dewdrop Tap: Ketukan tetes embun jernih dengan pantulan percik dan riak mereda (lebih lembut di saku tebal).
+TIMER NOTIFIKASI DUA HALO & WIDGET LAYAR UTAMA
+• Pilih Cincin (halo ganda menyala) atau Sehari (lengkung langit seharian) untuk timer notifikasi Anda.
+• Tampilan ringkas duduk rapi langsung di kartu terang atau gelap ponsel Anda secara otomatis, sedangkan tampilan penuh menampilkan langit nyata, fase matahari atau bulan, dan progres waktu salat.
+• Selalu tampilkan menjaga timer tetap hadir di layar kunci dan panel notifikasi; Widget Layar Utama Lebar (Sehari) dan Kecil (Cincin) selalu akurat di setiap waktu salat, tengah malam, dan perpindahan lokasi.
+• Suasana Ramadan & Lebaran menghiasi halo luar dengan hitungan 30 hari, renungan harian singkat, getaran Sahur opsional, serta ucapan Lebaran yang tenang — tanpa skor atau rasa bersalah.
 
-Noon menggerakkan motor getar ponsel secara langsung dengan deduplikasi 60 detik agar ponsel dan jam tidak pernah bergetar ganda.
+TUJUH GAYA GETARAN KHAS (PONSEL & JAM)
+Bedakan Sebelum masuk waktu, Masuk waktu, dan Setelah salat cukup dari sentuhan, dipisahkan jeda hening nyata agar setiap ketukan terasa jelas:
+• Noon Classic (970 ms · Bawaan): Irama asli panjang-pendek (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) yang sangat jelas di saku dan pergelangan tangan.
+• Zenith Chime: Seperti lonceng — beberapa dentang dengan jeda hening panjang.
+• Silk Breath: Seperti napas pelan — lembut dan tenang.
+• Calm Pulse: Seperti detak jantung yang tenang.
+• Noor (نور): Mulai pelan, makin kuat, lalu mereda.
+• Coin Spin: Seperti koin berputar — cepat, lalu melambat.
+• Dewdrop Tap: Seperti tetes air — ringan dan singkat.
 
-KIBLAT JUJUR TIGA LAPISAN (PONSEL & WEAR OS)
-• Kompas Utara Sejati dengan deteksi gangguan magnet (µT) dan panduan kemiringan.
-• Peta Atap Satelit Utara-Atas untuk memverifikasi arah Kiblat sejajar garis bangunan.
-• Verifikasi Matahari & Bayangan luring saat kompas terganggu medan magnet.
+Deduplikasi 60 detik memastikan ponsel atau jam tidak pernah bergetar ganda.
 
-NOTIFIKASI TIMER HITUNG MUNDUR LANGSUNG
-• Pantau hitung mundur langsung ke waktu salat berikutnya di layar kunci atau panel notifikasi secara hemat baterai.
+KIBLAT JUJUR — KOMPAS, PETA SATELIT, MATAHARI, BAYANGAN & BULAN
+• Kompas yang memberi tahu terus terang saat gangguan magnet atau kemiringan ponsel memengaruhi bacaan.
+• Peta Satelit Utara-Atas untuk memeriksa arah Kiblat sejajar atap dan dinding bangunan nyata.
+• Panduan Kiblat Matahari, Bayangan, dan Bulan luring dengan langkah visual yang jelas.
 
-DIRANCANG ASLI UNTUK WEAR OS — TILES & KOMPLIKASI
-• Wear OS Tiles — Tile Waktu Berikutnya & Jadwal Lengkap: Latar OLED #000000 murni dengan busur progres melengkung, tata letak 4 baris otomatis dan pratinjau UI bulat asli.
-• Dua Komplikasi Tampilan Jam (Watch Face Complications): "Noon Prayer Time" untuk slot lingkaran dan "Noon Timer & Time" untuk slot tepi dengan ikon monokrom Noon (نٓ).
-• Lokasi Jam Perkiraan Saja: Jadwal offline 30 hari dan gaya getaran disinkronkan dari ponsel, dan jam hanya memeriksa lokasi perkiraan saat Anda membuka Noon atau mengetuk Lokasi — tanpa pelacakan latar belakang.
+DIRANCANG ASLI UNTUK WEAR OS — MANDIRI
+• Jam memperbarui jadwal 30 hari sendiri lewat HTTPS saat hampir habis dan memeriksa lokasi perkiraan hanya saat Anda membuka Noon atau mengetuk Lokasi (tanpa pelacakan latar belakang).
+• Berbagi seluruh 7 gaya getaran yang disetel untuk pergelangan tangan, menjaga kontrol bisu milik jam sendiri, dan menampilkan notifikasi singkat bersama setiap getaran.
+• Wear OS Tiles (Waktu Berikutnya & Jadwal Lengkap), Komplikasi tampilan jam (Watch Face Complications) hemat baterai ("Noon Prayer Time" & "Noon Timer & Time"), mode selalu aktif sejati, serta Kiblat Jam dengan kompas, matahari, bayangan, bulan, dan peta di ponsel.
 
-OTORITAS RESMI & CACHE OFFLINE 30 HARI
-• Indonesia: Jadwal resmi Kemenag RI per kota dan kabupaten.
-• Malaysia: Jadwal resmi JAKIM e-Solat untuk seluruh 60 zona.
-• Singapura & Global: Dukungan global dengan lencana sumber dan kesegaran data yang transparan.
+JADWAL RESMI & SIMPANAN 30 HARI TANPA INTERNET
+• Indonesia: Jadwal resmi Kemenag RI untuk 518 kabupaten & kota (WIB, WITA & WIT).
+• Malaysia: Jadwal resmi JAKIM e-Solat untuk seluruh 60 zona, dengan peta 162 distrik luring di perangkat.
+• Singapura: Jadwal resmi MUIS melalui data.gov.sg.
+• Seluruh dunia: Jadwal global dengan lencana sumber transparan dan perhitungan luring cadangan.
 
-DETAIL HARIAN YANG TENANG
-• Ketuk baris salat mana pun untuk Panel Pengingat Cepat (0–60 menit, pratinjau ponsel & jam).
-• Ketuk logo Noon (نٓ) di halaman Jadwal kapan saja untuk memutar ulang animasi kaligrafi lambang Noon.
-• 100% tersedia dalam Bahasa Indonesia, Melayu, Inggris & Arab, dengan tema Gelap Obsidian & Terang Warm Paper.
+RINGKAS DAN TENANG
+• Penyiapan 5 langkah kurang dari semenit, menu lebih ringkas, dan Semak Noon untuk memeriksa izin serta sambungan jam di satu layar.
+• Lengkap dalam Bahasa Indonesia, Melayu, Inggris & Arab, tema Gelap & Terang, TalkBack, kurangi gerakan, tanpa iklan dan tanpa akun.
 ```
 
 ---
@@ -190,46 +198,48 @@ Noon: مواقيت الصلاة وWear OS
 
 ### Short Description
 ```text
-اهتزازات هادئة للهاتف وWear OS، قبلة صادقة ومؤقت مباشر دون إعلانات.
+اهتزازات هادئة للصلاة، مؤقت إشعارات مباشر، قبلة صادقة وWear OS.
 ```
-*(67 / 80 chars)*
+*(63 / 80 chars)*
 
 ### Full Description
 ```text
-Noon (نٓ) — وقتٌ يُستشعَر، وإيمانٌ يُستحضَر.
+Noon (نٓ) — وقتٌ يُستشعَر، وصلاةٌ تُحفَظ بسكون.
 
-على عكس تطبيقات الصلاة التي تعتمد على صوت الأذان المرتفع أو اهتزاز النظام التقليدي، ينبّهك نون (Noon) بسكون عبر سبعة أنماط اهتزاز مختبرة فعلياً على هواتف Android وساعات Wear OS — مع بوصلة قبلة صادقة وإشعار مؤقت عدّ تنازلي مباشر.
+نون (Noon) تطبيق مواقيت صلاة هادئ، بلا إعلانات وبلا حسابات، يعمل دون إنترنت على هواتف Android وساعات Wear OS. بدلاً من صوت الأذان المرتفع أو اهتزاز النظام العادي، يبقيك نون على صلة بالوقت عبر مؤقت إشعارات مباشر، وأدوات للشاشة الرئيسية، وسبعة أنماط اهتزاز متميزة يمكن التعرّف عليها باللمس وحده.
 
-سبعة أنماط اهتزاز متميزة ومختبرة باللمس
-ميّز مرحلة وقت الصلاة — تذكير متصاعد قبل الوقت، دخول الوقت، أو تذكير هادئ بعد الوقت — بالإحساس وحده بفضل فواصل سكون حقيقية تمنع اندماج النبضات في طنين واحد:
-• Noon Classic (970 ms · افتراضي): الإيقاع الكلاسيكي الواضح طويل-قصير (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) لوضوح فائق في الجيب والمعصم.
-• Zenith Chime: رنّات متباعدة يحيط بها صمت واسع وهادئ.
-• Silk Breath: أمواج تنفّس لطيفة مع وقفات سكون حقيقية للغرف الهادئة والمسجد.
-• Calm Pulse: نبضات قلب مزدوجة دافئة ومتزنة للحركة اليومية في الجيب.
-• Noor (نور): قمم متصاعدة تدريجياً تبلغ ذروة مركزية مشرقة ثم تهدأ.
-• Coin Spin: دوران متسارع وتوقف مركزي حاسم ثم تباطؤ واستقرار.
-• Dewdrop Tap: نقرات ندى متقطعة مع ارتداد خفيف وتموّج متلاشٍ (أخف في الجيوب السميكة).
+مؤقت الإشعارات بهالتين وأدوات الشاشة الرئيسية
+• اختر تصميم Cincin (هالتان متداخلتان مضيئتان) أو Sehari (قوس السماء واليوم الكامل) لمؤقت الإشعارات.
+• يظهر المؤقت المصغّر بأناقة مباشرةً على بطاقة Android الفاتحة أو الداكنة وفق مظهر هاتفك تلقائياً، بينما يعرض المؤقت الموسّع سماء الوقت الحقيقية وموضع الشمس أو القمر وتقدّم الصلاة.
+• خيار الإظهار الدائم يبقي المؤقت حاضراً على شاشة القفل، كما تتحدث أدوات الشاشة الرئيسية (Cincin وSehari) عند كل صلاة ومنتصف الليل وتغيّر الموقع.
+• أجواء رمضان والعيد تضيف هالة خارجية تعدّ الأيام بهدوء مع تأمل يومي قصير وتنبيه اختياري للسحور وتهنئة العيد — بلا نقاط أو إلحاح.
 
-يشغّل نون محرك الاهتزاز مباشرةً مع منع التكرار خلال 60 ثانية حتى لا يتكرر التنبيه.
+سبعة أنماط اهتزاز مختبرة على الجهاز (الهاتف والساعة)
+ميّز بين قبل دخول الوقت، وعند دخول الوقت، وبعد الصلاة بالإحساس وحده بفضل وقفات سكون حقيقية بين كل نبضة وأخرى:
+• Noon Classic (970 ms · افتراضي): إيقاع نون الأصلي الطويل والقصير (~~~ ~ ~ / ~ ~~~ ~ / ~ ~ ~~~) لوضوح فائق في الجيب والمعصم.
+• Zenith Chime: مثل الجرس — دقات قليلة بينها صمت طويل.
+• Silk Breath: مثل التنفس البطيء — ناعم وهادئ.
+• Calm Pulse: مثل نبض قلب هادئ.
+• Noor (نور): يبدأ خفيفاً ثم يقوى ثم يهدأ.
+• Coin Spin: مثل عملة تدور — سريع ثم يتباطأ.
+• Dewdrop Tap: مثل قطرات الماء — خفيف وقصير.
 
-قبلة صادقة بثلاث طبقات تحقق (الهاتف وWEAR OS)
-• بوصلة شمال حقيقي مع كشف التداخل المغناطيسي (µT) وإرشاد الاستواء.
-• خريطة أقمار صناعية متجهة للشمال لمطابقة اتجاه القبلة مع جدران المبنى.
-• تحقق شمسي وبالظل دون اتصال عند وجود تداخل مغناطيسي.
+منع التكرار خلال 60 ثانية يضمن عدم تكرار الاهتزاز مرتين.
 
-إشعار مؤقت العدّ التنازلي المباشر
-• شاهد العدّ التنازلي المباشر للصلاة القادمة وشريط التقدم على شاشة القفل دون استهلاك للبطارية.
+قبلة صادقة — بوصلة، خريطة أقمار صناعية، شمس، ظل وقمر
+• بوصلة تخبرك بوضوح عندما قد يؤثر التداخل المغناطيسي أو إمالة الهاتف على دقتها.
+• خريطة أقمار صناعية متجهة للشمال لمطابقة اتجاه القبلة مع خطوط مبناك.
+• تحديد القبلة دون إنترنت عبر الشمس أو الظل أو القمر بخطوات مرئية بسيطة.
 
-مصمّم أصلياً لساعات WEAR OS — البطاقات (Tiles) والإضافات (Complications)
-• بطاقات Wear OS (Tiles): خلفية OLED سوداء نقية (#000000) لبطاقتي الصلاة القادمة والجدول الكامل مع معاينات واجهة حقيقية.
-• إضافتان لواجهة الساعة (Watch Face Complications): «Noon Prayer Time» للدائرة و«Noon Timer & Time» للحافة برمز نون (نٓ) أحادي اللون.
-• موقع تقريبي عند فتح الساعة فقط: تتم مزامنة جدول 30 يوماً ونمط الاهتزاز مع الهاتف، وتتحقق الساعة من الموقع التقريبي فقط عند فتح نون أو النقر على الموقع — دون تتبّع في الخلفية.
+مصمّم أصلياً لساعات WEAR OS — يعمل باستقلالية
+• تحدّث الساعة جدول 30 يوماً بنفسها عبر HTTPS عند قرب انتهائه، وتتحقق من الموقع التقريبي فقط عند فتح نون أو النقر على الموقع (دون تتبّع في الخلفية).
+• تشترك مع الهاتف في أنماط الاهتزاز السبعة نفسها مع احتفاظ الساعة بإعدادات الكتم الخاصة بها وعرض إشعار قصير مع كل اهتزاز.
+• بطاقات Wear OS (Tiles) للصلاة القادمة والجدول الكامل، وإضافتان موفّرتان للبطارية لواجهة الساعة (Watch Face Complications: «Noon Prayer Time» و«Noon Timer & Time»)، ووضع العرض الدائم الحقيقي، وقبلة الساعة بالبوصلة والشمس والظل والقمر وفتح الخريطة على الهاتف.
 
-مصادر رسمية وتخزين محلي لـ 30 يوماً دون إنترنت
-• ماليزيا (JAKIM e-Solat 60 منطقة)، إندونيسيا (Kemenag RI)، سنغافورة والعالم، مع حساب فلكي احتياطي شفاف.
+مواقيت رسمية وتخزين محلي لـ 30 يوماً دون إنترنت
+• ماليزيا (JAKIM e-Solat لـ 60 منطقة مع خريطة 162 مقاطعة محلية دون إنترنت)، إندونيسيا (Kemenag RI لـ 518 مدينة ومنطقة)، سنغافورة (MUIS عبر data.gov.sg)، والعالم بشارات مصدر شفافة.
 
-تفاصيل يومية مدروسة
-• انقر أي صلاة لضبط تذكيرات 0–60 دقيقة ومعاينة الاهتزاز على الهاتف أو الساعة.
-• انقر شعار نون (نٓ) في صفحة الجدول في أي وقت لإعادة عرض حركة الخط العربي للشعار.
-• واجهة كاملة بالعربية والماليزية والإندونيسية والإنجليزية مع مظهرين داكن وفاتح.
+بسيط وهادئ في كل تفصيل
+• إعداد سريع من 5 خطوات، قوائم أبسط، وفحص نون للتأكد من الأذونات ومزامنة الساعة في مكان واحد.
+• دعم كامل للعربية والماليزية والإندونيسية والإنجليزية، مظهر داكن وفاتح، TalkBack، تقليل الحركة، بلا إعلانات وبلا حسابات.
 ```
