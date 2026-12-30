@@ -205,6 +205,14 @@ export interface Phase3UiCopy {
     step3ExactTitle: string;
     step3ExactOk: string;
     step3ExactBtn: string;
+    step3DndTitle: string;
+    step3DndOk: string;
+    step3DndOkSub: string;
+    step3DndFixSub: string;
+    step3DndBtn: string;
+    step3CustomVibTitle: string;
+    step3CustomVibOnSub: string;
+    step3CustomVibOffSub: string;
     step4Title: string;
     step4Why: string;
     step4TestBtn: string;
@@ -575,6 +583,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       step3ExactTitle: "Tepat pada minitnya",
       step3ExactOk: "Aktif",
       step3ExactBtn: "Benarkan",
+      step3DndTitle: "Bergetar semasa Jangan Ganggu",
+      step3DndOk: "Aktif",
+      step3DndOkSub:
+        "Pengecualian Jangan Ganggu untuk Noon telah dihidupkan dalam tetapan Android.",
+      step3DndFixSub:
+        "Hidupkan Abai Jangan Ganggu untuk Noon supaya isyarat tetap tiba. Tidak perlu hidupkan getaran notifikasi Android.",
+      step3DndBtn: "Buka",
+      step3CustomVibTitle: "Gunakan getaran khas Noon",
+      step3CustomVibOnSub:
+        "Noon guna getarannya sendiri supaya tetap terasa walau telefon senyap.",
+      step3CustomVibOffSub:
+        "Dimatikan — getaran mengikut nada dering dan tidak terasa apabila telefon senyap.",
       step4Title: "Terasa?",
       step4Why: "Sentuh butang di bawah untuk rasa bagaimana Noon bergetar.",
       step4TestBtn: "Hantar getaran ujian",
@@ -819,6 +839,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       step3ExactTitle: "On-time alerts",
       step3ExactOk: "Ready",
       step3ExactBtn: "Allow",
+      step3DndTitle: "Vibrate during Do Not Disturb",
+      step3DndOk: "On",
+      step3DndOkSub:
+        "Noon's Do Not Disturb exception is enabled in Android settings.",
+      step3DndFixSub:
+        "Turn on Ignore Do Not Disturb for Noon so alerts still come through. You don't need Android's own notification vibration on.",
+      step3DndBtn: "Open",
+      step3CustomVibTitle: "Use Noon's custom vibration",
+      step3CustomVibOnSub:
+        "Noon uses its own vibration so you still feel prayer alerts while your phone is silent.",
+      step3CustomVibOffSub:
+        "Off — alerts follow your phone's ringer and stay quiet in silent mode.",
       step4Title: "Did you feel that?",
       step4Why: "Tap below to feel how Noon quietly lets you know it's prayer time.",
       step4TestBtn: "Send test vibration",
@@ -1060,6 +1092,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       step3ExactTitle: "Tepat pada menitnya",
       step3ExactOk: "Aktif",
       step3ExactBtn: "Izinkan",
+      step3DndTitle: "Bergetar saat Jangan Ganggu",
+      step3DndOk: "Aktif",
+      step3DndOkSub:
+        "Pengecualian Jangan Ganggu untuk Noon sudah aktif di pengaturan Android.",
+      step3DndFixSub:
+        "Aktifkan Abaikan Jangan Ganggu untuk Noon agar pengingat tetap masuk. Tidak perlu menyalakan getaran notifikasi Android.",
+      step3DndBtn: "Buka",
+      step3CustomVibTitle: "Gunakan getaran khusus Noon",
+      step3CustomVibOnSub:
+        "Noon memakai getarannya sendiri agar tetap terasa walau ponsel hening.",
+      step3CustomVibOffSub:
+        "Nonaktif — getaran mengikuti dering ponsel dan tidak terasa saat hening.",
       step4Title: "Terasa?",
       step4Why: "Ketuk tombol di bawah untuk merasakan cara Noon bergetar.",
       step4TestBtn: "Kirim getaran uji",
@@ -1303,6 +1347,18 @@ export const PHASE3_COPY_BY_LANG: Record<AppLanguageId, Phase3UiCopy> = {
       step3ExactTitle: "دقة التوقيت",
       step3ExactOk: "مفعّل",
       step3ExactBtn: "سماح",
+      step3DndTitle: "الاهتزاز أثناء عدم الإزعاج",
+      step3DndOk: "مفعّل",
+      step3DndOkSub:
+        "استثناء عدم الإزعاج لتطبيق نون مفعّل في إعدادات أندرويد.",
+      step3DndFixSub:
+        "فعّل تجاهل عدم الإزعاج لنون حتى تصل التنبيهات. لا تحتاج إلى تشغيل اهتزاز إشعارات أندرويد.",
+      step3DndBtn: "فتح",
+      step3CustomVibTitle: "استخدام اهتزاز نون الخاص",
+      step3CustomVibOnSub:
+        "يستخدم نون اهتزازه الخاص ليصل تنبيه الصلاة حتى عند صمت الهاتف.",
+      step3CustomVibOffSub:
+        "متوقف — يتبع الاهتزاز وضع الرنين ولا يعمل عند صمت الهاتف.",
       step4Title: "هل شعرت به؟",
       step4Why: "اضغط أدناه لتجربة اهتزاز نون الهادئ عند دخول الوقت.",
       step4TestBtn: "إرسال اهتزاز تجريبي",

@@ -153,6 +153,16 @@ describe("Phase 3: Menus, Semak Noon, 5-Step Setup & B11-B14", () => {
       modalSrc.includes("BackHandler.exitApp()"),
       "Back on Step 1 in first-install flow must call BackHandler.exitApp()"
     );
+    assert.ok(
+      modalSrc.includes("prayerChannelCanBypassDnd") &&
+        modalSrc.includes("onOpenPrayerChannelSettings"),
+      "Step 3 of 5 must include Do Not Disturb exception row opening Noon prayer channel settings"
+    );
+    assert.ok(
+      modalSrc.includes('hapticVibrationUsage === "alarm"') &&
+        modalSrc.includes("step3CustomVibTitle"),
+      "Step 3 of 5 must include Noon's own custom vibration toggle"
+    );
 
     const appSrc = fs.readFileSync(
       path.join(REPO_ROOT, "mobile/App.tsx"),

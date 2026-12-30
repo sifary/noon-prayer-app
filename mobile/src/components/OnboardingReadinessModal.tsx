@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from "react-native";
@@ -69,6 +70,7 @@ interface OnboardingReadinessModalProps {
   onRequestNotificationPermission: () => void;
   onOpenNotificationSettings: () => void;
   onOpenExactAlarmSettings: () => void;
+  onOpenPrayerChannelSettings: () => void;
   /** Called ONLY when user finishes Step 5 ("Mula guna Noon"). Saves lastPromptedAppVersion. */
   onComplete: () => void;
   /**
@@ -107,6 +109,7 @@ export function OnboardingReadinessModal({
   onRequestNotificationPermission,
   onOpenNotificationSettings,
   onOpenExactAlarmSettings,
+  onOpenPrayerChannelSettings,
   onComplete,
   onExitWithoutCompleting,
 }: OnboardingReadinessModalProps) {
@@ -162,6 +165,9 @@ export function OnboardingReadinessModal({
     !isAndroid ||
     phonePermissions.androidApiLevel < 31 ||
     phonePermissions.canScheduleExactAlarms;
+  const dndBypassGranted =
+    !isAndroid || phonePermissions.prayerChannelCanBypassDnd;
+  const customVibrationEnabled = preferences.hapticVibrationUsage === "alarm";
 
   const formattedPlace = location
     ? formatNoonPlace(location, {
@@ -570,7 +576,15 @@ export function OnboardingReadinessModal({
                 </View>
 
                 {/* Row 2: On-time exact alerts */}
-                <View style={styles.checkRow}>
+                <View
+                  style={[
+                    styles.checkRow,
+                    {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: palette.lineSoft,
+                    },
+                  ]}
+                >
                   <View
                     style={[
                       styles.statusBadge,
@@ -637,6 +651,140 @@ export function OnboardingReadinessModal({
                       </Text>
                     </Pressable>
                   )}
+                </View>
+
+                {/* Row 3: Vibrate during Do Not Disturb (opens Noon prayer category in Android settings) */}
+                <View
+                  style={[
+                    styles.checkRow,
+                    {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: palette.lineSoft,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      {
+                        backgroundColor: dndBypassGranted
+                          ? "rgba(16, 185, 129, 0.16)"
+                          : "rgba(232, 198, 128, 0.18)",
+                      },
+                    ]}
+                  >
+                    {dndBypassGranted ? (
+                      <NoonIcon name="check" size={16} color={palette.emerald} />
+                    ) : (
+                      <Text style={[styles.warnBang, { color: palette.gold }]}>
+                        !
+                      </Text>
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowTitle, { color: palette.text }]}>
+                      {copy.setup.step3DndTitle}
+                    </Text>
+                    <Text style={[styles.rowSub, { color: palette.muted }]}>
+                      {dndBypassGranted
+                        ? copy.setup.step3DndOkSub
+                        : copy.setup.step3DndFixSub}
+                    </Text>
+                  </View>
+                  {dndBypassGranted ? (
+                    <Pressable
+                      onPress={() => {
+                        void playUiMicroTick();
+                        onOpenPrayerChannelSettings();
+                      }}
+                      style={[
+                        styles.grantedPill,
+                        { backgroundColor: "rgba(16, 185, 129, 0.16)" },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${copy.setup.step3DndTitle} · ${copy.setup.step3DndOk}`}
+                    >
+                      <Text
+                        style={[
+                          styles.grantedPillText,
+                          { color: palette.emerald },
+                        ]}
+                      >
+                        {copy.setup.step3DndOk}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable
+                      onPress={() => {
+                        void playUiMicroTick();
+                        onOpenPrayerChannelSettings();
+                      }}
+                      style={[
+                        styles.actionPill,
+                        { backgroundColor: palette.gold },
+                      ]}
+                      accessibilityRole="button"
+                    >
+                      <Text
+                        style={[
+                          styles.actionPillText,
+                          { color: palette.onGold },
+                        ]}
+                      >
+                        {copy.setup.step3DndBtn}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+
+                {/* Row 4: Use Noon's own custom vibration (vibrate even when phone is silent) */}
+                <View style={styles.checkRow}>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      {
+                        backgroundColor: customVibrationEnabled
+                          ? "rgba(16, 185, 129, 0.16)"
+                          : "rgba(232, 198, 128, 0.18)",
+                      },
+                    ]}
+                  >
+                    {customVibrationEnabled ? (
+                      <NoonIcon name="check" size={16} color={palette.emerald} />
+                    ) : (
+                      <Text style={[styles.warnBang, { color: palette.gold }]}>
+                        !
+                      </Text>
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowTitle, { color: palette.text }]}>
+                      {copy.setup.step3CustomVibTitle}
+                    </Text>
+                    <Text style={[styles.rowSub, { color: palette.muted }]}>
+                      {customVibrationEnabled
+                        ? copy.setup.step3CustomVibOnSub
+                        : copy.setup.step3CustomVibOffSub}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={customVibrationEnabled}
+                    onValueChange={(on) => {
+                      void playUiMicroTick();
+                      onUpdatePreferences((prev) => ({
+                        ...prev,
+                        hapticVibrationUsage: on ? "alarm" : "notification",
+                      }));
+                      if (on) {
+                        onPreviewPhone("pre");
+                      }
+                    }}
+                    trackColor={{ false: palette.border, true: palette.track }}
+                    thumbColor={
+                      customVibrationEnabled ? palette.gold : palette.muted
+                    }
+                    accessibilityLabel={copy.setup.step3CustomVibTitle}
+                  />
                 </View>
               </View>
 

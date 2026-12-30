@@ -1893,6 +1893,7 @@ function NoonMobileShell() {
         }
         onOpenNotificationSettings={() => void openPhoneNotificationSettings()}
         onOpenExactAlarmSettings={() => void handleOpenExactAlarms()}
+        onOpenPrayerChannelSettings={() => void openPhonePrayerChannelSettings()}
         onComplete={handleDismissOnboarding}
         onExitWithoutCompleting={handleExitOnboardingWithoutCompleting}
       />
