@@ -87,18 +87,28 @@ if (hasNoonReleaseSigning) {
 
     if (!contents.includes("verifyReflectionsReviewedForRelease")) {
       contents += `
-// Phase 4 Religious Content Guard: fail Play release bundles while any Ramadan reflection has needsReview = true
+// Phase 4 & 9 Religious Content Guard: Play Store release bundles (\`bundleRelease\`) MUST fail
+// if reflection files are missing or any entry still has \`needsReview: true\`.
 tasks.register("verifyReflectionsReviewedForRelease") {
     doLast {
-        def jsonFile = rootProject.file("../modules/noon-phone-alerts/android/src/main/assets/ramadan-reflections.json")
-        if (!jsonFile.exists()) {
-            throw new GradleException("Missing ramadan-reflections.json asset.")
+        def reflectionsFile = rootProject.file("../modules/noon-phone-alerts/android/src/main/assets/ramadan-reflections.json")
+        if (!reflectionsFile.exists()) {
+            throw new GradleException("Release bundle blocked: missing ramadan-reflections.json asset.")
         }
-        def text = jsonFile.getText("UTF-8")
+        def text = reflectionsFile.getText("UTF-8")
         if (text.contains('"needsReview": true') || text.contains('"needsReview":true')) {
             throw new GradleException(
-                "Release bundle blocked: one or more Ramadan reflections still have needsReview=true. " +
-                "Human review is required before cutting a release .aab."
+                "Release bundle blocked: ramadan-reflections.json still has entries marked needsReview: true. Review and approve all 30 reflections first."
+            )
+        }
+        def tsReflectionsFile = rootProject.file("../../shared/src/ramadan-reflections.ts")
+        if (!tsReflectionsFile.exists()) {
+            throw new GradleException("Release bundle blocked: missing shared/src/ramadan-reflections.ts source.")
+        }
+        def tsText = tsReflectionsFile.getText("UTF-8")
+        if ((tsText =~ /(?m)^\\s*needsReview\\s*:\\s*true\\b/).find()) {
+            throw new GradleException(
+                "Release bundle blocked: shared/src/ramadan-reflections.ts still has entries marked needsReview: true."
             )
         }
     }

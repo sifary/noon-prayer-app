@@ -250,6 +250,15 @@ describe("Phase 4: Ramadan & Raya Lifecycle, Tarikh Raya, 30 Reflections & Easte
     const parsed = JSON.parse(assetRaw) as { entries: typeof RAMADAN_REFLECTIONS_1448 };
     assert.equal(parsed.entries.length, 30);
     assert.deepEqual(parsed.entries, RAMADAN_REFLECTIONS_1448);
+
+    // Phase 9 release guard: Gradle bundleRelease MUST fail if reflections JSON or TS source is missing or unreviewed
+    const appBuildGradle = fs.readFileSync(
+      path.join(REPO_ROOT, "mobile/android/app/build.gradle"),
+      "utf8"
+    );
+    assert.match(appBuildGradle, /verifyReflectionsReviewedForRelease/);
+    assert.match(appBuildGradle, /!reflectionsFile\.exists\(\)[\s\S]{0,160}throw new GradleException/);
+    assert.match(appBuildGradle, /shared\/src\/ramadan-reflections\.ts/);
   });
 
   it("wires broadcast-only moon & pelita easter eggs (>= 48dp) and static /v1/season-config.json override", () => {

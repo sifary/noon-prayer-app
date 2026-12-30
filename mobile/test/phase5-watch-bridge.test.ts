@@ -77,7 +77,13 @@ test('Phase 5 (C6, C7, C8, C10): Wear OS manifest, complications, Qibla, and Amb
   );
   assert.ok(!wearQiblaSrc.includes('it.code == "PNG01"'), 'WearQiblaScreen must never silently default to PNG01 (C7)');
 
-  // C8: TEST_HAPTIC must check FLAG_DEBUGGABLE
+  // C8 & C12: PrayerAlarmReceiver must not be exported to third-party watch apps,
+  // and TEST_HAPTIC / DEBUG_SEED_SCHEDULE must check FLAG_DEBUGGABLE
+  assert.match(
+    manifest,
+    /<receiver[\s\S]*?android:name="\.alarm\.PrayerAlarmReceiver"[\s\S]*?android:exported="false"/,
+    'Wear OS PrayerAlarmReceiver must be android:exported="false" (C12)',
+  );
   const receiverSrc = readRepoFile(
     'wear-os/app/src/main/java/com/noon/wear/alarm/PrayerAlarmReceiver.kt',
   );

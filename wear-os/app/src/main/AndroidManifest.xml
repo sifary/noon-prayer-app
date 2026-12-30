@@ -134,10 +134,10 @@
             </intent-filter>
         </service>
 
-        <!-- Single-Next-Event AlarmManager Receiver, Boot/Update/Timezone Rescheduler & Debug-Only Haptic Hook -->
+        <!-- C8 & C12: Private receiver; protected system broadcasts & Noon PendingIntents still deliver when exported="false" -->
         <receiver
             android:name=".alarm.PrayerAlarmReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.noon.wear.ACTION_PRAYER_ALARM" />
                 <action android:name="com.noon.wear.ACTION_MIDNIGHT_REFRESH" />

@@ -324,6 +324,31 @@ if (wearManifest) {
   } else {
     fail("Missing dual Watch Face Complication providers in wear-os/app/src/main/AndroidManifest.xml");
   }
+
+  // C12: Wear OS PrayerAlarmReceiver must not be exported to third-party apps
+  const wearReceiverPrivate = /<receiver[\s\S]*?android:name="\.alarm\.PrayerAlarmReceiver"[\s\S]*?android:exported="false"/.test(
+    wearManifest
+  );
+  if (wearReceiverPrivate) {
+    pass('Wear OS PrayerAlarmReceiver is private (android:exported="false", C12)');
+  } else {
+    fail('Wear OS PrayerAlarmReceiver must set android:exported="false" so third-party apps cannot forge prayer alerts (C12)');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2b. Religious Content & Ramadan Reflections Review Gate
+// ---------------------------------------------------------------------------
+const reflectionsJson = readText("mobile/modules/noon-phone-alerts/android/src/main/assets/ramadan-reflections.json");
+const reflectionsTs = readText("shared/src/ramadan-reflections.ts");
+if (reflectionsJson && reflectionsTs) {
+  const hasUnreviewedJson = /"needsReview"\s*:\s*true/.test(reflectionsJson);
+  const hasUnreviewedTs = /^\s*needsReview\s*:\s*true\b/m.test(reflectionsTs);
+  if (!hasUnreviewedJson && !hasUnreviewedTs) {
+    pass("All 30 Ramadan reflections verified human-reviewed (needsReview=false in TS and Android JSON)");
+  } else {
+    fail("Unreviewed Ramadan reflection found (needsReview=true) — release blocked");
+  }
 }
 
 if (schedulerKt) {
@@ -487,6 +512,25 @@ if (listing) {
     fail('Deprecated term "Android Wear" found in release/play-store/store-listing.md');
   } else {
     pass('Zero occurrences of deprecated term "Android Wear" in store listing');
+  }
+
+  const quranLeakPattern = new RegExp(
+    [
+      "68" + ":1",
+      "Al-" + "Qalam",
+      "\u0627\u0644\u0642\u0644\u0645",
+      "\u0648\u064E\u0627\u0644\u0652\u0642\u064E\u0644\u064E\u0645\u0650",
+      "\u064A\u064E\u0633\u0652\u0637\u064F\u0631\u064F\u0648\u0646\u064E",
+      "taf" + "sir",
+      "hadith",
+      "hadis",
+    ].join("|"),
+    "i"
+  );
+  if (quranLeakPattern.test(listing) || (releaseNotes && quranLeakPattern.test(releaseNotes))) {
+    fail("Forbidden Quranic verse or religious-commentary text found in Play Store listing or release notes (B10 / KDN rule)");
+  } else {
+    pass("Zero Quranic verse text, religious commentary, or hadith in store listing and release notes");
   }
 
   const localeSections = [
