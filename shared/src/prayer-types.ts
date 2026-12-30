@@ -573,6 +573,8 @@ export interface NoonUserPreferences {
   phoneAlertsEnabled: boolean;
   /** Wear OS watch prayer vibrations (default true; synced to watch to fix C2) */
   watchAlertsEnabled: boolean;
+  /** Epoch ms stamped ONLY when the user explicitly toggles Watch Alerts on Phone (C14) */
+  watchAlertsUpdatedAtMs?: number;
   phoneHapticProfile: HapticProfileId;
   watchHapticProfile: HapticProfileId | "match_phone";
   hapticStrength: HapticStrengthPreset;

@@ -100,18 +100,21 @@ class WearSyncListenerService : WearableListenerService() {
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         // Materialize payloads synchronously before DataEventBuffer is closed by Play Services.
-        val pendingUpdates = mutableListOf<Pair<String, String>>()
+        val pendingUpdates = mutableListOf<Triple<String, String, Long?>>()
         for (event in dataEvents) {
             if (event.type != DataEvent.TYPE_CHANGED) continue
             val item = event.dataItem
             val path = item.uri.path ?: continue
             if (path != PATH_SCHEDULE && path != PATH_PREFERENCES) continue
 
-            val dataMapJson = runCatching {
-                DataMapItem.fromDataItem(item).dataMap.getString(DATA_KEY_JSON)
-            }.getOrNull()
+            val dataMap = runCatching { DataMapItem.fromDataItem(item).dataMap }.getOrNull()
+            val dataMapJson = dataMap?.getString(DATA_KEY_JSON)
             val payload = extractJsonPayload(dataMapJson, item.data) ?: continue
-            pendingUpdates += path to payload
+            val updatedAtMs = dataMap?.let { dm ->
+                val ts = dm.getLong("updatedAt", dm.getLong("syncedAt", 0L))
+                if (ts > 0L) ts else null
+            }
+            pendingUpdates += Triple(path, payload, updatedAtMs)
         }
 
         if (pendingUpdates.isEmpty()) return
@@ -120,10 +123,13 @@ class WearSyncListenerService : WearableListenerService() {
             val store = NoonDataStore(applicationContext)
             var mutated = false
 
-            for ((path, payload) in pendingUpdates) {
+            for ((path, payload, updatedAtMs) in pendingUpdates) {
                 when (path) {
                     PATH_SCHEDULE -> {
-                        val saved = store.saveScheduleJson(payload)
+                        val saved = store.saveScheduleJson(
+                            rawJson = payload,
+                            confirmedLocationMs = updatedAtMs
+                        )
                         if (saved != null) {
                             Log.i(TAG, "Persisted synced schedule: zone=${saved.zone}, days=${saved.days.size}")
                             mutated = true

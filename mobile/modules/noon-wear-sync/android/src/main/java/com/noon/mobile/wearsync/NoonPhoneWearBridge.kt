@@ -7,6 +7,7 @@ import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
@@ -29,6 +30,9 @@ object NoonPhoneWearBridge {
     private const val KEY_WATCH_CAN_NOTIFY = "watch_can_post_notifications"
     private const val KEY_WATCH_MASTER_HAPTICS = "watch_master_haptics"
     private const val KEY_WATCH_STATUS_UPDATED_MS = "watch_status_updated_ms"
+    private const val KEY_WATCH_CAPABLE_REACHABLE = "watch_capable_reachable"
+    private const val KEY_WATCH_CAPABLE_CHECKED_MS = "watch_capable_checked_ms"
+    private const val WATCH_STATUS_STALE_MS = 7L * 24L * 3_600_000L
     private const val WEAR_CAPABILITY_NAME = "noon_wear_app"
     private const val PATH_SCHEDULE = "/noon/schedule"
 
@@ -64,27 +68,46 @@ object NoonPhoneWearBridge {
             .putBoolean(KEY_WATCH_CAN_NOTIFY, canPostNotifications)
             .putBoolean(KEY_WATCH_MASTER_HAPTICS, masterHapticsEnabled)
             .putLong(KEY_WATCH_STATUS_UPDATED_MS, updatedAtMs)
+            .putBoolean(KEY_WATCH_CAPABLE_REACHABLE, true)
+            .putLong(KEY_WATCH_CAPABLE_CHECKED_MS, System.currentTimeMillis())
             .apply()
+        refreshWatchReachabilityAsync(context)
+    }
+
+    @JvmStatic
+    fun refreshWatchReachabilityAsync(context: Context) {
+        val appContext = context.applicationContext
+        runCatching {
+            Wearable.getCapabilityClient(appContext)
+                .getCapability(WEAR_CAPABILITY_NAME, CapabilityClient.FILTER_REACHABLE)
+                .addOnSuccessListener { info ->
+                    appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(KEY_WATCH_CAPABLE_REACHABLE, info.nodes.isNotEmpty())
+                        .putLong(KEY_WATCH_CAPABLE_CHECKED_MS, System.currentTimeMillis())
+                        .apply()
+                }
+        }
     }
 
     /**
-     * C4: Returns `true` ONLY when a connected watch has the Noon watch app installed AND
-     * reported that it can post its own alert notifications. When `false`, phone prayer
-     * alerts keep bridging ON so the watch still receives notifications.
+     * C4: Main-thread-safe check! Returns `true` ONLY when a paired Wear OS watch has Noon
+     * installed (cached asynchronously — never calls `Tasks.await()` on the main thread),
+     * has watch alerts active, and reported that it can post its own alert notifications.
+     * When `false`, phone prayer alerts keep bridging ON so the watch still receives notifications.
      */
     @JvmStatic
     fun isWatchHandlingPrayerAlerts(context: Context): Boolean {
         val appContext = context.applicationContext
         val sp = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val canNotify = sp.getBoolean(KEY_WATCH_CAN_NOTIFY, false)
-        if (!canNotify) return false
-        return runCatching {
-            val capable = Tasks.await(
-                Wearable.getCapabilityClient(appContext)
-                    .getCapability(WEAR_CAPABILITY_NAME, CapabilityClient.FILTER_REACHABLE)
-            ).nodes
-            capable.isNotEmpty()
-        }.getOrDefault(false)
+        val watchAlertsEnabled = sp.getBoolean(KEY_WATCH_MASTER_HAPTICS, true)
+        val reachable = sp.getBoolean(KEY_WATCH_CAPABLE_REACHABLE, false)
+        val updatedMs = sp.getLong(KEY_WATCH_STATUS_UPDATED_MS, 0L)
+        val freshEnough = updatedMs > 0L && (System.currentTimeMillis() - updatedMs) <= WATCH_STATUS_STALE_MS
+        // Refresh reachability asynchronously for subsequent notifications (zero main-thread block)
+        refreshWatchReachabilityAsync(appContext)
+        return canNotify && watchAlertsEnabled && reachable && freshEnough
     }
 }
 
@@ -125,13 +148,32 @@ class PhoneWearListenerService : WearableListenerService() {
         }
     }
 
+    override fun onMessageReceived(messageEvent: MessageEvent) {
+        val path = messageEvent.path
+        if (path != PATH_WATCH_STATUS && path != PATH_LOCATION) return
+        val payload = messageEvent.data.toString(Charsets.UTF_8).takeIf { it.isNotBlank() } ?: return
+        val appContext = applicationContext
+        when (path) {
+            PATH_WATCH_STATUS -> handleWatchStatus(appContext, payload)
+            PATH_LOCATION -> handleWatchLocation(appContext, payload)
+        }
+    }
+
     private fun handleWatchStatus(context: Context, payload: String) {
         val obj = runCatching { JSONObject(payload) }.getOrNull() ?: return
-        val canNotify = obj.optBoolean("canPostNotifications", false)
-        val masterHaptics = obj.optBoolean("masterHapticsEnabled", true)
+        val canNotify = if (obj.has("canPostWatchNotifications")) {
+            obj.optBoolean("canPostWatchNotifications", false)
+        } else {
+            obj.optBoolean("canPostNotifications", false)
+        }
+        val watchAlertsEnabled = if (obj.has("watchAlertsEnabled")) {
+            obj.optBoolean("watchAlertsEnabled", true)
+        } else {
+            obj.optBoolean("masterHapticsEnabled", true)
+        }
         val updatedMs = obj.optLong("updatedAtMs", System.currentTimeMillis())
-        NoonPhoneWearBridge.saveWatchAlertStatus(context, canNotify, masterHaptics, updatedMs)
-        Log.i(TAG, "Updated watch status: canPostNotifications=$canNotify masterHaptics=$masterHaptics")
+        NoonPhoneWearBridge.saveWatchAlertStatus(context, canNotify, watchAlertsEnabled, updatedMs)
+        Log.i(TAG, "Updated watch status: canPostWatchNotifications=$canNotify watchAlertsEnabled=$watchAlertsEnabled")
     }
 
     private fun handleWatchLocation(context: Context, payload: String) {

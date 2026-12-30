@@ -104,8 +104,8 @@ class NoonEdgeComplicationService : SuspendingTimelineComplicationDataSourceServ
             )
         }
 
-        val defaultData = entries.firstOrNull()?.complicationData ?: fallbackData
-        return ComplicationDataTimeline(defaultData, entries)
+        // #8: Always pass fallbackData as defaultComplicationData so an expired timeline never freezes on a past prayer
+        return ComplicationDataTimeline(fallbackData, entries)
     }
 
     private fun buildStepData(

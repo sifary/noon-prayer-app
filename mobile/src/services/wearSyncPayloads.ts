@@ -49,6 +49,7 @@ export interface WatchPreferencesPayload {
   hijriOffsetDays: number;
   hijriTransition: string;
   masterHapticsEnabled: boolean;
+  watchAlertsUpdatedAtMs: number;
   quickPreAlertsEnabled: boolean;
   quickPostAlertsEnabled: boolean;
   followPhoneHapticProfile: boolean;
@@ -134,6 +135,7 @@ export function toWatchPreferencesPayload(
     hijriOffsetDays: prefs.hijriOffsetDays,
     hijriTransition: prefs.hijriTransition,
     masterHapticsEnabled: prefs.watchAlertsEnabled !== false,
+    watchAlertsUpdatedAtMs: prefs.watchAlertsUpdatedAtMs ?? 0,
     quickPreAlertsEnabled: prefs.globalPreEnabled,
     quickPostAlertsEnabled: prefs.globalPostEnabled,
     followPhoneHapticProfile:

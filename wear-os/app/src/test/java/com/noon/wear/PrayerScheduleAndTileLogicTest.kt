@@ -376,4 +376,38 @@ class PrayerScheduleAndTileLogicTest {
         assertEquals("الموقع", ar.updatesName)
         assertEquals("يسأل عند تغيّر المنطقة الزمنية للساعة.", ar.updatesDescription)
     }
+
+    @Test
+    fun phase9ReviewC14AndSeasonJsonNestingWorkCleanly() {
+        // C2 + C14: routine phone sync (watchAlertsUpdatedAtMs == 0) preserves watch mute,
+        // while an explicit newer phone toggle updates watch masterHapticsEnabled.
+        val mutedWatch = WatchUserPreferences(
+            masterHapticsEnabled = false,
+            watchAlertsUpdatedAtMs = 1_000L
+        )
+        val routinePhoneSync = WatchUserPreferences(
+            masterHapticsEnabled = true,
+            watchAlertsUpdatedAtMs = 0L
+        )
+        val mergedRoutine = NoonDataStore.mergePhonePreferencesPreservingWatchOwnership(mutedWatch, routinePhoneSync)
+        assertFalse("Routine sync must preserve watch mute (C2)", mergedRoutine.masterHapticsEnabled)
+        assertEquals(1_000L, mergedRoutine.watchAlertsUpdatedAtMs)
+
+        val explicitPhoneToggle = WatchUserPreferences(
+            masterHapticsEnabled = true,
+            watchAlertsUpdatedAtMs = 2_000L
+        )
+        val mergedExplicit = NoonDataStore.mergePhonePreferencesPreservingWatchOwnership(mutedWatch, explicitPhoneToggle)
+        assertTrue("Newer explicit phone toggle must apply on watch (C14)", mergedExplicit.masterHapticsEnabled)
+        assertEquals(2_000L, mergedExplicit.watchAlertsUpdatedAtMs)
+
+        // #7: Nested islamic-dates-1448.json parsing respects countryCode (BN ramadanStart=null -> null)
+        val sampleJson = """{"MY":{"ramadanStart":"2027-02-08","syawalStart":"2027-03-10"},"BN":{"ramadanStart":null,"syawalStart":"2027-03-10"}}"""
+        assertEquals(
+            LocalDate.of(2027, 2, 8) to LocalDate.of(2027, 3, 10),
+            WatchSeasonHelper.parseDatesFromJson(sampleJson, "MY")
+        )
+        assertNull(WatchSeasonHelper.parseDatesFromJson(sampleJson, "BN"))
+        assertNull(WatchSeasonHelper.parseDatesFromJson(sampleJson, "GB"))
+    }
 }

@@ -105,6 +105,7 @@ data class WatchUserPreferences(
     val hijriOffsetDays: Int = 0,
     val hijriTransition: String = "maghrib",
     val masterHapticsEnabled: Boolean = true,
+    val watchAlertsUpdatedAtMs: Long = 0L,
     val quickPreAlertsEnabled: Boolean = true,
     val quickPostAlertsEnabled: Boolean = true,
     val followPhoneHapticProfile: Boolean = true,

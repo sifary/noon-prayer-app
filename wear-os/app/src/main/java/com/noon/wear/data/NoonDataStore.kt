@@ -147,8 +147,23 @@ class NoonDataStore(private val context: Context) {
             incomingPhone: WatchUserPreferences
         ): WatchUserPreferences {
             val syncedPhoneStyle = incomingPhone.hapticProfile
+            // C2 + C14: Routine phone syncs (watchAlertsUpdatedAtMs <= existingWatch) preserve
+            // the watch's own mute state. An explicit newer user toggle on Phone applies cleanly.
+            val phoneExplicitlyUpdatedWatchToggle =
+                incomingPhone.watchAlertsUpdatedAtMs > 0L &&
+                    incomingPhone.watchAlertsUpdatedAtMs > existingWatch.watchAlertsUpdatedAtMs
+            val resolvedMasterHaptics = if (phoneExplicitlyUpdatedWatchToggle) {
+                incomingPhone.masterHapticsEnabled
+            } else {
+                existingWatch.masterHapticsEnabled
+            }
+            val resolvedWatchAlertsUpdatedAtMs = maxOf(
+                existingWatch.watchAlertsUpdatedAtMs,
+                incomingPhone.watchAlertsUpdatedAtMs
+            )
             return incomingPhone.copy(
-                masterHapticsEnabled = existingWatch.masterHapticsEnabled,
+                masterHapticsEnabled = resolvedMasterHaptics,
+                watchAlertsUpdatedAtMs = resolvedWatchAlertsUpdatedAtMs,
                 quickPreAlertsEnabled = existingWatch.quickPreAlertsEnabled,
                 quickPostAlertsEnabled = existingWatch.quickPostAlertsEnabled,
                 followPhoneHapticProfile = existingWatch.followPhoneHapticProfile,

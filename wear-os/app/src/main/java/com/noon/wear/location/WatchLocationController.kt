@@ -228,7 +228,9 @@ object WatchLocationController {
             val hasValidSchedule = PrayerScheduleResolverStatusHelper.hasUsableSchedule(state.schedule)
             val payload = JSONObject().apply {
                 put("watchAlertsEnabled", state.preferences.masterHapticsEnabled)
+                put("masterHapticsEnabled", state.preferences.masterHapticsEnabled)
                 put("canPostWatchNotifications", canNotify && hasValidSchedule)
+                put("canPostNotifications", canNotify && hasValidSchedule)
                 put("updatedAtMs", System.currentTimeMillis())
             }.toString()
 

@@ -3,7 +3,11 @@ package com.noon.wear.location
 import android.content.Context
 import com.noon.design.NoonLight
 import com.noon.wear.i18n.WatchStrings
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -23,31 +27,42 @@ data class WatchSeasonOverlay(
 
 object WatchSeasonHelper {
     private const val ASSET_NAME = "islamic-dates-1448.json"
+    private val jsonParser = Json { ignoreUnknownKeys = true }
 
     @Volatile
-    private var cachedDates: Pair<LocalDate, LocalDate>? = null
+    private var cachedRawJson: String? = null
 
-    private fun loadDates(context: Context): Pair<LocalDate, LocalDate> {
-        cachedDates?.let { return it }
-        val loaded = runCatching {
-            val raw = context.assets.open(ASSET_NAME).bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val root = JSONObject(raw)
-            val ram = LocalDate.parse(root.optString("ramadanStart", "2027-02-08"))
-            val raya = LocalDate.parse(root.optString("syawalStart", "2027-03-10"))
-            ram to raya
-        }.getOrElse {
-            LocalDate.of(2027, 2, 8) to LocalDate.of(2027, 3, 10)
-        }
-        cachedDates = loaded
-        return loaded
+    fun parseDatesFromJson(rawJson: String, countryCode: String): Pair<LocalDate, LocalDate>? {
+        return runCatching {
+            val root = jsonParser.parseToJsonElement(rawJson) as? JsonObject ?: return@runCatching null
+            val cc = countryCode.trim().uppercase()
+            val countryObj = root[cc] as? JsonObject ?: return@runCatching null
+            val ramEl = countryObj["ramadanStart"]
+            val rayaEl = countryObj["syawalStart"]
+            if (ramEl == null || ramEl is JsonNull || rayaEl == null || rayaEl is JsonNull) {
+                return@runCatching null
+            }
+            val ramStr = (ramEl as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            val rayaStr = (rayaEl as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            if (ramStr.isEmpty() || rayaStr.isEmpty()) return@runCatching null
+            LocalDate.parse(ramStr) to LocalDate.parse(rayaStr)
+        }.getOrNull()
+    }
+
+    private fun loadDates(context: Context, countryCode: String): Pair<LocalDate, LocalDate>? {
+        val raw = cachedRawJson ?: runCatching {
+            context.assets.open(ASSET_NAME).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrNull()?.also { cachedRawJson = it } ?: return null
+        return parseDatesFromJson(raw, countryCode)
     }
 
     fun resolve(
         context: Context,
         today: LocalDate,
-        strings: WatchStrings
+        strings: WatchStrings,
+        countryCode: String = "MY"
     ): WatchSeasonOverlay? {
-        val (ramadanStart, syawalStart) = loadDates(context)
+        val (ramadanStart, syawalStart) = loadDates(context, countryCode) ?: return null
         return resolveForDates(today, ramadanStart, syawalStart, strings)
     }
 

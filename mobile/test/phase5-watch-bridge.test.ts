@@ -48,7 +48,7 @@ test('Phase 5 (C2, C5, C9): Watch preferences payload carries phone language and
     'wear-os/app/src/main/java/com/noon/wear/data/NoonDataStore.kt',
   );
   assert.match(dataStoreSrc, /mergePhonePreferencesPreservingWatchOwnership/);
-  assert.match(dataStoreSrc, /masterHapticsEnabled\s*=\s*existingWatch\.masterHapticsEnabled/);
+  assert.match(dataStoreSrc, /existingWatch\.masterHapticsEnabled/);
   assert.match(dataStoreSrc, /quickPreAlertsEnabled\s*=\s*existingWatch\.quickPreAlertsEnabled/);
   assert.match(dataStoreSrc, /quickPostAlertsEnabled\s*=\s*existingWatch\.quickPostAlertsEnabled/);
 });
@@ -93,4 +93,50 @@ test('Phase 5 (C6, C7, C8, C10): Wear OS manifest, complications, Qibla, and Amb
   const mainSrc = readRepoFile('wear-os/app/src/main/java/com/noon/wear/MainActivity.kt');
   assert.ok(!mainSrc.includes('Ambient Preview'), 'Fake Ambient Preview switch must be removed (C10)');
   assert.match(mainSrc, /Display\.STATE_DOZE/);
+});
+
+test('Phase 9 Review (C4, C13, C14, #7, #8, #13): C4 wire keys + non-blocking main thread, backend TZ preserved, explicit watch toggle timestamp, complication fallback', () => {
+  // C4: Watch and Phone JSON keys must match AND isWatchHandlingPrayerAlerts must NOT call Tasks.await()
+  const phoneBridge = readRepoFile(
+    'mobile/modules/noon-wear-sync/android/src/main/java/com/noon/mobile/wearsync/NoonPhoneWearBridge.kt',
+  );
+  assert.match(phoneBridge, /canPostWatchNotifications/);
+  assert.match(phoneBridge, /watchAlertsEnabled/);
+  assert.match(phoneBridge, /override fun onMessageReceived/);
+  const fnStart = phoneBridge.indexOf('fun isWatchHandlingPrayerAlerts');
+  const fnSlice = phoneBridge.slice(fnStart, fnStart + 900);
+  assert.doesNotMatch(fnSlice, /Tasks\.await/, 'isWatchHandlingPrayerAlerts runs on main thread and must NEVER call Tasks.await()');
+
+  // C13: WatchScheduleDownloader must preserve backend authoritative timezone when non-blank
+  const downloader = readRepoFile(
+    'wear-os/app/src/main/java/com/noon/wear/location/WatchScheduleDownloader.kt',
+  );
+  assert.match(
+    downloader,
+    /if\s*\(currentObj\.optString\("timezone",\s*""\)\.isBlank\(\)\)\s*\{\s*currentObj\.put\("timezone",\s*target\.timezone\)/,
+  );
+
+  // C14: Explicit phone watchAlertsEnabled toggle passes monotonic watchAlertsUpdatedAtMs
+  const payload = toWatchPreferencesPayload({
+    ...createDefaultUserPreferences(),
+    watchAlertsEnabled: false,
+    watchAlertsUpdatedAtMs: 1798500000000,
+  });
+  assert.equal((payload as unknown as Record<string, unknown>).watchAlertsUpdatedAtMs, 1798500000000);
+
+  // #8: Both complication services must use fallbackData (not entries.firstOrNull()) as defaultComplicationData
+  const circleComp = readRepoFile(
+    'wear-os/app/src/main/java/com/noon/wear/complication/NoonComplicationService.kt',
+  );
+  const edgeComp = readRepoFile(
+    'wear-os/app/src/main/java/com/noon/wear/complication/NoonEdgeComplicationService.kt',
+  );
+  assert.match(circleComp, /ComplicationDataTimeline\(fallbackData,\s*entries\)/);
+  assert.match(edgeComp, /ComplicationDataTimeline\(fallbackData,\s*entries\)/);
+
+  // #13: WearSyncListenerService must pass confirmedLocationMs when saving /noon/schedule
+  const listener = readRepoFile(
+    'wear-os/app/src/main/java/com/noon/wear/sync/WearSyncListenerService.kt',
+  );
+  assert.match(listener, /saveScheduleJson\([\s\S]{0,120}confirmedLocationMs/);
 });

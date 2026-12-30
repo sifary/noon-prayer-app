@@ -1305,7 +1305,11 @@ export function SettingsScreen({
             <Switch
               value={preferences.watchAlertsEnabled !== false}
               onValueChange={(watchAlertsEnabled) =>
-                onUpdatePreferences((p) => ({ ...p, watchAlertsEnabled }))
+                onUpdatePreferences((p) => ({
+                  ...p,
+                  watchAlertsEnabled,
+                  watchAlertsUpdatedAtMs: Date.now(),
+                }))
               }
               trackColor={{ false: palette.border, true: palette.track }}
               thumbColor={

@@ -1098,7 +1098,11 @@ export function AlertsScreen({
             value={preferences.watchAlertsEnabled !== false}
             onValueChange={(watchAlertsEnabled) => {
               void playUiMicroTick();
-              onUpdatePreferences((p) => ({ ...p, watchAlertsEnabled }));
+              onUpdatePreferences((p) => ({
+                ...p,
+                watchAlertsEnabled,
+                watchAlertsUpdatedAtMs: Date.now(),
+              }));
             }}
             trackColor={{ false: palette.border, true: palette.track }}
             thumbColor={

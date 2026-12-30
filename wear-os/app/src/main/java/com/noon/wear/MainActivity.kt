@@ -274,12 +274,17 @@ private fun NoonWearRoot(
         )
     }
 
-    val seasonOverlay = remember(state.schedule?.timezone, state.preferences.appLanguage, now) {
+    val seasonOverlay = remember(state.schedule?.timezone, state.schedule?.countryCode, state.preferences.appLanguage, now) {
         val zoneId = runCatching {
             ZoneId.of(state.schedule?.timezone ?: ZoneId.systemDefault().id)
         }.getOrElse { ZoneId.systemDefault() }
         val today = now.atZone(zoneId).toLocalDate()
-        WatchSeasonHelper.resolve(context.applicationContext, today, strings)
+        WatchSeasonHelper.resolve(
+            context = context.applicationContext,
+            today = today,
+            strings = strings,
+            countryCode = state.schedule?.countryCode?.ifBlank { "MY" } ?: "MY"
+        )
     }
 
     // Phase 5 (C10): Real Always-On Ambient Mode — thin lines only, no glow, no seconds, no large fills!
@@ -890,7 +895,12 @@ private fun VibrationStyleScreen(
                     label = strings.watchAlertsToggle,
                     checked = prefs.masterHapticsEnabled,
                     onCheckedChange = { enabled ->
-                        onUpdatePrefs { it.copy(masterHapticsEnabled = enabled) }
+                        onUpdatePrefs {
+                            it.copy(
+                                masterHapticsEnabled = enabled,
+                                watchAlertsUpdatedAtMs = System.currentTimeMillis()
+                            )
+                        }
                     }
                 )
             }
@@ -1057,11 +1067,37 @@ private fun WatchLocationScreen(
                                 "SG" -> "muis"
                                 else -> "aladhan"
                             }
-                            val tz = when (z.countryCode.uppercase()) {
-                                "MY" -> "Asia/Kuala_Lumpur"
-                                "SG" -> "Asia/Singapore"
-                                "ID" -> "Asia/Jakarta"
-                                else -> ZoneId.systemDefault().id
+                            val tz = when (z.code.uppercase()) {
+                                "1709", "1810", "2212", "2308", "2310", "2512", "2622" -> "Asia/Makassar"
+                                "3110", "3329" -> "Asia/Jayapura"
+                                "BN" -> "Asia/Brunei"
+                                "MAKKAH", "MADINAH", "RIYADH" -> "Asia/Riyadh"
+                                "DUBAI" -> "Asia/Dubai"
+                                "DOHA" -> "Asia/Qatar"
+                                "ISTANBUL" -> "Europe/Istanbul"
+                                "CAIRO" -> "Africa/Cairo"
+                                "LONDON" -> "Europe/London"
+                                "PARIS" -> "Europe/Paris"
+                                "BERLIN" -> "Europe/Berlin"
+                                "NEWYORK" -> "America/New_York"
+                                "SANFRAN" -> "America/Los_Angeles"
+                                "TORONTO" -> "America/Toronto"
+                                "TOKYO" -> "Asia/Tokyo"
+                                "SEOUL" -> "Asia/Seoul"
+                                "BANGKOK" -> "Asia/Bangkok"
+                                "SYDNEY" -> "Australia/Sydney"
+                                "MELBOURNE" -> "Australia/Melbourne"
+                                "AUCKLAND" -> "Pacific/Auckland"
+                                "CAPETOWN" -> "Africa/Johannesburg"
+                                "KARACHI" -> "Asia/Karachi"
+                                "DHAKA" -> "Asia/Dhaka"
+                                "DELHI" -> "Asia/Kolkata"
+                                else -> when (z.countryCode.uppercase()) {
+                                    "MY" -> "Asia/Kuala_Lumpur"
+                                    "SG" -> "Asia/Singapore"
+                                    "ID" -> "Asia/Jakarta"
+                                    else -> ZoneId.systemDefault().id
+                                }
                             }
                             detected = WatchScheduleDownloader.DetectedZone(
                                 authority = authority,
@@ -1360,7 +1396,12 @@ private fun WatchMoreScreen(
                     label = strings.watchAlertsToggle,
                     checked = prefs.masterHapticsEnabled,
                     onCheckedChange = { enabled ->
-                        onUpdatePrefs { it.copy(masterHapticsEnabled = enabled) }
+                        onUpdatePrefs {
+                            it.copy(
+                                masterHapticsEnabled = enabled,
+                                watchAlertsUpdatedAtMs = System.currentTimeMillis()
+                            )
+                        }
                     }
                 )
             }

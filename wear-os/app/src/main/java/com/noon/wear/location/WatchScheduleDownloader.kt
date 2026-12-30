@@ -106,7 +106,11 @@ object WatchScheduleDownloader {
         currentObj.put("displayLocation", displayLocation)
         currentObj.put("state", target.state)
         currentObj.put("countryCode", target.countryCode)
-        currentObj.put("timezone", target.timezone)
+        // C13: Preserve authoritative backend IANA timezone (e.g. Asia/Makassar, Europe/London, Asia/Riyadh);
+        // only fall back to target.timezone when the server response omits it.
+        if (currentObj.optString("timezone", "").isBlank()) {
+            currentObj.put("timezone", target.timezone)
+        }
         if (target.lat != 0.0 || target.lng != 0.0) {
             currentObj.put("lat", target.lat)
             currentObj.put("lng", target.lng)
